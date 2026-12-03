@@ -1,5 +1,3 @@
-/** The Givens the Create organization and home screen tests may ask for. No imports: the acceptance tests compile this file. */
-
 export const ORG_HOME_SCENARIOS = [
   "first-sign-in",
   "home-empty",
