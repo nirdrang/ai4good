@@ -50,6 +50,7 @@ export function Success({ testId, children }: { testId?: string; children: React
   return (
     <p
       role="status"
+      tabIndex={-1}
       data-testid={testId}
       className="rounded-lg border border-green-300 bg-green-50 px-3.5 py-3 text-[15px] leading-[22px] text-green-900"
     >

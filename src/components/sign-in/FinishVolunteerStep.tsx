@@ -39,9 +39,15 @@ export function FinishVolunteerStep({ draft, dispatch, act, account }: FinishPro
       {github ? (
         <div
           data-testid="github-linked"
+          role="group"
+          tabIndex={-1}
+          aria-labelledby="github-linked-title"
           className="flex flex-col gap-2.5 rounded-xl border border-green-300 bg-green-50 p-4"
         >
-          <span className="flex items-center gap-2 text-[15px] font-semibold text-green-800">
+          <span
+            id="github-linked-title"
+            className="flex items-center gap-2 text-[15px] font-semibold text-green-800"
+          >
             <svg
               width="20"
               height="20"

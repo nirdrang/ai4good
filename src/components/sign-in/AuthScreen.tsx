@@ -75,7 +75,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
   );
   const mainRef = useRef<HTMLElement>(null);
   const lastShown = useRef<Step | null>(null);
-  const pendingFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<string | null>(signedOut ? byTestId("signin-notice") : null);
   const resolvedFor = useRef<Step | null>(null);
 
   useEffect(() => {
@@ -273,6 +273,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         "link",
         () => port.linkGithub(),
         (github) => {
+          pendingFocus.current = byTestId("github-linked");
           setSession({ kind: "unfinished", account: { ...account, github } });
           dispatch({ type: "set", patch: { busy: null } });
         },

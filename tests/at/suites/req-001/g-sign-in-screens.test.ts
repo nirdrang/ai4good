@@ -190,6 +190,7 @@ atTest('AT-001.45', 'a volunteer finishes only after linking GitHub', UI, async 
 
     await screen.click('link-github');
     expect(await screen.text('github-linked')).toContain('@samrivera');
+    await screen.focusMovesTo('github-linked', 'the linked GitHub account');
     await screen.click('finish-submit');
     await screen.focusMovesTo(screen.checkbox('finish-terms'), 'the agreement tick');
     expect(await screen.count('signed-in-home')).toBe(0);
@@ -437,6 +438,7 @@ atTest('AT-001.49', 'phone sizes, keyboard password toggle and sign out', UI, as
     expect(await screen.text('signed-in-home')).toContain('Your projects');
     await screen.click('sign-out');
     expect(await screen.text('signin-notice')).toContain('You are signed out.');
+    await screen.focusMovesTo('signin-notice', 'the signed-out notice');
     expect(await screen.count('signed-in-home')).toBe(0);
 
     await screen.click('signin-github');
