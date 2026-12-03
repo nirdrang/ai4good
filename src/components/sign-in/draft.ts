@@ -1,10 +1,10 @@
-import type { AccountType } from "./model";
+import type { Account, AccountType } from "./model";
 
 export type Busy = "submit" | "google" | "github" | "link" | "later" | "resend";
 
 export type Notice =
   | { kind: "signed-out" }
-  | { kind: "finish-later"; emailFirst: boolean }
+  | { kind: "finish-later"; via: Account["via"] }
   | { kind: "password-changed" };
 
 export type SignInError = { text: string; unconfirmed: boolean };

@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import type { Notice } from "./draft";
+import type { Account } from "./model";
 import {
   Divider,
   FieldLabel,
@@ -18,17 +19,27 @@ import {
 } from "./parts";
 import type { StepProps } from "./step-props";
 
-const NOTICE: Record<Notice["kind"], string> = {
-  "signed-out": "You are signed out.",
-  "finish-later":
-    "Your email is confirmed. When you are ready, sign in the same way you signed up and you continue where you left off.",
-  "password-changed": "Password changed. Enter your new password below.",
+const METHOD: Record<Account["via"], string> = {
+  email: "your email and password",
+  google: "Google",
+  github: "GitHub",
 };
+
+function noticeText(notice: Notice): string {
+  switch (notice.kind) {
+    case "signed-out":
+      return "You are signed out.";
+    case "finish-later":
+      return `Your email is confirmed. When you are ready, sign in with ${METHOD[notice.via]} and you continue where you left off.`;
+    case "password-changed":
+      return "Password changed. Enter your new password below.";
+  }
+}
 
 export function SignInStep({ draft, dispatch, act }: StepProps) {
   const busy = draft.busy !== null;
   const notice = draft.notice;
-  const emailFirst = notice?.kind === "finish-later" && notice.emailFirst;
+  const emailFirst = notice?.kind === "finish-later" && notice.via === "email";
   const githubNote = (
     <p
       data-testid="signin-github-note"
@@ -79,7 +90,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
               data-testid="signin-resend-confirmation"
               disabled={busy}
               onClick={act.resendFromSignIn}
-              className={`${outlineButton} h-11 text-[15px]`}
+              className={`${outlineButton} h-auto min-h-11 py-2.5 text-[15px] whitespace-normal`}
             >
               Send the confirmation link again
             </Button>
@@ -101,22 +112,20 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
         testId="signin-password"
         above={
           notice?.kind === "password-changed" ? (
-            <Success testId="signin-notice">{NOTICE[notice.kind]}</Success>
+            <Success testId="signin-notice">{noticeText(notice)}</Success>
           ) : null
         }
-        label={
-          <div className="flex items-center justify-between gap-2">
-            <FieldLabel htmlFor="signin-password">Password</FieldLabel>
-            <Button
-              type="button"
-              variant="link"
-              data-testid="forgot-password"
-              onClick={act.toForgot}
-              className={`${inlineLink} min-h-11 text-sm`}
-            >
-              Forgot password?
-            </Button>
-          </div>
+        label={<FieldLabel htmlFor="signin-password">Password</FieldLabel>}
+        corner={
+          <Button
+            type="button"
+            variant="link"
+            data-testid="forgot-password"
+            onClick={act.toForgot}
+            className={`${inlineLink} min-h-11 text-sm`}
+          >
+            Forgot password?
+          </Button>
         }
         autoComplete="current-password"
         value={draft.password}
@@ -144,7 +153,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
         <Lead>Welcome back.</Lead>
       </Intro>
       {notice && notice.kind !== "password-changed" ? (
-        <Success testId="signin-notice">{NOTICE[notice.kind]}</Success>
+        <Success testId="signin-notice">{noticeText(notice)}</Success>
       ) : null}
       {emailFirst ? (
         <>

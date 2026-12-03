@@ -194,7 +194,8 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         () => dispatch({ type: "set", patch: { busy: null, resent: true } }),
       );
     },
-    changeEmail: () => go("sign-up"),
+    changeEmail: () =>
+      go("sign-up", session?.kind === "awaiting-confirmation" ? { type: session.type } : {}),
     toSignIn: () => go("sign-in", { password: "", notice: null }),
     toSignUp() {
       dispatch({ type: "restart" });
@@ -272,14 +273,14 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
     },
     finishLater() {
       if (!account) return;
-      const emailFirst = account.via === "email";
+      const via = account.via;
       void call(
         "later",
         () => port.finishLater(),
         () => {
           dispatch({
             type: "set",
-            patch: { password: "", notice: { kind: "finish-later", emailFirst } },
+            patch: { password: "", notice: { kind: "finish-later", via } },
           });
           setSession({ kind: "signed-out" });
         },

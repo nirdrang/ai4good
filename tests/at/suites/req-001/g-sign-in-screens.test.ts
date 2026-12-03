@@ -200,7 +200,7 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
   await withSignIn(ctx, { scenario: 'finish-ngo', step: 'finish', viewport: 'phone' }, async (screen) => {
     await screen.shows('finish-ngo-form');
     await screen.click('finish-later');
-    expect(await screen.text('signin-notice')).toContain('sign in the same way you signed up');
+    expect(await screen.text('signin-notice')).toContain('sign in with your email and password');
     expect(await screen.above('signin-email', 'signin-google'), 'the email form comes first').toBe(true);
     expect(await screen.above('signin-github-note', 'signin-github'), 'the GitHub note sits above its button').toBe(true);
 
@@ -216,7 +216,7 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
 
   await withSignIn(ctx, { scenario: 'finish-volunteer', step: 'finish', viewport: 'phone' }, async (screen) => {
     await screen.click('finish-later');
-    await screen.shows('signin-notice');
+    expect(await screen.text('signin-notice')).toContain('sign in with your email and password');
     await screen.click('signin-github');
     await screen.shows('finish-volunteer-form');
     expect(await screen.count('signed-in-home')).toBe(0);
@@ -236,6 +236,8 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
         await screen.shows(finish);
         expect(await screen.count('auth-back'), `browser Back ${press} keeps the finish step`).toBe(0);
       }
+      await screen.click('finish-later');
+      expect(await screen.text('signin-notice')).toContain(`sign in with ${provider === 'google' ? 'Google' : 'GitHub'}`);
     });
   }
 });

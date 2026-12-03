@@ -85,7 +85,7 @@ export function SignUpStep({ draft, dispatch, act, phone }: StepProps) {
                 key={type.key}
                 data-testid={`type-${type.key}`}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3",
+                  "flex cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 has-focus-visible:ring-2 has-focus-visible:ring-primary has-focus-visible:ring-offset-2",
                   chosen
                     ? "border-2 border-green-800 bg-green-50"
                     : typeError

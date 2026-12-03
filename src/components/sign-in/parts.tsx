@@ -135,35 +135,39 @@ export function PasswordField(props: {
   error?: string | null;
   help?: string;
   above?: ReactNode;
+  corner?: ReactNode;
 }) {
   const helpId = `${props.id}-help`;
   const invalid = props.error != null;
   return (
     <div className="flex flex-col gap-1.5">
       {props.above}
-      {props.label}
-      <div className="relative">
-        <Input
-          id={props.id}
-          data-testid={props.testId}
-          type={props.shown ? "text" : "password"}
-          autoComplete={props.autoComplete}
-          value={props.value}
-          onChange={(event) => props.onChange(event.target.value)}
-          aria-invalid={invalid}
-          aria-describedby={props.help ? helpId : undefined}
-          className={cn(fieldInput, "pr-16")}
-        />
-        <button
-          type="button"
-          data-testid={`${props.testId}-toggle`}
-          onClick={props.onToggle}
-          aria-label={props.shown ? "Hide password" : "Show password"}
-          aria-pressed={props.shown}
-          className="absolute top-0.5 right-1 h-11 cursor-pointer rounded-md px-2.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          {props.shown ? "Hide" : "Show"}
-        </button>
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1.5">
+        {props.label}
+        <div className="relative col-span-2">
+          <Input
+            id={props.id}
+            data-testid={props.testId}
+            type={props.shown ? "text" : "password"}
+            autoComplete={props.autoComplete}
+            value={props.value}
+            onChange={(event) => props.onChange(event.target.value)}
+            aria-invalid={invalid}
+            aria-describedby={props.help ? helpId : undefined}
+            className={cn(fieldInput, "pr-16")}
+          />
+          <button
+            type="button"
+            data-testid={`${props.testId}-toggle`}
+            onClick={props.onToggle}
+            aria-label={props.shown ? "Hide password" : "Show password"}
+            aria-pressed={props.shown}
+            className="absolute top-0.5 right-1 h-11 cursor-pointer rounded-md px-2.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {props.shown ? "Hide" : "Show"}
+          </button>
+        </div>
+        {props.corner ? <div className="col-start-2 row-start-1">{props.corner}</div> : null}
       </div>
       {props.help ? (
         <p
