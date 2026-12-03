@@ -7,6 +7,7 @@ import {
   type AuthPace,
   type AuthScenario,
   type AuthWorld,
+  type Outbox,
 } from "./auth-fixture-world";
 
 type AuthRoute = { step: Step; depth: number };
@@ -61,9 +62,12 @@ export function AuthShell() {
     navigate("sign-in", { replace: true });
   }
 
+  const outbox = world.outbox();
   return (
-    <div className="auth-shell flex min-h-dvh flex-col text-base leading-normal md:flex-row">
-      <div className="min-w-0 flex-1">
+    <div className="auth-shell flex min-h-dvh flex-col text-base leading-normal xl:flex-row">
+      <div
+        className={`min-w-0 flex-1 ${outbox.kind === "empty" ? "" : "max-xl:flex-none max-xl:*:min-h-0"}`}
+      >
         {route.step === "home" ? (
           <SignedInHome
             world={world}
@@ -81,20 +85,19 @@ export function AuthShell() {
           />
         )}
       </div>
-      <SampleOutbox world={world} />
+      <SampleOutbox world={world} outbox={outbox} />
     </div>
   );
 }
 
-function SampleOutbox({ world }: { world: AuthWorld }) {
-  const outbox = world.outbox();
+function SampleOutbox({ world, outbox }: { world: AuthWorld; outbox: Outbox }) {
   if (outbox.kind === "empty") return null;
   const known = world.knownEmails();
   return (
-    <aside className="border-t border-border bg-background p-4 md:w-72 md:shrink-0 md:border-t-0 md:border-l">
+    <aside className="border-t border-border bg-background p-4 xl:w-72 xl:shrink-0 xl:border-t-0 xl:border-l">
       <div
-        data-testid={outbox.kind === "confirm" ? "preview-open-link" : "preview-reset-box"}
-        className="flex flex-col gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/50 p-3.5"
+        data-testid={outbox.kind === "reset" ? "preview-reset-box" : "preview-open-link"}
+        className="flex max-w-[480px] flex-col gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/50 p-3.5 wrap-anywhere"
       >
         <span className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
           Design preview only
