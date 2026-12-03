@@ -199,6 +199,10 @@ export function openAuthWorld(
   }
 
   function enter(next: AuthSession): AuthSession {
+    const staleNote =
+      (outbox.kind === "taken" && next.kind !== "awaiting-confirmation") ||
+      (outbox.kind === "confirmed" && (next.kind === "signed-in" || next.kind === "signed-out"));
+    if (staleNote) outbox = { kind: "empty" };
     session = next;
     changed();
     return next;
