@@ -391,7 +391,7 @@ function LogoField({ form, onLogoFile, onRemoveLogo }: ProfileFormProps) {
             className={cn(
               ACTION,
               OUTLINE,
-              "relative inline-flex cursor-pointer items-center border has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-actor-dev has-[input:focus-visible]:ring-offset-2",
+              "relative inline-flex cursor-pointer items-center border has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50 has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-actor-dev has-[input:focus-visible]:ring-offset-2",
             )}
           >
             <input

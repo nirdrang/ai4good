@@ -16,6 +16,8 @@ export type HomeViewProps = {
   draftDiscarded: boolean;
   confirmDiscard: string | null;
   openDeclines: readonly string[];
+  detailsOpen: boolean;
+  onDetailsToggle: (open: boolean) => void;
   onEdit: () => void;
   onOpen: (target: NextTarget, project: string | null, focus: FocusTarget) => void;
   onAskDiscard: (projectId: string) => void;
@@ -91,7 +93,15 @@ export function HomeView(props: HomeViewProps) {
           </span>
         ) : null}
 
-        {phone ? <OrgCard profile={profile} phone onEdit={props.onEdit} /> : null}
+        {phone ? (
+          <OrgCard
+            profile={profile}
+            phone
+            onEdit={props.onEdit}
+            detailsOpen={props.detailsOpen}
+            onDetailsToggle={props.onDetailsToggle}
+          />
+        ) : null}
 
         {projects.length === 0 ? (
           <div

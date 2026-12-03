@@ -219,6 +219,8 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
               draftDiscarded={state.draftDiscarded}
               confirmDiscard={state.confirmDiscard}
               openDeclines={state.openDeclines}
+              detailsOpen={state.detailsOpen}
+              onDetailsToggle={(isOpen) => dispatch({ type: "details-toggled", open: isOpen })}
               onEdit={() => dispatch({ type: "open-edit" })}
               onOpen={open}
               onAskDiscard={(projectId) => dispatch({ type: "ask-discard", projectId })}

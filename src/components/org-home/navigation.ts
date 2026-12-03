@@ -68,6 +68,7 @@ export type ScreenState = {
   readonly draftDiscarded: boolean;
   readonly confirmDiscard: string | null;
   readonly openDeclines: readonly string[];
+  readonly detailsOpen: boolean;
   readonly account: boolean;
   readonly focus: FocusRequest | null;
 };
@@ -102,7 +103,8 @@ export type ScreenEvent =
   | { readonly type: "keep-draft"; readonly projectId: string }
   | { readonly type: "dismiss-discard" }
   | { readonly type: "draft-discarded"; readonly snapshot: HomeSnapshot }
-  | { readonly type: "decline-toggled"; readonly projectId: string; readonly open: boolean };
+  | { readonly type: "decline-toggled"; readonly projectId: string; readonly open: boolean }
+  | { readonly type: "details-toggled"; readonly open: boolean };
 
 const HEADING: FocusTarget = { kind: "heading" };
 
@@ -115,6 +117,7 @@ export const initialState: ScreenState = {
   draftDiscarded: false,
   confirmDiscard: null,
   openDeclines: [],
+  detailsOpen: false,
   account: false,
   focus: null,
 };
@@ -340,5 +343,7 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
       const others = state.openDeclines.filter((id) => id !== event.projectId);
       return { ...state, openDeclines: event.open ? [...others, event.projectId] : others };
     }
+    case "details-toggled":
+      return { ...state, detailsOpen: event.open };
   }
 }

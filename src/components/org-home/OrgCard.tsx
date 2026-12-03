@@ -121,10 +121,14 @@ export function OrgCard({
   profile,
   phone,
   onEdit,
+  detailsOpen = false,
+  onDetailsToggle,
 }: {
   profile: OrgProfile;
   phone: boolean;
   onEdit: () => void;
+  detailsOpen?: boolean;
+  onDetailsToggle?: (open: boolean) => void;
 }) {
   const identity = (
     <div className="flex items-center gap-3">
@@ -151,7 +155,15 @@ export function OrgCard({
             call.
           </p>
         ) : null}
-        <details data-testid={testIds.orgDetails} className="group">
+        <details
+          data-testid={testIds.orgDetails}
+          className="group"
+          open={detailsOpen}
+          onToggle={(event) => {
+            const { open } = event.currentTarget;
+            if (open !== detailsOpen) onDetailsToggle?.(open);
+          }}
+        >
           <summary className={cn(DISCLOSURE, FOCUS)}>
             <ChevronRight
               aria-hidden="true"
