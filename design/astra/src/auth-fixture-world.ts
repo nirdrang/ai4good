@@ -204,7 +204,8 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
     async resendConfirmation(email) {
       await settle();
       const stored = accounts.get(email.toLowerCase());
-      if (stored && !stored.confirmed) outbox = { kind: "confirm", email: stored.email };
+      if (stored?.confirmed) return ok(session);
+      if (stored) outbox = { kind: "confirm", email: stored.email };
       return ok(enter({ kind: "awaiting-confirmation", email, type: stored?.type ?? "ngo" }));
     },
     async signIn({ email, password }) {
