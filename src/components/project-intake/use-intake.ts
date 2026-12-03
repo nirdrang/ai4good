@@ -271,6 +271,12 @@ export function useIntake(port: IntakePort, start: StartView) {
   const saveRevision = useRef(0);
   const savePending = useRef(false);
   const openingAsked = useRef(new Set<ProjectId>());
+  const portQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(<T,>(run: () => Promise<T>): Promise<T> => {
+    const next = portQueue.current.then(run);
+    portQueue.current = next.catch(() => undefined);
+    return next;
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -317,14 +323,14 @@ export function useIntake(port: IntakePort, start: StartView) {
       saveTimer.current = setTimeout(
         () => {
           savePending.current = false;
-          void port.saveDraft(draft).then((result) => {
+          void enqueue(() => port.saveDraft(draft)).then((result) => {
             if (result.ok && revision === saveRevision.current) dispatch({ type: "saved" });
           });
         },
         empty ? 0 : SAVE_DELAY_MS,
       );
     },
-    [port],
+    [port, enqueue],
   );
 
   const actions = useMemo(
@@ -346,7 +352,7 @@ export function useIntake(port: IntakePort, start: StartView) {
         savePending.current = false;
         saveRevision.current += 1;
         dispatch({ type: "discard" });
-        void port.discardDraft();
+        void enqueue(() => port.discardDraft());
       },
       ack: (checked: boolean) => dispatch({ type: "ack", checked }),
       post: async () => {
@@ -362,11 +368,14 @@ export function useIntake(port: IntakePort, start: StartView) {
         clearTimeout(saveTimer.current);
         savePending.current = false;
         saveRevision.current += 1;
-        const result = await port.post({
-          title: draft.title.trim(),
-          description: draft.description.trim(),
-          urgency: draft.urgency,
-        });
+        const urgency = draft.urgency;
+        const result = await enqueue(() =>
+          port.post({
+            title: draft.title.trim(),
+            description: draft.description.trim(),
+            urgency,
+          }),
+        );
         dispatch(result.ok ? { type: "posted", project: result.value } : { type: "post-failed" });
       },
       openProject: (id: ProjectId) => dispatch({ type: "open-project", id }),
@@ -379,12 +388,13 @@ export function useIntake(port: IntakePort, start: StartView) {
         if (savePending.current) {
           clearTimeout(saveTimer.current);
           savePending.current = false;
-          await port.saveDraft(latest.current.draft);
+          const draft = latest.current.draft;
+          void enqueue(() => port.saveDraft(draft));
         }
-        await port.signOut();
+        await enqueue(() => port.signOut());
       },
     }),
-    [port, edit],
+    [port, edit, enqueue],
   );
 
   return { state, actions };

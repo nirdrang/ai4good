@@ -67,34 +67,55 @@ export function errorSummary(problems: FormProblems): string {
 export type ContactKind = "an email address" | "a phone number" | "a street address";
 export type FieldCheck = { contacts: ContactKind[]; name: string; health: string };
 
+const ADDRESS_WORD = "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[A-Za-z'-]+\\s+)";
+
 function addressPatterns(global: boolean): RegExp[] {
   const flag = global ? "g" : "";
   return [
     new RegExp(
-      "\\b\\d{1,5}[a-z]?\\s+([A-Za-z'-]+\\s+){1,3}(street|st|road|rd|avenue|ave|lane|ln|drive|dr|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove|square|sq)\\b",
+      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(street|road|rd|avenue|ave|lane|ln|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove)\\b`,
       `${flag}i`,
     ),
     new RegExp(
-      "\\b\\d{1,5}[a-z]?\\s+([A-Z][A-Za-z'-]*\\s+){1,3}(Way|Court|Ct|Place|Pl|Close|Green|Row|Walk|Hill|Rise)\\b",
+      "\\b\\d{1,5}[a-z]?\\s+([A-Z][A-Za-z'-]*\\s+){1,4}(Way|Court|Ct|Place|Pl|Close|Green|Row|Walk|Hill|Rise|Drive|Dr|St|Square|Sq)\\b",
       flag,
     ),
   ];
 }
 
-function isPhone(run: string): boolean {
-  const trimmed = run.trim();
-  if (/^\d{7,9}$|^\d{4}-\d{2}-\d{2}$|^\d{1,2}[.:]\d{2}(\s*-\s*\d{1,2}[.:]\d{2})?$/.test(trimmed))
-    return false;
-  return trimmed
-    .split(/\s+-\s+|(?<=^\d{4})-(?=\d{4}$)/)
-    .some((part) => part.replace(/\D/g, "").length >= 7);
+const DATES_AND_TIMES: readonly RegExp[] = [
+  /(?<!\d|\d[.-])(19|20)\d{2}\s*[-\u2013]\s*(19|20)\d{2}(?!\d|[.-]\d)/g,
+  /(?<!\d|\d[.-])(19|20)\d{2}-\d{1,2}-\d{1,2}(?!\d|[.-]\d)/g,
+  /(?<!\d|\d[.-])\d{1,2}[./-]\d{1,2}[./-](19|20)\d{2}(?!\d|[.-]\d)/g,
+  /(?<!\d|\d[.:])\d{1,2}[.:]\d{2}(?!\d|[.:]\d)/g,
+];
+
+const YEARS_AND_REGISTER_NUMBERS: readonly RegExp[] = [
+  /(?<!\d|\d[.,-])(19|20)\d{2}(?!\d|[.,-]\d)/g,
+  /(?<!\d|\d[.,-])\d{7,9}(?!\d|[.,-]\d)/g,
+];
+
+function maskRanges(text: string): string {
+  return text.replace(/(?<!\d|\d[.,])(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)(?!\d|[.,]\d)/g, (range, from, to) => {
+    const low = Number(from.replace(/,/g, ""));
+    const high = Number(to.replace(/,/g, ""));
+    return low < high && (low % 10 === 0 || high % 10 === 0) ? " " : range;
+  });
+}
+
+function hasPhone(text: string): boolean {
+  let rest = text;
+  for (const pattern of DATES_AND_TIMES) rest = rest.replace(pattern, " ");
+  rest = maskRanges(rest);
+  for (const pattern of YEARS_AND_REGISTER_NUMBERS) rest = rest.replace(pattern, " ");
+  const runs = rest.match(/\+?\(?\d[\d\s().-]{5,}\d/g) ?? [];
+  return runs.some((run) => run.replace(/\D/g, "").length >= 7);
 }
 
 function contactsIn(text: string): ContactKind[] {
   const kinds: ContactKind[] = [];
   if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text)) kinds.push("an email address");
-  const runs = text.match(/\+?\(?\d[\d\s().-]{5,}\d/g) ?? [];
-  if (runs.some(isPhone)) kinds.push("a phone number");
+  if (hasPhone(text)) kinds.push("a phone number");
   if (addressPatterns(false).some((pattern) => pattern.test(text))) kinds.push("a street address");
   return kinds;
 }
@@ -107,7 +128,7 @@ function healthIn(text: string): string {
 }
 
 const NOT_A_NAME =
-  /^(The|This|That|These|Every|Each|Our|We|Some|Most|Last|Next|On|In|At|For|When|If|Then|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Google|Microsoft|Excel|Sheets|Word|Facebook|Harbor|Community|Kitchen|Food|Bank|Pantry|Eastside|Northside|High|Street|Road|Avenue|Lane|Animal|Shelter|Centre|Center|Church|School|Club|Trust|Foundation|Society|Charity|Council|House|Hall|Library|Hospital|Clinic|Group|Project|Garden|Park|Market|Youth|Legal|Aid|Refugee|Women|Men|Family|Families|Reading|City|Town|North|South|East|West|Saint|St)$/;
+  /^(The|This|That|These|Every|Each|Our|We|Some|Most|Last|Next|On|In|At|For|When|If|Then|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|Google|Microsoft|Excel|Sheets|Word|Facebook|Harbor|Community|Kitchen|Food|Bank|Pantry|Eastside|Northside|High|Street|Road|Avenue|Lane|Animal|Shelter|Centre|Center|Church|School|Club|Trust|Foundation|Society|Charity|Council|House|Hall|Library|Hospital|Clinic|Group|Project|Garden|Park|Market|Youth|Legal|Aid|Refugee|Women|Men|Family|Families|Reading|City|Town|North|South|East|West|Saint|St|Gardens|Way|Court|Place|Close|Green|Row|Walk|Hill|Rise|Drive|Crescent|Terrace|Mews|Parade|Grove|Square)$/;
 
 function nameIn(text: string): string {
   let rest = text;
