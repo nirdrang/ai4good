@@ -1,0 +1,5 @@
+Round 3, Sam, Claude lane (pstack-opus-medium). Full report returned as text; summary:
+Works: all six tasks at both sizes, incl. keyboard role choice, resend countdown not restarted by a second submit, change email, confirm and link, Back after account exists, GitHub sign-up, sign-in paths and errors (malformed email focused), Finish later resuming, keyboard-only reset with same-password and old-password checks, sign out.
+Does not work (2), both in the preview shell: (1) after "Use a different email" then Continue with GitHub, the outbox still offers the old confirmation link; opening it only hides the box. (2) the sign-up sample starts with no accounts, so the sample people's emails sign up as new there.
+Hints: GitHub note placement on the Finish-later sign-in layout; one sign-in layout; malformed-email banner clears only on submit; "your earlier link still works" line; desktop preview column easy to miss; terms tick before GitHub link does nothing visible.
+2 interactions do not work.
