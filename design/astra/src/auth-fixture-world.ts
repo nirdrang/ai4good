@@ -169,6 +169,7 @@ export function openAuthWorld(
   let googlePerson: Person | null = null;
   const acknowledgments: Acknowledgment[] = [];
   const lastMail = new Map<string, number>();
+  const resetLinks = new Set<string>();
   let githubHolder = start.accounts.find((stored) => stored.github)?.email ?? null;
   const outside = new Set<(session: AuthSession) => void>();
   const watchers = new Set<() => void>();
@@ -349,8 +350,11 @@ export function openAuthWorld(
     },
     async requestReset(email) {
       await settle();
-      const refusal = tooSoon("reset", email);
-      outbox = { kind: "reset", email, known: accounts.has(email.toLowerCase()) };
+      const key = email.toLowerCase();
+      const known = accounts.has(key);
+      const refusal = tooSoon("reset", key);
+      if (!refusal && known) resetLinks.add(key);
+      if (!known || resetLinks.has(key)) outbox = { kind: "reset", email, known };
       changed();
       return refusal ?? ok(undefined);
     },
@@ -401,7 +405,7 @@ export function openAuthWorld(
       } else changed();
     },
     openResetLink() {
-      if (outbox.kind !== "reset" || !outbox.known) return;
+      if (outbox.kind !== "reset" || !resetLinks.delete(outbox.email.toLowerCase())) return;
       const email = outbox.email;
       outbox = { kind: "empty" };
       fromOutside({ kind: "recovering", email });

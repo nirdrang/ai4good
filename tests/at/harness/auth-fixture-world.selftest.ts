@@ -47,3 +47,45 @@ describe('the sample auth world finds a provider sign-in by its identity', () =>
     expect(auth.knownEmails()).toEqual(['sam.rivera@gmail.com']);
   });
 });
+
+describe('the sample auth world lets a reset link work once', () => {
+  it('drops a used link even when a too-soon request follows', async () => {
+    const auth = world('forgot');
+    const email = 'dana@harborkitchen.org';
+    await auth.port.requestReset(email);
+    auth.openResetLink();
+    expect(auth.session()).toEqual({ kind: 'recovering', email });
+    expect((await auth.port.saveNewPassword('Harbor-2030')).ok).toBe(true);
+
+    auth.tick(10_000);
+    const again = await auth.port.requestReset(email);
+    expect(!again.ok && again.refusal.kind).toBe('too-soon');
+    expect(auth.outbox().kind, 'no link is offered again').not.toBe('reset');
+    auth.openResetLink();
+    expect(auth.session().kind).toBe('signed-out');
+  });
+
+  it('drops a link opened while a second request was pending', async () => {
+    const auth = world('forgot');
+    const email = 'dana@harborkitchen.org';
+    await auth.port.requestReset(email);
+    auth.tick(10_000);
+    const pending = auth.port.requestReset(email);
+    auth.openResetLink();
+    await pending;
+    expect(auth.outbox().kind).toBe('empty');
+    expect((await auth.port.saveNewPassword('Harbor-2030')).ok).toBe(true);
+    auth.openResetLink();
+    expect(auth.session().kind).toBe('signed-out');
+  });
+
+  it('offers a fresh link once the wait is over', async () => {
+    const auth = world('forgot');
+    const email = 'dana@harborkitchen.org';
+    await auth.port.requestReset(email);
+    auth.openResetLink();
+    auth.tick(61_000);
+    await auth.port.requestReset(email);
+    expect(auth.outbox()).toEqual({ kind: 'reset', email, known: true });
+  });
+});
