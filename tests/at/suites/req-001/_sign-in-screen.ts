@@ -45,6 +45,18 @@ export class SignInPage {
     return this.page.press(by(testId), key);
   }
 
+  back(): Promise<void> {
+    return this.page.back();
+  }
+
+  installClock(): Promise<void> {
+    return this.page.installClock();
+  }
+
+  fastForward(ms: number): Promise<void> {
+    return this.page.fastForward(ms);
+  }
+
   value(testId: string): Promise<string> {
     return this.page.value(by(testId));
   }

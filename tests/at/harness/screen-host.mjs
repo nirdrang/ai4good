@@ -193,6 +193,18 @@ const ops = {
     await entry(page).page.reload({ waitUntil: 'load' });
     return null;
   },
+  async back({ page }) {
+    await entry(page).page.goBack({ waitUntil: 'commit' });
+    return null;
+  },
+  async installClock({ page }) {
+    await entry(page).page.clock.install();
+    return null;
+  },
+  async fastForward({ page, ms }) {
+    await entry(page).page.clock.fastForward(Number(ms));
+    return null;
+  },
   async close({ page }) {
     const found = pages.get(page);
     if (!found) return null;
