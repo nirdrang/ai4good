@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsPhone } from "../discovery/use-is-phone";
@@ -77,18 +77,25 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
   const lastShown = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(signedOut ? byTestId("signin-notice") : null);
   const resolvedFor = useRef<Step | null>(null);
+  const version = useRef(0);
+
+  const adopt = useCallback((next: AuthSession) => {
+    version.current += 1;
+    setSession(next);
+  }, []);
 
   useEffect(() => {
     let live = true;
+    const at = version.current;
     port.session().then((current) => {
-      if (live) setSession(current);
+      if (live && version.current === at) adopt(current);
     });
-    const stop = port.subscribe(setSession);
+    const stop = port.subscribe(adopt);
     return () => {
       live = false;
       stop();
     };
-  }, [port]);
+  }, [port, adopt]);
 
   const shown = session
     ? resolveStep(step, { session, resetSent: draft.resetSentTo !== null })
@@ -139,23 +146,33 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
     if (changed && !first) root.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   });
 
+  async function answer<T>(run: () => Promise<Result<T>>): Promise<Result<T> | null> {
+    const at = version.current;
+    const result = await run();
+    if (version.current === at) return result;
+    dispatch({ type: "set", patch: { busy: null } });
+    return null;
+  }
+
   async function call<T>(busy: Busy, run: () => Promise<Result<T>>, done: (value: T) => void) {
     dispatch({ type: "busy", busy });
-    const result = await run();
+    const result = await answer(run);
+    if (!result) return;
     if (result.ok) done(result.value);
     else dispatch({ type: "failed", message: refusalText(result.refusal) });
   }
 
-  async function mail(
+  async function mail<T>(
     busy: Busy,
     email: string,
-    run: () => Promise<Result<unknown>>,
-    done: (wait: MailWait, sent: boolean) => void,
+    run: () => Promise<Result<T>>,
+    done: (wait: MailWait, result: Result<T>) => void,
   ) {
     dispatch({ type: "busy", busy });
-    const result = await run();
+    const result = await answer(run);
+    if (!result) return;
     const wait = mailWait(email, result);
-    if (wait) done(wait, result.ok);
+    if (wait) done(wait, result);
     else if (!result.ok) dispatch({ type: "failed", message: refusalText(result.refusal) });
   }
 
@@ -182,22 +199,25 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
       if (!type || emailProblem(draft.email) || passwordProblem(draft.password))
         return invalid("submit");
       const email = draft.email.trim();
+      let waiting: AuthSession | null = null;
       void mail(
         "submit",
         email,
         async () => {
           const result = await port.signUp({ type, email, password: draft.password });
-          if (result.ok) setSession(result.value);
-          else if (result.refusal.kind === "too-soon") setSession(await port.session());
+          waiting = result.ok ? result.value : await port.session();
           return result;
         },
-        (confirmWait) => go("check-email", { resent: false, confirmWait }),
+        (confirmWait) => {
+          if (waiting) adopt(waiting);
+          go("check-email", { resent: false, confirmWait });
+        },
       );
     },
     signUpWith(provider: Provider) {
       const type = draft.type;
       if (!type) return invalid("oauth");
-      void call(provider, () => port.continueWith(provider, type), setSession);
+      void call(provider, () => port.continueWith(provider, type), adopt);
     },
     resendConfirmation() {
       if (session?.kind !== "awaiting-confirmation") return;
@@ -206,10 +226,10 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         "resend",
         email,
         () => port.resendConfirmation(email),
-        (confirmWait, sent) =>
+        (confirmWait, result) =>
           settleResend(
-            sent ? "resend-status" : "resend-wait",
-            sent ? { confirmWait, resent: true } : { confirmWait },
+            result.ok ? "resend-status" : "resend-wait",
+            result.ok ? { confirmWait, resent: true } : { confirmWait },
           ),
       );
     },
@@ -237,8 +257,9 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
       if (!email || !draft.password) return refuse("Enter your email and password.", false);
       dispatch({ type: "set", patch: { notice: null } });
       dispatch({ type: "busy", busy: "submit" });
-      void port.signIn({ email, password: draft.password }).then((result) => {
-        if (result.ok) return setSession(result.value);
+      void answer(() => port.signIn({ email, password: draft.password })).then((result) => {
+        if (!result) return;
+        if (result.ok) return adopt(result.value);
         const wrong = result.refusal.kind === "wrong-credentials";
         if (wrong) pendingFocus.current = "#signin-password";
         dispatch({
@@ -253,21 +274,18 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
       });
     },
     signInWith(provider: Provider) {
-      void call(provider, () => port.continueWith(provider, null), setSession);
+      void call(provider, () => port.continueWith(provider, null), adopt);
     },
     resendFromSignIn() {
       const email = draft.email.trim().toLowerCase();
       void mail(
         "resend",
         email,
-        async () => {
-          const result = await port.resendConfirmation(email);
-          if (result.ok) setSession(result.value);
-          return result;
-        },
-        (confirmWait, sent) => {
-          if (sent) return go("check-email", { busy: null, resent: true, confirmWait });
-          settleResend("signin-resend-wait", { confirmWait });
+        () => port.resendConfirmation(email),
+        (confirmWait, result) => {
+          if (!result.ok) return settleResend("signin-resend-wait", { confirmWait });
+          adopt(result.value);
+          go("check-email", { busy: null, resent: true, confirmWait });
         },
       );
     },
@@ -278,7 +296,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         () => port.linkGithub(),
         (github) => {
           pendingFocus.current = byTestId("github-linked");
-          setSession({ kind: "unfinished", account: { ...account, github } });
+          adopt({ kind: "unfinished", account: { ...account, github } });
           dispatch({ type: "set", patch: { busy: null } });
         },
       );
@@ -294,11 +312,11 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         authority: true,
         terms: true,
       } as const;
-      void call("submit", () => port.finishNgo(input), setSession);
+      void call("submit", () => port.finishNgo(input), adopt);
     },
     finishVolunteer() {
       if (!account?.github || !draft.terms) return invalid("submit");
-      void call("submit", () => port.finishVolunteer({ terms: true }), setSession);
+      void call("submit", () => port.finishVolunteer({ terms: true }), adopt);
     },
     finishLater() {
       if (!account) return;
@@ -311,7 +329,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
             type: "set",
             patch: { email: account.email, password: "", notice: { kind: "finish-later", via } },
           });
-          setSession({ kind: "signed-out" });
+          adopt({ kind: "signed-out" });
         },
       );
     },
@@ -332,10 +350,10 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         "resend",
         email,
         () => port.requestReset(email),
-        (resetWait, sent) =>
+        (resetWait, result) =>
           settleResend(
-            sent ? "reset-resend-status" : "reset-wait",
-            sent ? { resetWait, resetResent: true } : { resetWait },
+            result.ok ? "reset-resend-status" : "reset-wait",
+            result.ok ? { resetWait, resetResent: true } : { resetWait },
           ),
       );
     },
@@ -343,12 +361,13 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
       if (passwordProblem(draft.password)) return invalid("submit");
       const password = draft.password;
       dispatch({ type: "busy", busy: "submit" });
-      void port.saveNewPassword(password).then((result) => {
+      void answer(() => port.saveNewPassword(password)).then((result) => {
+        if (!result) return;
         if (result.ok) {
           pendingFocus.current = "#signin-password";
           dispatch({ type: "set", patch: { password: "", notice: { kind: "password-changed" } } });
           navigate("sign-in", { fresh: true });
-          setSession({ kind: "signed-out" });
+          adopt({ kind: "signed-out" });
         } else if (result.refusal.kind === "same-password") {
           pendingFocus.current = INVALID;
           dispatch({

@@ -48,6 +48,21 @@ describe('the sample auth world finds a provider sign-in by its identity', () =>
   });
 });
 
+describe('the sample auth world never lets a late answer replace a newer session', () => {
+  it('keeps the session a confirmation link opened while a sign-up was pending', async () => {
+    const auth = world('sign-up');
+    const email = 'lee@example.org';
+    await auth.port.signUp({ type: 'volunteer', email, password: 'Lee-pass-2026' });
+    auth.tick(5_000);
+    const pending = auth.port.signUp({ type: 'volunteer', email, password: 'Lee-pass-2026' });
+    auth.openConfirmation();
+    const late = await pending;
+    expect(late.ok, 'the overtaken answer is a refusal').toBe(false);
+    expect(account(auth.session())).toEqual({ kind: 'unfinished', email });
+    expect(auth.outbox()).toEqual({ kind: 'confirmed', email });
+  });
+});
+
 describe('the sample auth world lets a reset link work once', () => {
   it('drops a used link even when a too-soon request follows', async () => {
     const auth = world('forgot');

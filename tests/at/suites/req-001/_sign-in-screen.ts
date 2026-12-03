@@ -152,7 +152,7 @@ export class SignInPage {
   }
 }
 
-export type SignInGiven = { scenario: AuthScenario; step: AuthStep; viewport: Viewport };
+export type SignInGiven = { scenario: AuthScenario; step: AuthStep; viewport: Viewport; pace?: 'test' | 'demo' };
 
 export function signInScreens() {
   const driver = useScreenDriver({ viteConfig: 'design/astra/vite.config.ts', enabled: TIER === 'loop' });
@@ -167,7 +167,7 @@ export function signInScreens() {
     await ctx.open();
     const opened = await driver.open({
       viewport: given.viewport,
-      url: (base) => shellUrl(base, given.scenario, `auth/${given.step}`),
+      url: (base) => shellUrl(base, given.scenario, `auth/${given.step}`, given.pace),
     });
     try {
       await body(new SignInPage(opened.page, given.viewport));

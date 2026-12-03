@@ -175,13 +175,18 @@ export function openAuthWorld(
   const outside = new Set<(session: AuthSession) => void>();
   const watchers = new Set<() => void>();
 
-  const settle = () => new Promise<void>((done) => setTimeout(done, pace === "demo" ? 700 : 0));
+  async function superseded(): Promise<boolean> {
+    const before = session;
+    await new Promise<void>((done) => setTimeout(done, pace === "demo" ? 700 : 0));
+    return session !== before;
+  }
   const changed = () => watchers.forEach((listener) => listener());
   const ok = <T>(value: T): Result<T> => ({ ok: true, value });
   const refused = (message: string): Result<never> => ({
     ok: false,
     refusal: { kind: "unavailable", message },
   });
+  const movedOn = () => refused("Something changed while this was in progress. Try again.");
 
   function tooSoon(kind: MailKind, email: string): Result<never> | null {
     const key = `${kind} ${email.toLowerCase()}`;
@@ -218,7 +223,7 @@ export function openAuthWorld(
       return () => outside.delete(listener);
     },
     async signUp({ type, email, password }) {
-      await settle();
+      if (await superseded()) return movedOn();
       const key = email.toLowerCase();
       const existing = accounts.get(key);
       const refusal = tooSoon("confirm", key);
@@ -245,7 +250,7 @@ export function openAuthWorld(
       return refusal ?? ok(waiting);
     },
     async resendConfirmation(email) {
-      await settle();
+      if (await superseded()) return movedOn();
       const refusal = tooSoon("confirm", email);
       if (refusal) return refusal;
       const stored = accounts.get(email.toLowerCase());
@@ -254,7 +259,7 @@ export function openAuthWorld(
       return ok(enter({ kind: "awaiting-confirmation", email, type: stored?.type ?? "ngo" }));
     },
     async signIn({ email, password }) {
-      await settle();
+      if (await superseded()) return movedOn();
       const stored = accounts.get(email.toLowerCase());
       if (!stored || stored.password === null || stored.password !== password) {
         return { ok: false, refusal: { kind: "wrong-credentials" } };
@@ -264,7 +269,7 @@ export function openAuthWorld(
       return ok(enter(signedInAs(stored, "email")));
     },
     async continueWith(provider: Provider, type: AccountType | null) {
-      await settle();
+      if (await superseded()) return movedOn();
       const person =
         provider === "github" || type === "volunteer"
           ? SAM
@@ -296,7 +301,7 @@ export function openAuthWorld(
       return ok(enter(signedInAs(stored, provider)));
     },
     async linkGithub() {
-      await settle();
+      if (await superseded()) return movedOn();
       const stored = current();
       if (!stored) return refused("Sign in again to link GitHub.");
       stored.github = SAM_GITHUB;
@@ -307,7 +312,7 @@ export function openAuthWorld(
       return ok(SAM_GITHUB);
     },
     async finishNgo(input) {
-      await settle();
+      if (await superseded()) return movedOn();
       const stored = current();
       if (!stored || session.kind !== "unfinished" || stored.type !== "ngo") {
         return refused("Sign in again to finish signing up.");
@@ -331,7 +336,7 @@ export function openAuthWorld(
       );
     },
     async finishVolunteer() {
-      await settle();
+      if (await superseded()) return movedOn();
       const stored = current();
       if (!stored?.github || session.kind !== "unfinished")
         return refused("Link GitHub to finish.");
@@ -345,12 +350,12 @@ export function openAuthWorld(
       );
     },
     async finishLater() {
-      await settle();
+      if (await superseded()) return movedOn();
       enter({ kind: "signed-out" });
       return ok(undefined);
     },
     async requestReset(email) {
-      await settle();
+      if (await superseded()) return movedOn();
       const key = email.toLowerCase();
       const known = accounts.has(key);
       const refusal = tooSoon("reset", key);
@@ -360,7 +365,7 @@ export function openAuthWorld(
       return refusal ?? ok(undefined);
     },
     async saveNewPassword(password) {
-      await settle();
+      if (await superseded()) return movedOn();
       if (session.kind !== "recovering") return refused("Open the reset link again.");
       const stored = accounts.get(session.email.toLowerCase());
       if (stored?.password === password) return { ok: false, refusal: { kind: "same-password" } };
@@ -369,7 +374,7 @@ export function openAuthWorld(
       return ok(undefined);
     },
     async signOut() {
-      await settle();
+      if (await superseded()) return movedOn();
       enter({ kind: "signed-out" });
       return ok(undefined);
     },

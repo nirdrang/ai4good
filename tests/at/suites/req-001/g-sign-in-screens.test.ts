@@ -134,6 +134,24 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
     expect(await screen.text('resend-status')).toContain('We sent another link.');
     expect(await screen.attribute('resend-email', 'disabled')).not.toBeNull();
   });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+    await screen.installClock();
+    const email = 'lee@riversideshelter.org';
+    await screen.signUpByEmail('volunteer', email, 'Riverside-2026');
+    await screen.fastForward(1_000);
+    expect(await screen.text('check-email-address')).toBe(email);
+    await screen.click('change-email');
+    await screen.click('signup-submit');
+    expect(await screen.text('signup-submit')).toBe('Creating your account…');
+    await screen.click('preview-confirm');
+    expect(await screen.text('finish-volunteer-form')).toContain(`Email confirmed: ${email}`);
+    await screen.fastForward(1_000);
+    await screen.click('link-github');
+    await screen.fastForward(1_000);
+    expect(await screen.text('github-linked'), 'the late sign-up answer left the confirmed session').toContain('@samrivera');
+    expect(await screen.count('check-email')).toBe(0);
+  });
 });
 
 atTest('AT-001.44', 'the NGO finish step records the organisation, the signer and the agreement', UI, async (ctx) => {
