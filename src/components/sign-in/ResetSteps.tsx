@@ -11,7 +11,10 @@ import {
   inlineLink,
   outlineButton,
   primaryButton,
+  SentAgain,
+  WaitLine,
 } from "./parts";
+import { useSecondsLeft } from "./resend-wait";
 import type { StepProps } from "./step-props";
 
 export function ForgotStep({ draft, dispatch, act }: StepProps) {
@@ -67,6 +70,7 @@ export function ForgotStep({ draft, dispatch, act }: StepProps) {
 }
 
 export function ForgotSentStep({ draft, act }: StepProps) {
+  const seconds = useSecondsLeft(draft.resetWait, draft.resetSentTo);
   return (
     <section data-testid="reset-sent" className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
@@ -81,21 +85,14 @@ export function ForgotSentStep({ draft, act }: StepProps) {
         type="button"
         variant="outline"
         data-testid="reset-resend"
-        disabled={draft.resetResent || draft.busy !== null}
+        disabled={seconds > 0 || draft.busy !== null}
         onClick={act.resendReset}
         className={outlineButton}
       >
-        {draft.busy === "resend"
-          ? "Sending…"
-          : draft.resetResent
-            ? "Sent again"
-            : "Send another reset link"}
+        {draft.busy === "resend" ? "Sending…" : "Send another reset link"}
       </Button>
-      {draft.resetResent ? (
-        <p role="status" className="text-sm text-green-800">
-          We sent another link. It can take a minute to arrive; check your spam folder too.
-        </p>
-      ) : null}
+      {draft.resetResent ? <SentAgain testId="reset-resend-status" /> : null}
+      <WaitLine testId="reset-wait" seconds={seconds} />
       <Button
         type="button"
         variant="outline"

@@ -8,14 +8,24 @@ const withSignIn = signInScreens();
 const UI = { surface: 'ui', timeoutMs: { loop: 120_000 } } as const;
 const TYPE_ERROR = 'Choose nonprofit or volunteer developer to continue.';
 const SHORT = 'Hëllo-🙂';
-const RESEND_WAIT_MS = 60_000;
+const RESEND_WAIT_SECONDS = 60;
 
-async function waitsBeforeResending(screen: SignInPage, button: string, ready: string): Promise<void> {
-  expect(await screen.text(button)).toBe('Sent again');
+async function secondsLeft(screen: SignInPage, waitLine: string): Promise<number> {
+  const text = await screen.text(waitLine);
+  const match = /^You can send another link in (\d+) seconds?\.$/.exec(text);
+  if (!match) throw new Error(`${waitLine} reads "${text}"`);
+  return Number(match[1]);
+}
+
+async function waitsBeforeResending(screen: SignInPage, button: string, waitLine: string, ready: string, most: number): Promise<void> {
+  expect(await screen.text(button)).toBe(ready);
   expect(await screen.attribute(button, 'disabled'), 'a second send waits').not.toBeNull();
-  await screen.fastForward(RESEND_WAIT_MS);
-  await eventually(`${button} works again after a minute`, () => screen.text(button), (text) => text === ready);
-  expect(await screen.attribute(button, 'disabled')).toBeNull();
+  const left = await secondsLeft(screen, waitLine);
+  expect(left, `${waitLine} counts down from the last send`).toBeLessThanOrEqual(most);
+  expect(left).toBeGreaterThan(most - 5);
+  await screen.fastForward(left * 1000);
+  await eventually(`${button} works again when the wait ends`, () => screen.attribute(button, 'disabled'), (disabled) => disabled === null);
+  await screen.gone(waitLine);
 }
 
 atTest('AT-001.42', 'sign-up asks the account type first and checks email and an 8-character password', UI, async (ctx) => {
@@ -90,7 +100,8 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
     const password = 'Riverside-2026';
     await screen.signUpByEmail('ngo', email, password);
     expect(await screen.text('check-email-address')).toBe(email);
-    await screen.shows('resend-email');
+    expect(await screen.attribute('resend-email', 'disabled'), 'the first mail starts the wait').not.toBeNull();
+    expect(await secondsLeft(screen, 'resend-wait')).toBeGreaterThan(RESEND_WAIT_SECONDS - 5);
     await screen.shows('change-email');
 
     await screen.click('change-email');
@@ -101,18 +112,27 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
 
     await screen.click('auth-back');
     expect(await screen.text('check-email-address')).toBe(email);
+    await screen.fastForward(20_000);
+    await screen.click('change-email');
+    await screen.click('signup-submit');
+    expect(await screen.text('check-email-address'), 'a second sign-up within the minute still waits for the link').toBe(email);
+    await waitsBeforeResending(screen, 'resend-email', 'resend-wait', 'Resend the email', RESEND_WAIT_SECONDS - 20);
+
+    await screen.click('resend-email');
+    expect(await screen.text('resend-status')).toContain('We sent another link.');
+    await screen.focusMovesTo('resend-status', 'the sent status');
+    await screen.fastForward(15_000);
     await screen.click('change-email');
     await screen.click('header-sign-in');
     await screen.signIn(email, password);
     const error = await screen.text('signin-error');
     expect(error).toContain('Confirm your email before you sign in.');
     expect(await screen.count('signed-in-home')).toBe(0);
+    await waitsBeforeResending(screen, 'signin-resend-confirmation', 'signin-resend-wait', 'Send the confirmation link again', RESEND_WAIT_SECONDS - 15);
     await screen.click('signin-resend-confirmation');
     expect(await screen.text('check-email-address')).toBe(email);
     expect(await screen.text('resend-status')).toContain('We sent another link.');
-    await waitsBeforeResending(screen, 'resend-email', 'Resend the email');
-    await screen.click('resend-email');
-    expect(await screen.text('resend-status')).toContain('We sent another link.');
+    expect(await screen.attribute('resend-email', 'disabled')).not.toBeNull();
   });
 });
 
@@ -277,7 +297,7 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     const sentFor = async (email: string): Promise<string> => {
       await screen.fill('forgot-email', email);
       await screen.click('forgot-submit');
-      const words = (await screen.text('reset-sent')).split(email).join('<email>');
+      const words = (await screen.text('reset-sent')).split(email).join('<email>').replace(/\d+ seconds/, 'N seconds');
       await screen.shows('reset-resend');
       return words;
     };
@@ -286,9 +306,15 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     await screen.click('forgot-password');
     const known = await sentFor(DANA.email);
     expect(known, 'the same words whether or not an account uses the email').toBe(unknown);
+    expect(await screen.attribute('reset-resend', 'disabled'), 'the first mail starts the wait').not.toBeNull();
+    await screen.fastForward(20_000);
+    await screen.click('auth-back');
+    await screen.click('forgot-submit');
+    await waitsBeforeResending(screen, 'reset-resend', 'reset-wait', 'Send another reset link', RESEND_WAIT_SECONDS - 20);
     await screen.click('reset-resend');
-    expect(await screen.text('reset-sent')).toContain('We sent another link.');
-    await waitsBeforeResending(screen, 'reset-resend', 'Send another reset link');
+    expect(await screen.text('reset-resend-status')).toContain('We sent another link.');
+    await screen.focusMovesTo('reset-resend-status', 'the sent status');
+    expect(await secondsLeft(screen, 'reset-wait')).toBeGreaterThan(RESEND_WAIT_SECONDS - 5);
 
     await screen.click('preview-reset-link');
     await screen.shows('new-password-form');
@@ -301,7 +327,7 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
 
     await screen.fill('new-password', DANA.password);
     await screen.click('new-password-submit');
-    expect(await screen.text('new-password-form')).toContain('Choose a password different from your current one.');
+    await eventually('the same password is refused', () => screen.text('new-password-form'), (text) => text.includes('Choose a password different from your current one.'));
     expect(await screen.attribute('new-password', 'aria-invalid')).toBe('true');
     await screen.focusMovesTo('new-password', 'the refused password');
     expect(await screen.count('signin-notice')).toBe(0);

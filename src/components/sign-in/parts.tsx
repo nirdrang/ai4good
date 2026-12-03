@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import type { Account } from "./model";
+import { resendWaitText, type Account } from "./model";
 
 export const primaryButton = "h-12 w-full rounded-lg text-base font-semibold";
 export const outlineButton =
@@ -327,5 +327,22 @@ export function ProviderButton(props: {
       {props.icon}
       {props.label}
     </Button>
+  );
+}
+
+export function WaitLine({ testId, seconds }: { testId: string; seconds: number }) {
+  if (seconds <= 0) return null;
+  return (
+    <p data-testid={testId} tabIndex={-1} className="text-sm text-muted-foreground">
+      {resendWaitText(seconds)}
+    </p>
+  );
+}
+
+export function SentAgain({ testId }: { testId: string }) {
+  return (
+    <p role="status" tabIndex={-1} data-testid={testId} className="text-sm text-green-800">
+      We sent another link. It can take a minute to arrive; check your spam folder too.
+    </p>
   );
 }

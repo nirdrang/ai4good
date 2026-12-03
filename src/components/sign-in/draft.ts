@@ -9,6 +9,8 @@ export type Notice =
 
 export type SignInError = { text: string; unconfirmed: boolean };
 
+export type MailWait = { email: string; until: number };
+
 export type Draft = {
   type: AccountType | null;
   email: string;
@@ -27,8 +29,10 @@ export type Draft = {
   signInError: SignInError | null;
   notice: Notice | null;
   resent: boolean;
+  confirmWait: MailWait | null;
   resetSentTo: string | null;
   resetResent: boolean;
+  resetWait: MailWait | null;
   refusedPassword: string | null;
 };
 
@@ -65,8 +69,10 @@ export function initialDraft(notice: Notice | null = null): Draft {
     signInError: null,
     notice,
     resent: false,
+    confirmWait: null,
     resetSentTo: null,
     resetResent: false,
+    resetWait: null,
     refusedPassword: null,
   };
 }

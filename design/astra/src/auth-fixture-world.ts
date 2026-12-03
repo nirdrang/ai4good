@@ -1,6 +1,7 @@
 import type { AuthPort, Result } from "@/components/sign-in/port";
 import {
   AUTHORITY_STATEMENT,
+  RESEND_WAIT_SECONDS,
   type Account,
   type AccountType,
   type AuthSession,
@@ -141,13 +142,20 @@ export type AuthWorld = {
   openResetLink(): void;
 };
 
-export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): AuthWorld {
+type MailKind = "confirm" | "reset";
+
+export function openAuthWorld(
+  scenario: AuthScenario,
+  opts: { pace: AuthPace; now: () => number },
+): AuthWorld {
+  const { pace, now } = opts;
   const start = seed(scenario);
   const accounts = new Map(start.accounts.map((stored) => [stored.email, stored]));
   let session = start.session;
   let outbox = start.outbox;
   let googlePerson: Person | null = null;
   const acknowledgments: Acknowledgment[] = [];
+  const lastMail = new Map<string, number>();
   const outside = new Set<(session: AuthSession) => void>();
   const watchers = new Set<() => void>();
 
@@ -158,6 +166,16 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
     ok: false,
     refusal: { kind: "unavailable", message },
   });
+
+  function tooSoon(kind: MailKind, email: string): Result<never> | null {
+    const key = `${kind} ${email.toLowerCase()}`;
+    const last = lastMail.get(key);
+    const left = last === undefined ? 0 : last + RESEND_WAIT_SECONDS * 1000 - now();
+    if (left > 0)
+      return { ok: false, refusal: { kind: "too-soon", retryInSeconds: Math.ceil(left / 1000) } };
+    lastMail.set(key, now());
+    return null;
+  }
 
   function enter(next: AuthSession): AuthSession {
     session = next;
@@ -187,7 +205,8 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
       await settle();
       const key = email.toLowerCase();
       const existing = accounts.get(key);
-      if (!existing?.confirmed) {
+      const refusal = tooSoon("confirm", key);
+      if (!refusal && !existing?.confirmed) {
         accounts.set(key, {
           email: key,
           password,
@@ -197,12 +216,21 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
           github: null,
           who: null,
         });
-        outbox = { kind: "confirm", email: key };
-      } else outbox = { kind: "taken", email: key };
-      return ok(enter({ kind: "awaiting-confirmation", email, type }));
+      }
+      outbox = existing?.confirmed
+        ? { kind: "taken", email: key }
+        : { kind: "confirm", email: key };
+      const waiting = enter({
+        kind: "awaiting-confirmation",
+        email,
+        type: refusal ? (existing?.type ?? type) : type,
+      });
+      return refusal ?? ok(waiting);
     },
     async resendConfirmation(email) {
       await settle();
+      const refusal = tooSoon("confirm", email);
+      if (refusal) return refusal;
       const stored = accounts.get(email.toLowerCase());
       if (stored?.confirmed) return ok(session);
       if (stored) outbox = { kind: "confirm", email: stored.email };
@@ -298,9 +326,10 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
     },
     async requestReset(email) {
       await settle();
+      const refusal = tooSoon("reset", email);
       outbox = { kind: "reset", email, known: accounts.has(email.toLowerCase()) };
       changed();
-      return ok(undefined);
+      return refusal ?? ok(undefined);
     },
     async saveNewPassword(password) {
       await settle();

@@ -16,7 +16,9 @@ import {
   inlineLink,
   outlineButton,
   primaryButton,
+  WaitLine,
 } from "./parts";
+import { useSecondsLeft } from "./resend-wait";
 import type { StepProps } from "./step-props";
 
 const METHOD: Record<Account["via"], string> = {
@@ -38,6 +40,7 @@ function noticeText(notice: Notice): string {
 
 export function SignInStep({ draft, dispatch, act }: StepProps) {
   const busy = draft.busy !== null;
+  const seconds = useSecondsLeft(draft.confirmWait, draft.email);
   const notice = draft.notice;
   const emailFirst = notice?.kind === "finish-later" && notice.via === "email";
   const githubNote = (
@@ -84,16 +87,19 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
         >
           <p className="text-[15px] leading-[22px] text-destructive">{draft.signInError.text}</p>
           {draft.signInError.unconfirmed ? (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="signin-resend-confirmation"
-              disabled={busy}
-              onClick={act.resendFromSignIn}
-              className={`${outlineButton} h-auto min-h-11 py-2.5 text-[15px] whitespace-normal`}
-            >
-              Send the confirmation link again
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="signin-resend-confirmation"
+                disabled={busy || seconds > 0}
+                onClick={act.resendFromSignIn}
+                className={`${outlineButton} h-auto min-h-11 py-2.5 text-[15px] whitespace-normal`}
+              >
+                {draft.busy === "resend" ? "Sending…" : "Send the confirmation link again"}
+              </Button>
+              <WaitLine testId="signin-resend-wait" seconds={seconds} />
+            </>
           ) : null}
         </div>
       ) : null}

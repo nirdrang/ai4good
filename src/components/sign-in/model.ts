@@ -49,8 +49,12 @@ export const PASSWORD_MIN = 8;
 
 export const SAME_PASSWORD = "Choose a password different from your current one.";
 
-/** The auth service accepts one resend per email per minute. */
-export const RESEND_WAIT_MS = 60_000;
+/** The auth service sends one mail of each kind per email per minute. */
+export const RESEND_WAIT_SECONDS = 60;
+
+export function resendWaitText(seconds: number): string {
+  return `You can send another link in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+}
 
 export function emailProblem(email: string): string | null {
   const value = email.trim();

@@ -28,7 +28,7 @@ function readRoute(): AuthRoute {
 export function AuthShell() {
   const [world] = useState(() => {
     const selection = authSelection();
-    return openAuthWorld(selection.scenario, selection.pace);
+    return openAuthWorld(selection.scenario, { pace: selection.pace, now: () => Date.now() });
   });
   const [route, setRoute] = useState(readRoute);
   const [signedOut, setSignedOut] = useState(false);

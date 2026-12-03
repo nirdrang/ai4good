@@ -1,8 +1,13 @@
 import { Button } from "@/components/ui/button";
-import { Failure, Heading, outlineButton, quietButton } from "./parts";
+import { Failure, Heading, outlineButton, quietButton, SentAgain, WaitLine } from "./parts";
+import { useSecondsLeft } from "./resend-wait";
 import type { StepProps } from "./step-props";
 
 export function CheckEmailStep({ draft, act, session }: StepProps) {
+  const seconds = useSecondsLeft(
+    draft.confirmWait,
+    session.kind === "awaiting-confirmation" ? session.email : null,
+  );
   if (session.kind !== "awaiting-confirmation") return null;
   return (
     <section data-testid="check-email" className="flex flex-col gap-5">
@@ -43,17 +48,14 @@ export function CheckEmailStep({ draft, act, session }: StepProps) {
           type="button"
           variant="outline"
           data-testid="resend-email"
-          disabled={draft.resent || draft.busy !== null}
+          disabled={seconds > 0 || draft.busy !== null}
           onClick={act.resendConfirmation}
           className={outlineButton}
         >
-          {draft.busy === "resend" ? "Sending…" : draft.resent ? "Sent again" : "Resend the email"}
+          {draft.busy === "resend" ? "Sending…" : "Resend the email"}
         </Button>
-        {draft.resent ? (
-          <p role="status" data-testid="resend-status" className="text-sm text-green-800">
-            We sent another link. It can take a minute to arrive; check your spam folder too.
-          </p>
-        ) : null}
+        {draft.resent ? <SentAgain testId="resend-status" /> : null}
+        <WaitLine testId="resend-wait" seconds={seconds} />
         <Button
           type="button"
           variant="link"
