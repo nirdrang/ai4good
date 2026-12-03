@@ -41,7 +41,8 @@ type Stored = {
   type: AccountType;
   name: string | null;
   github: GithubProfile | null;
-  who: string | null;
+  org: string | null;
+  finished: boolean;
 };
 
 export type Person = { email: string; name: string };
@@ -63,7 +64,8 @@ function danaFinished(): Stored {
     type: "ngo",
     name: DANA.name,
     github: null,
-    who: "Dana Okonkwo · Harbor Community Kitchen (dana@harborkitchen.org)",
+    org: "Harbor Community Kitchen",
+    finished: true,
   };
 }
 
@@ -75,8 +77,15 @@ function samFinished(): Stored {
     type: "volunteer",
     name: SAM.name,
     github: SAM_GITHUB,
-    who: "Sam Rivera · @samrivera (sam.rivera@gmail.com)",
+    org: null,
+    finished: true,
   };
+}
+
+function whoLine(stored: Stored): string {
+  const label =
+    stored.type === "ngo" ? stored.org : stored.github ? `@${stored.github.handle}` : null;
+  return `${[stored.name, label].filter(Boolean).join(" · ")} (${stored.email})`;
 }
 
 function view(stored: Stored, via: Account["via"]): Account {
@@ -86,7 +95,7 @@ function view(stored: Stored, via: Account["via"]): Account {
     via,
     name: stored.name,
     github: stored.github,
-    who: stored.who,
+    who: stored.finished ? whoLine(stored) : null,
   };
 }
 
@@ -101,12 +110,15 @@ function seed(scenario: AuthScenario): {
       return { accounts: [], session: signedOut, outbox: { kind: "empty" } };
     case "check":
       return {
-        accounts: [{ ...danaFinished(), confirmed: false, who: null }, samFinished()],
+        accounts: [
+          { ...danaFinished(), confirmed: false, org: null, finished: false },
+          samFinished(),
+        ],
         session: { kind: "awaiting-confirmation", email: DANA.email, type: "ngo" },
         outbox: { kind: "confirm", email: DANA.email },
       };
     case "finish-ngo": {
-      const dana: Stored = { ...danaFinished(), who: null };
+      const dana: Stored = { ...danaFinished(), org: null, finished: false };
       return {
         accounts: [dana, samFinished()],
         session: { kind: "unfinished", account: view(dana, "email") },
@@ -114,7 +126,7 @@ function seed(scenario: AuthScenario): {
       };
     }
     case "finish-volunteer": {
-      const sam: Stored = { ...samFinished(), github: null, who: null };
+      const sam: Stored = { ...samFinished(), github: null, finished: false };
       return {
         accounts: [danaFinished(), sam],
         session: { kind: "unfinished", account: view(sam, "email") },
@@ -185,7 +197,7 @@ export function openAuthWorld(
   }
 
   function signedInAs(stored: Stored, via: Account["via"]): AuthSession {
-    return stored.who
+    return stored.finished
       ? { kind: "signed-in", account: view(stored, via), justFinished: false }
       : { kind: "unfinished", account: view(stored, via) };
   }
@@ -215,7 +227,8 @@ export function openAuthWorld(
           type,
           name: null,
           github: null,
-          who: null,
+          org: null,
+          finished: false,
         });
       }
       outbox = existing?.confirmed
@@ -265,12 +278,16 @@ export function openAuthWorld(
           type: type ?? (provider === "github" ? "volunteer" : "ngo"),
           name: person.name,
           github: null,
-          who: null,
+          org: null,
+          finished: false,
         };
         accounts.set(person.email, stored);
       }
       stored.confirmed = true;
-      if (provider === "github" && stored.type === "volunteer") stored.github ??= SAM_GITHUB;
+      if (provider === "github" && stored.type === "volunteer") {
+        stored.github ??= SAM_GITHUB;
+        stored.name ??= SAM.name;
+      }
       return ok(enter(signedInAs(stored, provider)));
     },
     async linkGithub() {
@@ -278,6 +295,7 @@ export function openAuthWorld(
       const stored = current();
       if (!stored) return refused("Sign in again to link GitHub.");
       stored.github = SAM_GITHUB;
+      stored.name ??= SAM.name;
       if (session.kind === "unfinished")
         enter({ kind: "unfinished", account: { ...session.account, github: SAM_GITHUB } });
       return ok(SAM_GITHUB);
@@ -296,7 +314,8 @@ export function openAuthWorld(
         authorityStatement: AUTHORITY_STATEMENT,
       });
       stored.name = input.fullName;
-      stored.who = `${input.fullName} · ${input.orgName} (${stored.email})`;
+      stored.org = input.orgName;
+      stored.finished = true;
       return ok(
         enter({
           kind: "signed-in",
@@ -310,8 +329,7 @@ export function openAuthWorld(
       const stored = current();
       if (!stored?.github || session.kind !== "unfinished")
         return refused("Link GitHub to finish.");
-      const handle = `@${stored.github.handle}`;
-      stored.who = `${stored.name ? `${stored.name} · ${handle}` : handle} (${stored.email})`;
+      stored.finished = true;
       return ok(
         enter({
           kind: "signed-in",
