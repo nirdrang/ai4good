@@ -9,6 +9,7 @@ const UI = { surface: 'ui', timeoutMs: { loop: 120_000 } } as const;
 const TYPE_ERROR = 'Choose nonprofit or volunteer developer to continue.';
 const SHORT = 'Hëllo-🙂';
 const RESEND_WAIT_SECONDS = 60;
+const OUTAGE = 'This service is not answering. Try again in a few minutes.';
 
 async function secondsLeft(screen: SignInPage, waitLine: string): Promise<number> {
   const text = await screen.text(waitLine);
@@ -186,6 +187,37 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
     await screen.shows('signin-error');
     expect(await screen.attribute('signin-resend-confirmation', 'disabled'), 'the first address still waits after a send to another').not.toBeNull();
     expect(await secondsLeft(screen, 'signin-resend-wait')).toBeGreaterThan(RESEND_WAIT_SECONDS - 10);
+  });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop' }, async (screen) => {
+    await screen.installClock();
+    const first = 'first@riversideshelter.org';
+    const second = 'second@riversideshelter.org';
+    await screen.signUpByEmail('ngo', first, 'Riverside-2026');
+    expect(await screen.text('check-email-address')).toBe(first);
+    await screen.click('change-email');
+    await screen.fill('signup-email', second);
+    await screen.click('signup-submit');
+    expect(await screen.text('check-email-address')).toBe(second);
+    await screen.fastForward(10_000);
+    await screen.click('change-email');
+    await screen.fill('signup-email', first);
+    await screen.click('signup-submit');
+    await eventually('a too-soon sign-up opens Check your email for its own address', () => screen.text('check-email-address'), (text) => text === first);
+    const left = await secondsLeft(screen, 'resend-wait');
+    expect(left, 'the countdown comes from the refusal').toBeLessThanOrEqual(RESEND_WAIT_SECONDS - 10);
+    expect(left).toBeGreaterThan(RESEND_WAIT_SECONDS - 15);
+  });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+    await screen.installClock();
+    await screen.signUpByEmail('ngo', 'lena@riversideshelter.org', 'Riverside-2026');
+    await screen.click('intro-sign-in');
+    await screen.shows('signin-form');
+    await screen.fastForward(1_000);
+    await screen.shows('preview-confirm');
+    expect(await screen.count('check-email'), 'a late sign-up answer leaves the step the person chose').toBe(0);
+    await screen.shows('signin-form');
   });
 });
 
@@ -400,6 +432,30 @@ atTest('AT-001.47', 'a wrong password or malformed email on sign-in says which o
     await screen.shows('forgot-form');
     expect(await screen.value('forgot-email')).toBe(DANA.email);
   });
+
+  await withSignIn(ctx, { scenario: 'check', step: 'sign-in', viewport: 'desktop', outage: true }, async (screen) => {
+    await screen.click('signin-google');
+    await eventually('a refused Google sign-in says why', () => screen.text('signin-form'), (text) => text.includes(OUTAGE));
+    await screen.signIn(DANA.email, DANA.password);
+    expect(await screen.text('signin-error')).toContain('Confirm your email before you sign in.');
+    await screen.click('signin-resend-confirmation');
+    await eventually('a refused resend says why', () => screen.text('signin-form'), (text) => text.includes(OUTAGE));
+    await screen.click('to-sign-up');
+    await screen.click('type-ngo');
+    await screen.click('signup-google');
+    await eventually('a refused Google sign-up says why', () => screen.text('signup-form'), (text) => text.includes(OUTAGE));
+  });
+
+  await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-in', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+    await screen.installClock();
+    await screen.signIn(DANA.email, 'Harbor-2025');
+    await screen.click('forgot-password');
+    await screen.shows('forgot-form');
+    await screen.fastForward(1_000);
+    await screen.click('forgot-to-sign-in');
+    await screen.focusMovesTo([{ role: 'heading', name: 'Sign in' }], 'the heading, not the password a late refusal asked for');
+    expect(await screen.count('signin-error')).toBe(0);
+  });
 });
 
 atTest('AT-001.48', 'reset gives one answer for any email and the new password replaces the old', UI, async (ctx) => {
@@ -578,6 +634,15 @@ atTest('AT-001.49', 'phone sizes, keyboard password toggle and sign out', UI, as
     await screen.click('new-password-submit');
     await screen.focusMovesTo('new-password', 'the new password');
     expect(await screen.passwordShown('new-password'), 'a failed save hides the password').toBe(false);
+  });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'phone', outage: true }, async (screen) => {
+    await screen.click('type-ngo');
+    await screen.fill('signup-email', 'lena@riversideshelter.org');
+    await toggles(screen, 'signup-password');
+    await screen.click('signup-submit');
+    await eventually('the refusal shows', () => screen.text('signup-form'), (text) => text.includes(OUTAGE));
+    expect(await screen.passwordShown('signup-password'), 'a refused sign-up hides the password').toBe(false);
   });
 
   await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-in', viewport: 'phone' }, async (screen) => {

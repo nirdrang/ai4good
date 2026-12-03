@@ -141,7 +141,7 @@ export function draftReducer(draft: Draft, event: DraftEvent): Draft {
       return settle({ ...draft, ...event.patch }, event.call);
     case "failed":
       return draft.busyCall === event.call
-        ? { ...settle(draft, event.call), failure: event.message }
+        ? { ...settle(draft, event.call), failure: event.message, showPassword: false }
         : draft;
     case "sign-in-refused":
       return settle(

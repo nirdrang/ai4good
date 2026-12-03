@@ -160,9 +160,9 @@ type MailKind = "confirm" | "reset";
 
 export function openAuthWorld(
   scenario: AuthScenario,
-  opts: { pace: AuthPace; now: () => number },
+  opts: { pace: AuthPace; now: () => number; outage?: boolean },
 ): AuthWorld {
-  const { pace, now } = opts;
+  const { pace, now, outage = false } = opts;
   const start = seed(scenario);
   const accounts = new Map(start.accounts.map((stored) => [stored.email, stored]));
   let session = start.session;
@@ -187,6 +187,7 @@ export function openAuthWorld(
     refusal: { kind: "unavailable", message },
   });
   const movedOn = () => refused("Something changed while this was in progress. Try again.");
+  const unanswered = () => refused("This service is not answering. Try again in a few minutes.");
 
   function tooSoon(kind: MailKind, email: string): Result<never> | null {
     const key = `${kind} ${email.toLowerCase()}`;
@@ -228,10 +229,12 @@ export function openAuthWorld(
     },
     async signUp({ type, email, password }) {
       if (await superseded()) return movedOn();
+      if (outage) return unanswered();
       const key = email.toLowerCase();
-      const existing = accounts.get(key);
       const refusal = tooSoon("confirm", key);
-      if (!refusal && !existing?.confirmed) {
+      if (refusal) return refusal;
+      const existing = accounts.get(key);
+      if (!existing?.confirmed) {
         accounts.set(key, {
           email: key,
           password,
@@ -246,15 +249,11 @@ export function openAuthWorld(
       outbox = existing?.confirmed
         ? { kind: "taken", email: key }
         : { kind: "confirm", email: key };
-      const waiting = enter({
-        kind: "awaiting-confirmation",
-        email,
-        type: refusal ? (existing?.type ?? type) : type,
-      });
-      return refusal ?? ok(waiting);
+      return ok(enter({ kind: "awaiting-confirmation", email, type }));
     },
     async resendConfirmation(email) {
       if (await superseded()) return movedOn();
+      if (outage) return unanswered();
       const refusal = tooSoon("confirm", email);
       if (refusal) return refusal;
       const stored = accounts.get(email.toLowerCase());
@@ -274,6 +273,7 @@ export function openAuthWorld(
     },
     async continueWith(provider: Provider, type: AccountType | null) {
       if (await superseded()) return movedOn();
+      if (outage) return unanswered();
       const person =
         provider === "github" || type === "volunteer"
           ? SAM
@@ -306,6 +306,7 @@ export function openAuthWorld(
     },
     async linkGithub() {
       if (await superseded()) return movedOn();
+      if (outage) return unanswered();
       const stored = current();
       if (!stored) return refused("Sign in again to link GitHub.");
       if (githubHolder !== null && githubHolder !== stored.email)
@@ -362,6 +363,7 @@ export function openAuthWorld(
     },
     async requestReset(email) {
       if (await superseded()) return movedOn();
+      if (outage) return unanswered();
       const key = email.toLowerCase();
       const known = accounts.has(key);
       const refusal = tooSoon("reset", key);

@@ -3,6 +3,7 @@ import type { Notice } from "./draft";
 import type { Account } from "./model";
 import {
   Divider,
+  Failure,
   FieldLabel,
   GithubIcon,
   GoogleIcon,
@@ -135,6 +136,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
         shown={draft.showPassword}
         onToggle={() => dispatch({ type: "toggle-password" })}
       />
+      <Failure message={draft.failure} />
       <Button type="submit" data-testid="signin-submit" disabled={busy} className={primaryButton}>
         {draft.busy === "submit" ? "Signing in…" : "Sign in"}
       </Button>

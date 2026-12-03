@@ -13,11 +13,15 @@ import {
 
 type AuthRoute = { step: Step; depth: number };
 
-function authSelection(): { scenario: AuthScenario; pace: AuthPace } {
+function authSelection(): { scenario: AuthScenario; pace: AuthPace; outage: boolean } {
   const params = new URLSearchParams(location.search);
   const requested = params.get("scenario");
   const scenario = AUTH_SCENARIOS.find((item) => item === requested) ?? "sign-up";
-  return { scenario, pace: params.get("pace") === "test" ? "test" : "demo" };
+  return {
+    scenario,
+    pace: params.get("pace") === "test" ? "test" : "demo",
+    outage: params.get("outage") === "1",
+  };
 }
 
 function readRoute(): AuthRoute {
@@ -29,7 +33,11 @@ function readRoute(): AuthRoute {
 export function AuthShell() {
   const [selection] = useState(authSelection);
   const [world] = useState(() =>
-    openAuthWorld(selection.scenario, { pace: selection.pace, now: () => Date.now() }),
+    openAuthWorld(selection.scenario, {
+      pace: selection.pace,
+      now: () => Date.now(),
+      outage: selection.outage,
+    }),
   );
   const [route, setRoute] = useState(readRoute);
   const [signedOut, setSignedOut] = useState(false);

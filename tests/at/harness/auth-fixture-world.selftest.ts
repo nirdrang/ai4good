@@ -77,6 +77,21 @@ describe('the sample auth world never lets a late answer replace a newer session
   });
 });
 
+describe('the sample auth world changes nothing on a refused sign-up', () => {
+  it('keeps the session and the outbox when a sign-up is too soon', async () => {
+    const auth = world('sign-up');
+    await auth.port.signUp({ type: 'ngo', email: 'first@example.org', password: 'First-2026' });
+    await auth.port.signUp({ type: 'ngo', email: 'second@example.org', password: 'Second-2026' });
+    auth.tick(10_000);
+    const session = auth.session();
+    const outbox = auth.outbox();
+    const again = await auth.port.signUp({ type: 'volunteer', email: 'first@example.org', password: 'First-2027' });
+    expect(!again.ok && again.refusal).toEqual({ kind: 'too-soon', retryInSeconds: 50 });
+    expect(auth.session()).toBe(session);
+    expect(auth.outbox()).toEqual(outbox);
+  });
+});
+
 describe('the sample auth world lets a reset link work once', () => {
   it('drops a used link even when a too-soon request follows', async () => {
     const auth = world('forgot');
