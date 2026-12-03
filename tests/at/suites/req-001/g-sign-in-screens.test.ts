@@ -297,6 +297,13 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     expect(await screen.text('new-password-form')).toContain('Use at least 8 characters. It has 7.');
     await screen.focusMovesTo('new-password', 'the new password');
 
+    await screen.fill('new-password', DANA.password);
+    await screen.click('new-password-submit');
+    expect(await screen.text('new-password-form')).toContain('Choose a password different from your current one.');
+    expect(await screen.attribute('new-password', 'aria-invalid')).toBe('true');
+    await screen.focusMovesTo('new-password', 'the refused password');
+    expect(await screen.count('signin-notice')).toBe(0);
+
     await screen.fill('new-password', 'Harbor-2027');
     await screen.click('new-password-submit');
     expect(await screen.text('signin-notice')).toContain('Password changed.');

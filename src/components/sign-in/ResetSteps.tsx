@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { emailProblem, passwordProblem } from "./model";
+import { emailProblem, passwordProblem, SAME_PASSWORD } from "./model";
 import {
   Failure,
   FieldLabel,
@@ -134,7 +134,10 @@ export function ResetStep({ draft, dispatch, act, session }: StepProps) {
         onChange={(value) => dispatch({ type: "edit", field: "password", value })}
         shown={draft.showPassword}
         onToggle={() => dispatch({ type: "toggle-password" })}
-        error={draft.tried ? passwordProblem(draft.password) : null}
+        error={
+          (draft.tried ? passwordProblem(draft.password) : null) ??
+          (draft.password === draft.refusedPassword ? SAME_PASSWORD : null)
+        }
         help="At least 8 characters."
       />
       <Failure message={draft.failure} />

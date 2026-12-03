@@ -12,6 +12,7 @@ import {
   passwordProblem,
   resolveStep,
   RESEND_WAIT_MS,
+  SAME_PASSWORD,
   type Account,
   type AuthSession,
   type Provider,
@@ -44,6 +45,8 @@ function refusalText(refusal: AuthRefusal): string {
       return WRONG;
     case "unconfirmed":
       return `Confirm your email before you sign in. Open the link we sent to ${refusal.email}.`;
+    case "same-password":
+      return SAME_PASSWORD;
     case "unavailable":
       return refusal.message;
   }
@@ -303,16 +306,21 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
     saveNewPassword() {
       if (passwordProblem(draft.password)) return invalid("submit");
       const password = draft.password;
-      void call(
-        "submit",
-        () => port.saveNewPassword(password),
-        () => {
+      dispatch({ type: "busy", busy: "submit" });
+      void port.saveNewPassword(password).then((result) => {
+        if (result.ok) {
           pendingFocus.current = "password";
           dispatch({ type: "set", patch: { password: "", notice: { kind: "password-changed" } } });
           navigate("sign-in", { fresh: true });
           setSession({ kind: "signed-out" });
-        },
-      );
+        } else if (result.refusal.kind === "same-password") {
+          pendingFocus.current = "invalid";
+          dispatch({
+            type: "set",
+            patch: { busy: null, refusedPassword: password, showPassword: false },
+          });
+        } else dispatch({ type: "failed", message: refusalText(result.refusal) });
+      });
     },
   };
 

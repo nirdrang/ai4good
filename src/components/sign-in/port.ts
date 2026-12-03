@@ -3,6 +3,7 @@ import type { AccountType, AuthSession, GithubProfile, Provider } from "./model"
 export type AuthRefusal =
   | { kind: "wrong-credentials" }
   | { kind: "unconfirmed"; email: string }
+  | { kind: "same-password" }
   | { kind: "unavailable"; message: string };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: AuthRefusal };

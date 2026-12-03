@@ -47,6 +47,8 @@ export const AUTHORITY_STATEMENT = ACKNOWLEDGMENT_IDENTITY_COPY.authorityStateme
 
 export const PASSWORD_MIN = 8;
 
+export const SAME_PASSWORD = "Choose a password different from your current one.";
+
 /** The auth service accepts one resend per email per minute. */
 export const RESEND_WAIT_MS = 60_000;
 

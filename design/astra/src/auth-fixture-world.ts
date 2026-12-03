@@ -306,6 +306,7 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
       await settle();
       if (session.kind !== "recovering") return refused("Open the reset link again.");
       const stored = accounts.get(session.email.toLowerCase());
+      if (stored?.password === password) return { ok: false, refusal: { kind: "same-password" } };
       if (stored) stored.password = password;
       enter({ kind: "signed-out" });
       return ok(undefined);

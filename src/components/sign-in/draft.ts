@@ -29,6 +29,7 @@ export type Draft = {
   resent: boolean;
   resetSentTo: string | null;
   resetResent: boolean;
+  refusedPassword: string | null;
 };
 
 export type DraftEvent =
@@ -66,6 +67,7 @@ export function initialDraft(notice: Notice | null = null): Draft {
     resent: false,
     resetSentTo: null,
     resetResent: false,
+    refusedPassword: null,
   };
 }
 
