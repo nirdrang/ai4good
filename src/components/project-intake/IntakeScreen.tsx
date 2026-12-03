@@ -66,7 +66,7 @@ function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () 
     >
       {phone ? (
         <>
-          {view !== "home" && view !== "signed-out" ? (
+          {signedIn && view !== "home" && view !== "signed-out" ? (
             <Button
               type="button"
               variant="outline"
@@ -74,7 +74,7 @@ function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () 
               onClick={actions.back}
               disabled={posting}
               aria-label={
-                !signedIn ? "Back" : toChat ? "Back to the Discovery chat" : "Back to your projects"
+                toChat ? "Back to the Discovery chat" : "Back to your projects"
               }
               className={cn(
                 BUTTON,
@@ -83,7 +83,7 @@ function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () 
               )}
             >
               <ChevronLeft aria-hidden="true" />
-              {!signedIn ? "Back" : toChat ? "Chat" : "Projects"}
+              {toChat ? "Chat" : "Projects"}
             </Button>
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-px">

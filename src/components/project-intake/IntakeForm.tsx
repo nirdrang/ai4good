@@ -117,7 +117,9 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             role="status"
             className="m-0 flex items-center gap-1.5 text-sm leading-5 text-foreground/80"
           >
-            <Check aria-hidden="true" className="size-4" />
+            {state.hasDraft && state.save !== "saving" ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : null}
             {saveText}
           </p>
         </div>

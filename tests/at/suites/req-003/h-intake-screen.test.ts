@@ -523,6 +523,7 @@ atTest(
       await withIntake(ctx, { scenario: 'intake-signed-out', viewport: 'phone' }, async (screen) => {
         await screen.onView('Projects looking for help');
         expect(await screen.count(testIds.accountButton), 'a visitor has no Account').toBe(0);
+        expect(await screen.count(testIds.intakeBack), 'a visitor has no Back button').toBe(0);
         await screen.shows(testIds.publicIntakeCard, 'the public list opens');
         await screen.shows(testIds.publicOpenCard, 'open projects show');
         await screen.controlsFit('the signed-out list');
