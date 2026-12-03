@@ -1,5 +1,5 @@
 import { ChevronLeft } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ export type IntakeScreenProps = {
   port: IntakePort;
   start?: StartView;
   onSignIn: () => void;
+  discoveryChat?: ReactNode;
 };
 
 const FOCUS_SELECTOR: Record<Exclude<FocusTarget, "heading">, string> = {
@@ -49,7 +50,7 @@ function applyFocus(root: HTMLElement, request: NonNullable<IntakeState["focus"]
   element.focus();
 }
 
-function Header({ state, actions, phone }: ViewProps) {
+function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () => void }) {
   const { view, viewer, posting, listFrom } = state;
   const signedIn = viewer !== null;
   const toChat = view === "list" && listFrom === "discovery" && signedIn;
@@ -132,7 +133,7 @@ function Header({ state, actions, phone }: ViewProps) {
         <Button
           type="button"
           data-testid={testIds.headerSignIn}
-          onClick={actions.toSignIn}
+          onClick={onSignIn}
           className={cn(BUTTON, "shrink-0 text-sm")}
         >
           Sign in
@@ -151,7 +152,7 @@ function Header({ state, actions, phone }: ViewProps) {
   );
 }
 
-export function IntakeScreen({ port, start = "home", onSignIn }: IntakeScreenProps) {
+export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: IntakeScreenProps) {
   const { state, actions } = useIntake(port, start);
   const phone = useIsMobile();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -189,7 +190,7 @@ export function IntakeScreen({ port, start = "home", onSignIn }: IntakeScreenPro
       ref={rootRef}
       className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-background font-sans text-foreground"
     >
-      <Header {...props} />
+      <Header {...props} onSignIn={onSignIn} />
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto bg-muted/50">
         <main
           className={
@@ -211,7 +212,7 @@ export function IntakeScreen({ port, start = "home", onSignIn }: IntakeScreenPro
               {view === "home" ? <ProjectsHome {...props} /> : null}
               {view === "form" ? <IntakeForm {...props} /> : null}
               {view === "review" ? <CardPreview {...props} /> : null}
-              {view === "discovery" ? <DiscoveryStart {...props} /> : null}
+              {view === "discovery" ? <DiscoveryStart {...props} chat={discoveryChat} /> : null}
               {view === "list" ? <PublicList {...props} /> : null}
               {view === "signed-out" ? <SignedOut {...props} onSignIn={onSignIn} /> : null}
             </>

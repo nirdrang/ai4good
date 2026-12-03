@@ -78,8 +78,7 @@ type Event =
   | { type: "card-focused" }
   | { type: "opening"; id: ProjectId; text: string }
   | { type: "account"; open: boolean }
-  | { type: "signed-out" }
-  | { type: "to-sign-in" };
+  | { type: "signed-out" };
 
 function focus(state: IntakeState, target: FocusTarget, problem = false): IntakeState["focus"] {
   return { target, seq: (state.focus?.seq ?? 0) + 1, problem };
@@ -138,6 +137,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "form":
       return {
         ...state,
+        ...(state.hasDraft ? {} : { draft: EMPTY_DRAFT, tried: false }),
         view: "form",
         confirmingDiscard: false,
         discarded: false,
@@ -256,8 +256,6 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         listFrom: null,
         confirmingDiscard: false,
       };
-    case "to-sign-in":
-      return { ...state, view: "signed-out", listFrom: null };
   }
 }
 
@@ -381,7 +379,6 @@ export function useIntake(port: IntakePort, start: StartView) {
         }
         await port.signOut();
       },
-      toSignIn: () => dispatch({ type: "to-sign-in" }),
     }),
     [port, edit],
   );

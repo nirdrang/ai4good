@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { testIds } from "./testids";
@@ -5,7 +6,7 @@ import { BUTTON, MAIN, OUTLINE, type ViewProps } from "./ui";
 
 const DOT_DELAYS = ["[animation-delay:0ms]", "[animation-delay:150ms]", "[animation-delay:300ms]"];
 
-export function DiscoveryStart({ state, actions }: ViewProps) {
+export function DiscoveryStart({ state, actions, chat }: ViewProps & { chat?: ReactNode }) {
   const project = state.projects.find((item) => item.id === state.current);
   const opening = state.current ? state.openings[state.current] : undefined;
   return (
@@ -67,6 +68,7 @@ export function DiscoveryStart({ state, actions }: ViewProps) {
             {opening}
           </div>
         )}
+        {chat}
       </div>
     </div>
   );

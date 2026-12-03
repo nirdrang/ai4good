@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { testIds } from "./testids";
@@ -20,6 +21,16 @@ import {
 
 export function ProjectsHome({ state, actions, phone }: ViewProps) {
   const draftTitle = state.draft.title.trim() || "Untitled draft";
+  const { confirmingDiscard } = state;
+  const { keepDraft } = actions;
+  useEffect(() => {
+    if (!confirmingDiscard) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") keepDraft();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [confirmingDiscard, keepDraft]);
   return (
     <div className={MAIN}>
       <div className="flex flex-col gap-1.5">
@@ -49,11 +60,6 @@ export function ProjectsHome({ state, actions, phone }: ViewProps) {
                 role="alertdialog"
                 aria-label="Discard the draft?"
                 tabIndex={-1}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
-                  event.stopPropagation();
-                  actions.keepDraft();
-                }}
                 className="flex flex-col gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 outline-none"
               >
                 <span className="text-[15px] leading-[22px] text-red-900 wrap-anywhere">

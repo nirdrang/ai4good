@@ -133,6 +133,16 @@ atTest(
         expect(await screen.count(testIds.projectDraftCard), 'no draft remains').toBe(0);
         await screen.shows(testIds.projectsStartButton, 'a new project can start');
         await screen.shows(testIds.projectsEmpty, 'Your projects is empty again');
+
+        await screen.click(testIds.projectsStartButton);
+        await screen.pickUrgency('No fixed date');
+        await screen.home();
+        expect(await screen.count(testIds.projectDraftCard), 'an urgency alone leaves no draft').toBe(0);
+        await screen.click(testIds.projectsStartButton);
+        expect(
+          await screen.page.attribute([...byId(testIds.urgencyOption, 'No fixed date'), { role: 'radio' }], 'aria-checked'),
+          'a new project starts with no urgency chosen',
+        ).toBe('false');
       });
     },
     default: wiringPending('AT-003.20'),
@@ -165,6 +175,11 @@ atTest(
         await screen.gone(testIds.projectDraftDiscardConfirm, 'Escape closes the confirmation');
         await screen.focusOn(byId(testIds.projectDraftDiscard), 'Escape returns focus to Discard draft');
         expect(await screen.count(testIds.projectDraftCard), 'Escape keeps the draft').toBe(1);
+
+        await screen.click(testIds.projectDraftDiscard);
+        await screen.page.press(byId(testIds.accountButton), 'Escape');
+        await screen.gone(testIds.projectDraftDiscardConfirm, 'Escape closes the confirmation after focus left it');
+        expect(await screen.count(testIds.projectDraftCard), 'that Escape keeps the draft').toBe(1);
 
         await screen.click(testIds.projectDraftDiscard);
         await screen.click(testIds.projectDraftDiscardYes);
@@ -512,8 +527,8 @@ atTest(
         await screen.shows(testIds.publicOpenCard, 'open projects show');
         await screen.controlsFit('the signed-out list');
         await screen.click(testIds.headerSignIn);
-        await screen.onView('You are signed out');
-        await screen.shows(testIds.signInAgain, 'the sign-in screen offers Sign in');
+        await screen.onView('Your projects');
+        await screen.shows(testIds.accountButton, 'Sign in on the list signs the visitor in');
       });
     },
     default: wiringPending('AT-003.27'),
