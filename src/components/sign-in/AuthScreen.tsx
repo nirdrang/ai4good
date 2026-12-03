@@ -38,12 +38,10 @@ export type AuthScreenProps = {
   signedOut?: boolean;
 };
 
-const WRONG = "That email and password do not match. Try again, or reset your password.";
-
 function refusalText(refusal: AuthRefusal): string {
   switch (refusal.kind) {
     case "wrong-credentials":
-      return WRONG;
+      return "That email and password do not match. Try again, or reset your password.";
     case "unconfirmed":
       return `Confirm your email before you sign in. Open the link we sent to ${refusal.email}.`;
     case "same-password":

@@ -52,29 +52,23 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
       for good.
     </p>
   );
-  const google = (
-    <ProviderButton
-      testId="signin-google"
-      icon={<GoogleIcon />}
-      label="Sign in with Google"
-      disabled={busy}
-      onClick={() => act.signInWith("google")}
-    />
-  );
-  const github = (
-    <ProviderButton
-      testId="signin-github"
-      icon={<GithubIcon />}
-      label="Sign in with GitHub"
-      disabled={busy}
-      onClick={() => act.signInWith("github")}
-    />
-  );
   const providers = (
     <div className="flex flex-col gap-2.5">
-      {google}
+      <ProviderButton
+        testId="signin-google"
+        icon={<GoogleIcon />}
+        label="Sign in with Google"
+        disabled={busy}
+        onClick={() => act.signInWith("google")}
+      />
       {emailFirst ? githubNote : null}
-      {github}
+      <ProviderButton
+        testId="signin-github"
+        icon={<GithubIcon />}
+        label="Sign in with GitHub"
+        disabled={busy}
+        onClick={() => act.signInWith("github")}
+      />
       {emailFirst ? null : githubNote}
     </div>
   );

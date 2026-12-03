@@ -26,7 +26,7 @@ export type AuthSession =
   | { kind: "recovering"; email: string }
   | { kind: "signed-in"; account: Account; justFinished: boolean };
 
-export const STEPS = [
+const STEPS = [
   "sign-up",
   "check-email",
   "finish",
@@ -45,7 +45,7 @@ export function isStep(value: string): value is Step {
 /** The statement the complete-signup function requires, word for word. */
 export const AUTHORITY_STATEMENT = ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement;
 
-export const PASSWORD_MIN = 8;
+const PASSWORD_MIN = 8;
 
 export const SAME_PASSWORD = "Choose a password different from your current one.";
 
@@ -70,7 +70,7 @@ export function passwordProblem(password: string): string | null {
   return null;
 }
 
-export type NgoDetails = { orgName: string; fullName: string; title: string };
+type NgoDetails = { orgName: string; fullName: string; title: string };
 
 export function ngoProblems(details: NgoDetails): Record<keyof NgoDetails, string | null> {
   return {
@@ -80,10 +80,7 @@ export function ngoProblems(details: NgoDetails): Record<keyof NgoDetails, strin
   };
 }
 
-const every = (step: Step): Record<Step, Step> =>
-  Object.fromEntries(STEPS.map((from) => [from, step])) as Record<Step, Step>;
-
-const ROUTES: Record<AuthSession["kind"], Record<Step, Step>> = {
+const ROUTES: Record<AuthSession["kind"], Step | Record<Step, Step>> = {
   "signed-out": {
     "sign-up": "sign-up",
     "check-email": "sign-up",
@@ -104,9 +101,9 @@ const ROUTES: Record<AuthSession["kind"], Record<Step, Step>> = {
     reset: "forgot",
     home: "check-email",
   },
-  unfinished: every("finish"),
-  recovering: every("reset"),
-  "signed-in": every("home"),
+  unfinished: "finish",
+  recovering: "reset",
+  "signed-in": "home",
 };
 
 /** The step a session may see when it asks for `requested`. Illegal screens are unreachable. */
@@ -114,6 +111,7 @@ export function resolveStep(
   requested: Step,
   at: { session: AuthSession; resetSent: boolean },
 ): Step {
-  const step = ROUTES[at.session.kind][requested];
+  const route = ROUTES[at.session.kind];
+  const step = typeof route === "string" ? route : route[requested];
   return step === "forgot-sent" && !at.resetSent ? "forgot" : step;
 }

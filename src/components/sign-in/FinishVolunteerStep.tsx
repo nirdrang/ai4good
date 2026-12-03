@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import {
   Failure,
+  FinishLaterButton,
   GithubIcon,
   Heading,
   Intro,
@@ -10,7 +11,6 @@ import {
   TickBox,
   ViaNote,
   primaryButton,
-  quietButton,
 } from "./parts";
 import type { FinishProps } from "./step-props";
 
@@ -132,16 +132,7 @@ export function FinishVolunteerStep({ draft, dispatch, act, account }: FinishPro
           {draft.busy === "submit" ? "Finishing…" : "Finish sign-up"}
         </Button>
       ) : null}
-      <Button
-        type="button"
-        variant="link"
-        data-testid="finish-later"
-        disabled={busy}
-        onClick={act.finishLater}
-        className={quietButton}
-      >
-        Finish later
-      </Button>
+      <FinishLaterButton busy={busy} onClick={act.finishLater} />
     </form>
   );
 }

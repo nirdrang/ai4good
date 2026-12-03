@@ -13,8 +13,8 @@ import {
 
 type AuthRoute = { step: Step; depth: number };
 
-function authSelection(search = location.search): { scenario: AuthScenario; pace: AuthPace } {
-  const params = new URLSearchParams(search);
+function authSelection(): { scenario: AuthScenario; pace: AuthPace } {
+  const params = new URLSearchParams(location.search);
   const requested = params.get("scenario");
   const scenario = AUTH_SCENARIOS.find((item) => item === requested) ?? "sign-up";
   return { scenario, pace: params.get("pace") === "test" ? "test" : "demo" };
@@ -193,7 +193,7 @@ function SampleOutbox({ world, outbox }: { world: AuthWorld; outbox: Outbox }) {
   );
 }
 
-type HomeKind = "ngo" | "volunteer" | "ngo-return" | "volunteer-return";
+type HomeKind = "ngo" | "ngo-return" | "volunteer";
 
 const HOME: Record<HomeKind, { title: string; text: string; end: string }> = {
   ngo: {
@@ -211,16 +211,11 @@ const HOME: Record<HomeKind, { title: string; text: string; end: string }> = {
     text: "No projects yet. Start a new project to describe a problem; Discovery then asks you questions about it.",
     end: 'End of this preview. In the app, this is Your projects with a "Start a new project" button.',
   },
-  "volunteer-return": {
-    title: "Your volunteer profile",
-    text: "Your profile shows your GitHub work. Browse public projects and mark the ones you would like to build.",
-    end: 'End of this preview. In the app, this is the volunteer profile with a "Browse projects" button.',
-  },
 };
 
 function homeKind(account: Account, justFinished: boolean): HomeKind {
   if (account.type === "ngo") return justFinished ? "ngo" : "ngo-return";
-  return justFinished ? "volunteer" : "volunteer-return";
+  return "volunteer";
 }
 
 function SignedInHome({

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { AUTHORITY_STATEMENT, ngoProblems } from "./model";
 import {
   Failure,
+  FinishLaterButton,
   Heading,
   Intro,
   Lead,
@@ -11,7 +12,6 @@ import {
   TickBox,
   ViaNote,
   primaryButton,
-  quietButton,
 } from "./parts";
 import type { FinishProps } from "./step-props";
 
@@ -123,16 +123,7 @@ export function FinishNgoStep({ draft, dispatch, act, account }: FinishProps) {
       <Button type="submit" data-testid="finish-submit" disabled={busy} className={primaryButton}>
         {draft.busy === "submit" ? "Finishing…" : "Finish sign-up"}
       </Button>
-      <Button
-        type="button"
-        variant="link"
-        data-testid="finish-later"
-        disabled={busy}
-        onClick={act.finishLater}
-        className={quietButton}
-      >
-        Finish later
-      </Button>
+      <FinishLaterButton busy={busy} onClick={act.finishLater} />
     </form>
   );
 }

@@ -261,7 +261,7 @@ export function openAuthWorld(
     async signIn({ email, password }) {
       if (await superseded()) return movedOn();
       const stored = accounts.get(email.toLowerCase());
-      if (!stored || stored.password === null || stored.password !== password) {
+      if (!stored || stored.password !== password) {
         return { ok: false, refusal: { kind: "wrong-credentials" } };
       }
       if (!stored.confirmed)

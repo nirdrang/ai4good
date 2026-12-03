@@ -59,7 +59,7 @@ export function Success({ testId, children }: { testId?: string; children: React
   );
 }
 
-export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <p id={id} className="text-sm text-destructive">
       {children}
@@ -67,7 +67,7 @@ export function FieldError({ id, children }: { id?: string; children: ReactNode 
   );
 }
 
-export function Hint({ id, children }: { id?: string; children: ReactNode }) {
+function Hint({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <p id={id} className="text-sm leading-5 text-muted-foreground">
       {children}
@@ -328,6 +328,21 @@ export function ProviderButton(props: {
     >
       {props.icon}
       {props.label}
+    </Button>
+  );
+}
+
+export function FinishLaterButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      data-testid="finish-later"
+      disabled={busy}
+      onClick={onClick}
+      className={quietButton}
+    >
+      Finish later
     </Button>
   );
 }

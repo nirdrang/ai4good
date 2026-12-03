@@ -30,15 +30,6 @@ export function SignUpStep({ draft, dispatch, act, phone }: StepProps) {
   const typeError = (draft.tried || draft.oauthTried) && draft.type === null;
   const emailError = draft.tried ? emailProblem(draft.email) : null;
   const passwordError = draft.tried ? passwordProblem(draft.password) : null;
-  const google = (
-    <ProviderButton
-      testId="signup-google"
-      icon={<GoogleIcon />}
-      label={draft.busy === "google" ? "Opening Google…" : "Continue with Google"}
-      disabled={busy}
-      onClick={() => act.signUpWith("google")}
-    />
-  );
   return (
     <form
       data-testid="signup-form"
@@ -74,7 +65,10 @@ export function SignUpStep({ draft, dispatch, act, phone }: StepProps) {
         <legend className="mb-2.5 text-[15px] font-semibold">I am signing up as</legend>
         <RadioGroup
           value={draft.type ?? ""}
-          onValueChange={(value) => dispatch({ type: "pick-type", value: value as AccountType })}
+          onValueChange={(value) => {
+            const picked = TYPES.find((type) => type.key === value);
+            if (picked) dispatch({ type: "pick-type", value: picked.key });
+          }}
           aria-describedby={typeError ? "type-error" : undefined}
           className="gap-2.5"
         >
@@ -136,7 +130,13 @@ export function SignUpStep({ draft, dispatch, act, phone }: StepProps) {
             onClick={() => act.signUpWith("github")}
           />
         ) : null}
-        {google}
+        <ProviderButton
+          testId="signup-google"
+          icon={<GoogleIcon />}
+          label={draft.busy === "google" ? "Opening Google…" : "Continue with Google"}
+          disabled={busy}
+          onClick={() => act.signUpWith("google")}
+        />
       </div>
 
       <Divider>or with email</Divider>

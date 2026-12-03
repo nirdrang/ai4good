@@ -9,8 +9,8 @@ import {
 } from '../../harness/screen.ts';
 import { AtPending, TIER, type AtContext } from './_bind.ts';
 
-export type AuthScenario = 'sign-up' | 'check' | 'finish-ngo' | 'finish-volunteer' | 'sign-in' | 'forgot';
-export type AuthStep = 'sign-up' | 'check-email' | 'finish' | 'sign-in' | 'forgot' | 'forgot-sent' | 'reset' | 'home';
+type AuthScenario = 'sign-up' | 'check' | 'finish-ngo' | 'finish-volunteer' | 'sign-in' | 'forgot';
+type AuthStep = 'sign-up' | 'check-email' | 'finish' | 'sign-in' | 'forgot' | 'forgot-sent' | 'reset' | 'home';
 
 export const DANA = { email: 'dana@harborkitchen.org', password: 'Harbor-2026' } as const;
 export const SAM = { email: 'sam.rivera@gmail.com', password: 'Rivera-2026' } as const;
@@ -152,7 +152,7 @@ export class SignInPage {
   }
 }
 
-export type SignInGiven = { scenario: AuthScenario; step: AuthStep; viewport: Viewport; pace?: 'test' | 'demo' };
+type SignInGiven = { scenario: AuthScenario; step: AuthStep; viewport: Viewport; pace?: 'test' | 'demo' };
 
 export function signInScreens() {
   const driver = useScreenDriver({ viteConfig: 'design/astra/vite.config.ts', enabled: TIER === 'loop' });
