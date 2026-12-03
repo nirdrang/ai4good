@@ -27,10 +27,10 @@ function readRoute(): AuthRoute {
 }
 
 export function AuthShell() {
-  const [world] = useState(() => {
-    const selection = authSelection();
-    return openAuthWorld(selection.scenario, { pace: selection.pace, now: () => Date.now() });
-  });
+  const [selection] = useState(authSelection);
+  const [world] = useState(() =>
+    openAuthWorld(selection.scenario, { pace: selection.pace, now: () => Date.now() }),
+  );
   const [route, setRoute] = useState(readRoute);
   const [signedOut, setSignedOut] = useState(false);
   const [, refresh] = useReducer((count: number) => count + 1, 0);
@@ -68,11 +68,16 @@ export function AuthShell() {
   }
 
   const outbox = world.outbox();
-  const providers = route.step === "sign-in";
+  const people =
+    route.step === "sign-in" ? (
+      <ProviderPeople google={world.googleSignIn()} />
+    ) : route.step === "sign-up" && selection.scenario === "sign-up" ? (
+      <SignUpPeople />
+    ) : null;
   return (
     <div className="auth-shell flex min-h-dvh flex-col text-base leading-normal xl:flex-row">
       <div
-        className={`min-w-0 flex-1 ${outbox.kind === "empty" && !providers ? "" : "max-xl:flex-none max-xl:*:min-h-0"}`}
+        className={`min-w-0 flex-1 ${outbox.kind === "empty" && !people ? "" : "max-xl:flex-none max-xl:*:min-h-0"}`}
       >
         {route.step === "home" ? (
           <SignedInHome
@@ -91,9 +96,9 @@ export function AuthShell() {
           />
         )}
       </div>
-      {outbox.kind === "empty" && !providers ? null : (
+      {outbox.kind === "empty" && !people ? null : (
         <aside className="flex flex-col gap-3 border-t border-border bg-background p-4 xl:w-72 xl:shrink-0 xl:border-t-0 xl:border-l">
-          {providers ? <ProviderPeople google={world.googleSignIn()} /> : null}
+          {people}
           {outbox.kind === "empty" ? null : <SampleOutbox world={world} outbox={outbox} />}
         </aside>
       )}
@@ -121,6 +126,17 @@ function ProviderPeople({ google }: { google: Person }) {
       <p className="text-sm leading-5">
         Google signs in as {google.name.split(" ")[0]} ({google.email}) and GitHub as Sam
         (@samrivera). In the app, each person uses their own Google or GitHub account.
+      </p>
+    </PreviewBox>
+  );
+}
+
+function SignUpPeople() {
+  return (
+    <PreviewBox testId="preview-sign-up-people">
+      <p className="text-sm leading-5">
+        This sample starts with no accounts, so Dana and Sam can sign up from the start. Google
+        signs up as Dana for a nonprofit and as Sam for a volunteer; GitHub signs up as Sam.
       </p>
     </PreviewBox>
   );

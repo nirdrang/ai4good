@@ -81,6 +81,9 @@ atTest('AT-001.42', 'sign-up asks the account type first and checks email and an
       expect(await screen.count('check-email')).toBe(0);
       expect(await screen.value('signup-password')).toBe(SHORT);
 
+      expect(await screen.text('preview-sign-up-people')).toContain(
+        'This sample starts with no accounts, so Dana and Sam can sign up from the start. Google signs up as Dana for a nonprofit and as Sam for a volunteer; GitHub signs up as Sam.',
+      );
       if (screen.phone) {
         expect(await screen.count('intro-sign-in')).toBe(0);
         await screen.click('header-sign-in');
