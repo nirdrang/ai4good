@@ -283,6 +283,8 @@ atTest('AT-001.47', 'a wrong password or malformed email on sign-in says which o
     await screen.click('signin-submit');
     await eventually('the email message shows', () => screen.text('signin-error'), (text) => text.startsWith('Check the email address'));
     expect(await screen.text('signin-error')).not.toContain('password');
+    expect(await screen.attribute('signin-email', 'aria-invalid'), 'the malformed email is marked').toBe('true');
+    await screen.focusMovesTo('signin-email', 'the malformed email');
 
     await screen.fill('signin-email', DANA.email);
     await screen.click('forgot-password');

@@ -220,14 +220,17 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
     signIn() {
       const email = draft.email.trim().toLowerCase();
       const problem = emailProblem(email);
-      const refuse = (text: string) =>
+      const refuse = (text: string, badEmail: boolean) =>
         dispatch({
           type: "sign-in-refused",
-          error: { text, unconfirmed: false },
+          error: { text, unconfirmed: false, badEmail },
           clearPassword: false,
         });
-      if (email && problem) return refuse(`Check the email address: ${problem}`);
-      if (!email || !draft.password) return refuse("Enter your email and password.");
+      if (email && problem) {
+        pendingFocus.current = INVALID;
+        return refuse(`Check the email address: ${problem}`, true);
+      }
+      if (!email || !draft.password) return refuse("Enter your email and password.", false);
       dispatch({ type: "set", patch: { notice: null } });
       dispatch({ type: "busy", busy: "submit" });
       void port.signIn({ email, password: draft.password }).then((result) => {
@@ -239,6 +242,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
           error: {
             text: refusalText(result.refusal),
             unconfirmed: result.refusal.kind === "unconfirmed",
+            badEmail: false,
           },
           clearPassword: wrong,
         });

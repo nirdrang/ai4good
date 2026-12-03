@@ -112,6 +112,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
         value={draft.email}
         onChange={(value) => dispatch({ type: "edit", field: "email", value })}
         error={null}
+        invalid={draft.signInError?.badEmail === true}
       />
       <PasswordField
         id="signin-password"

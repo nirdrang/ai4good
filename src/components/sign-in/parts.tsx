@@ -93,6 +93,7 @@ export function TextField(props: {
   value: string;
   onChange: (value: string) => void;
   error: string | null;
+  invalid?: boolean;
   hint?: string;
   type?: "text" | "email";
   autoComplete: string;
@@ -110,7 +111,7 @@ export function TextField(props: {
         autoComplete={props.autoComplete}
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
-        aria-invalid={props.error !== null}
+        aria-invalid={props.error !== null || props.invalid === true}
         aria-describedby={props.error || props.hint ? helpId : undefined}
         className={fieldInput}
       />

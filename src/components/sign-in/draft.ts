@@ -7,7 +7,7 @@ export type Notice =
   | { kind: "finish-later"; via: Account["via"] }
   | { kind: "password-changed" };
 
-export type SignInError = { text: string; unconfirmed: boolean };
+export type SignInError = { text: string; unconfirmed: boolean; badEmail: boolean };
 
 export type MailWait = { email: string; until: number };
 
