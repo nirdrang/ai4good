@@ -144,6 +144,11 @@ function SampleOutbox({ world, outbox }: { world: AuthWorld; outbox: Outbox }) {
             Open the confirmation link
           </Button>
         </>
+      ) : outbox.kind === "confirmed" ? (
+        <p data-testid="preview-confirmed" className="text-sm leading-5">
+          You opened the confirmation link for {outbox.email}. It confirmed that account and signed
+          it in.
+        </p>
       ) : outbox.kind === "taken" ? (
         <p className="text-sm leading-5 text-muted-foreground">
           This email already has an account in this preview, so no confirmation link was sent. The

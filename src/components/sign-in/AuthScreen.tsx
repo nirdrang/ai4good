@@ -74,7 +74,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
     initialDraft(out ? { kind: "signed-out" } : null),
   );
   const mainRef = useRef<HTMLElement>(null);
-  const lastShown = useRef<Step | null>(null);
+  const lastShown = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(signedOut ? byTestId("signin-notice") : null);
   const resolvedFor = useRef<Step | null>(null);
 
@@ -107,21 +107,25 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
   const sentEmail = session?.kind === "awaiting-confirmation" ? session.email : null;
   const name =
     session?.kind === "unfinished" && session.account.type === "ngo" ? session.account.name : null;
+  const finishing =
+    shown === "finish" && session?.kind === "unfinished" ? session.account.email : null;
   useEffect(() => {
     if (!shown) return;
     dispatch({
       type: "arrive",
       sentEmail: shown === "check-email" ? sentEmail : null,
       name: shown === "finish" ? name : null,
+      finishing,
     });
-  }, [shown, sentEmail, name]);
+  }, [shown, sentEmail, name, finishing]);
 
   useEffect(() => {
     const root = mainRef.current;
     if (!shown || !root) return;
+    const view = finishing ? `${shown} ${finishing}` : shown;
     const first = lastShown.current === null;
-    const changed = lastShown.current !== shown;
-    lastShown.current = shown;
+    const changed = lastShown.current !== view;
+    lastShown.current = view;
     if (changed && !first) window.scrollTo(0, 0);
     const want = pendingFocus.current;
     const target = want ? root.querySelector<HTMLElement>(want) : null;

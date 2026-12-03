@@ -23,6 +23,7 @@ export type AuthPace = "test" | "demo";
 export type Outbox =
   | { kind: "empty" }
   | { kind: "confirm"; email: string }
+  | { kind: "confirmed"; email: string }
   | { kind: "taken"; email: string }
   | { kind: "reset"; email: string; known: boolean };
 
@@ -394,15 +395,13 @@ export function openAuthWorld(
     openConfirmation() {
       if (outbox.kind !== "confirm") return;
       const stored = accounts.get(outbox.email);
-      outbox = { kind: "empty" };
-      if (!stored) return changed();
+      if (!stored) {
+        outbox = { kind: "empty" };
+        return changed();
+      }
       stored.confirmed = true;
-      if (
-        session.kind === "awaiting-confirmation" &&
-        session.email.toLowerCase() === stored.email
-      ) {
-        fromOutside({ kind: "unfinished", account: view(stored, "email") });
-      } else changed();
+      outbox = { kind: "confirmed", email: stored.email };
+      fromOutside(signedInAs(stored, "email"));
     },
     openResetLink() {
       if (outbox.kind !== "reset" || !resetLinks.delete(outbox.email.toLowerCase())) return;

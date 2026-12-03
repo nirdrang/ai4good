@@ -215,6 +215,22 @@ atTest('AT-001.45', 'a volunteer finishes only after linking GitHub', UI, async 
     expect(await screen.count('link-github')).toBe(0);
     await screen.shows('finish-submit');
   });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop' }, async (screen) => {
+    const email = 'lee@riversideshelter.org';
+    await screen.signUpByEmail('volunteer', email, 'Riverside-2026');
+    await screen.click('change-email');
+    await screen.click('signup-github');
+    expect(await screen.text('github-linked')).toContain('@samrivera');
+    await screen.click('finish-terms');
+    expect(await screen.checked(screen.checkbox('finish-terms'))).toBe(true);
+    await screen.click('preview-confirm');
+    await eventually('the confirmed account takes over', () => screen.text('finish-volunteer-form'), (text) => text.includes(`Email confirmed: ${email}`));
+    expect(await screen.text('preview-confirmed')).toContain(email);
+    await screen.shows('link-github');
+    expect(await screen.checked(screen.checkbox('finish-terms')), 'the other account agrees on its own').toBe(false);
+    await screen.focusMovesTo([{ testId: 'finish-volunteer-form' }, { role: 'heading', position: 0 }], 'the finish heading');
+  });
 });
 
 atTest('AT-001.46', 'an unfinished account returns to its finish step and can finish later', UI, async (ctx) => {

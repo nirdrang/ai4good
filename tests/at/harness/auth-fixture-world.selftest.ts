@@ -89,3 +89,22 @@ describe('the sample auth world lets a reset link work once', () => {
     expect(auth.outbox()).toEqual({ kind: 'reset', email, known: true });
   });
 });
+
+describe('the sample auth world signs in the account a confirmation link confirms', () => {
+  it('switches to the confirmed account after a GitHub sign-up', async () => {
+    const auth = world('sign-up');
+    const email = 'lee@example.org';
+    await auth.port.signUp({ type: 'volunteer', email, password: 'Lee-pass-2026' });
+    const github = await auth.port.continueWith('github', 'volunteer');
+    expect(github.ok && account(github.value)).toEqual({ kind: 'unfinished', email: 'sam.rivera@gmail.com' });
+    expect(auth.outbox()).toEqual({ kind: 'confirm', email });
+
+    const heard: AuthSession[] = [];
+    auth.port.subscribe((session) => heard.push(session));
+    auth.openConfirmation();
+    expect(account(auth.session())).toEqual({ kind: 'unfinished', email });
+    expect(heard.map(account)).toEqual([{ kind: 'unfinished', email }]);
+    expect(auth.outbox()).toEqual({ kind: 'confirmed', email });
+    expect(auth.knownEmails()).toContain(email);
+  });
+});

@@ -34,6 +34,7 @@ export type Draft = {
   resetResent: boolean;
   resetWait: MailWait | null;
   refusedPassword: string | null;
+  finishingFor: string | null;
 };
 
 export type DraftEvent =
@@ -46,7 +47,7 @@ export type DraftEvent =
   | { type: "busy"; busy: Busy }
   | { type: "failed"; message: string }
   | { type: "sign-in-refused"; error: SignInError; clearPassword: boolean }
-  | { type: "arrive"; sentEmail: string | null; name: string | null }
+  | { type: "arrive"; sentEmail: string | null; name: string | null; finishing: string | null }
   | { type: "restart" }
   | { type: "set"; patch: Partial<Draft> };
 
@@ -74,8 +75,18 @@ export function initialDraft(notice: Notice | null = null): Draft {
     resetResent: false,
     resetWait: null,
     refusedPassword: null,
+    finishingFor: null,
   };
 }
+
+const FRESH_FINISH = {
+  orgName: "",
+  fullName: "",
+  title: "",
+  authority: false,
+  terms: false,
+  consentReset: false,
+} satisfies Partial<Draft>;
 
 export function draftReducer(draft: Draft, event: DraftEvent): Draft {
   switch (event.type) {
@@ -115,11 +126,17 @@ export function draftReducer(draft: Draft, event: DraftEvent): Draft {
         signInError: event.error,
         password: event.clearPassword ? "" : draft.password,
       };
-    case "arrive":
+    case "arrive": {
+      const other =
+        event.finishing !== null &&
+        draft.finishingFor !== null &&
+        event.finishing !== draft.finishingFor;
+      const kept = other ? { ...draft, ...FRESH_FINISH } : draft;
       return {
-        ...draft,
+        ...kept,
+        finishingFor: event.finishing ?? draft.finishingFor,
         email: event.sentEmail ?? draft.email,
-        fullName: draft.fullName || (event.name ?? ""),
+        fullName: kept.fullName || (event.name ?? ""),
         tried: false,
         oauthTried: false,
         busy: null,
@@ -127,6 +144,7 @@ export function draftReducer(draft: Draft, event: DraftEvent): Draft {
         showPassword: false,
         signInError: null,
       };
+    }
     case "restart":
       return initialDraft();
     case "set":
