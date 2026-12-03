@@ -31,6 +31,8 @@ import {
   prdShellSelection,
   prdStartSelection,
 } from "./prd-fixture-port";
+import { OrgHomeScreen } from "@/components/org-home";
+import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
@@ -333,6 +335,16 @@ export default function App() {
     window.addEventListener("ai4good:preview-restored", restorePreview);
     return () => window.removeEventListener("ai4good:preview-restored", restorePreview);
   }, []);
+  const orgHomePort = useMemo(() => {
+    const chosen = orgHomeSelection();
+    return orgHomeFixturePort(chosen.scenario, chosen.pace);
+  }, []);
+  if (route === "org-home")
+    return (
+      <div className="org-home-shell" data-runtime="fixtures-only">
+        <OrgHomeScreen port={orgHomePort} />
+      </div>
+    );
   const nav = [
     { route: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { route: "projects", label: "My projects", icon: FolderOpen },

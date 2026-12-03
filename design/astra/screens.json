@@ -33,6 +33,17 @@
       "status": "ready-for-founder-review"
     },
     {
+      "id": "org-home",
+      "title": "Create organization and home",
+      "canvas": "https://claude.ai/artifact/G9FSxzJchMr81p7Xf2NXux",
+      "canvasCopy": "design/canvas/org-home/project/",
+      "audience": "ngo",
+      "status": "ready-for-founder-review",
+      "reviewRevision": 15,
+      "reviewDocument": "design/canvas/org-home/review.md",
+      "implementation": "src/components/org-home/"
+    },
+    {
       "id": "intake",
       "title": "Project intake",
       "source": "project-intake.html",
