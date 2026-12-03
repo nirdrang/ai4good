@@ -1,0 +1,28 @@
+I tried all six preview pages on my phone (390 × 844, touch) and on a computer (1280 × 900).
+
+## 1. Works
+
+- **Create an account.** I could switch between Nonprofit and Volunteer developer. The form asked me to choose a role and flagged a missing or mistyped email and a short password. Show and Hide let me check what I’d typed. I created the kitchen’s account with `dana@harborkitchen.org`.
+- **Check your email.** The preview link confirmed my address and took me to organisation setup. **Use a different email** let me edit the address and send a link to the new one. The original link still worked while I was editing. **Resend the email** and **Send the confirmation link again** shared the same one-minute wait. When I tried signing up again with my existing email, I got the usual check-email screen and the preview box said no link had been sent.
+- **Set up your organisation.** I entered Harbor Community Kitchen, my full name, and my role as Director. I could open and close the full terms. **Finish sign-up** asked for any missing fields and required both boxes. When I corrected the organisation name, both boxes cleared and the page explained why. After reading the terms and ticking both boxes, I got **Your account is ready**. A separate sample account could use the same organisation name.
+- **Google and Finish later.** Google took me to the nonprofit setup with my name filled in. I typed the kitchen’s name, chose **Finish later**, and came back through **Sign in with Google**. My draft was there and I could finish. I also paused and resumed the email-and-password version.
+- **Volunteer sign-up.** With the sample volunteer, the email link and Google both took me to **Link your GitHub account**. **Continue with GitHub** took me straight to review as `@samrivera`. I could read the terms, tick and untick the agreement, and finish only once GitHub was linked and the box was ticked. **Finish later** worked before and after linking. The GitHub link was still there when I came back.
+- **Sign in and sign out.** A wrong password gave me a clear message and kept my email filled in. The right password opened **Your projects**. Show and Hide worked. Tab went from Email to Password, Show, **Forgot password?**, then **Sign in**. Space toggled Show and Hide, and Enter submitted the form. Google and GitHub opened the expected sample accounts. **Sign out** returned me to sign-in and confirmed I was signed out.
+- **Move between pages.** The **Sign in** and **Create an account** links took me between those screens. The page’s **Back** and the browser’s Back worked on the steps before confirmation or opening a reset link. Both **Back to sign in** controls in the reset flow took me to sign-in. Once I’d confirmed or used Google or GitHub, **Finish later** was how I left setup.
+- **Reset my password.** **Forgot password?** carried my email over. The form flagged blank or badly typed addresses. **Send reset link** and **Send another reset link** shared the one-minute wait. The preview let me open the link for my address. An unknown address got the same check-email message, with no link in the preview box. On **Choose a new password**, Show and Hide worked and the form asked for at least eight characters. I saved a new password, checked that the old one was refused, signed in with the new one, and signed out.
+- **Who sees the kitchen’s information.** The signup note and full terms say only I, our assigned volunteer, and the ai4good team can see the kitchen’s private information. The software code is public.
+
+## 2. Does not work
+
+1. **The Back button that appears on “Choose a new password.”** I saw this on both my phone and computer. I entered my email, chose **Send reset link**, used the page’s **Back** on **Check your email**, and chose **Send reset link** again. I opened the preview reset link and immediately pressed the browser’s Back. A **Back** button appeared on **Choose a new password**. Pressing it only made the button disappear and left me on the same screen. I could still save the new password.
+
+## 3. Usability hints
+
+- **Tell me what I’m committing the kitchen to.** The summary says ai4good pays for AI, but the authority box asks me to agree that I can commit the kitchen to non-refundable “model-fuel” purchases. Before I tick that box, I need to know who pays, what action would cost us money, and what “no SLA” means in plain English.
+- **Put Finish later near the top on my phone.** Once I opened the full terms, I had to scroll past them and both boxes to find it. I’d want to see right away that I can pause, check with our board, and come back with the same sign-in.
+- **Make privacy easy to find before I choose a sign-up method.** On my phone the explanation appeared after I chose **Nonprofit**. I’d put it near the top and say “your assigned volunteer” there, as the full terms do.
+- **Tell me what to do while I wait for an email.** The countdown helped. I’d also like a short note that I can check spam, that the link already sent still works if I start correcting my address, and that going back and pressing Send again still uses the same timer.
+- **Clear the sign-in message when I’ve fixed it.** After I submitted the empty form, “Enter your email and password” stayed on screen even when I’d filled in both. I could sign in, but the red message made me think I’d missed something.
+- **Tell me how the kitchen keeps access if I leave.** The terms say the account is mine alone and I shouldn’t share my sign-in. I’d like to know how another director can take over, or who I can contact if I lose access to my work email or Google account.
+
+1 interaction does not work.
