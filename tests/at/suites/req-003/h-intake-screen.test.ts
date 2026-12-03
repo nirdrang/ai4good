@@ -177,6 +177,10 @@ atTest(
         expect(await screen.count(testIds.projectDraftCard), 'Escape keeps the draft').toBe(1);
 
         await screen.click(testIds.projectDraftDiscard);
+        await screen.page.press(byId(testIds.projectDraftDiscardNo), 'Shift+Tab');
+        await screen.focusOn(byId(testIds.projectDraftDiscardYes), 'Shift+Tab stays in the confirmation');
+        await screen.page.press(byId(testIds.projectDraftDiscardYes), 'Tab');
+        await screen.focusOn(byId(testIds.projectDraftDiscardNo), 'Tab stays in the confirmation');
         await screen.page.press(byId(testIds.accountButton), 'Escape');
         await screen.gone(testIds.projectDraftDiscardConfirm, 'Escape closes the confirmation after focus left it');
         expect(await screen.count(testIds.projectDraftCard), 'that Escape keeps the draft').toBe(1);

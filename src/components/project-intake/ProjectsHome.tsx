@@ -60,6 +60,16 @@ export function ProjectsHome({ state, actions, phone }: ViewProps) {
                 role="alertdialog"
                 aria-label="Discard the draft?"
                 tabIndex={-1}
+                onKeyDown={(event) => {
+                  if (event.key !== "Tab") return;
+                  const buttons = [...event.currentTarget.querySelectorAll("button")];
+                  const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                  const next = event.shiftKey
+                    ? (at <= 0 ? buttons.length : at) - 1
+                    : (at + 1) % buttons.length;
+                  event.preventDefault();
+                  buttons[next]?.focus();
+                }}
                 className="flex flex-col gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 outline-none"
               >
                 <span className="text-[15px] leading-[22px] text-red-900 wrap-anywhere">
