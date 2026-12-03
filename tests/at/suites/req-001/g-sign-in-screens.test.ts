@@ -222,6 +222,7 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
     await screen.shows('finish-ngo-form');
     await screen.click('finish-later');
     expect(await screen.text('signin-notice')).toContain('sign in with your email and password');
+    expect(await screen.value('signin-email'), 'Finish later fills the email').toBe(DANA.email);
     expect(await screen.above('signin-email', 'signin-google'), 'the email form comes first').toBe(true);
     expect(await screen.above('signin-github-note', 'signin-github'), 'the GitHub note sits above its button').toBe(true);
 
@@ -238,6 +239,7 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
   await withSignIn(ctx, { scenario: 'finish-volunteer', step: 'finish', viewport: 'phone' }, async (screen) => {
     await screen.click('finish-later');
     expect(await screen.text('signin-notice')).toContain('sign in with your email and password');
+    expect(await screen.value('signin-email'), 'Finish later fills the email').toBe(SAM.email);
     await screen.click('signin-github');
     await screen.shows('finish-volunteer-form');
     expect(await screen.count('signed-in-home')).toBe(0);
@@ -259,6 +261,7 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
       }
       await screen.click('finish-later');
       expect(await screen.text('signin-notice')).toContain(`sign in with ${provider === 'google' ? 'Google' : 'GitHub'}`);
+      expect(await screen.value('signin-email'), 'Finish later fills the email').toBe(provider === 'google' ? DANA.email : SAM.email);
     });
   }
 });

@@ -305,7 +305,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         () => {
           dispatch({
             type: "set",
-            patch: { password: "", notice: { kind: "finish-later", via } },
+            patch: { email: account.email, password: "", notice: { kind: "finish-later", via } },
           });
           setSession({ kind: "signed-out" });
         },
