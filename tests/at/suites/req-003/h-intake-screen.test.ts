@@ -251,6 +251,7 @@ atTest(
         expect(summary).toBe('Before the preview: Shorten the description to 2,000 characters or fewer. It has 2,001.');
         await screen.focusOn(byId(testIds.problemDescriptionInput), 'focus is on the long description');
         await screen.inView(byId(testIds.descriptionError), 'the long-description error');
+        await screen.inView([{ text: 'What is the problem?', exact: true }], 'the description label');
       });
 
       await withIntake(ctx, { scenario: 'intake-empty', viewport: 'phone' }, async (screen) => {

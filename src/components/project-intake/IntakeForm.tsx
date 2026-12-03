@@ -211,7 +211,7 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             onChange={(event) => actions.description(event.target.value)}
             className={cn(
               fieldClass(descriptionError),
-              "field-sizing-content min-h-[132px] resize-y",
+              "field-sizing-content max-h-[40dvh] min-h-[132px] resize-y",
             )}
           />
           <PersonalHint field="description" text={draft.description} />

@@ -246,7 +246,11 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "opening":
       return { ...state, openings: { ...state.openings, [event.id]: event.text } };
     case "account":
-      return { ...state, accountOpen: event.open };
+      return {
+        ...state,
+        accountOpen: event.open,
+        confirmingDiscard: event.open ? false : state.confirmingDiscard,
+      };
     case "signed-out":
       return {
         ...state,

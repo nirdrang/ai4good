@@ -165,8 +165,8 @@ export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: 
     if (viewKey === null) return;
     const previous = shownView.current;
     shownView.current = viewKey;
-    if (previous === null || previous === viewKey) return;
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (previous === viewKey) return;
+    if (bodyRef.current && previous !== null) bodyRef.current.scrollTop = 0;
     if (!accountOpen) rootRef.current?.querySelector("h2")?.focus({ preventScroll: true });
   }, [viewKey, accountOpen]);
 
