@@ -24,3 +24,18 @@ Repros: `.claude/worktrees/interrogate-codex/.interrogate-sign-in/browser.cjs <u
 ## Done when
 
 Each defect 1 to 8 has a loop-tier assertion in `tests/at/suites/req-001/g-sign-in-screens.test.ts` or a fixture-world selftest that fails before the fix and passes after; item 9 likewise. `bun run at:verify req-001 --tier loop --expect` exits 0, `bun run typecheck` exits 0, `bun run design:astra:build` builds, and every repro scenario above prints the expected values.
+
+# Gemini adversary (report: codex-review/interrogate-agy.md, run on 4a16b8d)
+
+Its findings 3, 4 and 7 match items above (3 and 4 fixed in 976e762; 7 declined). The lead checked the rest on head 7936b8c.
+
+## Defects to fix
+
+10. **Sign-in shows no port refusal** (Gemini 1, confirmed by reading: `SignInStep` and `SignUpStep` never render `draft.failure`). An `unavailable` refusal from Google or GitHub sign-in, from "Send the confirmation link again", or from sign-up is invisible. Every step that can receive a `failed` event renders `<Failure message={draft.failure} />`.
+11. **A too-soon sign-up opens "Check your email" only because the fixture world changes the session on a refusal** (Gemini 2). The screen opens "Check your email" for that address with the countdown from `retryInSeconds` on its own, whatever `port.session()` says, and the fixture world no longer has to change the session on a refused sign-up (keep it consistent with the real service: a refused sign-up changes nothing).
+12. **A late answer moves the person off a step they chose meanwhile** (Gemini 5, scenario 1A rerun by the lead: sign-up submitted at demo pace, then "Sign in" pressed: `#auth/sign-in -> #auth/check-email` 1.5 s later). An answer whose call started on another step than the one now shown neither navigates nor moves focus; it only clears its own busy state and stores data (wait times, session through `subscribe`). A session that the route rules force (signed in goes home, unfinished goes to finish) still applies through `resolveStep`, as now.
+13. **A refused submit leaves a shown password visible** (Gemini 6): the `failed` event hides the password, as design.md says for every failed submit.
+
+## Done when
+
+As above: an assertion that fails before and passes after for each of 10 to 13 (a custom `AuthPort` in a selftest or the loop-tier screen test, using the existing `withSignIn`/screen host; no new harness machinery), typecheck, loop verify `--expect`, fixture selftests, design build.
