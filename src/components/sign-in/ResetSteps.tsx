@@ -70,7 +70,7 @@ export function ForgotStep({ draft, dispatch, act }: StepProps) {
 }
 
 export function ForgotSentStep({ draft, act }: StepProps) {
-  const seconds = useSecondsLeft(draft.resetWait, draft.resetSentTo);
+  const seconds = useSecondsLeft(draft.waits, "reset", draft.resetSentTo);
   return (
     <section data-testid="reset-sent" className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">

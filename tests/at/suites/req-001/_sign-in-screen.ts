@@ -69,6 +69,10 @@ export class SignInPage {
     return this.page.count(by(testId));
   }
 
+  buttonsNamed(name: string): Promise<number> {
+    return this.page.count([{ role: 'button', name, exact: true }]);
+  }
+
   async text(testId: string): Promise<string> {
     await this.shows(testId);
     return this.page.text(by(testId));

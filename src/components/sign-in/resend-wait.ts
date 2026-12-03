@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import type { MailWait } from "./draft";
+import { waitKey, type MailKind } from "./draft";
 
-function sameEmail(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
-
-export function useSecondsLeft(wait: MailWait | null, email: string | null): number {
+export function useSecondsLeft(
+  waits: Record<string, number>,
+  kind: MailKind,
+  email: string | null,
+): number {
   const [, tick] = useState(0);
-  const until = wait && email !== null && sameEmail(wait.email, email) ? wait.until : 0;
+  const until = email === null ? 0 : (waits[waitKey(kind, email)] ?? 0);
   const left = Math.max(0, until - Date.now());
   useEffect(() => {
     if (left <= 0) return;

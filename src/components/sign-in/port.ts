@@ -4,6 +4,7 @@ export type AuthRefusal =
   | { kind: "wrong-credentials" }
   | { kind: "unconfirmed"; email: string }
   | { kind: "same-password" }
+  | { kind: "github-taken" }
   | { kind: "too-soon"; retryInSeconds: number }
   | { kind: "unavailable"; message: string };
 
@@ -24,6 +25,7 @@ export interface AuthPort {
   signIn(input: { email: string; password: string }): Promise<Result<AuthSession>>;
   /** Sign-up passes the account type; sign-in passes null. */
   continueWith(provider: Provider, type: AccountType | null): Promise<Result<AuthSession>>;
+  /** Refuses with github-taken when another account holds this GitHub identity. */
   linkGithub(): Promise<Result<GithubProfile>>;
   finishNgo(input: {
     orgName: string;

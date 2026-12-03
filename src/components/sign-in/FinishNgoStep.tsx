@@ -28,7 +28,7 @@ export function FinishNgoStep({ draft, dispatch, act, account }: FinishProps) {
         event.preventDefault();
         act.finishNgo();
       }}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-5 wrap-anywhere"
     >
       <Intro>
         <ViaNote account={account} />

@@ -37,6 +37,20 @@ describe('the sample auth world finds a provider sign-in by its identity', () =>
     expect(signedIn.ok && account(signedIn.value)).toEqual({ kind: 'signed-in', email: 'dana@harborkitchen.org' });
   });
 
+  it('refuses to link a GitHub account another account holds', async () => {
+    const auth = world('sign-in');
+    const email = 'lee@example.org';
+    await auth.port.signUp({ type: 'volunteer', email, password: 'Lee-pass-2026' });
+    auth.openConfirmation();
+    const link = await auth.port.linkGithub();
+    expect(!link.ok && link.refusal.kind).toBe('github-taken');
+    expect(auth.session().kind === 'unfinished' && auth.session()).toMatchObject({ account: { email, github: null } });
+
+    await auth.port.finishLater();
+    const signedIn = await auth.port.continueWith('github', null);
+    expect(signedIn.ok && account(signedIn.value)).toEqual({ kind: 'signed-in', email: 'sam.rivera@gmail.com' });
+  });
+
   it('creates an account only when no account holds the identity', async () => {
     const auth = world('sign-up');
     const first = await auth.port.continueWith('github', null);

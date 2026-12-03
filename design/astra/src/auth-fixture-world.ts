@@ -308,6 +308,8 @@ export function openAuthWorld(
       if (await superseded()) return movedOn();
       const stored = current();
       if (!stored) return refused("Sign in again to link GitHub.");
+      if (githubHolder !== null && githubHolder !== stored.email)
+        return { ok: false, refusal: { kind: "github-taken" } };
       stored.github = SAM_GITHUB;
       stored.name ??= SAM.name;
       githubHolder = stored.email;

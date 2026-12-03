@@ -5,7 +5,8 @@ import type { StepProps } from "./step-props";
 
 export function CheckEmailStep({ draft, act, session }: StepProps) {
   const seconds = useSecondsLeft(
-    draft.confirmWait,
+    draft.waits,
+    "confirm",
     session.kind === "awaiting-confirmation" ? session.email : null,
   );
   if (session.kind !== "awaiting-confirmation") return null;

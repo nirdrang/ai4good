@@ -155,6 +155,38 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
     expect(await screen.text('github-linked'), 'the late sign-up answer left the confirmed session').toContain('@samrivera');
     expect(await screen.count('check-email')).toBe(0);
   });
+
+  await withSignIn(ctx, { scenario: 'check', step: 'check-email', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+    await screen.click('resend-email');
+    await screen.click('preview-confirm');
+    await screen.fill('finish-org-name', 'Harbor Kitchen');
+    await screen.fill('finish-title', 'Director');
+    await screen.click('finish-authority');
+    await screen.click('finish-terms');
+    await screen.click('finish-submit');
+    const settled = await eventually(
+      'the finish answer arrives',
+      async () => ({ home: await screen.count('signed-in-home'), idle: await screen.buttonsNamed('Finish sign-up') }),
+      (state) => state.home > 0 || state.idle > 0,
+    );
+    expect(settled.idle, 'the late resend answer leaves Finish sign-up busy').toBe(0);
+  });
+
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'phone' }, async (screen) => {
+    const first = 'first@riversideshelter.org';
+    await screen.signUpByEmail('ngo', first, 'Riverside-2026');
+    expect(await screen.text('check-email-address')).toBe(first);
+    await screen.click('change-email');
+    await screen.fill('signup-email', 'second@riversideshelter.org');
+    await screen.click('signup-submit');
+    await screen.shows('check-email');
+    await screen.click('change-email');
+    await screen.click('header-sign-in');
+    await screen.signIn(first, 'Riverside-2026');
+    await screen.shows('signin-error');
+    expect(await screen.attribute('signin-resend-confirmation', 'disabled'), 'the first address still waits after a send to another').not.toBeNull();
+    expect(await secondsLeft(screen, 'signin-resend-wait')).toBeGreaterThan(RESEND_WAIT_SECONDS - 10);
+  });
 });
 
 atTest('AT-001.44', 'the NGO finish step records the organisation, the signer and the agreement', UI, async (ctx) => {
@@ -180,10 +212,13 @@ atTest('AT-001.44', 'the NGO finish step records the organisation, the signer an
 
     await screen.fill('finish-title', 'Director');
     await screen.click('finish-authority');
+    await screen.click('finish-terms');
     expect(await screen.checked(screen.checkbox('finish-authority'))).toBe(true);
+    expect(await screen.checked(screen.checkbox('finish-terms'))).toBe(true);
     await screen.fill('finish-org-name', 'Harbor Kitchen');
     expect(await screen.text('consent-reset')).toContain('tick both boxes again for Harbor Kitchen');
     expect(await screen.checked(screen.checkbox('finish-authority'))).toBe(false);
+    expect(await screen.checked(screen.checkbox('finish-terms')), 'the Terms tick clears too').toBe(false);
 
     await screen.click('finish-submit');
     await screen.focusMovesTo(screen.checkbox('finish-authority'), 'the authority tick');
@@ -252,6 +287,22 @@ atTest('AT-001.45', 'a volunteer finishes only after linking GitHub', UI, async 
     expect(await screen.checked(screen.checkbox('finish-terms')), 'the other account agrees on its own').toBe(false);
     await screen.focusMovesTo([{ testId: 'finish-volunteer-form' }, { role: 'heading', position: 0 }], 'the finish heading');
   });
+
+  await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-up', viewport: 'desktop' }, async (screen) => {
+    await screen.signUpByEmail('volunteer', 'lee@riversideshelter.org', 'Riverside-2026');
+    await screen.click('preview-confirm');
+    await screen.click('link-github');
+    await eventually('the link is refused', () => screen.text('finish-volunteer-form'), (text) =>
+      text.includes(
+        'This GitHub account is already linked to another ai4good account. Sign in with GitHub to use that account, or link a different GitHub account.',
+      ),
+    );
+    await screen.shows('link-github');
+    expect(await screen.count('github-linked'), 'a GitHub account links to one ai4good account').toBe(0);
+    await screen.click('finish-later');
+    await screen.click('signin-github');
+    expect(await screen.text('signed-in-as'), 'GitHub still signs in to the account it is linked to').toContain(SAM.email);
+  });
 });
 
 atTest('AT-001.46', 'an unfinished account returns to its finish step and can finish later', UI, async (ctx) => {
@@ -265,6 +316,11 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
     expect(await screen.text('signin-github-note')).toBe(
       'For volunteers who have not linked GitHub yet, signing in with GitHub links it to your account for good.',
     );
+
+    await screen.signIn(DANA.email, 'Harbor-2025');
+    await screen.shows('signin-error');
+    expect(await screen.above('signin-email', 'signin-google'), 'the email form stays first while the password is corrected').toBe(true);
+    expect(await screen.above('signin-github-note', 'signin-github')).toBe(true);
 
     await screen.signIn(DANA.email, DANA.password);
     await screen.shows('finish-ngo-form');
@@ -304,6 +360,15 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
       expect(await screen.value('signin-email'), 'Finish later fills the email').toBe(provider === 'google' ? DANA.email : SAM.email);
     });
   }
+
+  await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-in', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+    await screen.click('signin-google');
+    expect(await screen.text('signin-google')).toBe('Opening Google…');
+    await screen.click('sign-out');
+    await screen.click('signin-github');
+    expect(await screen.text('signin-github')).toBe('Opening GitHub…');
+    await screen.shows('signed-in-home');
+  });
 });
 
 atTest('AT-001.47', 'a wrong password or malformed email on sign-in says which one is wrong', UI, async (ctx) => {
@@ -363,9 +428,9 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     expect(await secondsLeft(screen, 'reset-wait')).toBeGreaterThan(RESEND_WAIT_SECONDS - 5);
 
     await screen.click('preview-reset-link');
-    await screen.shows('new-password-form');
     await screen.back();
     await screen.shows('new-password-form');
+    await screen.gone('auth-back');
     await screen.fill('new-password', 'Short-1');
     await screen.click('new-password-submit');
     expect(await screen.text('new-password-form')).toContain('Use at least 8 characters. It has 7.');
@@ -390,12 +455,20 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     await screen.click('forgot-password');
     await screen.fill('forgot-email', DANA.email);
     await screen.click('forgot-submit');
+    await screen.click('reset-sent-to-sign-in');
+    await screen.fill('signin-email', SAM.email);
+    await screen.fill('signin-password', SAM.password);
     await screen.click('preview-reset-link');
+    await screen.back();
+    await screen.shows('new-password-form');
+    await screen.gone('auth-back');
+    expect(await screen.value('new-password'), 'the reset link opens with an empty new password').toBe('');
     await screen.fill('new-password', DANA.password);
     expect(await screen.text('new-password-form'), 'the earlier refusal no longer applies').not.toContain('Choose a password different from your current one.');
     expect(await screen.attribute('new-password', 'aria-invalid')).not.toBe('true');
     await screen.click('new-password-submit');
     expect(await screen.text('signin-notice')).toContain('Password changed.');
+    expect(await screen.value('signin-email'), 'sign-in names the account whose password changed').toBe(DANA.email);
     await screen.signIn(DANA.email, DANA.password);
     await screen.shows('signed-in-home');
   });
@@ -464,10 +537,26 @@ atTest('AT-001.49', 'phone sizes, keyboard password toggle and sign out', UI, as
       await screen.shows('reset-sent');
       await fitsPhone(screen, 'reset sent');
       await screen.click('preview-reset-link');
+      await screen.back();
       await screen.shows('new-password-form');
+      await screen.gone('auth-back');
       await fitsPhone(screen, 'new password');
     });
   }
+
+  await withSignIn(ctx, { scenario: 'finish-ngo', step: 'finish', viewport: 'narrow' }, async (screen) => {
+    const name = 'InternationalThunderbirdConservationAssociation';
+    await screen.fill('finish-org-name', 'InternationalThunderbirdConservation');
+    await screen.click('finish-authority');
+    await screen.click('finish-terms');
+    await screen.fill('finish-org-name', name);
+    await screen.shows('consent-reset');
+    for (const tick of ['finish-authority', 'finish-terms']) {
+      const box = await screen.box([{ testId: tick }, { text: name, exact: false }]);
+      expect(box.x + box.width, `${tick}: a long organisation name wraps inside the screen`).toBeLessThanOrEqual(screen.width + 1);
+    }
+    await fitsPhone(screen, 'finish');
+  });
 
   await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-up', viewport: 'phone' }, async (screen) => {
     await toggles(screen, 'signup-password');

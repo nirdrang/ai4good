@@ -40,9 +40,9 @@ function noticeText(notice: Notice): string {
 
 export function SignInStep({ draft, dispatch, act }: StepProps) {
   const busy = draft.busy !== null;
-  const seconds = useSecondsLeft(draft.confirmWait, draft.email);
+  const seconds = useSecondsLeft(draft.waits, "confirm", draft.email);
   const notice = draft.notice;
-  const emailFirst = notice?.kind === "finish-later" && notice.via === "email";
+  const emailFirst = draft.emailFirst;
   const githubNote = (
     <p
       data-testid="signin-github-note"
@@ -57,7 +57,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
       <ProviderButton
         testId="signin-google"
         icon={<GoogleIcon />}
-        label="Sign in with Google"
+        label={draft.busy === "google" ? "Opening Google…" : "Sign in with Google"}
         disabled={busy}
         onClick={() => act.signInWith("google")}
       />
@@ -65,7 +65,7 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
       <ProviderButton
         testId="signin-github"
         icon={<GithubIcon />}
-        label="Sign in with GitHub"
+        label={draft.busy === "github" ? "Opening GitHub…" : "Sign in with GitHub"}
         disabled={busy}
         onClick={() => act.signInWith("github")}
       />

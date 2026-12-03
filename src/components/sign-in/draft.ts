@@ -9,7 +9,13 @@ export type Notice =
 
 export type SignInError = { text: string; unconfirmed: boolean; badEmail: boolean };
 
-export type MailWait = { email: string; until: number };
+export type MailKind = "confirm" | "reset";
+
+export type MailWait = { kind: MailKind; email: string; until: number };
+
+export function waitKey(kind: MailKind, email: string): string {
+  return `${kind} ${email.trim().toLowerCase()}`;
+}
 
 export type Draft = {
   type: AccountType | null;
@@ -25,14 +31,15 @@ export type Draft = {
   tried: boolean;
   oauthTried: boolean;
   busy: Busy | null;
+  busyCall: number | null;
   failure: string | null;
   signInError: SignInError | null;
   notice: Notice | null;
+  emailFirst: boolean;
   resent: boolean;
-  confirmWait: MailWait | null;
+  waits: Record<string, number>;
   resetSentTo: string | null;
   resetResent: boolean;
-  resetWait: MailWait | null;
   refusedPassword: string | null;
   finishingFor: string | null;
 };
@@ -44,10 +51,18 @@ export type DraftEvent =
   | { type: "tick"; field: "authority" | "terms" }
   | { type: "toggle-password" }
   | { type: "invalid"; via: "submit" | "oauth" }
-  | { type: "busy"; busy: Busy }
-  | { type: "failed"; message: string }
-  | { type: "sign-in-refused"; error: SignInError; clearPassword: boolean }
-  | { type: "arrive"; sentEmail: string | null; name: string | null; finishing: string | null }
+  | { type: "busy"; busy: Busy; call: number }
+  | { type: "idle"; call: number; patch?: Partial<Draft> }
+  | { type: "failed"; call: number; message: string }
+  | { type: "sign-in-refused"; error: SignInError; clearPassword: boolean; call: number | null }
+  | { type: "wait"; wait: MailWait }
+  | {
+      type: "arrive";
+      sentEmail: string | null;
+      name: string | null;
+      finishing: string | null;
+      recovering: string | null;
+    }
   | { type: "restart" }
   | { type: "set"; patch: Partial<Draft> };
 
@@ -66,14 +81,15 @@ export function initialDraft(notice: Notice | null = null): Draft {
     tried: false,
     oauthTried: false,
     busy: null,
+    busyCall: null,
     failure: null,
     signInError: null,
     notice,
+    emailFirst: false,
     resent: false,
-    confirmWait: null,
+    waits: {},
     resetSentTo: null,
     resetResent: false,
-    resetWait: null,
     refusedPassword: null,
     finishingFor: null,
   };
@@ -87,6 +103,12 @@ const FRESH_FINISH = {
   terms: false,
   consentReset: false,
 } satisfies Partial<Draft>;
+
+function settle(draft: Draft, call: number | null): Draft {
+  return call !== null && draft.busyCall === call
+    ? { ...draft, busy: null, busyCall: null }
+    : draft;
+}
 
 export function draftReducer(draft: Draft, event: DraftEvent): Draft {
   switch (event.type) {
@@ -114,17 +136,28 @@ export function draftReducer(draft: Draft, event: DraftEvent): Draft {
         ? { ...draft, oauthTried: true }
         : { ...draft, tried: true, showPassword: false };
     case "busy":
-      return { ...draft, busy: event.busy, failure: null };
+      return { ...draft, busy: event.busy, busyCall: event.call, failure: null };
+    case "idle":
+      return settle({ ...draft, ...event.patch }, event.call);
     case "failed":
-      return { ...draft, busy: null, failure: event.message };
+      return draft.busyCall === event.call
+        ? { ...settle(draft, event.call), failure: event.message }
+        : draft;
     case "sign-in-refused":
+      return settle(
+        {
+          ...draft,
+          showPassword: false,
+          notice: null,
+          signInError: event.error,
+          password: event.clearPassword ? "" : draft.password,
+        },
+        event.call,
+      );
+    case "wait":
       return {
         ...draft,
-        busy: null,
-        showPassword: false,
-        notice: null,
-        signInError: event.error,
-        password: event.clearPassword ? "" : draft.password,
+        waits: { ...draft.waits, [waitKey(event.wait.kind, event.wait.email)]: event.wait.until },
       };
     case "arrive": {
       const other =
@@ -135,18 +168,20 @@ export function draftReducer(draft: Draft, event: DraftEvent): Draft {
       return {
         ...kept,
         finishingFor: event.finishing ?? draft.finishingFor,
-        email: event.sentEmail ?? draft.email,
+        email: event.recovering ?? event.sentEmail ?? draft.email,
+        password: event.recovering === null ? draft.password : "",
         fullName: kept.fullName || (event.name ?? ""),
         tried: false,
         oauthTried: false,
         busy: null,
+        busyCall: null,
         failure: null,
         showPassword: false,
         signInError: null,
       };
     }
     case "restart":
-      return initialDraft();
+      return { ...initialDraft(), waits: draft.waits };
     case "set":
       return { ...draft, ...event.patch };
   }
