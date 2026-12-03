@@ -192,12 +192,21 @@ atTest(
           "harborkitchen.org.uk:8080",
           "кухня-гавань.рф",
           "https://例え.jp/台所",
+          "ตัวอย่าง.ไทย/โครงการ",
+          "उदाहरण.भारत",
         ]) {
           await screen.openEdit();
           await screen.page.fill(id(testIds.orgWebsite), website);
           await screen.saveAndLand(testIds.profileSavedBanner);
           expect(await screen.orgCardText(), `${website} is accepted and saved`).toContain(website);
         }
+        await screen.openEdit();
+        await screen.page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk:65536/projects");
+        await screen.save();
+        await screen.shows(id(testIds.orgWebsiteError), "a port above 65535 is refused");
+        expect(await screen.page.text(id(testIds.orgWebsiteError))).toContain(
+          "Enter a web address",
+        );
       });
     },
     default: wiringPending("AT-002.33"),
@@ -264,6 +273,18 @@ atTest(
             `${viewport}: the logo stays`,
           ).toBe(kept);
 
+          await page.setFiles(id(testIds.orgLogoInput), [IMAGES.gifNamedPng]);
+          await screen.shows(
+            [{ testId: testIds.orgLogoError, text: "not a picture that can be opened" }],
+            `${viewport}: a GIF named logo.png is refused`,
+          );
+          expect(
+            await page.attribute(id(testIds.orgLogoPreview), "src"),
+            `${viewport}: the renamed GIF is not added`,
+          ).toBe(kept);
+          await page.setFiles(id(testIds.orgLogoInput), [IMAGES.png]);
+          await screen.gone(id(testIds.orgLogoError), `${viewport}: the PNG clears the error`);
+
           await page.setFiles(id(testIds.orgLogoInput), [IMAGES.notAPicture]);
           await screen.shows(
             [{ testId: testIds.orgLogoError, text: "not a picture that can be opened" }],
@@ -301,6 +322,11 @@ atTest(
             `${name} shows ${initials}`,
           ).toContain(initials);
         }
+        await screen.page.fill(id(testIds.orgName), "「みんなの台所」");
+        expect(
+          await screen.page.text(id(testIds.orgCardPreview)),
+          "a name in quotes shows the first letter inside them",
+        ).toMatch(/^\s*み\s*「みんなの台所」/u);
       });
       await withOrgHome(ctx, { scenario: "first-sign-in", viewport: "phone" }, async (screen) => {
         await screen.fillProfile({ name: "Кухня Гавань" });

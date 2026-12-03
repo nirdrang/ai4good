@@ -15,11 +15,13 @@ import {
   reduce,
   type FocusRequest,
   type FocusTarget,
+  type FormState,
   type NextTarget,
   type ScreenEvent,
   type View,
 } from "./navigation";
 import { NextScreenView } from "./NextScreen";
+import { nextScreenName } from "./next-screens";
 import type { HomeSnapshot, OrgHomePort } from "./port";
 import { ProfileForm } from "./ProfileForm";
 import { testIds } from "./testids";
@@ -64,7 +66,7 @@ function useFocusRequest(
     const element = findTarget(root, body, request.target);
     if (!element) return;
     element.focus({ preventScroll: true });
-    if (request.scrollTop === null) revealIn(body, element);
+    if (request.scrollTop === null && body.contains(element)) revealIn(body, element);
   }, [request, rootRef, bodyRef]);
 }
 
@@ -79,6 +81,12 @@ function headerNav(view: View): "home" | "public-list" | "other" | null {
     default:
       return null;
   }
+}
+
+function backDestination(view: View): string {
+  return view.kind === "edit" && view.returnTo.kind === "next-screen"
+    ? nextScreenName(view.returnTo.target)
+    : "Your projects";
 }
 
 function orgNameOf(snapshot: HomeSnapshot | null): string | null {
@@ -120,7 +128,12 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
 
   function save() {
     if (!form || form.saving) return;
-    const input = profileInput(form.draft);
+    if (form.logoReads > 0) dispatch({ type: "save-waiting" });
+    else submit(form);
+  }
+
+  function submit(current: FormState) {
+    const input = profileInput(current.draft);
     if (!input) {
       dispatch({ type: "save-refused" });
       return;
@@ -133,6 +146,7 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
   }
 
   function chooseLogo(file: File) {
+    dispatch({ type: "logo-reading" });
     void readLogo(file).then((read) =>
       dispatch(
         read.ok
@@ -145,6 +159,10 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
   function open(target: NextTarget, project: string | null, focus: FocusTarget) {
     dispatch({ type: "open-next", target, project, back: { scrollTop: scrollTop(), focus } });
   }
+
+  useEffect(() => {
+    if (form?.saveWaiting && form.logoReads === 0) submit(form);
+  });
 
   const signIn = () => void after(port.signIn(), (next) => ({ type: "signed-in", snapshot: next }));
 
@@ -175,6 +193,7 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
         orgName={orgName}
         nav={orgName === null ? null : headerNav(view)}
         back={orgName !== null && (view.kind === "edit" || view.kind === "next-screen")}
+        backTo={backDestination(view)}
         busy={form?.saving ?? false}
         onBack={() =>
           dispatch(

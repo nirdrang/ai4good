@@ -9,6 +9,7 @@ export type HeaderProps = {
   orgName: string | null;
   nav: "home" | "public-list" | "other" | null;
   back: boolean;
+  backTo: string;
   busy: boolean;
   onBack: () => void;
   onHome: () => void;
@@ -58,7 +59,7 @@ export function Header(props: HeaderProps) {
               type="button"
               variant="outline"
               data-testid={testIds.headerBack}
-              aria-label="Back to Your projects"
+              aria-label={`Back to ${props.backTo}`}
               disabled={props.busy}
               onClick={props.onBack}
               className={cn(ACTION, OUTLINE, "shrink-0 gap-1 pl-1.5 pr-2.5 text-sm")}

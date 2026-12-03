@@ -30,6 +30,8 @@ export type FormState = {
   readonly draft: ProfileDraft;
   readonly tried: boolean;
   readonly saving: boolean;
+  readonly saveWaiting: boolean;
+  readonly logoReads: number;
   readonly saveFailed: boolean;
   readonly logoError: string | null;
   readonly logoStatus: "added" | "removed" | null;
@@ -78,10 +80,12 @@ export type ScreenEvent =
   | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
   | { readonly type: "signed-out"; readonly snapshot: HomeSnapshot }
   | { readonly type: "field"; readonly field: ProfileField; readonly value: string }
+  | { readonly type: "logo-reading" }
   | { readonly type: "logo-added"; readonly logo: Logo }
   | { readonly type: "logo-refused"; readonly reason: string }
   | { readonly type: "logo-removed" }
   | { readonly type: "save-refused" }
+  | { readonly type: "save-waiting" }
   | { readonly type: "save-started" }
   | { readonly type: "save-failed" }
   | { readonly type: "saved"; readonly snapshot: HomeSnapshot }
@@ -128,6 +132,8 @@ function newForm(saved: ProfileDraft): FormState {
     draft: saved,
     tried: false,
     saving: false,
+    saveWaiting: false,
+    logoReads: 0,
     saveFailed: false,
     logoError: null,
     logoStatus: null,
@@ -221,17 +227,28 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
         ...form,
         draft: { ...form.draft, [event.field]: event.value },
       }));
+    case "logo-reading":
+      return withForm(state, (form) => ({ ...form, logoReads: form.logoReads + 1 }));
     case "logo-added":
       return withForm(state, (form) => ({
         ...form,
+        logoReads: Math.max(0, form.logoReads - 1),
         draft: { ...form.draft, logo: event.logo },
         logoError: null,
         logoStatus: "added",
       }));
     case "logo-refused":
-      return withForm(state, (form) => ({ ...form, logoError: event.reason }), {
-        focus: focusOn(state, { kind: "control", testId: testIds.orgLogoError }, null),
-      });
+      return withForm(
+        state,
+        (form) => ({
+          ...form,
+          logoReads: Math.max(0, form.logoReads - 1),
+          logoError: event.reason,
+        }),
+        {
+          focus: focusOn(state, { kind: "control", testId: testIds.orgLogoError }, null),
+        },
+      );
     case "logo-removed":
       return withForm(
         state,
@@ -246,11 +263,21 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
         },
       );
     case "save-refused":
-      return withForm(state, (form) => ({ ...form, tried: true }), {
-        focus: focusOn(state, { kind: "summary" }, null),
-      });
+      return withForm(
+        state,
+        (form) => ({ ...form, tried: true, saving: false, saveWaiting: false }),
+        { focus: focusOn(state, { kind: "summary" }, null) },
+      );
+    case "save-waiting":
+      return withForm(state, (form) => ({ ...form, saving: true, saveWaiting: true }));
     case "save-started":
-      return withForm(state, (form) => ({ ...form, tried: true, saving: true, saveFailed: false }));
+      return withForm(state, (form) => ({
+        ...form,
+        tried: true,
+        saving: true,
+        saveWaiting: false,
+        saveFailed: false,
+      }));
     case "save-failed":
       return withForm(state, (form) => ({ ...form, saving: false, saveFailed: true }));
     case "saved": {

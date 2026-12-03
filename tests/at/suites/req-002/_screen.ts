@@ -36,6 +36,11 @@ export const IMAGES = {
     base64: Buffer.alloc(2 * 1024 * 1024 + 1, 1).toString("base64"),
   },
   gif: { name: "harbor-logo.gif", mimeType: "image/gif", base64: PNG },
+  gifNamedPng: {
+    name: "harbor-logo.png",
+    mimeType: "image/png",
+    base64: "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+  },
   notAPicture: {
     name: "harbor-logo.png",
     mimeType: "image/png",

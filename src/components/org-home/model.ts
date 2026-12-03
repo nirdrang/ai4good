@@ -71,12 +71,18 @@ export function isCountry(value: string): value is Country {
 export function isWebAddress(text: string): boolean {
   const trimmed = text.trim();
   if (/\s/.test(trimmed)) return false;
-  const host = trimmed
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    new URL(withScheme);
+  } catch {
+    return false;
+  }
+  const host = withScheme
     .replace(/^https?:\/\//i, "")
     .replace(/[/?#].*$/, "")
     .replace(/:\d+$/, "")
     .replace(/^www\./i, "");
-  return /^([\p{L}\p{N}-]+\.)+(\p{L}{2,}|xn--[a-z0-9-]+)$/iu.test(host);
+  return /^([\p{L}\p{M}\p{N}-]+\.)+(\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/iu.test(host);
 }
 
 export function websiteHref(website: string): string {
@@ -148,7 +154,8 @@ export function initialsOf(name: string): string {
   return name
     .trim()
     .split(/\s+/)
-    .filter((word) => /^[\p{L}\p{N}]/u.test(word))
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ""))
+    .filter((word) => word.length > 0)
     .slice(0, 2)
     .map((word) => (Array.from(graphemes.segment(word))[0]?.segment ?? "").toUpperCase())
     .join("");
