@@ -53,10 +53,10 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.PREVIEW_ANTHROPIC_API_KEY }}
-          DISCOVERY_API_KEY: ${{ secrets.PREVIEW_DISCOVERY_API_KEY }}
-          DISCOVERY_PROVIDER: openai-compatible
-          DISCOVERY_MODEL: deepseek-v4.1-flash
-          DISCOVERY_BASE_URL: https://opencode.ai/zen/go/v1
+          DISCOVERY_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
+          DISCOVERY_PROVIDER: openai-responses
+          DISCOVERY_MODEL: gpt-6-luna
+          DISCOVERY_BASE_URL: https://api.openai.com/v1
           DISCOVERY_REASONING_EFFORT: low
           OPENAI_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
           FILE_READ_MODEL: gpt-6-luna
