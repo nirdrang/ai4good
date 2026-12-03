@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useIsPhone } from "../discovery/use-is-phone";
+import { AccountDialog } from "./AccountDialog";
+import { Header } from "./Header";
+import { HomeView } from "./HomeView";
+import { readLogo } from "./logo";
+import { profileInput } from "./model";
+import {
+  formDirty,
+  formOf,
+  initialState,
+  reduce,
+  type FocusRequest,
+  type FocusTarget,
+  type NextTarget,
+  type ScreenEvent,
+  type View,
+} from "./navigation";
+import { NextScreenView } from "./NextScreen";
+import type { HomeSnapshot, OrgHomePort } from "./port";
+import { ProfileForm } from "./ProfileForm";
+import { testIds } from "./testids";
+import { CARD, FOCUS, MAIN_ACTION } from "./ui";
+
+export type OrgHomeScreenProps = { port: OrgHomePort };
+
+const MARGIN = 16;
+
+function revealIn(body: HTMLElement | null, element: HTMLElement) {
+  if (!body) return;
+  const frame = body.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  if (box.top >= frame.top + MARGIN && box.bottom <= frame.bottom - MARGIN) return;
+  body.scrollTop += box.top - frame.top - Math.max(MARGIN, (frame.height - box.height) / 2);
+}
+
+function findTarget(root: HTMLElement, body: HTMLElement, target: FocusTarget): HTMLElement | null {
+  switch (target.kind) {
+    case "heading":
+      return body.querySelector<HTMLElement>("h1");
+    case "summary":
+      return root.querySelector<HTMLElement>(`[data-testid="${testIds.orgProfileErrorSummary}"]`);
+    case "control": {
+      const control = `[data-testid="${target.testId}"]`;
+      const scope = target.key === undefined ? "" : `[data-testkey="${CSS.escape(target.key)}"] `;
+      return root.querySelector<HTMLElement>(scope + control);
+    }
+  }
+}
+
+function useFocusRequest(
+  request: FocusRequest | null,
+  rootRef: RefObject<HTMLDivElement | null>,
+  bodyRef: RefObject<HTMLDivElement | null>,
+) {
+  useEffect(() => {
+    const root = rootRef.current;
+    const body = bodyRef.current;
+    if (!request || !root || !body) return;
+    if (request.scrollTop !== null) body.scrollTop = request.scrollTop;
+    const element = findTarget(root, body, request.target);
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    if (request.scrollTop === null) revealIn(body, element);
+  }, [request, rootRef, bodyRef]);
+}
+
+function headerNav(view: View): "home" | "public-list" | "other" | null {
+  switch (view.kind) {
+    case "home":
+      return "home";
+    case "next-screen":
+      return view.target === "public-list" || view.target === "public-card"
+        ? "public-list"
+        : "other";
+    default:
+      return null;
+  }
+}
+
+function orgNameOf(snapshot: HomeSnapshot | null): string | null {
+  if (snapshot?.kind === "ready") return snapshot.profile.name;
+  if (snapshot?.kind === "needs-profile") return snapshot.orgName;
+  return null;
+}
+
+export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
+  const [state, dispatch] = useReducer(reduce, initialState);
+  const [failed, setFailed] = useState(false);
+  const phone = useIsPhone();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    port.load().then(
+      (snapshot) => {
+        if (live) dispatch({ type: "loaded", snapshot });
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [port]);
+
+  useFocusRequest(state.focus, rootRef, bodyRef);
+  const reveal = useCallback((element: HTMLElement) => revealIn(bodyRef.current, element), []);
+
+  const { view, snapshot } = state;
+  const form = formOf(view);
+  const scrollTop = () => bodyRef.current?.scrollTop ?? 0;
+  const after = (work: Promise<HomeSnapshot>, event: (snapshot: HomeSnapshot) => ScreenEvent) =>
+    work.then((next) => dispatch(event(next)));
+
+  function save() {
+    if (!form || form.saving) return;
+    const input = profileInput(form.draft);
+    if (!input) {
+      dispatch({ type: "save-refused" });
+      return;
+    }
+    dispatch({ type: "save-started" });
+    port.saveProfile(input).then(
+      (next) => dispatch({ type: "saved", snapshot: next }),
+      () => dispatch({ type: "save-failed" }),
+    );
+  }
+
+  function chooseLogo(file: File) {
+    void readLogo(file).then((read) =>
+      dispatch(
+        read.ok
+          ? { type: "logo-added", logo: read.logo }
+          : { type: "logo-refused", reason: read.reason },
+      ),
+    );
+  }
+
+  function open(target: NextTarget, project: string | null, focus: FocusTarget) {
+    dispatch({ type: "open-next", target, project, back: { scrollTop: scrollTop(), focus } });
+  }
+
+  const signIn = () => void after(port.signIn(), (next) => ({ type: "signed-in", snapshot: next }));
+
+  if (failed)
+    return (
+      <Alert variant="destructive" className="m-4 w-auto rounded-xl">
+        Your organisation could not be loaded. Reload the page to try again.
+      </Alert>
+    );
+  if (view.kind === "loading")
+    return (
+      <div role="status" className="p-4 text-sm text-muted-foreground">
+        Loading your organisation…
+      </div>
+    );
+
+  const orgName = orgNameOf(snapshot);
+  const person =
+    snapshot?.kind === "ready" || snapshot?.kind === "needs-profile" ? snapshot.person : null;
+
+  return (
+    <div
+      ref={rootRef}
+      className="flex h-dvh flex-col overflow-hidden bg-muted/40 text-foreground [overflow-wrap:anywhere]"
+    >
+      <Header
+        phone={phone}
+        orgName={orgName}
+        nav={orgName === null ? null : headerNav(view)}
+        back={orgName !== null && (view.kind === "edit" || view.kind === "next-screen")}
+        busy={form?.saving ?? false}
+        onBack={() =>
+          dispatch(
+            view.kind === "edit"
+              ? { type: "cancel", origin: "back", scrollTop: scrollTop() }
+              : { type: "back-home" },
+          )
+        }
+        onHome={() => dispatch({ type: "go-home" })}
+        onPublicList={() =>
+          open("public-list", null, { kind: "control", testId: testIds.navPublicList })
+        }
+        onAccount={() => dispatch({ type: "account", open: true })}
+        onSignIn={signIn}
+      />
+      <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div className={phone ? "px-4 pb-8 pt-4" : "mx-auto max-w-[1040px] px-8 pb-12 pt-8"}>
+          {view.kind === "profile-setup" || view.kind === "edit" ? (
+            <ProfileForm
+              mode={view.kind === "edit" ? "edit" : "setup"}
+              form={view.form}
+              phone={phone}
+              onField={(field, value) => dispatch({ type: "field", field, value })}
+              onLogoFile={chooseLogo}
+              onRemoveLogo={() => dispatch({ type: "logo-removed" })}
+              onSave={save}
+              onCancel={() =>
+                dispatch({ type: "cancel", origin: "cancel", scrollTop: scrollTop() })
+              }
+              onKeepEditing={() => dispatch({ type: "keep-editing" })}
+              onDiscard={() => dispatch({ type: "discard-changes" })}
+              onDismissCancel={() => dispatch({ type: "dismiss-cancel" })}
+              reveal={reveal}
+            />
+          ) : null}
+          {view.kind === "home" && snapshot?.kind === "ready" ? (
+            <HomeView
+              profile={snapshot.profile}
+              projects={snapshot.projects}
+              phone={phone}
+              banner={state.banner}
+              draftDiscarded={state.draftDiscarded}
+              confirmDiscard={state.confirmDiscard}
+              openDeclines={state.openDeclines}
+              onEdit={() => dispatch({ type: "open-edit" })}
+              onOpen={open}
+              onAskDiscard={(projectId) => dispatch({ type: "ask-discard", projectId })}
+              onKeepDraft={(projectId) => dispatch({ type: "keep-draft", projectId })}
+              onDismissDiscard={() => dispatch({ type: "dismiss-discard" })}
+              onDiscard={(projectId) =>
+                void after(port.discardDraft(projectId), (next) => ({
+                  type: "draft-discarded",
+                  snapshot: next,
+                }))
+              }
+              onDeclineToggle={(projectId, isOpen) =>
+                dispatch({ type: "decline-toggled", projectId, open: isOpen })
+              }
+              reveal={reveal}
+            />
+          ) : null}
+          {view.kind === "next-screen" ? (
+            <NextScreenView
+              target={view.target}
+              project={view.project}
+              banner={state.banner}
+              onBack={() => dispatch({ type: "back-home" })}
+            />
+          ) : null}
+          {view.kind === "signed-out" ? (
+            <div className={cn(CARD, "flex flex-col gap-3 p-5")}>
+              <h1 tabIndex={-1} className={cn("text-[22px] font-bold leading-7", FOCUS)}>
+                You are signed out
+              </h1>
+              <p className="text-[15px] leading-[22px] text-foreground/80">
+                Sign in again to see your organisation's projects.
+              </p>
+              <Button
+                type="button"
+                data-testid={testIds.signedOutSignIn}
+                onClick={signIn}
+                className={cn(MAIN_ACTION, "self-start")}
+              >
+                Sign in
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+      {person && orgName !== null ? (
+        <AccountDialog
+          open={state.account}
+          phone={phone}
+          person={person}
+          orgName={orgName}
+          form={view.kind === "profile-setup" ? "setup" : view.kind === "edit" ? "edit" : null}
+          dirty={formDirty(view)}
+          onClose={() => dispatch({ type: "account", open: false })}
+          onOrgProfile={() => dispatch({ type: "open-edit" })}
+          onSignOut={() =>
+            void after(port.signOut(), (next) => ({ type: "signed-out", snapshot: next }))
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
