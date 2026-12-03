@@ -384,7 +384,6 @@ export function useIntake(port: IntakePort, start: StartView) {
       cardFocused: () => dispatch({ type: "card-focused" }),
       account: (open: boolean) => dispatch({ type: "account", open }),
       signOut: async () => {
-        dispatch({ type: "signed-out" });
         if (savePending.current) {
           clearTimeout(saveTimer.current);
           savePending.current = false;
@@ -392,6 +391,7 @@ export function useIntake(port: IntakePort, start: StartView) {
           void enqueue(() => port.saveDraft(draft));
         }
         await enqueue(() => port.signOut());
+        dispatch({ type: "signed-out" });
       },
     }),
     [port, edit, enqueue],

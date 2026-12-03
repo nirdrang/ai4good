@@ -67,25 +67,25 @@ export function errorSummary(problems: FormProblems): string {
 export type ContactKind = "an email address" | "a phone number" | "a street address";
 export type FieldCheck = { contacts: ContactKind[]; name: string; health: string };
 
-const ADDRESS_WORD = "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[A-Za-z'-]+\\s+)";
+const ADDRESS_WORD = "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[\\p{L}'’.-]+\\s+)";
 
 function addressPatterns(global: boolean): RegExp[] {
   const flag = global ? "g" : "";
   return [
     new RegExp(
-      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(street|road|rd|avenue|ave|lane|ln|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove)\\b`,
-      `${flag}i`,
+      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(street|road|rd|avenue|ave|lane|ln|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove|court)\\b`,
+      `${flag}iu`,
     ),
     new RegExp(
-      "\\b\\d{1,5}[a-z]?\\s+([A-Z][A-Za-z'-]*\\s+){1,4}(Way|Court|Ct|Place|Pl|Close|Green|Row|Walk|Hill|Rise|Drive|Dr|St|Square|Sq)\\b",
-      flag,
+      "\\b\\d{1,5}[A-Za-z]?\\s+(\\p{Lu}[\\p{L}'’.-]*\\s+){1,4}(Way|Court|Ct|Place|Pl|Close|Green|Row|Walk|Hill|Rise|Drive|Dr|St|Square|Sq)\\b",
+      `${flag}u`,
     ),
   ];
 }
 
 const DATES_AND_TIMES: readonly RegExp[] = [
   /(?<!\d|\d[.-])(19|20)\d{2}\s*[-\u2013]\s*(19|20)\d{2}(?!\d|[.-]\d)/g,
-  /(?<!\d|\d[.-])(19|20)\d{2}-\d{1,2}-\d{1,2}(?!\d|[.-]\d)/g,
+  /(?<!\d|\d[.-])(19|20)\d{2}[-.]\d{1,2}[-.]\d{1,2}(?!\d|[.-]\d)/g,
   /(?<!\d|\d[.-])\d{1,2}[./-]\d{1,2}[./-](19|20)\d{2}(?!\d|[.-]\d)/g,
   /(?<!\d|\d[.:])\d{1,2}[.:]\d{2}(?!\d|[.:]\d)/g,
 ];
@@ -99,7 +99,8 @@ function maskRanges(text: string): string {
   return text.replace(/(?<!\d|\d[.,])(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)(?!\d|[.,]\d)/g, (range, from, to) => {
     const low = Number(from.replace(/,/g, ""));
     const high = Number(to.replace(/,/g, ""));
-    return low < high && (low % 10 === 0 || high % 10 === 0) ? " " : range;
+    const round = low % 10 === 0 || high % 10 === 0;
+    return !from.startsWith("0") && low < high && round ? " " : range;
   });
 }
 
@@ -133,9 +134,9 @@ const NOT_A_NAME =
 function nameIn(text: string): string {
   let rest = text;
   for (const pattern of addressPatterns(true)) rest = rest.replace(pattern, " ");
-  const titled = rest.match(/\b(Mr|Mrs|Ms|Miss|Dr)\.?\s+[A-Z][a-z]+/);
+  const titled = rest.match(/\b(Mr|Mrs|Ms|Miss|Dr)\.?\s+\p{Lu}\p{Ll}+/u);
   if (titled) return titled[0];
-  for (const match of rest.matchAll(/\b([A-Z][a-z]+)\s+([A-Z][a-z]+)\b/g)) {
+  for (const match of rest.matchAll(/(?<![\p{L}])(\p{Lu}\p{Ll}+)\s+(\p{Lu}\p{Ll}+)(?![\p{L}])/gu)) {
     if (!NOT_A_NAME.test(match[1]) && !NOT_A_NAME.test(match[2])) return match[0];
   }
   return "";
