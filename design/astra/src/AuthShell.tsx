@@ -115,6 +115,11 @@ function SampleOutbox({ world, outbox }: { world: AuthWorld; outbox: Outbox }) {
               Open the confirmation link
             </Button>
           </>
+        ) : outbox.kind === "taken" ? (
+          <p className="text-sm leading-5 text-muted-foreground">
+            This email already has an account in this preview, so no confirmation link was sent. The
+            real app sends nothing either. Sign in or reset the password instead.
+          </p>
         ) : outbox.known ? (
           <>
             <p className="text-sm leading-5">A reset mail to {outbox.email} is waiting.</p>

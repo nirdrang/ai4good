@@ -22,6 +22,7 @@ export type AuthPace = "test" | "demo";
 export type Outbox =
   | { kind: "empty" }
   | { kind: "confirm"; email: string }
+  | { kind: "taken"; email: string }
   | { kind: "reset"; email: string; known: boolean };
 
 export type Acknowledgment = {
@@ -197,7 +198,7 @@ export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): 
           who: null,
         });
         outbox = { kind: "confirm", email: key };
-      }
+      } else outbox = { kind: "taken", email: key };
       return ok(enter({ kind: "awaiting-confirmation", email, type }));
     },
     async resendConfirmation(email) {
