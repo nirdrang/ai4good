@@ -14,6 +14,7 @@ export type AccountDialogProps = {
   form: "setup" | "edit" | null;
   dirty: boolean;
   onClose: () => void;
+  onPublicList: () => void;
   onOrgProfile: () => void;
   onSignOut: () => void;
 };
@@ -47,6 +48,17 @@ export function AccountDialog(props: AccountDialogProps) {
             <span className="text-muted-foreground">{props.person.email}</span>
             <span className="text-muted-foreground">{props.orgName} · Admin</span>
           </div>
+          {form === null && props.phone ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid={testIds.navPublicList}
+              onClick={props.onPublicList}
+              className={ROW}
+            >
+              Public projects
+            </Button>
+          ) : null}
           {form === null ? (
             <Button
               type="button"

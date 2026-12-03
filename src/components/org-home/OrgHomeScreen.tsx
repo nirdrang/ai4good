@@ -250,7 +250,9 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
                 You are signed out
               </h1>
               <p className="text-[15px] leading-[22px] text-foreground/80">
-                Sign in again to see your organisation's projects.
+                {view.unfinished
+                  ? "Sign in again to finish your organisation profile."
+                  : "Sign in again to see your organisation's projects."}
               </p>
               <Button
                 type="button"
@@ -273,6 +275,9 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
           form={view.kind === "profile-setup" ? "setup" : view.kind === "edit" ? "edit" : null}
           dirty={formDirty(view)}
           onClose={() => dispatch({ type: "account", open: false })}
+          onPublicList={() =>
+            open("public-list", null, { kind: "control", testId: testIds.accountButton })
+          }
           onOrgProfile={() => dispatch({ type: "open-edit" })}
           onSignOut={() =>
             void after(port.signOut(), (next) => ({ type: "signed-out", snapshot: next }))

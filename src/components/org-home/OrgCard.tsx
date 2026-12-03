@@ -76,7 +76,15 @@ function VettingChip({ vetting }: { vetting: Vetting }) {
   );
 }
 
-function Details({ profile, onEdit }: { profile: OrgProfile; onEdit: () => void }) {
+function Details({
+  profile,
+  vettingShown,
+  onEdit,
+}: {
+  profile: OrgProfile;
+  vettingShown: boolean;
+  onEdit: () => void;
+}) {
   return (
     <>
       <p className="text-sm leading-5 text-foreground/80">{profile.mission}</p>
@@ -91,7 +99,11 @@ function Details({ profile, onEdit }: { profile: OrgProfile; onEdit: () => void 
           {profile.website}
         </a>
       ) : null}
-      <p className="text-sm leading-5 text-muted-foreground">{VETTING[profile.vetting].explain}</p>
+      {vettingShown ? null : (
+        <p className="text-sm leading-5 text-muted-foreground">
+          {VETTING[profile.vetting].explain}
+        </p>
+      )}
       <Button
         type="button"
         variant="outline"
@@ -148,7 +160,11 @@ export function OrgCard({
             Organisation profile
           </summary>
           <div className="flex flex-col gap-2 pt-1">
-            <Details profile={profile} onEdit={onEdit} />
+            <Details
+              profile={profile}
+              vettingShown={profile.vetting === "not-vetted"}
+              onEdit={onEdit}
+            />
           </div>
         </details>
       </section>
@@ -161,7 +177,7 @@ export function OrgCard({
     >
       <div className={cn(CARD, "flex flex-col gap-3 p-4")}>
         {identity}
-        <Details profile={profile} onEdit={onEdit} />
+        <Details profile={profile} vettingShown={false} onEdit={onEdit} />
       </div>
     </aside>
   );

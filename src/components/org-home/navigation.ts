@@ -32,6 +32,7 @@ export type FormState = {
   readonly saving: boolean;
   readonly saveFailed: boolean;
   readonly logoError: string | null;
+  readonly logoStatus: "added" | "removed" | null;
   readonly confirming: { readonly origin: CancelOrigin; readonly scrollTop: number } | null;
 };
 
@@ -44,7 +45,7 @@ export type NextScreen = {
 
 export type View =
   | { readonly kind: "loading" }
-  | { readonly kind: "signed-out" }
+  | { readonly kind: "signed-out"; readonly unfinished: boolean }
   | { readonly kind: "profile-setup"; readonly form: FormState }
   | { readonly kind: "home" }
   | {
@@ -126,6 +127,7 @@ function newForm(saved: ProfileDraft): FormState {
     saving: false,
     saveFailed: false,
     logoError: null,
+    logoStatus: null,
     confirming: null,
   };
 }
@@ -133,7 +135,7 @@ function newForm(saved: ProfileDraft): FormState {
 function viewFor(snapshot: HomeSnapshot): View {
   switch (snapshot.kind) {
     case "signed-out":
-      return { kind: "signed-out" };
+      return { kind: "signed-out", unfinished: false };
     case "needs-profile":
       return { kind: "profile-setup", form: newForm({ name: snapshot.orgName, ...EMPTY_DRAFT }) };
     case "ready":
@@ -203,8 +205,14 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "loaded":
       return { ...initialState, snapshot: event.snapshot, view: viewFor(event.snapshot) };
     case "signed-in":
-    case "signed-out":
       return show(state, viewFor(event.snapshot), { snapshot: event.snapshot, openDeclines: [] });
+    case "signed-out": {
+      const view: View =
+        event.snapshot.kind === "signed-out"
+          ? { kind: "signed-out", unfinished: state.snapshot?.kind === "needs-profile" }
+          : viewFor(event.snapshot);
+      return show(state, view, { snapshot: event.snapshot, openDeclines: [] });
+    }
     case "field":
       return withForm(state, (form) => ({
         ...form,
@@ -215,6 +223,7 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
         ...form,
         draft: { ...form.draft, logo: event.logo },
         logoError: null,
+        logoStatus: "added",
       }));
     case "logo-refused":
       return withForm(state, (form) => ({ ...form, logoError: event.reason }), {
@@ -223,7 +232,12 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "logo-removed":
       return withForm(
         state,
-        (form) => ({ ...form, draft: { ...form.draft, logo: null }, logoError: null }),
+        (form) => ({
+          ...form,
+          draft: { ...form.draft, logo: null },
+          logoError: null,
+          logoStatus: "removed",
+        }),
         {
           focus: focusOn(state, { kind: "control", testId: testIds.orgLogoInput }, null),
         },

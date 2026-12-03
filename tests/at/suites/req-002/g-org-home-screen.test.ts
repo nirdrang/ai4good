@@ -426,6 +426,24 @@ atTest(
             await page.count(id(testIds.orgProfileSave)),
             `${viewport}: save hides while asking`,
           ).toBe(0);
+          await page.press(id(testIds.orgProfileCancelNo), "Shift+Tab");
+          await screen.gone(
+            id(testIds.orgProfileCancelConfirm),
+            `${viewport}: Shift+Tab out of the question keeps editing`,
+          );
+          expect(await page.count(id(testIds.orgProfileSave))).toBe(1);
+          await page.click(id(testIds.orgProfileCancel));
+          await screen.shows(id(testIds.orgProfileCancelConfirm), `${viewport}: asks again`);
+          await page.press(id(testIds.orgProfileCancelNo), "Tab");
+          await page.press(id(testIds.orgProfileCancelYes), "Tab");
+          await screen.gone(
+            id(testIds.orgProfileCancelConfirm),
+            `${viewport}: Tab out of the question keeps editing`,
+          );
+          expect(await page.count(id(testIds.orgProfileSave))).toBe(1);
+          expect(await page.value(id(testIds.orgMission))).toBe(MISSION);
+          await page.click(id(testIds.orgProfileCancel));
+          await screen.shows(id(testIds.orgProfileCancelConfirm), `${viewport}: asks once more`);
           await page.click(id(testIds.orgProfileCancelNo));
           await screen.gone(
             id(testIds.orgProfileCancelConfirm),
@@ -652,11 +670,9 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
     for (const viewport of SIZES) {
       await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
         const page = screen.page;
+        const first = screen.phone ? testIds.navPublicList : testIds.accountOrgProfile;
         await screen.openAccount();
-        await screen.isFocused(
-          id(testIds.accountOrgProfile),
-          `${viewport}: focus moves into the dialog`,
-        );
+        await screen.isFocused(id(first), `${viewport}: focus moves into the dialog`);
         const dialog = await page.text(id(testIds.accountDialog));
         for (const value of [
           ORG_HOME_PERSON.name,
@@ -666,11 +682,8 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           expect(dialog, `${viewport}: the dialog shows ${value}`).toContain(value);
         }
         await page.press(id(testIds.accountClose), "Tab");
-        await screen.isFocused(
-          id(testIds.accountOrgProfile),
-          `${viewport}: Tab wraps to the first button`,
-        );
-        await page.press(id(testIds.accountOrgProfile), "Shift+Tab");
+        await screen.isFocused(id(first), `${viewport}: Tab wraps to the first button`);
+        await page.press(id(first), "Shift+Tab");
         await screen.isFocused(
           id(testIds.accountClose),
           `${viewport}: Shift+Tab wraps to the last button`,
@@ -688,6 +701,7 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           (await page.focused(id(testIds.accountClose))) ||
             (await page.focused(id(testIds.accountSignOut))) ||
             (await page.focused(id(testIds.accountOrgProfile))) ||
+            (await page.focused(id(testIds.navPublicList))) ||
             (await page.focused(id(testIds.accountDialog))),
           `${viewport}: Shift+Tab after a click on the text stays inside`,
         ).toBe(true);
@@ -704,6 +718,15 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           id(testIds.accountButton),
           `${viewport}: focus returns to Account after Close`,
         );
+        if (screen.phone) {
+          await screen.openAccount();
+          await page.click(id(testIds.navPublicList));
+          expect(await page.text(id(testIds.nextScreen)), "phone: Public projects opens").toContain(
+            "The public project list",
+          );
+          await page.click(id(testIds.headerBack));
+          await screen.isFocused(id(testIds.accountButton), "phone: back returns to Account");
+        }
 
         await screen.openEdit();
         await page.fill(id(testIds.orgName), "Harbor Kitchen Collective");
@@ -734,17 +757,36 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         );
       });
       await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
+        const page = screen.page;
+        await page.fill(id(testIds.orgMission), MISSION);
         await screen.openAccount();
-        await screen.page.click(id(testIds.accountSignOut));
+        await screen.isFocused(
+          id(testIds.accountClose),
+          `${viewport}: with an unfinished profile typed in, focus starts on Close`,
+        );
+        expect(await page.text(id(testIds.accountClose))).toBe("Keep editing");
+        expect(await page.text(id(testIds.accountSignOut))).toBe("Discard changes and sign out");
+        expect(await page.text(id(testIds.accountUnsavedNote))).toContain(
+          "discards the changes you have not saved",
+        );
+        await page.click(id(testIds.accountSignOut));
         await screen.shows(
           id(testIds.signedOutSignIn),
           `${viewport}: signed out before the profile is finished`,
         );
-        await screen.page.click(id(testIds.signedOutSignIn));
+        await screen.shows(
+          [{ text: "finish your organisation profile", exact: false }],
+          `${viewport}: the signed-out screen speaks of finishing the profile`,
+        );
+        await page.click(id(testIds.signedOutSignIn));
         await screen.shows(
           id(testIds.orgProfileForm),
           `${viewport}: signing in opens the profile page again`,
         );
+        expect(
+          await page.value(id(testIds.orgMission)),
+          `${viewport}: the typing was dropped`,
+        ).toBe("");
       });
     }
   },

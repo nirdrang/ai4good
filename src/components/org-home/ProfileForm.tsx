@@ -4,7 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { COUNTRIES } from "./countries";
-import { FIELD_ORDER, MISSION_MAX, textLength, validateProfile, type ProfileField } from "./model";
+import {
+  FIELD_ORDER,
+  isWebAddress,
+  MISSION_MAX,
+  textLength,
+  validateProfile,
+  type ProfileField,
+} from "./model";
 import type { FormState } from "./navigation";
 import { LogoMark } from "./OrgCard";
 import { testIds } from "./testids";
@@ -360,6 +367,8 @@ export function ProfileForm(props: ProfileFormProps) {
   );
 }
 
+const LOGO_STATUS = { added: "Logo added.", removed: "Logo removed." } as const;
+
 function LogoField({ form, onLogoFile, onRemoveLogo }: ProfileFormProps) {
   const { draft, saving, logoError } = form;
   const logo = draft.logo;
@@ -420,7 +429,7 @@ function LogoField({ form, onLogoFile, onRemoveLogo }: ProfileFormProps) {
         </div>
       </div>
       <span role="status" className="sr-only">
-        {logo ? "Logo added." : ""}
+        {form.logoStatus ? LOGO_STATUS[form.logoStatus] : ""}
       </span>
       <span id="org-logo-hint" className={HINT}>
         PNG, JPEG or WebP, up to 2 MB. A square image looks best. Without a logo, your initials
@@ -496,7 +505,7 @@ function CancelConfirm({
 
 function FormAside({ setup, form }: { setup: boolean; form: FormState }) {
   const { draft } = form;
-  const website = draft.website.trim();
+  const website = isWebAddress(draft.website) ? draft.website.trim() : "";
   return (
     <aside className="flex w-80 shrink-0 flex-col gap-4">
       <div
@@ -523,7 +532,7 @@ function FormAside({ setup, form }: { setup: boolean; form: FormState }) {
         <span className="text-sm leading-5 text-foreground/80">
           {draft.mission.trim() || "What your organisation does shows here."}
         </span>
-        {website ? <span className="text-sm underline">{website}</span> : null}
+        {website ? <span className="text-sm text-foreground/80">{website}</span> : null}
       </div>
       {setup ? (
         <div className={cn(CARD, "flex flex-col gap-2 p-4")}>
