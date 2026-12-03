@@ -9,7 +9,6 @@ export type AuthRefusal =
 
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: AuthRefusal };
 
-/** Everything the sign-up, sign-in and reset screens read or write. */
 export interface AuthPort {
   session(): Promise<AuthSession>;
   /** Changes made outside the screen: a confirmation or reset link opened, a sign-out elsewhere. */

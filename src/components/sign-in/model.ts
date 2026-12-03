@@ -42,14 +42,12 @@ export function isStep(value: string): value is Step {
   return (STEPS as readonly string[]).includes(value);
 }
 
-/** The statement the complete-signup function requires, word for word. */
 export const AUTHORITY_STATEMENT = ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement;
 
 const PASSWORD_MIN = 8;
 
 export const SAME_PASSWORD = "Choose a password different from your current one.";
 
-/** The auth service sends one mail of each kind per email per minute. */
 export const RESEND_WAIT_SECONDS = 60;
 
 export function resendWaitText(seconds: number): string {
@@ -106,7 +104,6 @@ const ROUTES: Record<AuthSession["kind"], Step | Record<Step, Step>> = {
   "signed-in": "home",
 };
 
-/** The step a session may see when it asks for `requested`. Illegal screens are unreachable. */
 export function resolveStep(
   requested: Step,
   at: { session: AuthSession; resetSent: boolean },
