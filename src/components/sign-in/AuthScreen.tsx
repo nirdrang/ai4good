@@ -1,0 +1,405 @@
+import { useEffect, useReducer, useRef, useState } from "react";
+import { Check, ChevronLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useIsPhone } from "../discovery/use-is-phone";
+import { CheckEmailStep } from "./CheckEmailStep";
+import { draftReducer, initialDraft, type Busy, type Draft } from "./draft";
+import { FinishNgoStep } from "./FinishNgoStep";
+import { FinishVolunteerStep } from "./FinishVolunteerStep";
+import {
+  emailProblem,
+  ngoProblems,
+  passwordProblem,
+  resolveStep,
+  type Account,
+  type AuthSession,
+  type Provider,
+  type Step,
+} from "./model";
+import { inlineLink } from "./parts";
+import type { AuthPort, AuthRefusal, Result } from "./port";
+import { ForgotSentStep, ForgotStep, ResetStep } from "./ResetSteps";
+import { SignInStep } from "./SignInStep";
+import { SignUpStep } from "./SignUpStep";
+import type { Actions, StepProps } from "./step-props";
+
+export type AuthScreenProps = {
+  port: AuthPort;
+  step: Step;
+  navigate(step: Step, opts?: { replace?: boolean }): void;
+  /** Null when the flow has nothing to go back to. */
+  back: (() => void) | null;
+  onSignedIn(account: Account, justFinished: boolean): void;
+  /** Opens sign-in with the signed-out notice. */
+  signedOut?: boolean;
+};
+
+const WRONG = "That email and password do not match. Try again, or reset your password.";
+
+function refusalText(refusal: AuthRefusal): string {
+  switch (refusal.kind) {
+    case "wrong-credentials":
+      return WRONG;
+    case "unconfirmed":
+      return `Confirm your email before you sign in. Open the link we sent to ${refusal.email}.`;
+    case "unavailable":
+      return refusal.message;
+  }
+}
+
+export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }: AuthScreenProps) {
+  const phone = useIsPhone();
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [draft, dispatch] = useReducer(draftReducer, signedOut === true, (out) =>
+    initialDraft(out ? { kind: "signed-out" } : null),
+  );
+  const mainRef = useRef<HTMLElement>(null);
+  const lastShown = useRef<Step | null>(null);
+  const pendingFocus = useRef<"invalid" | "password" | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    port.session().then((current) => {
+      if (live) setSession(current);
+    });
+    const stop = port.subscribe(setSession);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [port]);
+
+  const shown = session
+    ? resolveStep(step, { session, resetSent: draft.resetSentTo !== null })
+    : null;
+
+  useEffect(() => {
+    if (!session || !shown) return;
+    if (shown === "home") {
+      if (session.kind === "signed-in") onSignedIn(session.account, session.justFinished);
+    } else if (shown !== step) navigate(shown, { replace: true });
+  }, [session, shown, step, navigate, onSignedIn]);
+
+  const sentEmail = session?.kind === "awaiting-confirmation" ? session.email : null;
+  const name =
+    session?.kind === "unfinished" && session.account.type === "ngo" ? session.account.name : null;
+  useEffect(() => {
+    if (!shown) return;
+    dispatch({
+      type: "arrive",
+      sentEmail: shown === "check-email" ? sentEmail : null,
+      name: shown === "finish" ? name : null,
+    });
+  }, [shown, sentEmail, name]);
+
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!shown || !root) return;
+    const first = lastShown.current === null;
+    const changed = lastShown.current !== shown;
+    lastShown.current = shown;
+    if (changed && !first) window.scrollTo(0, 0);
+    const want = pendingFocus.current;
+    if (want === "invalid") {
+      pendingFocus.current = null;
+      const target = root.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "center" });
+        return;
+      }
+    }
+    if (want === "password") {
+      const target = root.querySelector<HTMLElement>("#signin-password");
+      if (target) {
+        pendingFocus.current = null;
+        target.focus();
+        return;
+      }
+    }
+    if (changed && !first) root.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+  });
+
+  async function call<T>(busy: Busy, run: () => Promise<Result<T>>, done: (value: T) => void) {
+    dispatch({ type: "busy", busy });
+    const result = await run();
+    if (result.ok) done(result.value);
+    else dispatch({ type: "failed", message: refusalText(result.refusal) });
+  }
+
+  function invalid(via: "submit" | "oauth") {
+    pendingFocus.current = "invalid";
+    dispatch({ type: "invalid", via });
+  }
+
+  function go(next: Step, patch: Partial<Draft> = {}) {
+    dispatch({ type: "set", patch });
+    navigate(next);
+  }
+
+  const account = session?.kind === "unfinished" ? session.account : null;
+
+  const act: Actions = {
+    signUp() {
+      const type = draft.type;
+      if (!type || emailProblem(draft.email) || passwordProblem(draft.password))
+        return invalid("submit");
+      const email = draft.email.trim();
+      void call(
+        "submit",
+        () => port.signUp({ type, email, password: draft.password }),
+        (next) => {
+          setSession(next);
+          go("check-email", { resent: false });
+        },
+      );
+    },
+    signUpWith(provider: Provider) {
+      const type = draft.type;
+      if (!type) return invalid("oauth");
+      void call(provider, () => port.continueWith(provider, type), setSession);
+    },
+    resendConfirmation() {
+      if (session?.kind !== "awaiting-confirmation") return;
+      const email = session.email;
+      void call(
+        "resend",
+        () => port.resendConfirmation(email),
+        () => dispatch({ type: "set", patch: { busy: null, resent: true } }),
+      );
+    },
+    changeEmail: () => go("sign-up"),
+    toSignIn: () => go("sign-in", { password: "", notice: null }),
+    toSignUp() {
+      dispatch({ type: "restart" });
+      navigate("sign-up");
+    },
+    toForgot: () => go("forgot", { password: "" }),
+    signIn() {
+      const email = draft.email.trim().toLowerCase();
+      const problem = emailProblem(email);
+      const refuse = (text: string) =>
+        dispatch({
+          type: "sign-in-refused",
+          error: { text, unconfirmed: false },
+          clearPassword: false,
+        });
+      if (email && problem) return refuse(`Check the email address: ${problem}`);
+      if (!email || !draft.password) return refuse("Enter your email and password.");
+      dispatch({ type: "set", patch: { notice: null } });
+      dispatch({ type: "busy", busy: "submit" });
+      void port.signIn({ email, password: draft.password }).then((result) => {
+        if (result.ok) return setSession(result.value);
+        const wrong = result.refusal.kind === "wrong-credentials";
+        if (wrong) pendingFocus.current = "password";
+        dispatch({
+          type: "sign-in-refused",
+          error: {
+            text: refusalText(result.refusal),
+            unconfirmed: result.refusal.kind === "unconfirmed",
+          },
+          clearPassword: wrong,
+        });
+      });
+    },
+    signInWith(provider: Provider) {
+      void call(provider, () => port.continueWith(provider, null), setSession);
+    },
+    resendFromSignIn() {
+      const email = draft.email.trim().toLowerCase();
+      void call(
+        "resend",
+        () => port.resendConfirmation(email),
+        (next) => {
+          setSession(next);
+          go("check-email", { resent: true });
+        },
+      );
+    },
+    linkGithub() {
+      if (!account) return;
+      void call(
+        "link",
+        () => port.linkGithub(),
+        (github) => {
+          setSession({ kind: "unfinished", account: { ...account, github } });
+          dispatch({ type: "set", patch: { busy: null } });
+        },
+      );
+    },
+    finishNgo() {
+      const problems = ngoProblems(draft);
+      const missing = problems.orgName || problems.fullName || problems.title;
+      if (missing || !draft.authority || !draft.terms) return invalid("submit");
+      const input = {
+        orgName: draft.orgName.trim(),
+        fullName: draft.fullName.trim(),
+        title: draft.title.trim(),
+        authority: true,
+        terms: true,
+      } as const;
+      void call("submit", () => port.finishNgo(input), setSession);
+    },
+    finishVolunteer() {
+      if (!account?.github || !draft.terms) return invalid("submit");
+      void call("submit", () => port.finishVolunteer({ terms: true }), setSession);
+    },
+    finishLater() {
+      if (!account) return;
+      const emailFirst = account.via === "email";
+      void call(
+        "later",
+        () => port.finishLater(),
+        () => {
+          dispatch({
+            type: "set",
+            patch: { password: "", notice: { kind: "finish-later", emailFirst } },
+          });
+          setSession({ kind: "signed-out" });
+        },
+      );
+    },
+    requestReset() {
+      if (emailProblem(draft.email)) return invalid("submit");
+      const email = draft.email.trim();
+      void call(
+        "submit",
+        () => port.requestReset(email),
+        () => go("forgot-sent", { resetSentTo: email, resetResent: false }),
+      );
+    },
+    resendReset() {
+      const email = draft.resetSentTo;
+      if (!email) return;
+      void call(
+        "resend",
+        () => port.requestReset(email),
+        () => dispatch({ type: "set", patch: { busy: null, resetResent: true } }),
+      );
+    },
+    saveNewPassword() {
+      if (passwordProblem(draft.password)) return invalid("submit");
+      const password = draft.password;
+      void call(
+        "submit",
+        () => port.saveNewPassword(password),
+        () => {
+          pendingFocus.current = "password";
+          dispatch({ type: "set", patch: { password: "", notice: { kind: "password-changed" } } });
+          navigate("sign-in", { replace: true });
+          setSession({ kind: "signed-out" });
+        },
+      );
+    },
+  };
+
+  const props: StepProps | null = session ? { draft, dispatch, act, phone, session } : null;
+  const busy = draft.busy !== null;
+  const backButton = back ? (
+    <Button
+      type="button"
+      variant="outline"
+      data-testid="auth-back"
+      disabled={busy}
+      onClick={back}
+      className="h-11 gap-1 rounded-lg border-muted-foreground bg-background pr-3 pl-2 text-sm font-semibold [&_svg]:size-[18px]"
+    >
+      <ChevronLeft aria-hidden="true" />
+      Back
+    </Button>
+  ) : null;
+
+  return (
+    <div className="flex min-h-dvh bg-muted/50 text-foreground">
+      {phone ? null : <BrandPanel />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {phone ? (
+          <header className="flex h-15 shrink-0 items-center gap-2.5 border-b border-border bg-background px-4">
+            {backButton}
+            <span className="text-base font-bold tracking-wide text-green-800">ai4good</span>
+            {shown === "sign-up" ? (
+              <Button
+                type="button"
+                variant="link"
+                data-testid="header-sign-in"
+                onClick={act.toSignIn}
+                className={`${inlineLink} ml-auto min-h-11 px-1`}
+              >
+                Sign in
+              </Button>
+            ) : null}
+          </header>
+        ) : backButton ? (
+          <div className="px-10 pt-6">{backButton}</div>
+        ) : null}
+        <main
+          ref={mainRef}
+          className={
+            phone ? "px-4 pt-6 pb-10" : "mx-auto box-border w-full max-w-[480px] px-10 pt-14 pb-16"
+          }
+        >
+          {props && shown ? <StepView step={shown} props={props} account={account} /> : null}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function StepView({
+  step,
+  props,
+  account,
+}: {
+  step: Step;
+  props: StepProps;
+  account: Account | null;
+}) {
+  switch (step) {
+    case "sign-up":
+      return <SignUpStep {...props} />;
+    case "check-email":
+      return <CheckEmailStep {...props} />;
+    case "finish":
+      if (!account) return null;
+      return account.type === "ngo" ? (
+        <FinishNgoStep {...props} account={account} />
+      ) : (
+        <FinishVolunteerStep {...props} account={account} />
+      );
+    case "sign-in":
+      return <SignInStep {...props} />;
+    case "forgot":
+      return <ForgotStep {...props} />;
+    case "forgot-sent":
+      return <ForgotSentStep {...props} />;
+    case "reset":
+      return <ResetStep {...props} />;
+    case "home":
+      return null;
+  }
+}
+
+const PROMISES = [
+  "Nonprofits describe a problem in their own words. Discovery is free.",
+  "Volunteer developers build it, and the code stays open source.",
+  "Your organisation’s private information is seen only by you, your volunteer and the ai4good team.",
+];
+
+function BrandPanel() {
+  return (
+    <aside className="flex w-80 shrink-0 flex-col gap-7 bg-green-900 px-14 py-16 text-green-50 lg:w-[520px]">
+      <span className="text-xl font-bold tracking-wide text-white">ai4good</span>
+      <h2 className="text-[34px] leading-[42px] font-bold text-white">
+        Software for nonprofits, built by volunteers with AI.
+      </h2>
+      <ul className="flex flex-col gap-4.5 text-base leading-6 text-green-100">
+        {PROMISES.map((line) => (
+          <li key={line} className="flex gap-3">
+            <Check aria-hidden="true" className="mt-px size-[22px] shrink-0 text-green-300" />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}

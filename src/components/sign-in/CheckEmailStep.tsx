@@ -1,0 +1,69 @@
+import { Button } from "@/components/ui/button";
+import { Failure, Heading, outlineButton, quietButton } from "./parts";
+import type { StepProps } from "./step-props";
+
+export function CheckEmailStep({ draft, act, session }: StepProps) {
+  if (session.kind !== "awaiting-confirmation") return null;
+  return (
+    <section data-testid="check-email" className="flex flex-col gap-5">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M3 7l9 6 9-6" />
+        </svg>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Heading>Check your email</Heading>
+        <p className="text-base leading-6">
+          We sent a confirmation link to{" "}
+          <strong data-testid="check-email-address" className="wrap-anywhere">
+            {session.email}
+          </strong>
+          . Open it on any device to confirm your address and finish signing up.
+        </p>
+        <p className="text-[15px] leading-[22px] text-muted-foreground">
+          {session.type === "volunteer"
+            ? "Confirm your email to continue: you then link GitHub and finish signing up."
+            : "Confirm your email to continue: you then set up your organisation. You cannot sign in until the email is confirmed."}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        <Failure message={draft.failure} />
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="resend-email"
+          disabled={draft.resent || draft.busy !== null}
+          onClick={act.resendConfirmation}
+          className={outlineButton}
+        >
+          {draft.resent ? "Sent again" : "Resend the email"}
+        </Button>
+        {draft.resent ? (
+          <p role="status" data-testid="resend-status" className="text-sm text-green-800">
+            We sent another link. It can take a minute to arrive; check your spam folder too.
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="link"
+          data-testid="change-email"
+          onClick={act.changeEmail}
+          className={quietButton}
+        >
+          Use a different email
+        </Button>
+      </div>
+    </section>
+  );
+}
