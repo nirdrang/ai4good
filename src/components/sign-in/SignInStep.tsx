@@ -48,7 +48,8 @@ export function SignInStep({ draft, dispatch, act }: StepProps) {
       data-testid="signin-github-note"
       className="text-[13px] leading-[18px] text-muted-foreground"
     >
-      For volunteers, signing in with GitHub links it to your account for good.
+      For volunteers who have not linked GitHub yet, signing in with GitHub links it to your account
+      for good.
     </p>
   );
   const google = (

@@ -225,6 +225,9 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
     expect(await screen.value('signin-email'), 'Finish later fills the email').toBe(DANA.email);
     expect(await screen.above('signin-email', 'signin-google'), 'the email form comes first').toBe(true);
     expect(await screen.above('signin-github-note', 'signin-github'), 'the GitHub note sits above its button').toBe(true);
+    expect(await screen.text('signin-github-note')).toBe(
+      'For volunteers who have not linked GitHub yet, signing in with GitHub links it to your account for good.',
+    );
 
     await screen.signIn(DANA.email, DANA.password);
     await screen.shows('finish-ngo-form');
