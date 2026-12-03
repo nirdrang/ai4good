@@ -44,7 +44,7 @@ type Stored = {
   who: string | null;
 };
 
-type Person = { email: string; name: string };
+export type Person = { email: string; name: string };
 
 const DANA: Person = { email: "dana@harborkitchen.org", name: "Dana Okonkwo" };
 const SAM: Person = { email: "sam.rivera@gmail.com", name: "Sam Rivera" };
@@ -135,6 +135,7 @@ export type AuthWorld = {
   port: AuthPort;
   session(): AuthSession;
   outbox(): Outbox;
+  googleSignIn(): Person;
   knownEmails(): string[];
   acknowledgments(): readonly Acknowledgment[];
   watch(listener: () => void): () => void;
@@ -356,6 +357,7 @@ export function openAuthWorld(
     port,
     session: () => session,
     outbox: () => outbox,
+    googleSignIn: () => googlePerson ?? DANA,
     knownEmails: () =>
       [...accounts.values()].filter((stored) => stored.confirmed).map((stored) => stored.email),
     acknowledgments: () => acknowledgments,

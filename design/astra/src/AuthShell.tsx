@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AuthScreen, isStep, type Account, type Step } from "@/components/sign-in";
 import {
@@ -8,6 +8,7 @@ import {
   type AuthScenario,
   type AuthWorld,
   type Outbox,
+  type Person,
 } from "./auth-fixture-world";
 
 type AuthRoute = { step: Step; depth: number };
@@ -67,10 +68,11 @@ export function AuthShell() {
   }
 
   const outbox = world.outbox();
+  const providers = route.step === "sign-in";
   return (
     <div className="auth-shell flex min-h-dvh flex-col text-base leading-normal xl:flex-row">
       <div
-        className={`min-w-0 flex-1 ${outbox.kind === "empty" ? "" : "max-xl:flex-none max-xl:*:min-h-0"}`}
+        className={`min-w-0 flex-1 ${outbox.kind === "empty" && !providers ? "" : "max-xl:flex-none max-xl:*:min-h-0"}`}
       >
         {route.step === "home" ? (
           <SignedInHome
@@ -89,8 +91,38 @@ export function AuthShell() {
           />
         )}
       </div>
-      <SampleOutbox world={world} outbox={outbox} />
+      {outbox.kind === "empty" && !providers ? null : (
+        <aside className="flex flex-col gap-3 border-t border-border bg-background p-4 xl:w-72 xl:shrink-0 xl:border-t-0 xl:border-l">
+          {providers ? <ProviderPeople google={world.googleSignIn()} /> : null}
+          {outbox.kind === "empty" ? null : <SampleOutbox world={world} outbox={outbox} />}
+        </aside>
+      )}
     </div>
+  );
+}
+
+function PreviewBox({ testId, children }: { testId: string; children: ReactNode }) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex max-w-[480px] flex-col gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/50 p-3.5 wrap-anywhere"
+    >
+      <span className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
+        Design preview only
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function ProviderPeople({ google }: { google: Person }) {
+  return (
+    <PreviewBox testId="preview-providers">
+      <p className="text-sm leading-5">
+        Google signs in as {google.name.split(" ")[0]} ({google.email}) and GitHub as Sam
+        (@samrivera). In the app, each person uses their own Google or GitHub account.
+      </p>
+    </PreviewBox>
   );
 }
 
@@ -98,53 +130,45 @@ function SampleOutbox({ world, outbox }: { world: AuthWorld; outbox: Outbox }) {
   if (outbox.kind === "empty") return null;
   const known = world.knownEmails();
   return (
-    <aside className="border-t border-border bg-background p-4 xl:w-72 xl:shrink-0 xl:border-t-0 xl:border-l">
-      <div
-        data-testid={outbox.kind === "reset" ? "preview-reset-box" : "preview-open-link"}
-        className="flex max-w-[480px] flex-col gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/50 p-3.5 wrap-anywhere"
-      >
-        <span className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
-          Design preview only
-        </span>
-        {outbox.kind === "confirm" ? (
-          <>
-            <p className="text-sm leading-5">A confirmation mail to {outbox.email} is waiting.</p>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="preview-confirm"
-              onClick={() => world.openConfirmation()}
-              className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
-            >
-              Open the confirmation link
-            </Button>
-          </>
-        ) : outbox.kind === "taken" ? (
-          <p className="text-sm leading-5 text-muted-foreground">
-            This email already has an account in this preview, so no confirmation link was sent. The
-            real app sends nothing either. Sign in or reset the password instead.
-          </p>
-        ) : outbox.known ? (
-          <>
-            <p className="text-sm leading-5">A reset mail to {outbox.email} is waiting.</p>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid="preview-reset-link"
-              onClick={() => world.openResetLink()}
-              className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
-            >
-              Open the reset link
-            </Button>
-          </>
-        ) : (
-          <p className="text-sm leading-5 text-muted-foreground">
-            No account in this preview uses that email, so no link was sent.
-            {known.length > 0 ? ` Try ${known.join(" or ")}.` : null}
-          </p>
-        )}
-      </div>
-    </aside>
+    <PreviewBox testId={outbox.kind === "reset" ? "preview-reset-box" : "preview-open-link"}>
+      {outbox.kind === "confirm" ? (
+        <>
+          <p className="text-sm leading-5">A confirmation mail to {outbox.email} is waiting.</p>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="preview-confirm"
+            onClick={() => world.openConfirmation()}
+            className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
+          >
+            Open the confirmation link
+          </Button>
+        </>
+      ) : outbox.kind === "taken" ? (
+        <p className="text-sm leading-5 text-muted-foreground">
+          This email already has an account in this preview, so no confirmation link was sent. The
+          real app sends nothing either. Sign in or reset the password instead.
+        </p>
+      ) : outbox.known ? (
+        <>
+          <p className="text-sm leading-5">A reset mail to {outbox.email} is waiting.</p>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="preview-reset-link"
+            onClick={() => world.openResetLink()}
+            className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
+          >
+            Open the reset link
+          </Button>
+        </>
+      ) : (
+        <p className="text-sm leading-5 text-muted-foreground">
+          No account in this preview uses that email, so no link was sent.
+          {known.length > 0 ? ` Try ${known.join(" or ")}.` : null}
+        </p>
+      )}
+    </PreviewBox>
   );
 }
 
