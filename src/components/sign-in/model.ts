@@ -47,6 +47,9 @@ export const AUTHORITY_STATEMENT = ACKNOWLEDGMENT_IDENTITY_COPY.authorityStateme
 
 export const PASSWORD_MIN = 8;
 
+/** The auth service accepts one resend per email per minute. */
+export const RESEND_WAIT_MS = 60_000;
+
 export function emailProblem(email: string): string | null {
   const value = email.trim();
   if (!value) return "Enter your email address.";

@@ -8,6 +8,15 @@ const withSignIn = signInScreens();
 const UI = { surface: 'ui', timeoutMs: { loop: 120_000 } } as const;
 const TYPE_ERROR = 'Choose nonprofit or volunteer developer to continue.';
 const SHORT = 'Hëllo-🙂';
+const RESEND_WAIT_MS = 60_000;
+
+async function waitsBeforeResending(screen: SignInPage, button: string, ready: string): Promise<void> {
+  expect(await screen.text(button)).toBe('Sent again');
+  expect(await screen.attribute(button, 'disabled'), 'a second send waits').not.toBeNull();
+  await screen.fastForward(RESEND_WAIT_MS);
+  await eventually(`${button} works again after a minute`, () => screen.text(button), (text) => text === ready);
+  expect(await screen.attribute(button, 'disabled')).toBeNull();
+}
 
 atTest('AT-001.42', 'sign-up asks the account type first and checks email and an 8-character password', UI, async (ctx) => {
   for (const viewport of ['phone', 'desktop'] as const) {
@@ -76,6 +85,7 @@ atTest('AT-001.42', 'sign-up asks the account type first and checks email and an
 
 atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in', UI, async (ctx) => {
   await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'phone' }, async (screen) => {
+    await screen.installClock();
     const email = 'lena@riversideshelter.org';
     const password = 'Riverside-2026';
     await screen.signUpByEmail('ngo', email, password);
@@ -99,6 +109,9 @@ atTest('AT-001.43', 'an email sign-up confirms its email before it can sign in',
     expect(await screen.count('signed-in-home')).toBe(0);
     await screen.click('signin-resend-confirmation');
     expect(await screen.text('check-email-address')).toBe(email);
+    expect(await screen.text('resend-status')).toContain('We sent another link.');
+    await waitsBeforeResending(screen, 'resend-email', 'Resend the email');
+    await screen.click('resend-email');
     expect(await screen.text('resend-status')).toContain('We sent another link.');
   });
 });
@@ -258,6 +271,7 @@ atTest('AT-001.47', 'a wrong password or malformed email on sign-in says which o
 
 atTest('AT-001.48', 'reset gives one answer for any email and the new password replaces the old', UI, async (ctx) => {
   await withSignIn(ctx, { scenario: 'forgot', step: 'forgot', viewport: 'phone' }, async (screen) => {
+    await screen.installClock();
     const sentFor = async (email: string): Promise<string> => {
       await screen.fill('forgot-email', email);
       await screen.click('forgot-submit');
@@ -270,6 +284,9 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     await screen.click('forgot-password');
     const known = await sentFor(DANA.email);
     expect(known, 'the same words whether or not an account uses the email').toBe(unknown);
+    await screen.click('reset-resend');
+    expect(await screen.text('reset-sent')).toContain('We sent another link.');
+    await waitsBeforeResending(screen, 'reset-resend', 'Send another reset link');
 
     await screen.click('preview-reset-link');
     await screen.shows('new-password-form');

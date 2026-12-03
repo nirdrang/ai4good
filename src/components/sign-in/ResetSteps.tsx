@@ -85,7 +85,11 @@ export function ForgotSentStep({ draft, act }: StepProps) {
         onClick={act.resendReset}
         className={outlineButton}
       >
-        {draft.resetResent ? "Sent again" : "Send another reset link"}
+        {draft.busy === "resend"
+          ? "Sending…"
+          : draft.resetResent
+            ? "Sent again"
+            : "Send another reset link"}
       </Button>
       {draft.resetResent ? (
         <p role="status" className="text-sm text-green-800">

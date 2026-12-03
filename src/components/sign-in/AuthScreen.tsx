@@ -1,9 +1,9 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState, type Dispatch } from "react";
 import { Check, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsPhone } from "../discovery/use-is-phone";
 import { CheckEmailStep } from "./CheckEmailStep";
-import { draftReducer, initialDraft, type Busy, type Draft } from "./draft";
+import { draftReducer, initialDraft, type Busy, type Draft, type DraftEvent } from "./draft";
 import { FinishNgoStep } from "./FinishNgoStep";
 import { FinishVolunteerStep } from "./FinishVolunteerStep";
 import {
@@ -11,6 +11,7 @@ import {
   ngoProblems,
   passwordProblem,
   resolveStep,
+  RESEND_WAIT_MS,
   type Account,
   type AuthSession,
   type Provider,
@@ -48,6 +49,21 @@ function refusalText(refusal: AuthRefusal): string {
   }
 }
 
+function useResendWait(
+  field: "resent" | "resetResent",
+  on: boolean,
+  dispatch: Dispatch<DraftEvent>,
+) {
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(
+      () => dispatch({ type: "set", patch: { [field]: false } }),
+      RESEND_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [field, on, dispatch]);
+}
+
 export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }: AuthScreenProps) {
   const phone = useIsPhone();
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -58,6 +74,8 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
   const lastShown = useRef<Step | null>(null);
   const pendingFocus = useRef<"invalid" | "password" | null>(null);
   const resolvedFor = useRef<Step | null>(null);
+  useResendWait("resent", draft.resent, dispatch);
+  useResendWait("resetResent", draft.resetResent, dispatch);
 
   useEffect(() => {
     let live = true;

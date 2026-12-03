@@ -47,7 +47,7 @@ export function CheckEmailStep({ draft, act, session }: StepProps) {
           onClick={act.resendConfirmation}
           className={outlineButton}
         >
-          {draft.resent ? "Sent again" : "Resend the email"}
+          {draft.busy === "resend" ? "Sending…" : draft.resent ? "Sent again" : "Resend the email"}
         </Button>
         {draft.resent ? (
           <p role="status" data-testid="resend-status" className="text-sm text-green-800">
