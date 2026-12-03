@@ -33,6 +33,7 @@ import {
 } from "./prd-fixture-port";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
+import { AuthShell } from "./AuthShell";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -239,7 +240,21 @@ function DiscoveryRoutes({
   );
 }
 
+function isAuthHash(): boolean {
+  return location.hash.startsWith("#auth/");
+}
+
 export default function App() {
+  const [auth, setAuth] = useState(isAuthHash);
+  useEffect(() => {
+    const changed = () => setAuth(isAuthHash());
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  return auth ? <AuthShell /> : <Workspace />;
+}
+
+function Workspace() {
   const [initial] = useState(readState);
   const [state, setState] = useState<MockState>(initial.state);
   const [warning, setWarning] = useState(initial.warning);

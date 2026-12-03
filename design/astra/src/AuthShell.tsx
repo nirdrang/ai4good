@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { AuthScreen, isStep, type Account, type Step } from "@/components/sign-in";
+import {
+  AUTH_SCENARIOS,
+  openAuthWorld,
+  type AuthPace,
+  type AuthScenario,
+  type AuthWorld,
+} from "./auth-fixture-world";
+
+type AuthRoute = { step: Step; depth: number };
+
+function authSelection(search = location.search): { scenario: AuthScenario; pace: AuthPace } {
+  const params = new URLSearchParams(search);
+  const requested = params.get("scenario");
+  const scenario = AUTH_SCENARIOS.find((item) => item === requested) ?? "sign-up";
+  return { scenario, pace: params.get("pace") === "test" ? "test" : "demo" };
+}
+
+function readRoute(): AuthRoute {
+  const name = location.hash.slice("#auth/".length);
+  const depth = (history.state as { authDepth?: number } | null)?.authDepth ?? 0;
+  return { step: isStep(name) ? name : "sign-up", depth };
+}
+
+export function AuthShell() {
+  const [world] = useState(() => {
+    const selection = authSelection();
+    return openAuthWorld(selection.scenario, selection.pace);
+  });
+  const [route, setRoute] = useState(readRoute);
+  const [signedOut, setSignedOut] = useState(false);
+  const [, refresh] = useReducer((count: number) => count + 1, 0);
+
+  useEffect(() => world.watch(refresh), [world]);
+  useEffect(() => {
+    const moved = () => setRoute(readRoute());
+    window.addEventListener("popstate", moved);
+    window.addEventListener("hashchange", moved);
+    return () => {
+      window.removeEventListener("popstate", moved);
+      window.removeEventListener("hashchange", moved);
+    };
+  }, []);
+
+  const navigate = useCallback((step: Step, opts?: { replace?: boolean }) => {
+    const replace = opts?.replace === true;
+    const depth = replace ? 0 : readRoute().depth + 1;
+    const url = `${location.pathname}${location.search}#auth/${step}`;
+    if (replace) history.replaceState({ authDepth: depth }, "", url);
+    else history.pushState({ authDepth: depth }, "", url);
+    setRoute({ step, depth });
+  }, []);
+  const onSignedIn = useCallback(() => navigate("home", { replace: true }), [navigate]);
+  const back = useCallback(() => history.back(), []);
+
+  async function signOut() {
+    setSignedOut(true);
+    await world.port.signOut();
+    navigate("sign-in", { replace: true });
+  }
+
+  return (
+    <div className="auth-shell flex min-h-dvh flex-col text-base leading-normal md:flex-row">
+      <div className="min-w-0 flex-1">
+        {route.step === "home" ? (
+          <SignedInHome
+            world={world}
+            onSignOut={signOut}
+            onSignedOut={() => navigate("sign-in", { replace: true })}
+          />
+        ) : (
+          <AuthScreen
+            port={world.port}
+            step={route.step}
+            navigate={navigate}
+            back={route.depth > 0 ? back : null}
+            onSignedIn={onSignedIn}
+            signedOut={signedOut}
+          />
+        )}
+      </div>
+      <SampleOutbox world={world} />
+    </div>
+  );
+}
+
+function SampleOutbox({ world }: { world: AuthWorld }) {
+  const outbox = world.outbox();
+  if (outbox.kind === "empty") return null;
+  const known = world.knownEmails();
+  return (
+    <aside className="border-t border-border bg-background p-4 md:w-72 md:shrink-0 md:border-t-0 md:border-l">
+      <div
+        data-testid={outbox.kind === "confirm" ? "preview-open-link" : "preview-reset-box"}
+        className="flex flex-col gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/50 p-3.5"
+      >
+        <span className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
+          Design preview only
+        </span>
+        {outbox.kind === "confirm" ? (
+          <>
+            <p className="text-sm leading-5">A confirmation mail to {outbox.email} is waiting.</p>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="preview-confirm"
+              onClick={() => world.openConfirmation()}
+              className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
+            >
+              Open the confirmation link
+            </Button>
+          </>
+        ) : outbox.known ? (
+          <>
+            <p className="text-sm leading-5">A reset mail to {outbox.email} is waiting.</p>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="preview-reset-link"
+              onClick={() => world.openResetLink()}
+              className="h-11 rounded-lg border-muted-foreground text-[15px] font-semibold"
+            >
+              Open the reset link
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm leading-5 text-muted-foreground">
+            No account in this preview uses that email, so no link was sent.
+            {known.length > 0 ? ` Try ${known.join(" or ")}.` : null}
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+type HomeKind = "ngo" | "volunteer" | "ngo-return" | "volunteer-return";
+
+const HOME: Record<HomeKind, { title: string; text: string; end: string }> = {
+  ngo: {
+    title: "Your account is ready",
+    text: "You are signed in. Next you finish your organisation profile: what it does and where it works.",
+    end: 'End of this preview. In the app, a "Set up organisation profile" button continues to the next screen.',
+  },
+  volunteer: {
+    title: "Your volunteer profile",
+    text: "Your profile shows your GitHub work. Browse public projects and mark the ones you would like to build.",
+    end: 'End of this preview. In the app, this is the volunteer profile with a "Browse projects" button.',
+  },
+  "ngo-return": {
+    title: "Your projects",
+    text: "No projects yet. Start a new project to describe a problem; Discovery then asks you questions about it.",
+    end: 'End of this preview. In the app, this is Your projects with a "Start a new project" button.',
+  },
+  "volunteer-return": {
+    title: "Your volunteer profile",
+    text: "Your profile shows your GitHub work. Browse public projects and mark the ones you would like to build.",
+    end: 'End of this preview. In the app, this is the volunteer profile with a "Browse projects" button.',
+  },
+};
+
+function homeKind(account: Account, justFinished: boolean): HomeKind {
+  if (account.type === "ngo") return justFinished ? "ngo" : "ngo-return";
+  return justFinished ? "volunteer" : "volunteer-return";
+}
+
+function SignedInHome({
+  world,
+  onSignOut,
+  onSignedOut,
+}: {
+  world: AuthWorld;
+  onSignOut: () => Promise<void>;
+  onSignedOut: () => void;
+}) {
+  const session = world.session();
+  const signedIn = session.kind === "signed-in";
+  useEffect(() => {
+    if (!signedIn) onSignedOut();
+  }, [signedIn, onSignedOut]);
+  useEffect(() => {
+    document
+      .querySelector<HTMLElement>("[data-testid=signed-in-home] h1")
+      ?.focus({ preventScroll: true });
+  }, []);
+  if (session.kind !== "signed-in") return null;
+  const kind = homeKind(session.account, session.justFinished);
+  const copy = HOME[kind];
+  const ack = kind === "ngo" ? world.acknowledgments().at(-1) : undefined;
+  return (
+    <main className="min-h-dvh bg-muted/50 px-4 pt-6 pb-10 md:pt-14">
+      <section data-testid="signed-in-home" className="mx-auto flex max-w-[480px] flex-col gap-5">
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold text-green-800">
+            {session.justFinished ? "Sign-up complete" : "Signed in"}
+          </span>
+          <h1 tabIndex={-1} className="text-[26px] leading-8 font-bold focus:outline-none">
+            {copy.title}
+          </h1>
+          <p className="text-base leading-6">{copy.text}</p>
+        </div>
+        <p
+          data-testid="preview-end"
+          className="rounded-lg border border-dashed border-muted-foreground px-3.5 py-3 text-sm leading-5 text-muted-foreground"
+        >
+          {copy.end}
+          {ack
+            ? ` Recorded: ${ack.signerName}, ${ack.signerTitle}, agreed for ${ack.orgName} with the authority statement.`
+            : null}
+        </p>
+        <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
+          <span className="text-[13px] text-muted-foreground">Signed in as</span>
+          <span data-testid="signed-in-as" className="text-base font-semibold wrap-anywhere">
+            {session.account.who}
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="sign-out"
+          onClick={() => void onSignOut()}
+          className="h-12 rounded-lg border-muted-foreground text-base font-semibold"
+        >
+          Sign out
+        </Button>
+      </section>
+    </main>
+  );
+}

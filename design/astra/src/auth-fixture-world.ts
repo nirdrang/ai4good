@@ -1,0 +1,354 @@
+import type { AuthPort, Result } from "@/components/sign-in/port";
+import {
+  AUTHORITY_STATEMENT,
+  type Account,
+  type AccountType,
+  type AuthSession,
+  type GithubProfile,
+  type Provider,
+} from "@/components/sign-in/model";
+
+export const AUTH_SCENARIOS = [
+  "sign-up",
+  "check",
+  "finish-ngo",
+  "finish-volunteer",
+  "sign-in",
+  "forgot",
+] as const;
+export type AuthScenario = (typeof AUTH_SCENARIOS)[number];
+export type AuthPace = "test" | "demo";
+
+export type Outbox =
+  | { kind: "empty" }
+  | { kind: "confirm"; email: string }
+  | { kind: "reset"; email: string; known: boolean };
+
+export type Acknowledgment = {
+  email: string;
+  orgName: string;
+  signerName: string;
+  signerTitle: string;
+  authorityStatement: string;
+};
+
+type Stored = {
+  email: string;
+  password: string | null;
+  confirmed: boolean;
+  type: AccountType;
+  name: string | null;
+  github: GithubProfile | null;
+  who: string | null;
+};
+
+type Person = { email: string; name: string };
+
+const DANA: Person = { email: "dana@harborkitchen.org", name: "Dana Okonkwo" };
+const SAM: Person = { email: "sam.rivera@gmail.com", name: "Sam Rivera" };
+const SAM_GITHUB: GithubProfile = {
+  handle: "samrivera",
+  languages: ["TypeScript", "Python", "SQL"],
+  repositories: 23,
+  contributions: 412,
+};
+
+function danaFinished(): Stored {
+  return {
+    email: DANA.email,
+    password: "Harbor-2026",
+    confirmed: true,
+    type: "ngo",
+    name: DANA.name,
+    github: null,
+    who: "Dana Okonkwo · Harbor Community Kitchen (dana@harborkitchen.org)",
+  };
+}
+
+function samFinished(): Stored {
+  return {
+    email: SAM.email,
+    password: "Rivera-2026",
+    confirmed: true,
+    type: "volunteer",
+    name: SAM.name,
+    github: SAM_GITHUB,
+    who: "Sam Rivera · @samrivera (sam.rivera@gmail.com)",
+  };
+}
+
+function view(stored: Stored, via: Account["via"]): Account {
+  return {
+    email: stored.email,
+    type: stored.type,
+    via,
+    name: stored.name,
+    github: stored.github,
+    who: stored.who,
+  };
+}
+
+function seed(scenario: AuthScenario): {
+  accounts: Stored[];
+  session: AuthSession;
+  outbox: Outbox;
+} {
+  const signedOut: AuthSession = { kind: "signed-out" };
+  switch (scenario) {
+    case "sign-up":
+      return { accounts: [], session: signedOut, outbox: { kind: "empty" } };
+    case "check":
+      return {
+        accounts: [{ ...danaFinished(), confirmed: false, who: null }, samFinished()],
+        session: { kind: "awaiting-confirmation", email: DANA.email, type: "ngo" },
+        outbox: { kind: "confirm", email: DANA.email },
+      };
+    case "finish-ngo": {
+      const dana: Stored = { ...danaFinished(), who: null };
+      return {
+        accounts: [dana, samFinished()],
+        session: { kind: "unfinished", account: view(dana, "email") },
+        outbox: { kind: "empty" },
+      };
+    }
+    case "finish-volunteer": {
+      const sam: Stored = { ...samFinished(), github: null, who: null };
+      return {
+        accounts: [danaFinished(), sam],
+        session: { kind: "unfinished", account: view(sam, "email") },
+        outbox: { kind: "empty" },
+      };
+    }
+    case "sign-in":
+    case "forgot":
+      return {
+        accounts: [danaFinished(), samFinished()],
+        session: signedOut,
+        outbox: { kind: "empty" },
+      };
+  }
+}
+
+export type AuthWorld = {
+  port: AuthPort;
+  session(): AuthSession;
+  outbox(): Outbox;
+  knownEmails(): string[];
+  acknowledgments(): readonly Acknowledgment[];
+  watch(listener: () => void): () => void;
+  openConfirmation(): void;
+  openResetLink(): void;
+};
+
+export function openAuthWorld(scenario: AuthScenario, pace: AuthPace = "test"): AuthWorld {
+  const start = seed(scenario);
+  const accounts = new Map(start.accounts.map((stored) => [stored.email, stored]));
+  let session = start.session;
+  let outbox = start.outbox;
+  let googlePerson: Person | null = null;
+  const acknowledgments: Acknowledgment[] = [];
+  const outside = new Set<(session: AuthSession) => void>();
+  const watchers = new Set<() => void>();
+
+  const settle = () => new Promise<void>((done) => setTimeout(done, pace === "demo" ? 700 : 0));
+  const changed = () => watchers.forEach((listener) => listener());
+  const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+  const refused = (message: string): Result<never> => ({
+    ok: false,
+    refusal: { kind: "unavailable", message },
+  });
+
+  function enter(next: AuthSession): AuthSession {
+    session = next;
+    changed();
+    return next;
+  }
+
+  function signedInAs(stored: Stored, via: Account["via"]): AuthSession {
+    return stored.who
+      ? { kind: "signed-in", account: view(stored, via), justFinished: false }
+      : { kind: "unfinished", account: view(stored, via) };
+  }
+
+  function current(): Stored | null {
+    return session.kind === "unfinished" ? (accounts.get(session.account.email) ?? null) : null;
+  }
+
+  const port: AuthPort = {
+    async session() {
+      return session;
+    },
+    subscribe(listener) {
+      outside.add(listener);
+      return () => outside.delete(listener);
+    },
+    async signUp({ type, email, password }) {
+      await settle();
+      const key = email.toLowerCase();
+      const existing = accounts.get(key);
+      if (!existing?.confirmed) {
+        accounts.set(key, {
+          email: key,
+          password,
+          confirmed: false,
+          type,
+          name: null,
+          github: null,
+          who: null,
+        });
+        outbox = { kind: "confirm", email: key };
+      }
+      return ok(enter({ kind: "awaiting-confirmation", email, type }));
+    },
+    async resendConfirmation(email) {
+      await settle();
+      const stored = accounts.get(email.toLowerCase());
+      if (stored && !stored.confirmed) outbox = { kind: "confirm", email: stored.email };
+      return ok(enter({ kind: "awaiting-confirmation", email, type: stored?.type ?? "ngo" }));
+    },
+    async signIn({ email, password }) {
+      await settle();
+      const stored = accounts.get(email.toLowerCase());
+      if (!stored || stored.password === null || stored.password !== password) {
+        return { ok: false, refusal: { kind: "wrong-credentials" } };
+      }
+      if (!stored.confirmed)
+        return { ok: false, refusal: { kind: "unconfirmed", email: stored.email } };
+      return ok(enter(signedInAs(stored, "email")));
+    },
+    async continueWith(provider: Provider, type: AccountType | null) {
+      await settle();
+      const person =
+        provider === "github" || type === "volunteer"
+          ? SAM
+          : type === "ngo"
+            ? DANA
+            : (googlePerson ?? DANA);
+      if (provider === "google" && type !== null) googlePerson = person;
+      let stored = accounts.get(person.email);
+      if (!stored) {
+        stored = {
+          email: person.email,
+          password: null,
+          confirmed: true,
+          type: type ?? (provider === "github" ? "volunteer" : "ngo"),
+          name: person.name,
+          github: null,
+          who: null,
+        };
+        accounts.set(person.email, stored);
+      }
+      stored.confirmed = true;
+      if (provider === "github" && stored.type === "volunteer") stored.github ??= SAM_GITHUB;
+      return ok(enter(signedInAs(stored, provider)));
+    },
+    async linkGithub() {
+      await settle();
+      const stored = current();
+      if (!stored) return refused("Sign in again to link GitHub.");
+      stored.github = SAM_GITHUB;
+      if (session.kind === "unfinished")
+        enter({ kind: "unfinished", account: { ...session.account, github: SAM_GITHUB } });
+      return ok(SAM_GITHUB);
+    },
+    async finishNgo(input) {
+      await settle();
+      const stored = current();
+      if (!stored || session.kind !== "unfinished" || stored.type !== "ngo") {
+        return refused("Sign in again to finish signing up.");
+      }
+      acknowledgments.push({
+        email: stored.email,
+        orgName: input.orgName,
+        signerName: input.fullName,
+        signerTitle: input.title,
+        authorityStatement: AUTHORITY_STATEMENT,
+      });
+      stored.name = input.fullName;
+      stored.who = `${input.fullName} · ${input.orgName} (${stored.email})`;
+      return ok(
+        enter({
+          kind: "signed-in",
+          account: view(stored, session.account.via),
+          justFinished: true,
+        }),
+      );
+    },
+    async finishVolunteer() {
+      await settle();
+      const stored = current();
+      if (!stored?.github || session.kind !== "unfinished")
+        return refused("Link GitHub to finish.");
+      const handle = `@${stored.github.handle}`;
+      stored.who = `${stored.name ? `${stored.name} · ${handle}` : handle} (${stored.email})`;
+      return ok(
+        enter({
+          kind: "signed-in",
+          account: view(stored, session.account.via),
+          justFinished: true,
+        }),
+      );
+    },
+    async finishLater() {
+      await settle();
+      enter({ kind: "signed-out" });
+      return ok(undefined);
+    },
+    async requestReset(email) {
+      await settle();
+      outbox = { kind: "reset", email, known: accounts.has(email.toLowerCase()) };
+      changed();
+      return ok(undefined);
+    },
+    async saveNewPassword(password) {
+      await settle();
+      if (session.kind !== "recovering") return refused("Open the reset link again.");
+      const stored = accounts.get(session.email.toLowerCase());
+      if (stored) stored.password = password;
+      enter({ kind: "signed-out" });
+      return ok(undefined);
+    },
+    async signOut() {
+      await settle();
+      enter({ kind: "signed-out" });
+      return ok(undefined);
+    },
+  };
+
+  function fromOutside(next: AuthSession) {
+    enter(next);
+    outside.forEach((listener) => listener(next));
+  }
+
+  return {
+    port,
+    session: () => session,
+    outbox: () => outbox,
+    knownEmails: () =>
+      [...accounts.values()].filter((stored) => stored.confirmed).map((stored) => stored.email),
+    acknowledgments: () => acknowledgments,
+    watch(listener) {
+      watchers.add(listener);
+      return () => watchers.delete(listener);
+    },
+    openConfirmation() {
+      if (outbox.kind !== "confirm") return;
+      const stored = accounts.get(outbox.email);
+      outbox = { kind: "empty" };
+      if (!stored) return changed();
+      stored.confirmed = true;
+      if (
+        session.kind === "awaiting-confirmation" &&
+        session.email.toLowerCase() === stored.email
+      ) {
+        fromOutside({ kind: "unfinished", account: view(stored, "email") });
+      } else changed();
+    },
+    openResetLink() {
+      if (outbox.kind !== "reset" || !outbox.known) return;
+      const email = outbox.email;
+      outbox = { kind: "empty" };
+      fromOutside({ kind: "recovering", email });
+    },
+  };
+}
