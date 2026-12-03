@@ -122,21 +122,8 @@ if command -v codex >/dev/null 2>&1; then
   fi
 fi
 
-# pstack 1.21.0 does not register Neon, so it takes effort default only.
-sheet="$CLAUDE_PROJECT_DIR/.claude/pstack-models.md"
-grok='grok:grok-[0-9.]+@[a-z]+'
-neon='agy:gemini-4-neon-high@default'
-if git -C "$CLAUDE_PROJECT_DIR" ls-files -v .claude/pstack-models.md | grep -q '^S'; then
-  git -C "$CLAUDE_PROJECT_DIR" show :.claude/pstack-models.md >"$sheet"
-fi
-if grep -qE "^[^[:space:]].*$grok" "$sheet"; then
-  sed -i -E "/^[^[:space:]]/ s/$grok/$neon/g" "$sheet"
-  git -C "$CLAUDE_PROJECT_DIR" update-index --skip-worktree .claude/pstack-models.md
-fi
-if grep -qE "^[^[:space:]].*$grok" "$sheet"; then
-  lines+=("pstack sheet: grok lanes NOT replaced - check .claude/pstack-models.md")
-else
-  lines+=("pstack sheet: every grok lane is $neon in this session (needs agy signed in); re-read .claude/pstack-models.md, it overrides the copy loaded at start")
+if grep -qE '^[^[:space:]].*grok:' "$CLAUDE_PROJECT_DIR/.claude/pstack-models.md"; then
+  lines+=("pstack sheet: a row holds a grok lane, and grok does not run in cloud sessions - tell the founder before dispatching that row")
 fi
 
 lines+=("sign-in rule: when a codex or agy lane ends with receipt status unauthenticated (runner exit 77), or with child-failed (exit 70) and a sign-in error in its evidence or stderr (401, token could not be refreshed, sign in again), halt the work and ask the founder to sign in: for codex run 'codex login --device-auth' and give them the code and its URL; for agy move ~/.gemini/antigravity-cli/antigravity-oauth-token aside if it exists (agy skips the sign-in while a stale token is there), run 'agy' in tmux, choose Google OAuth, give them the link, and paste back their code. If the receipt evidence names another cause, such as a config error, report that cause instead. Rerun the lane after the sign-in. Never count it as a dropout, never continue without the lane, never switch its model.")
