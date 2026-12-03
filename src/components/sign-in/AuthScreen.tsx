@@ -363,7 +363,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         if (!result) return;
         if (result.ok) {
           pendingFocus.current = "#signin-password";
-          dispatch({ type: "set", patch: { password: "", resetSentTo: null, notice: { kind: "password-changed" } } });
+          dispatch({ type: "set", patch: { password: "", refusedPassword: null, resetSentTo: null, notice: { kind: "password-changed" } } });
           navigate("sign-in", { fresh: true });
           adopt({ kind: "signed-out" });
         } else if (result.refusal.kind === "same-password") {

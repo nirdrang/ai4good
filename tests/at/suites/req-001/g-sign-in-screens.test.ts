@@ -385,7 +385,18 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
 
     await screen.signIn(DANA.email, DANA.password);
     expect(await screen.text('signin-error'), 'the old password no longer works').toContain('do not match');
-    await screen.signIn(DANA.email, 'Harbor-2027');
+
+    await screen.fastForward((RESEND_WAIT_SECONDS + 1) * 1000);
+    await screen.click('forgot-password');
+    await screen.fill('forgot-email', DANA.email);
+    await screen.click('forgot-submit');
+    await screen.click('preview-reset-link');
+    await screen.fill('new-password', DANA.password);
+    expect(await screen.text('new-password-form'), 'the earlier refusal no longer applies').not.toContain('Choose a password different from your current one.');
+    expect(await screen.attribute('new-password', 'aria-invalid')).not.toBe('true');
+    await screen.click('new-password-submit');
+    expect(await screen.text('signin-notice')).toContain('Password changed.');
+    await screen.signIn(DANA.email, DANA.password);
     await screen.shows('signed-in-home');
   });
 });
@@ -419,6 +430,10 @@ atTest('AT-001.49', 'phone sizes, keyboard password toggle and sign out', UI, as
   await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop' }, async (screen) => {
     const ngo = screen.radio('type-ngo');
     const volunteer = screen.radio('type-volunteer');
+    await screen.press(ngo, 'Shift+ArrowDown');
+    await screen.click('signup-email');
+    await screen.press(ngo, 'Shift');
+    expect(await screen.checked(ngo), 'focus alone does not choose a type').toBe(false);
     await screen.click('type-ngo');
     await screen.press(ngo, 'ArrowDown');
     await screen.focusMovesTo(volunteer, 'the volunteer choice');

@@ -20,7 +20,12 @@ const RadioGroup = React.forwardRef<
       <RadioGroupPrimitive.Root
         className={cn("grid gap-2", className)}
         onKeyDown={(event) => {
-          arrowed.current = ARROWS.has(event.key);
+          arrowed.current =
+            ARROWS.has(event.key) &&
+            !event.shiftKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            !event.metaKey;
           onKeyDown?.(event);
         }}
         {...props}
