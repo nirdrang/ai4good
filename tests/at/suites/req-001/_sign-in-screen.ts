@@ -41,8 +41,8 @@ export class SignInPage {
     return this.page.fill(by(testId), text);
   }
 
-  press(testId: string, key: string): Promise<void> {
-    return this.page.press(by(testId), key);
+  press(chain: LocatorStep[] | string, key: string): Promise<void> {
+    return this.page.press(typeof chain === 'string' ? by(chain) : chain, key);
   }
 
   back(): Promise<void> {

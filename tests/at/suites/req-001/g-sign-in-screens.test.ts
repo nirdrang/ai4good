@@ -344,6 +344,24 @@ async function toggles(screen: SignInPage, field: string): Promise<void> {
 }
 
 atTest('AT-001.49', 'phone sizes, keyboard password toggle and sign out', UI, async (ctx) => {
+  await withSignIn(ctx, { scenario: 'sign-up', step: 'sign-up', viewport: 'desktop' }, async (screen) => {
+    const ngo = screen.radio('type-ngo');
+    const volunteer = screen.radio('type-volunteer');
+    await screen.click('type-ngo');
+    await screen.press(ngo, 'ArrowDown');
+    await screen.focusMovesTo(volunteer, 'the volunteer choice');
+    await eventually('ArrowDown after a click also selects', () => screen.checked(volunteer), (checked) => checked);
+    expect(await screen.checked(ngo)).toBe(false);
+    await screen.shows('signup-github');
+
+    await screen.click('type-volunteer');
+    await screen.press(volunteer, 'ArrowUp');
+    await screen.focusMovesTo(ngo, 'the nonprofit choice');
+    await eventually('ArrowUp after a click also selects', () => screen.checked(ngo), (checked) => checked);
+    expect(await screen.checked(volunteer)).toBe(false);
+    await screen.shows('ngo-privacy-note');
+  });
+
   for (const viewport of ['phone', 'narrow'] as const) {
     await withSignIn(ctx, { scenario: 'sign-in', step: 'sign-up', viewport }, async (screen) => {
       await screen.click('type-volunteer');
