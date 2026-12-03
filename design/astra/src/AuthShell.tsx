@@ -45,15 +45,19 @@ export function AuthShell() {
     };
   }, []);
 
-  const navigate = useCallback((step: Step, opts?: { replace?: boolean }) => {
+  const navigate = useCallback((step: Step, opts?: { replace?: boolean; fresh?: boolean }) => {
     const replace = opts?.replace === true;
-    const depth = replace ? 0 : readRoute().depth + 1;
+    const depth = replace || opts?.fresh === true ? 0 : readRoute().depth + 1;
     const url = `${location.pathname}${location.search}#auth/${step}`;
     if (replace) history.replaceState({ authDepth: depth }, "", url);
     else history.pushState({ authDepth: depth }, "", url);
     setRoute({ step, depth });
   }, []);
-  const onSignedIn = useCallback(() => navigate("home", { replace: true }), [navigate]);
+  const onSignedIn = useCallback(
+    (_account: Account, _justFinished: boolean, opts: { replace: boolean }) =>
+      navigate("home", { replace: opts.replace, fresh: true }),
+    [navigate],
+  );
   const back = useCallback(() => history.back(), []);
 
   async function signOut() {

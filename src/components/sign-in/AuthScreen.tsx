@@ -26,10 +26,11 @@ import type { Actions, StepProps } from "./step-props";
 export type AuthScreenProps = {
   port: AuthPort;
   step: Step;
-  navigate(step: Step, opts?: { replace?: boolean }): void;
+  /** `fresh` starts a new in-flow trail, so the step has no in-page Back. */
+  navigate(step: Step, opts?: { replace?: boolean; fresh?: boolean }): void;
   /** Null when the flow has nothing to go back to. */
   back: (() => void) | null;
-  onSignedIn(account: Account, justFinished: boolean): void;
+  onSignedIn(account: Account, justFinished: boolean, opts: { replace: boolean }): void;
   /** Opens sign-in with the signed-out notice. */
   signedOut?: boolean;
 };
@@ -56,6 +57,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
   const mainRef = useRef<HTMLElement>(null);
   const lastShown = useRef<Step | null>(null);
   const pendingFocus = useRef<"invalid" | "password" | null>(null);
+  const resolvedFor = useRef<Step | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -75,9 +77,12 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
 
   useEffect(() => {
     if (!session || !shown) return;
+    const replace = resolvedFor.current !== step;
+    resolvedFor.current = step;
     if (shown === "home") {
-      if (session.kind === "signed-in") onSignedIn(session.account, session.justFinished);
-    } else if (shown !== step) navigate(shown, { replace: true });
+      if (session.kind === "signed-in")
+        onSignedIn(session.account, session.justFinished, { replace });
+    } else if (shown !== step) navigate(shown, { replace, fresh: true });
   }, [session, shown, step, navigate, onSignedIn]);
 
   const sentEmail = session?.kind === "awaiting-confirmation" ? session.email : null;
@@ -286,7 +291,7 @@ export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }
         () => {
           pendingFocus.current = "password";
           dispatch({ type: "set", patch: { password: "", notice: { kind: "password-changed" } } });
-          navigate("sign-in", { replace: true });
+          navigate("sign-in", { fresh: true });
           setSession({ kind: "signed-out" });
         },
       );

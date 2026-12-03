@@ -215,8 +215,14 @@ atTest('AT-001.46', 'an unfinished account returns to its finish step and can fi
       await screen.shows('auth-back');
       await screen.click(provider === 'google' ? 'type-ngo' : 'type-volunteer');
       await screen.click(`signup-${provider}`);
-      await screen.shows(provider === 'google' ? 'finish-ngo-form' : 'finish-volunteer-form');
+      const finish = provider === 'google' ? 'finish-ngo-form' : 'finish-volunteer-form';
+      await screen.shows(finish);
       expect(await screen.count('auth-back'), `no Back after a ${provider} sign-up`).toBe(0);
+      for (const press of [1, 2]) {
+        await screen.back();
+        await screen.shows(finish);
+        expect(await screen.count('auth-back'), `browser Back ${press} keeps the finish step`).toBe(0);
+      }
     });
   }
 });
@@ -266,6 +272,8 @@ atTest('AT-001.48', 'reset gives one answer for any email and the new password r
     expect(known, 'the same words whether or not an account uses the email').toBe(unknown);
 
     await screen.click('preview-reset-link');
+    await screen.shows('new-password-form');
+    await screen.back();
     await screen.shows('new-password-form');
     await screen.fill('new-password', 'Short-1');
     await screen.click('new-password-submit');
