@@ -1,4 +1,4 @@
-import type { AuthPort, Result } from "@/components/sign-in/port";
+import type { AuthPort, Result } from "../../../src/components/sign-in/port";
 import {
   AUTHORITY_STATEMENT,
   RESEND_WAIT_SECONDS,
@@ -7,7 +7,7 @@ import {
   type AuthSession,
   type GithubProfile,
   type Provider,
-} from "@/components/sign-in/model";
+} from "../../../src/components/sign-in/model";
 
 export const AUTH_SCENARIOS = [
   "sign-up",
@@ -169,6 +169,7 @@ export function openAuthWorld(
   let googlePerson: Person | null = null;
   const acknowledgments: Acknowledgment[] = [];
   const lastMail = new Map<string, number>();
+  let githubHolder = start.accounts.find((stored) => stored.github)?.email ?? null;
   const outside = new Set<(session: AuthSession) => void>();
   const watchers = new Set<() => void>();
 
@@ -269,7 +270,8 @@ export function openAuthWorld(
             ? DANA
             : (googlePerson ?? DANA);
       if (provider === "google" && type !== null) googlePerson = person;
-      let stored = accounts.get(person.email);
+      const linked = provider === "github" && githubHolder ? accounts.get(githubHolder) : undefined;
+      let stored = linked ?? accounts.get(person.email);
       if (!stored) {
         stored = {
           email: person.email,
@@ -287,6 +289,7 @@ export function openAuthWorld(
       if (provider === "github" && stored.type === "volunteer") {
         stored.github ??= SAM_GITHUB;
         stored.name ??= SAM.name;
+        githubHolder = stored.email;
       }
       return ok(enter(signedInAs(stored, provider)));
     },
@@ -296,6 +299,7 @@ export function openAuthWorld(
       if (!stored) return refused("Sign in again to link GitHub.");
       stored.github = SAM_GITHUB;
       stored.name ??= SAM.name;
+      githubHolder = stored.email;
       if (session.kind === "unfinished")
         enter({ kind: "unfinished", account: { ...session.account, github: SAM_GITHUB } });
       return ok(SAM_GITHUB);
