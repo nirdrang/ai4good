@@ -13,4 +13,4 @@ The persona lanes (Codex, Gemini and Claude, playing Dana for a nonprofit and Sa
 9. **Small keyboard and focus items:** "Forgot password?" does not carry the typed email over; focus starts on the heading on one-field screens; "Use a different email" does not focus Email; no "Back to sign in" on Choose a new password.
 10. **Terms link on sign-up, and a confirm step before linking GitHub** (round 2, still open): legal and product copy for the founder.
 11. **Password length counts code points.** Four accented letters typed in decomposed form pass the 8-character check. The design and canvas pin this count; screen wiring aligns it with the auth service's own rule.
-12. **A volunteer can name an organisation that already exists** on a second sample account (duplicate organisation names allowed). Intended for now; say if you want a uniqueness rule.
+12. **Two nonprofit accounts can use the same organisation name.** Intended for now; say if you want a uniqueness rule.
