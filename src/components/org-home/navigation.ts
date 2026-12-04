@@ -23,7 +23,13 @@ export type FocusTarget =
 
 export type ReturnPoint = { readonly scrollTop: number; readonly focus: FocusTarget };
 
-export type CancelOrigin = "cancel" | "back";
+export type CancelOrigin = "cancel" | "back" | "form-back";
+
+const CANCEL_ORIGIN: Readonly<Record<CancelOrigin, TestId>> = {
+  cancel: testIds.orgProfileCancel,
+  back: testIds.headerBack,
+  "form-back": testIds.orgProfileBack,
+};
 
 export type FormState = {
   readonly saved: ProfileDraft;
@@ -298,9 +304,12 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "keep-editing": {
       const confirming = formOf(state.view)?.confirming;
       if (!confirming) return state;
-      const testId = confirming.origin === "back" ? testIds.headerBack : testIds.orgProfileCancel;
       return withForm(state, (form) => ({ ...form, confirming: null }), {
-        focus: focusOn(state, { kind: "control", testId }, confirming.scrollTop),
+        focus: focusOn(
+          state,
+          { kind: "control", testId: CANCEL_ORIGIN[confirming.origin] },
+          confirming.scrollTop,
+        ),
       });
     }
     case "dismiss-cancel":

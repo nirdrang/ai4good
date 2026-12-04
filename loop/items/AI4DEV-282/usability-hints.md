@@ -1,3 +1,5 @@
+Founder answers 2026-12-04: all eleven Apply; 1-10 except 2 built in this pull request; 2 (rename the vetted label) and 11 (no logo size limit, shrink on the device) go through a PRD change.
+
 # Usability hints for the founder (AI4DEV-282, org profile and home build)
 
 The user review (rounds 1 to 3, reports in `codex-review/`) raised these hints. None is a defect. Each needs a founder answer: apply, or keep as is.
@@ -13,3 +15,8 @@ The user review (rounds 1 to 3, reports in `codex-review/`) raised these hints. 
 9. Website link opens a new tab without saying so; add "(opens in a new tab)". (Lee)
 10. The declined card suggests another kind of project but has no "Start a project like this" button. (Lee)
 11. A logo of 2.04 MB is reported as "2.0 MB" next to a 2 MB limit; say "just over 2 MB". (Maya)
+
+## Founder notes (verbatim)
+
+- Hint 1: "Vetting is not by a call but some sort of kyc"
+- Hint 11: "Logo shouldn’t be limited in size"

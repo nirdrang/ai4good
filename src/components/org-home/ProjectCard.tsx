@@ -14,6 +14,7 @@ type StageUi = {
   readonly opens: NextTarget;
   readonly needsAdmin: boolean;
   readonly publicCard: boolean;
+  readonly privacy: string;
 };
 
 const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
@@ -25,6 +26,7 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
     opens: "discovery",
     needsAdmin: true,
     publicCard: true,
+    privacy: "Public card · private chat",
   },
   draft: {
     chip: "Draft · private",
@@ -34,6 +36,7 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
     opens: "intake",
     needsAdmin: true,
     publicCard: false,
+    privacy: "Private",
   },
   "brief-ready": {
     chip: "Brief ready for review",
@@ -43,6 +46,7 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
     opens: "brief",
     needsAdmin: false,
     publicCard: true,
+    privacy: "Public card · private chat",
   },
   declined: {
     chip: "Not a fit",
@@ -52,6 +56,7 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
     opens: "past-chat",
     needsAdmin: false,
     publicCard: false,
+    privacy: "Private chat",
   },
 };
 
@@ -74,6 +79,7 @@ export type ProjectCardProps = {
   project: ProjectSummary;
   confirming: boolean;
   declineOpen: boolean;
+  canStart: boolean;
   onOpen: (target: NextTarget, project: string | null, focus: FocusTarget) => void;
   onAskDiscard: (projectId: string) => void;
   onKeepDraft: (projectId: string) => void;
@@ -104,6 +110,9 @@ export function ProjectCard(props: ProjectCardProps) {
           className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-semibold", ui.tone)}
         >
           {ui.chip}
+        </span>
+        <span className="rounded-full border border-border px-2.5 py-0.5 text-[13px] font-semibold text-foreground/80">
+          {ui.privacy}
         </span>
         <span className="text-[13px] text-muted-foreground">{project.when}</span>
       </div>
@@ -197,6 +206,18 @@ export function ProjectCard(props: ProjectCardProps) {
               className={cn(ACTION, OUTLINE)}
             >
               Discard draft
+            </Button>
+          ) : null}
+          {project.stage === "declined" && props.canStart ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid={testIds.projectStartLike}
+              aria-describedby={headId}
+              onClick={() => props.onOpen("intake", null, back(testIds.projectStartLike))}
+              className={cn(ACTION, OUTLINE)}
+            >
+              Start a project like this
             </Button>
           ) : null}
           {ui.publicCard ? (

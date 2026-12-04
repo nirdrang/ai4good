@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import {
   FIELD_ORDER,
   isWebAddress,
   MISSION_MAX,
+  NAME_MAX,
   textLength,
   validateProfile,
   type ProfileField,
@@ -19,6 +21,7 @@ import {
   ACTION,
   CARD,
   DANGER,
+  DISCLOSURE,
   FIELD_ERROR,
   FOCUS,
   HINT,
@@ -32,6 +35,8 @@ export type ProfileFormProps = {
   mode: "setup" | "edit";
   form: FormState;
   phone: boolean;
+  backTo: string;
+  onBack: () => void;
   onField: (field: ProfileField, value: string) => void;
   onLogoFile: (file: File) => void;
   onRemoveLogo: () => void;
@@ -108,11 +113,26 @@ function describedBy(field: ProfileField, ...extra: string[]): string {
   return [`${FIELD_ID[field]}-hint`, ...extra, FIELD_ERROR_ID[field]].join(" ");
 }
 
+function Counter({ id, length, max }: { id: string; length: number; max: number }) {
+  return (
+    <span
+      id={id}
+      className={cn(
+        "text-[13px]",
+        length > max ? "font-semibold text-destructive" : "text-muted-foreground",
+      )}
+    >
+      {length.toLocaleString("en-US")} of {max} characters
+    </span>
+  );
+}
+
 export function ProfileForm(props: ProfileFormProps) {
   const { mode, form, phone } = props;
   const { draft, saving } = form;
   const errors = form.tried ? validateProfile(draft) : {};
   const problems = FIELD_ORDER.filter((field) => errors[field]);
+  const nameLength = textLength(draft.name.trim());
   const missionLength = textLength(draft.mission.trim());
   const setup = mode === "setup";
 
@@ -138,6 +158,19 @@ export function ProfileForm(props: ProfileFormProps) {
         onSubmit={submit}
         className={cn(CARD, "flex min-w-0 flex-1 flex-col gap-5", phone ? "p-[18px]" : "p-7")}
       >
+        {setup || phone ? null : (
+          <Button
+            type="button"
+            variant="link"
+            data-testid={testIds.orgProfileBack}
+            disabled={saving}
+            onClick={props.onBack}
+            className={cn(ACTION, "-mb-2 self-start gap-1 px-1 text-foreground underline")}
+          >
+            <ChevronLeft aria-hidden="true" />
+            Back to {props.backTo}
+          </Button>
+        )}
         <div className="flex flex-col gap-1.5">
           {setup ? (
             <span className="text-[13px] font-semibold text-funds-ok">
@@ -204,13 +237,14 @@ export function ProfileForm(props: ProfileFormProps) {
               As people know it. Up to 120 characters.
             </span>
           }
+          after={<Counter id="org-name-count" length={nameLength} max={NAME_MAX} />}
         >
           <Input
             id="org-name"
             data-testid={testIds.orgName}
             aria-required="true"
             aria-invalid={invalid("name")}
-            aria-describedby={describedBy("name")}
+            aria-describedby={describedBy("name", "org-name-count")}
             autoComplete="organization"
             value={draft.name}
             disabled={saving}
@@ -232,19 +266,7 @@ export function ProfileForm(props: ProfileFormProps) {
               Do not name the people you help.
             </span>
           }
-          after={
-            <span
-              id="org-mission-count"
-              className={cn(
-                "text-[13px]",
-                missionLength > MISSION_MAX
-                  ? "font-semibold text-destructive"
-                  : "text-muted-foreground",
-              )}
-            >
-              {missionLength.toLocaleString("en-US")} of {MISSION_MAX} characters
-            </span>
-          }
+          after={<Counter id="org-mission-count" length={missionLength} max={MISSION_MAX} />}
         >
           <Textarea
             id="org-mission"
@@ -319,6 +341,21 @@ export function ProfileForm(props: ProfileFormProps) {
         </Field>
 
         <LogoField {...props} />
+
+        {phone ? (
+          <details className="group">
+            <summary className={cn(DISCLOSURE, FOCUS)}>
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4 transition-transform group-open:rotate-90"
+              />
+              Preview how volunteers see this
+            </summary>
+            <div className={cn(CARD, "mt-1 p-4")}>
+              <CardPreview form={form} />
+            </div>
+          </details>
+        ) : null}
 
         {form.confirming ? (
           <CancelConfirm
@@ -503,9 +540,29 @@ function CancelConfirm({
   );
 }
 
-function FormAside({ setup, form }: { setup: boolean; form: FormState }) {
+function CardPreview({ form }: { form: FormState }) {
   const { draft } = form;
   const website = isWebAddress(draft.website) ? draft.website.trim() : "";
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div data-testid={testIds.orgCardPreview} className="flex items-center gap-2.5">
+        <LogoMark logo={draft.logo} name={draft.name} size="sm" />
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[15px] font-semibold">
+            {draft.name.trim() || "Your organisation"}
+          </span>
+          <span className="text-[13px] text-muted-foreground">{draft.country || "Country"}</span>
+        </div>
+      </div>
+      <span className="text-sm leading-5 text-foreground/80">
+        {draft.mission.trim() || "What your organisation does shows here."}
+      </span>
+      {website ? <span className="text-sm text-foreground/80">{website}</span> : null}
+    </div>
+  );
+}
+
+function FormAside({ setup, form }: { setup: boolean; form: FormState }) {
   return (
     <aside className="flex w-80 shrink-0 flex-col gap-4">
       <div
@@ -520,19 +577,7 @@ function FormAside({ setup, form }: { setup: boolean; form: FormState }) {
       </div>
       <div className={cn(CARD, "flex flex-col gap-2.5 p-4")}>
         <span className="text-[15px] font-bold">How it looks on a project card</span>
-        <div data-testid={testIds.orgCardPreview} className="flex items-center gap-2.5">
-          <LogoMark logo={draft.logo} name={draft.name} size="sm" />
-          <div className="flex min-w-0 flex-col">
-            <span className="text-[15px] font-semibold">
-              {draft.name.trim() || "Your organisation"}
-            </span>
-            <span className="text-[13px] text-muted-foreground">{draft.country || "Country"}</span>
-          </div>
-        </div>
-        <span className="text-sm leading-5 text-foreground/80">
-          {draft.mission.trim() || "What your organisation does shows here."}
-        </span>
-        {website ? <span className="text-sm text-foreground/80">{website}</span> : null}
+        <CardPreview form={form} />
       </div>
       {setup ? (
         <div className={cn(CARD, "flex flex-col gap-2 p-4")}>

@@ -216,6 +216,10 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
               mode={view.kind === "edit" ? "edit" : "setup"}
               form={view.form}
               phone={phone}
+              backTo={backDestination(view)}
+              onBack={() =>
+                dispatch({ type: "cancel", origin: "form-back", scrollTop: scrollTop() })
+              }
               onField={(field, value) => dispatch({ type: "field", field, value })}
               onLogoFile={chooseLogo}
               onRemoveLogo={() => dispatch({ type: "logo-removed" })}

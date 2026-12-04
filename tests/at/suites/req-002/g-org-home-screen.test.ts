@@ -109,6 +109,9 @@ atTest(
           ]) {
             expect(form, `${viewport}: the label reads "${label}"`).toContain(label);
           }
+          expect(form, `${viewport}: the name has a live counter`).toContain(
+            `${ORG_HOME_NAME.length} of 120 characters`,
+          );
 
           await screen.fillProfile({ name: "   ", mission: "  ", website: "www.bridgelegal" });
           await screen.save();
@@ -163,6 +166,10 @@ atTest(
           expect(await page.text(id(testIds.orgNameError))).toContain(
             "120 characters or fewer. It has 121.",
           );
+          expect(
+            await page.text(id(testIds.orgProfileForm)),
+            `${viewport}: the name counter follows the typing`,
+          ).toContain("121 of 120 characters");
           expect(await page.text(id(testIds.orgMissionError))).toContain(
             "600 characters or fewer. It has 601.",
           );
@@ -392,6 +399,10 @@ atTest(
             }
           }
           expect(await page.text(id(testIds.orgVetting))).toBe("Not vetted yet");
+          expect(card, `${viewport}: vetting is not a call`).not.toMatch(/\bcall/i);
+          expect(card, `${viewport}: the not-vetted line says what vetting checks`).toContain(
+            "registration details",
+          );
           expect(
             await page.visible(id(testIds.projectsEmpty)),
             `${viewport}: the empty list shows`,
@@ -408,6 +419,21 @@ atTest(
             await screen.page.text(id(testIds.orgVetting)),
             `${viewport}: the label is exact`,
           ).toBe("founder-vetted");
+          if (screen.phone) {
+            expect(
+              await screen.page.text(id(testIds.orgCard)),
+              "phone: the vetted line shows outside the closed panel",
+            ).toContain("registration details");
+            await screen.openOrgDetails();
+            expect(
+              await screen.page.text(id(testIds.orgDetails)),
+              "phone: the vetted line is not repeated inside the panel",
+            ).not.toContain("registration details");
+          }
+          expect(
+            await screen.orgCardText(),
+            `${viewport}: the vetted line names no call`,
+          ).not.toMatch(/\bcall/i);
         });
       }
     },
@@ -496,6 +522,18 @@ atTest(
             );
             await page.click(id(testIds.orgProfileCancelNo));
             await screen.isFocused(id(testIds.headerBack), "phone: focus returns to Back");
+          } else {
+            await page.click(id(testIds.orgProfileBack));
+            await screen.shows(
+              id(testIds.orgProfileCancelConfirm),
+              "desktop: Back after a change asks first",
+            );
+            await screen.isFocused(
+              id(testIds.orgProfileCancelNo),
+              "desktop: focus starts on Keep editing",
+            );
+            await page.click(id(testIds.orgProfileCancelNo));
+            await screen.isFocused(id(testIds.orgProfileBack), "desktop: focus returns to Back");
           }
 
           await page.click(id(testIds.orgProfileCancel));
@@ -784,6 +822,14 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
       });
       await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
         const page = screen.page;
+        await screen.openAccount();
+        await screen.isFocused(
+          id(testIds.accountClose),
+          `${viewport}: during the first sign-in focus starts on Close`,
+        );
+        expect(await page.text(id(testIds.accountClose))).toBe("Close");
+        await page.click(id(testIds.accountClose));
+        await screen.gone(id(testIds.accountDialog), `${viewport}: Close closes the dialog`);
         await page.fill(id(testIds.orgMission), MISSION);
         await screen.openAccount();
         await screen.isFocused(

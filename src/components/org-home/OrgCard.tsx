@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { initialsOf, websiteHref, type Logo, type OrgProfile, type Vetting } from "./model";
@@ -51,13 +51,13 @@ const VETTING: Readonly<Record<Vetting, { label: string; explain: string; tone: 
   "not-vetted": {
     label: "Not vetted yet",
     explain:
-      "You can start projects and use Discovery now. The ai4good team will email you to arrange a short call to vet your organisation.",
+      "You can start projects and use Discovery now. ai4good checks your organisation's registration details. Once they are checked, you can publish projects and volunteers see the vetted mark on your cards.",
     tone: "bg-muted text-foreground",
   },
   "founder-vetted": {
     label: "founder-vetted",
     explain:
-      'The ai4good team vetted your organisation on a call. Volunteers see "founder-vetted" on your cards.',
+      'ai4good checked your organisation\'s registration details. Volunteers see "founder-vetted" on your cards.',
     tone: "bg-funds-ok/10 text-funds-ok",
   },
 };
@@ -94,9 +94,14 @@ function Details({
           href={websiteHref(profile.website)}
           target="_blank"
           rel="noopener"
-          className={cn("inline-flex min-h-11 items-center self-start text-sm underline", FOCUS)}
+          className={cn(
+            "inline-flex min-h-11 items-center gap-1 self-start text-sm underline",
+            FOCUS,
+          )}
         >
           {profile.website}
+          <span className="sr-only"> (opens in a new tab)</span>
+          <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
         </a>
       ) : null}
       {vettingShown ? null : (
@@ -149,12 +154,7 @@ export function OrgCard({
         className={cn(CARD, "flex flex-col gap-2.5 p-3.5")}
       >
         {identity}
-        {profile.vetting === "not-vetted" ? (
-          <p className="text-sm leading-5 text-foreground/80">
-            You can start a project now. The ai4good team will email you to arrange a short vetting
-            call.
-          </p>
-        ) : null}
+        <p className="text-sm leading-5 text-foreground/80">{VETTING[profile.vetting].explain}</p>
         <details
           data-testid={testIds.orgDetails}
           className="group"
@@ -172,11 +172,7 @@ export function OrgCard({
             Organisation profile
           </summary>
           <div className="flex flex-col gap-2 pt-1">
-            <Details
-              profile={profile}
-              vettingShown={profile.vetting === "not-vetted"}
-              onEdit={onEdit}
-            />
+            <Details profile={profile} vettingShown onEdit={onEdit} />
           </div>
         </details>
       </section>

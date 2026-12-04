@@ -24,6 +24,7 @@ const ROW = cn(ACTION, OUTLINE, "justify-start text-left");
 export function AccountDialog(props: AccountDialogProps) {
   const { form, dirty } = props;
   const warn = form !== null && dirty;
+  const closeFirst = warn || form === "setup";
   return (
     <Dialog open={props.open} onOpenChange={(open) => (open ? undefined : props.onClose())}>
       <DialogPortal>
@@ -32,7 +33,7 @@ export function AccountDialog(props: AccountDialogProps) {
           data-testid={testIds.accountDialog}
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
-            if (!warn) return;
+            if (!closeFirst) return;
             event.preventDefault();
             document.querySelector<HTMLElement>(`[data-testid="${testIds.accountClose}"]`)?.focus();
           }}
@@ -46,6 +47,9 @@ export function AccountDialog(props: AccountDialogProps) {
           <div className="flex flex-col gap-0.5 text-[15px] leading-[22px]">
             <span className="font-semibold">{props.person.name}</span>
             <span className="text-muted-foreground">{props.person.email}</span>
+            <span className="text-[13px] leading-[18px] text-muted-foreground">
+              Private, not shown to volunteers
+            </span>
             <span className="text-muted-foreground">{props.orgName} · Admin</span>
           </div>
           {form === null && props.phone ? (

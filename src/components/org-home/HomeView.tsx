@@ -136,6 +136,7 @@ export function HomeView(props: HomeViewProps) {
               project={project}
               confirming={props.confirmDiscard === project.id}
               declineOpen={props.openDeclines.includes(project.id)}
+              canStart={!draft}
               onOpen={props.onOpen}
               onAskDiscard={props.onAskDiscard}
               onKeepDraft={props.onKeepDraft}
