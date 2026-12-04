@@ -14,7 +14,7 @@ export function IntakeShell() {
         start={signIns === 0 ? fixture.start : "home"}
         discoveryChat={
           <p className="m-0 border-t border-border pt-2.5 text-sm text-muted-foreground">
-            This sample ends after the first message. The Discovery chat continues on its own
+            This sample ends after the first message. The planning chat continues on its own
             screen.
           </p>
         }

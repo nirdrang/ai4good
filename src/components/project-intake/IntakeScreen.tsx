@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
+import { CardEdit } from "./CardEdit";
 import { CardPreview } from "./CardPreview";
 import { DiscoveryStart } from "./DiscoveryStart";
 import { IntakeForm } from "./IntakeForm";
@@ -73,9 +74,7 @@ function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () 
               data-testid={testIds.intakeBack}
               onClick={actions.back}
               disabled={posting}
-              aria-label={
-                toChat ? "Back to the Discovery chat" : "Back to your projects"
-              }
+              aria-label={toChat ? "Back to the planning chat" : "Back to your projects"}
               className={cn(
                 BUTTON,
                 OUTLINE,
@@ -180,7 +179,7 @@ export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: 
     cardFocused();
     const card = rootRef.current?.querySelector(`[data-testkey="${CSS.escape(cardFocus)}"]`);
     if (!card) return;
-    card.scrollIntoView({ block: "start" });
+    card.scrollIntoView({ block: "nearest" });
     card.querySelector("h3")?.focus({ preventScroll: true });
   }, [view, cards, cardFocus, cardFocused]);
 
@@ -214,6 +213,7 @@ export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: 
               {view === "review" ? <CardPreview {...props} /> : null}
               {view === "discovery" ? <DiscoveryStart {...props} chat={discoveryChat} /> : null}
               {view === "list" ? <PublicList {...props} /> : null}
+              {view === "edit-card" ? <CardEdit {...props} /> : null}
               {view === "signed-out" ? <SignedOut {...props} onSignIn={onSignIn} /> : null}
             </>
           ) : null}

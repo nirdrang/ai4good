@@ -39,6 +39,15 @@ export function ProjectsHome({ state, actions, phone }: ViewProps) {
         </h2>
         <p className={LEAD}>Projects of {state.viewer?.orgName}.</p>
       </div>
+      {state.homeNotice ? (
+        <p
+          data-testid={testIds.homeNotice}
+          role="status"
+          className="m-0 rounded-xl border border-green-600 bg-green-50 px-3.5 py-3 text-[15px] leading-[22px] font-semibold text-green-900 wrap-anywhere"
+        >
+          {state.homeNotice}
+        </p>
+      ) : null}
       {state.hasDraft ? (
         <>
           <div data-testid={testIds.projectDraftCard} className={CARD}>
@@ -132,19 +141,31 @@ export function ProjectsHome({ state, actions, phone }: ViewProps) {
           className={CARD}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className={CHIP_INTAKE}>Discovery chat in progress</span>
-            <span className="text-[13px] text-muted-foreground">Intake card public</span>
+            <span className={CHIP_INTAKE}>Planning chat in progress</span>
+            <span className="text-[13px] text-muted-foreground">Public card posted</span>
           </div>
           <span className={CARD_TITLE}>{project.title}</span>
-          <Button
-            type="button"
-            data-testid={testIds.projectContinueDiscovery}
-            aria-label={`Continue the Discovery chat for ${project.title}`}
-            onClick={() => actions.openProject(project.id)}
-            className={cn(BUTTON, "self-start")}
-          >
-            Continue the Discovery chat
-          </Button>
+          <div className={actionRow(phone)}>
+            <Button
+              type="button"
+              data-testid={testIds.projectContinueDiscovery}
+              aria-label={`Continue the planning chat for ${project.title}`}
+              onClick={() => actions.openProject(project.id)}
+              className={BUTTON}
+            >
+              Continue the planning chat
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid={testIds.projectEditCard}
+              aria-label={`Edit the public card for ${project.title}`}
+              onClick={() => actions.editCard(project.id)}
+              className={cn(BUTTON, OUTLINE)}
+            >
+              Edit the public card
+            </Button>
+          </div>
         </div>
       ))}
       {!state.hasDraft && state.projects.length === 0 ? (

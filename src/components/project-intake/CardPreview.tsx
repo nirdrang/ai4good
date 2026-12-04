@@ -110,7 +110,7 @@ export function CardPreview({ state, actions, phone }: ViewProps) {
         className="flex flex-col gap-2.5 rounded-[14px] border-2 border-dashed border-muted-foreground/60 bg-card p-4"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className={CHIP_INTAKE}>Intake</span>
+          <span className={CHIP_INTAKE}>New request</span>
           {draft.urgency ? (
             <span className={urgencyChipClass(draft.urgency)}>{urgencyChip(draft.urgency)}</span>
           ) : null}
@@ -124,12 +124,12 @@ export function CardPreview({ state, actions, phone }: ViewProps) {
         </p>
       </article>
       <span className={SMALL}>
-        <b>Intake</b> tells visitors your need is posted and the brief is being shaped.
+        <b>New request</b> tells visitors your need is posted and the brief is being shaped.
       </span>
       <div className="flex flex-col gap-1 rounded-xl border border-border bg-card px-3.5 py-3 text-sm leading-5 text-foreground/80">
         <span>
-          <b>Not on the card:</b> your account name and email, the Discovery chat and any files.
-          Only your organisation's admins and the ai4good team see them.
+          <b>Not on the card:</b> your account name and email, the planning chat and any files. Only
+          your organisation's admins and the ai4good team see them.
         </span>
       </div>
       <label
@@ -184,10 +184,10 @@ export function CardPreview({ state, actions, phone }: ViewProps) {
           aria-busy={posting}
           className={cn(PRIMARY, posting && "disabled:opacity-100")}
         >
-          {posting ? "Posting…" : "Post and start the Discovery chat"}
+          {posting ? "Posting…" : "Post and start the planning chat"}
         </Button>
       </div>
-      <span className={SMALL}>Posting starts the Discovery chat. The chat is free.</span>
+      <span className={SMALL}>Posting starts the planning chat. The chat is free.</span>
     </div>
   );
 }

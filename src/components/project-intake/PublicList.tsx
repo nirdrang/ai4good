@@ -24,7 +24,7 @@ export function PublicList({ state, actions }: ViewProps) {
           Projects looking for help
         </h2>
         <p className={LEAD}>
-          Charities' needs on ai4good, newest first. <b>Intake</b> means the charity has just
+          Charities' needs on ai4good, newest first. <b>New request</b> means the charity has just
           described its need and is shaping a brief with our AI. <b>Open for volunteers</b> means
           the brief is ready.
         </p>
@@ -46,7 +46,7 @@ export function PublicList({ state, actions }: ViewProps) {
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className={card.state === "intake" ? CHIP_INTAKE : CHIP_OPEN}>
-                {card.state === "intake" ? "Intake" : "Open for volunteers"}
+                {card.state === "intake" ? "New request" : "Open for volunteers"}
               </span>
               {card.urgency ? (
                 <span className={urgencyChipClass(card.urgency)}>{urgencyChip(card.urgency)}</span>
@@ -76,7 +76,7 @@ export function PublicList({ state, actions }: ViewProps) {
                 className={cn(BUTTON, OUTLINE, "gap-1 self-start pl-2 [&_svg]:size-[18px]")}
               >
                 <ChevronLeft aria-hidden="true" />
-                Back to the Discovery chat
+                Back to the planning chat
               </Button>
             ) : null}
           </article>

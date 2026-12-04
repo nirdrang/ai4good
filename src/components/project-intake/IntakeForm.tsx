@@ -1,5 +1,5 @@
 import { Check, ChevronRight } from "lucide-react";
-import type { FocusEvent } from "react";
+import { useState, type FocusEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { DesktopBack } from "./DesktopBack";
 import {
+  describedBy,
   DESCRIPTION_MAX,
   errorSummary,
   fieldCheck,
@@ -33,14 +34,46 @@ import {
 } from "./ui";
 
 const PRIVATE_TEXT =
-  "Your account name and email, the Discovery chat, and any files you share in it. Only your organisation's admins and the ai4good team can see them. The brief from the chat becomes public only if you choose to publish it at the end.";
+  "Your account name and email, the planning chat, and any files you share in it. Only your organisation's admins and the ai4good team can see them. The brief from the chat becomes public only if you choose to publish it at the end.";
+
+const LEAVE_OUT_TEXT =
+  'When you post, anyone can read them on the ai4good project list, with your organisation\'s name. Leave out names, contact details, addresses and health details of the people you help. Write "a family of four", not their name.';
+
+const NEXT_STEPS = [
+  "You preview the public card and post it.",
+  "The planning chat with our AI asks the details and writes a brief with you. It is free.",
+  "You choose whether to publish the brief. Once it is published, volunteers can offer to help.",
+];
+
+function Fold({
+  testId,
+  summary,
+  children,
+}: {
+  testId: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  return (
+    <details data-testid={testId} className="group text-sm leading-5">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 transition-transform group-open:rotate-90"
+        />
+        {summary}
+      </summary>
+      <div className="pt-0.5">{children}</div>
+    </details>
+  );
+}
 
 function revealOnKeyboard(event: FocusEvent<HTMLElement>, container: string) {
   if (event.target.matches(":focus-visible"))
     event.target.closest(container)?.scrollIntoView({ block: "nearest" });
 }
 
-function PersonalHint({ field, text }: { field: Field; text: string }) {
+export function PersonalHint({ field, text }: { field: Field; text: string }) {
   const hint = fieldHint(field, fieldCheck(text));
   if (!hint) return null;
   return (
@@ -59,32 +92,44 @@ function PersonalHint({ field, text }: { field: Field; text: string }) {
   );
 }
 
-function Count({ testId, count, max }: { testId: string; count: number; max: number }) {
+export function Count({
+  testId,
+  count,
+  max,
+  saved = false,
+}: {
+  testId: string;
+  count: number;
+  max: number;
+  saved?: boolean;
+}) {
   return (
-    <span
-      data-testid={testId}
-      className={cn(
-        "ml-auto text-[13px]",
-        count > max ? "font-bold text-destructive" : "text-muted-foreground",
-      )}
-    >
-      {formatCount(count)} / {formatCount(max)}
-    </span>
+    <>
+      {saved ? (
+        <span
+          data-testid={testIds.fieldSaved}
+          className="flex items-center gap-1 text-[13px] font-semibold text-green-800"
+        >
+          Saved <Check aria-hidden="true" className="size-3.5" />
+        </span>
+      ) : null}
+      <span
+        data-testid={testId}
+        className={cn(
+          "ml-auto text-[13px]",
+          count > max ? "font-bold text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {formatCount(count)} / {formatCount(max)}
+      </span>
+    </>
   );
-}
-
-function describedBy(field: Field, error: boolean, text: string): string {
-  return [
-    `${field}-hint`,
-    error ? `${field}-error` : "",
-    fieldHint(field, fieldCheck(text)) ? `${field}-personal` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 export function IntakeForm({ state, actions, phone }: ViewProps) {
   const { draft } = state;
+  const [lastField, setLastField] = useState<Field | null>(null);
+  const savedBy = (field: Field) => lastField === field && state.hasDraft && state.save === "saved";
   const problems = formProblems(draft);
   const titleError = state.tried && Boolean(problems.title);
   const descriptionError = state.tried && Boolean(problems.description);
@@ -109,9 +154,18 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             Tell us what you need
           </h2>
           <p className={LEAD}>
-            Plain words are fine. After this, a short private chat with our AI, called Discovery,
-            asks for the details.
+            Plain words are fine. After this, a short private planning chat with our AI asks for the
+            details.
           </p>
+          {phone ? (
+            <Fold testId={testIds.intakeNextSteps} summary="What happens next?">
+              <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-foreground/80">
+                {NEXT_STEPS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </Fold>
+          ) : null}
           <p
             data-testid={testIds.draftSaveState}
             role="status"
@@ -127,28 +181,27 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
         <div
           data-testid={testIds.intakePublicNotice}
           role="note"
-          className={cn("flex flex-col gap-2 rounded-xl border px-3.5 py-3", WARN_BOX)}
+          className={cn(
+            "flex flex-col rounded-xl border px-3.5",
+            phone ? "gap-0 py-2" : "gap-2 py-3",
+            WARN_BOX,
+          )}
         >
           <span className="text-[15px] leading-[22px] font-bold">
             The title, description and urgency will be public
           </span>
-          <span className="text-sm leading-5">
-            When you post, anyone can read them on the ai4good project list, with your
-            organisation's name. Leave out names, contact details, addresses and health details of
-            the people you help. Write "a family of four", not their name.
-          </span>
           {phone ? (
-            <details data-testid={testIds.intakePrivateDetails} className="group text-sm leading-5">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 transition-transform group-open:rotate-90"
-                />
-                What stays private?
-              </summary>
-              <span className="block pt-0.5">{PRIVATE_TEXT}</span>
-            </details>
-          ) : null}
+            <>
+              <Fold testId={testIds.intakeLeaveOut} summary="What to leave out">
+                {LEAVE_OUT_TEXT}
+              </Fold>
+              <Fold testId={testIds.intakePrivateDetails} summary="What stays private?">
+                {PRIVATE_TEXT}
+              </Fold>
+            </>
+          ) : (
+            <span className="text-sm leading-5">{LEAVE_OUT_TEXT}</span>
+          )}
         </div>
 
         <p className="m-0 text-sm text-foreground/80">All three questions are needed.</p>
@@ -169,7 +222,10 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             aria-describedby={describedBy("title", titleError, draft.title)}
             aria-invalid={titleError || fieldCheck(draft.title).contacts.length > 0}
             value={draft.title}
-            onChange={(event) => actions.title(event.target.value)}
+            onChange={(event) => {
+              setLastField("title");
+              actions.title(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
@@ -188,7 +244,12 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
                 {problems.title}
               </span>
             ) : null}
-            <Count testId={testIds.titleCount} count={textLength(draft.title)} max={TITLE_MAX} />
+            <Count
+              testId={testIds.titleCount}
+              count={textLength(draft.title)}
+              max={TITLE_MAX}
+              saved={savedBy("title")}
+            />
           </div>
         </div>
 
@@ -208,7 +269,10 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             aria-describedby={describedBy("description", descriptionError, draft.description)}
             aria-invalid={descriptionError || fieldCheck(draft.description).contacts.length > 0}
             value={draft.description}
-            onChange={(event) => actions.description(event.target.value)}
+            onChange={(event) => {
+              setLastField("description");
+              actions.description(event.target.value);
+            }}
             className={cn(
               fieldClass(descriptionError),
               "field-sizing-content max-h-[40dvh] min-h-[132px] resize-y",
@@ -229,6 +293,7 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
               testId={testIds.descriptionCount}
               count={textLength(draft.description)}
               max={DESCRIPTION_MAX}
+              saved={savedBy("description")}
             />
           </div>
         </div>
@@ -287,7 +352,7 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
         </fieldset>
 
         <p className="m-0 text-sm leading-5 text-muted-foreground">
-          No files are needed here. If you share a sample later in the private Discovery chat, use a
+          No files are needed here. If you share a sample later in the private planning chat, use a
           blank form or a spreadsheet with made-up entries.
         </p>
 
@@ -319,15 +384,9 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
           <div className="flex flex-col gap-2.5 rounded-[14px] border border-border bg-card p-4">
             <span className="text-[15px] font-semibold">What happens next</span>
             <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-sm leading-5 text-foreground/80">
-              <li>You preview the public card and post it.</li>
-              <li>
-                The Discovery chat with our AI asks the details and writes a brief with you. It is
-                free.
-              </li>
-              <li>
-                You choose whether to publish the brief. Once it is published, volunteers can offer
-                to help.
-              </li>
+              {NEXT_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
             </ol>
           </div>
           <div

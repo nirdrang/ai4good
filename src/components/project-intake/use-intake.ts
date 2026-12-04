@@ -11,7 +11,7 @@ import type {
   Viewer,
 } from "./port";
 
-export type View = "home" | "form" | "review" | "discovery" | "list" | "signed-out";
+export type View = "home" | "form" | "review" | "discovery" | "list" | "edit-card" | "signed-out";
 export type StartView = "home" | "list";
 export type FocusTarget =
   | "heading"
@@ -37,6 +37,7 @@ export type IntakeState = {
   posting: boolean;
   confirmingDiscard: boolean;
   discarded: boolean;
+  homeNotice: string;
   projects: PostedProject[];
   current: ProjectId | null;
   justPosted: boolean;
@@ -72,6 +73,9 @@ type Event =
   | { type: "posted"; project: PostedProject }
   | { type: "post-failed" }
   | { type: "open-project"; id: ProjectId }
+  | { type: "edit-card"; id: ProjectId }
+  | { type: "card-saved"; project: PostedProject }
+  | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
   | { type: "back-to-discovery" }
   | { type: "cards"; cards: PublicCard[] }
@@ -100,6 +104,7 @@ function initialState(): IntakeState {
     posting: false,
     confirmingDiscard: false,
     discarded: false,
+    homeNotice: "",
     projects: [],
     current: null,
     justPosted: false,
@@ -131,12 +136,20 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "load-failed":
       return { ...state, phase: "failed", failure: event.message };
     case "home":
-      return { ...state, view: "home", listFrom: null, confirmingDiscard: false };
+      return { ...state, view: "home", listFrom: null, confirmingDiscard: false, homeNotice: "" };
     case "list":
-      return { ...state, view: "list", listFrom: null, confirmingDiscard: false, cards: null };
+      return {
+        ...state,
+        view: "list",
+        listFrom: null,
+        confirmingDiscard: false,
+        cards: null,
+        homeNotice: "",
+      };
     case "form":
       return {
         ...state,
+        homeNotice: "",
         ...(state.hasDraft ? {} : { draft: EMPTY_DRAFT, tried: false }),
         view: "form",
         confirmingDiscard: false,
@@ -151,6 +164,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         view: state.viewer ? "home" : "signed-out",
         listFrom: null,
         confirmingDiscard: false,
+        homeNotice: "",
       };
     case "continue-draft": {
       const toReview = state.draftStep === "review" && !hasProblems(formProblems(state.draft));
@@ -228,7 +242,32 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "post-failed":
       return { ...state, posting: false };
     case "open-project":
-      return { ...state, view: "discovery", current: event.id, justPosted: false };
+      return { ...state, view: "discovery", current: event.id, justPosted: false, homeNotice: "" };
+    case "edit-card":
+      return {
+        ...state,
+        view: "edit-card",
+        current: event.id,
+        confirmingDiscard: false,
+        homeNotice: "",
+      };
+    case "card-saved":
+      return {
+        ...state,
+        projects: state.projects.map((project) =>
+          project.id === event.project.id ? event.project : project,
+        ),
+        view: "home",
+        homeNotice: `Saved. The public card for “${event.project.title}” is updated.`,
+      };
+    case "project-deleted":
+      return {
+        ...state,
+        projects: state.projects.filter((project) => project.id !== event.id),
+        current: null,
+        view: "home",
+        homeNotice: "Project deleted. Its public card and planning chat are gone.",
+      };
     case "open-card":
       return {
         ...state,
@@ -272,7 +311,7 @@ export function useIntake(port: IntakePort, start: StartView) {
   const savePending = useRef(false);
   const openingAsked = useRef(new Set<ProjectId>());
   const portQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const enqueue = useCallback(<T,>(run: () => Promise<T>): Promise<T> => {
+  const enqueue = useCallback(<T>(run: () => Promise<T>): Promise<T> => {
     const next = portQueue.current.then(run);
     portQueue.current = next.catch(() => undefined);
     return next;
@@ -379,6 +418,20 @@ export function useIntake(port: IntakePort, start: StartView) {
         dispatch(result.ok ? { type: "posted", project: result.value } : { type: "post-failed" });
       },
       openProject: (id: ProjectId) => dispatch({ type: "open-project", id }),
+      editCard: (id: ProjectId) => dispatch({ type: "edit-card", id }),
+      saveCard: async (
+        id: ProjectId,
+        input: { title: string; description: string; urgency: Urgency },
+      ) => {
+        const result = await enqueue(() => port.updateCard(id, input));
+        if (result.ok) dispatch({ type: "card-saved", project: result.value });
+        return result;
+      },
+      deleteProject: async (id: ProjectId) => {
+        const result = await enqueue(() => port.deleteProject(id));
+        if (result.ok) dispatch({ type: "project-deleted", id });
+        return result;
+      },
       openCard: () => dispatch({ type: "open-card" }),
       backToDiscovery: () => dispatch({ type: "back-to-discovery" }),
       cardFocused: () => dispatch({ type: "card-focused" }),

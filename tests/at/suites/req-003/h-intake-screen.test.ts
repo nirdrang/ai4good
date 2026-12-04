@@ -34,6 +34,19 @@ async function hintFor(screen: IntakePage, field: 'title' | 'description'): Prom
   return null;
 }
 
+async function savedBeside(screen: IntakePage, counter: string, field: string): Promise<void> {
+  await eventually(
+    `Saved beside ${field} counter`,
+    async () => {
+      if ((await screen.count(testIds.fieldSaved)) !== 1) return null;
+      const mark = await screen.page.box(byId(testIds.fieldSaved));
+      const count = await screen.page.box(byId(counter));
+      return mark && count ? Math.abs(mark.y + mark.height / 2 - (count.y + count.height / 2)) : null;
+    },
+    (gap) => gap !== null && gap < 6,
+  );
+}
+
 async function eventuallyHint(screen: IntakePage, field: 'title' | 'description', part: string): Promise<string> {
   const text = await eventually(
     `the ${field} hint`,
@@ -73,6 +86,19 @@ atTest(
           for (const text of await buttonTexts(screen)) {
             expect(text.toLowerCase(), `${viewport}: no upload button`).not.toMatch(/upload|attach|file/);
           }
+          if (viewport === 'phone') {
+            expect(await screen.text(testIds.intakePublicNotice), 'the phone notice leads with one line').toMatch(
+              /^The title, description and urgency will be public/,
+            );
+            await screen.shows(testIds.intakeLeaveOut, 'the phone notice folds what to leave out');
+            await screen.shows(testIds.intakePrivateDetails, 'the phone notice folds what stays private');
+            await screen.click(testIds.intakeNextSteps);
+            const steps = await screen.text(testIds.intakeNextSteps);
+            expect(steps, 'the next steps open on the phone').toContain('You preview the public card and post it.');
+            expect(steps).toContain('You choose whether to publish the brief.');
+          } else {
+            expect(await screen.count(testIds.intakeNextSteps), 'the laptop shows the steps in its side panel').toBe(0);
+          }
         });
       }
     },
@@ -96,8 +122,10 @@ atTest(
         await screen.fill(testIds.projectTitleInput, 'Weekly food parcels');
         expect(await screen.text(testIds.draftSaveState), 'the draft shows that it is saving').toContain('Saving…');
         await screen.saved();
+        await savedBeside(screen, testIds.titleCount, 'the title');
         await screen.fill(testIds.problemDescriptionInput, 'We pack 120 parcels on paper lists every Friday.');
         await screen.saved();
+        await savedBeside(screen, testIds.descriptionCount, 'the description');
 
         await screen.home();
         expect(await screen.text(testIds.projectDraftCard), 'the draft card names the draft').toContain('Weekly food parcels');
@@ -337,7 +365,7 @@ atTest(
         expect(await screen.disabled(checkbox), 'the confirmation stays open').toBe(false);
         expect(await screen.disabled(byId(testIds.intakeSubmitButton)), 'posting stays possible').toBe(false);
         await screen.post();
-        await screen.onView('Discovery chat · Meal rota');
+        await screen.onView('Planning chat · Meal rota');
       });
     },
     default: wiringPending('AT-003.23'),
@@ -365,7 +393,7 @@ atTest(
           expect(await screen.page.text([...preview, { role: 'heading' }]), `${viewport}: the title is trimmed`).toBe(title);
           const card = await screen.text(testIds.publicCardPreview);
           expect(card.split('\n').map((line) => line.trim())).toEqual(
-            expect.arrayContaining(['Intake', 'Soon: in 1 to 3 months', `${ORG} · Posted on the day you post`]),
+            expect.arrayContaining(['New request', 'Soon: in 1 to 3 months', `${ORG} · Posted on the day you post`]),
           );
           expect(card.endsWith(`\n${description}`), `${viewport}: the description is trimmed`).toBe(true);
           expect(card, `${viewport}: no padding is published`).not.toContain(`  ${description}`);
@@ -421,11 +449,11 @@ atTest(
         await screen.fillForm(title, 'We pack 120 parcels on paper lists every Friday.', 'Urgent');
         await screen.toReview();
         await screen.post();
-        await screen.onView(`Discovery chat · ${title}`);
+        await screen.onView(`Planning chat · ${title}`);
         await eventually(
           'the AI opens the chat',
           () => screen.text(testIds.discoveryStart),
-          (text) => text.includes(`I have read your intake about “${title}”`),
+          (text) => text.includes(`I have read your request about “${title}”`),
         );
 
         await screen.click(testIds.intakeCardLink);
@@ -433,8 +461,9 @@ atTest(
         await eventually('the new card leads the list', () => screen.text(testIds.publicIntakeCard, undefined, 0), (text) =>
           text.includes(title),
         );
+        await screen.inView(heading('Projects looking for help'), 'the list opens at its top');
         await screen.click(testIds.listBackToChat);
-        await screen.onView(`Discovery chat · ${title}`);
+        await screen.onView(`Planning chat · ${title}`);
 
         await screen.home();
         expect(await screen.count(testIds.projectDraftCard), 'no draft remains').toBe(0);
@@ -442,7 +471,7 @@ atTest(
         expect(await screen.count(testIds.projectCard, SAMPLE_TITLE)).toBe(1);
 
         await screen.page.click([{ testId: testIds.projectCard, text: SAMPLE_TITLE }, { testId: testIds.projectContinueDiscovery }]);
-        await screen.onView(`Discovery chat · ${SAMPLE_TITLE}`);
+        await screen.onView(`Planning chat · ${SAMPLE_TITLE}`);
         expect(await screen.count(testIds.intakePostedBanner)).toBe(0);
         await screen.click(testIds.projectCardLink);
         await screen.onView('Projects looking for help');
@@ -454,10 +483,10 @@ atTest(
         expect(await screen.text(testIds.publicIntakeCard, undefined, 1), 'the older card is second').toContain(SAMPLE_TITLE);
         await screen.inView(cardTitle, 'that project’s card');
         await screen.page.press(cardTitle, 'Tab');
-        await screen.focusOn(byId(testIds.listBackToChat), 'the next Tab reaches Back to the Discovery chat');
+        await screen.focusOn(byId(testIds.listBackToChat), 'the next Tab reaches Back to the planning chat');
         expect(await screen.count(testIds.listBackToChat), 'only that card leads back').toBe(1);
         await screen.click(testIds.listBackToChat);
-        await screen.onView(`Discovery chat · ${SAMPLE_TITLE}`);
+        await screen.onView(`Planning chat · ${SAMPLE_TITLE}`);
       });
     },
     default: wiringPending('AT-003.25'),
@@ -489,7 +518,7 @@ atTest(
         await screen.wraps([{ testId: testIds.publicCardPreview }, { role: 'heading' }], 'the preview title');
         await screen.wraps([{ testId: testIds.publicCardPreview }, { text }], 'the preview description');
         await screen.post();
-        await screen.wraps(heading(`Discovery chat · ${long}`), 'the Discovery heading');
+        await screen.wraps(heading(`Planning chat · ${long}`), 'the Discovery heading');
         await screen.controlsFit('the Discovery chat');
         await screen.click(testIds.intakeCardLink);
         await screen.onView('Projects looking for help');
@@ -538,5 +567,60 @@ atTest(
       });
     },
     default: wiringPending('AT-003.27'),
+  },
+);
+
+atTest(
+  'AT-003.28',
+  'a posted card can be edited, and deleted from the edit view',
+  OPTIONS,
+  {
+    loop: async (ctx) => {
+      await withIntake(ctx, { scenario: 'intake-posted', viewport: 'phone' }, async (screen) => {
+        await screen.onView('Your projects');
+        await screen.page.click([{ testId: testIds.projectCard, text: SAMPLE_TITLE }, { testId: testIds.projectEditCard }]);
+        await screen.onView('Edit the public card');
+        expect(await screen.page.value(byId(testIds.projectTitleInput)), 'the title loads').toBe(SAMPLE_TITLE);
+        expect(await screen.page.value(byId(testIds.problemDescriptionInput)), 'the description loads').not.toBe('');
+        expect(
+          await screen.page.attribute([...byId(testIds.urgencyOption, 'Soon'), { role: 'radio' }], 'aria-checked'),
+          'the urgency loads',
+        ).toBe('true');
+
+        await screen.fill(testIds.projectTitleInput, 'Rota help, call 020 7946 0321');
+        await eventuallyHint(screen, 'title', 'a phone number');
+        expect(await screen.disabled(byId(testIds.cardEditSave)), 'contact details block saving').toBe(true);
+
+        await screen.fill(testIds.projectTitleInput, 'Volunteer rota');
+        await screen.click(testIds.cardEditSave);
+        await screen.onView('Your projects');
+        expect(await screen.text(testIds.homeNotice), 'the save is confirmed').toContain('Volunteer rota');
+        expect(await screen.count(testIds.projectCard, 'Volunteer rota'), 'the project shows the new title').toBe(1);
+        await screen.click(testIds.homePublicList);
+        await screen.onView('Projects looking for help');
+        await eventually('the public cards', () => screen.count(testIds.publicOpenCard), (count) => count > 0);
+        expect(await screen.count(testIds.publicIntakeCard, 'Volunteer rota'), 'the public card has the new title').toBe(1);
+        expect(await screen.count(testIds.publicIntakeCard, SAMPLE_TITLE), 'the old title is gone').toBe(0);
+
+        await screen.home();
+        await screen.page.click([{ testId: testIds.projectCard, text: 'Volunteer rota' }, { testId: testIds.projectEditCard }]);
+        await screen.onView('Edit the public card');
+        await screen.click(testIds.projectDelete);
+        await screen.shows(testIds.projectDeleteConfirm, 'delete asks first');
+        await screen.focusOn(byId(testIds.projectDeleteNo), 'focus is on Keep the project');
+        await screen.click(testIds.projectDeleteNo);
+        await screen.gone(testIds.projectDeleteConfirm, 'keeping the project closes the question');
+        await screen.click(testIds.projectDelete);
+        await screen.click(testIds.projectDeleteYes);
+        await screen.onView('Your projects');
+        expect(await screen.text(testIds.homeNotice), 'the delete is confirmed').toContain('Project deleted');
+        expect(await screen.count(testIds.projectCard), 'the project is gone').toBe(0);
+        await screen.click(testIds.homePublicList);
+        await screen.onView('Projects looking for help');
+        await eventually('the public cards', () => screen.count(testIds.publicOpenCard), (count) => count > 0);
+        expect(await screen.count(testIds.publicIntakeCard, 'Volunteer rota'), 'the public card is gone').toBe(0);
+      });
+    },
+    default: wiringPending('AT-003.28'),
   },
 );

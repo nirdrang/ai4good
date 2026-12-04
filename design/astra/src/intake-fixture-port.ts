@@ -134,6 +134,27 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       draft = null;
       return ok(project);
     },
+    async updateCard(id, input) {
+      await wait(delay.post);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      const at = projects.findIndex((item) => item.id === id);
+      if (at < 0) return refuse("unavailable", "This project is not available.");
+      if (hasProblems(formProblems(input)))
+        return refuse("invalid", "The title, description and urgency are all needed.");
+      const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
+      if (notice?.kind === "block")
+        return refuse("personal-details", `Remove ${notice.what} before you save`);
+      projects[at] = { id, ...input };
+      return ok(projects[at]);
+    },
+    async deleteProject(id) {
+      await wait(delay.post);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      const at = projects.findIndex((item) => item.id === id);
+      if (at < 0) return refuse("unavailable", "This project is not available.");
+      projects.splice(at, 1);
+      return ok(null);
+    },
     async publicList() {
       const own: PublicCard[] = [...projects].reverse().map((project) => ({
         ...project,
@@ -151,7 +172,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!project) return refuse("unavailable", "This project is not available.");
       const firstName = viewer.name.split(" ")[0];
       return ok(
-        `Hi ${firstName}. I have read your intake about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,
+        `Hi ${firstName}. I have read your request about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,
       );
     },
     async signOut() {

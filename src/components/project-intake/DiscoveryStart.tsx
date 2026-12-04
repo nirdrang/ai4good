@@ -13,7 +13,7 @@ export function DiscoveryStart({ state, actions, chat }: ViewProps & { chat?: Re
     <div className={MAIN}>
       <div data-testid={testIds.discoveryStart} className="flex flex-col gap-2.5">
         <h2 tabIndex={-1} className="m-0 text-xl leading-7 font-bold outline-none wrap-anywhere">
-          Discovery chat · {project?.title}
+          Planning chat · {project?.title}
         </h2>
         <span className="text-sm text-muted-foreground">
           Private: your organisation's admins and the ai4good team.
@@ -25,7 +25,7 @@ export function DiscoveryStart({ state, actions, chat }: ViewProps & { chat?: Re
             className="flex flex-col gap-2 rounded-xl border border-green-600 bg-green-50 px-3.5 py-3"
           >
             <span className="text-[15px] leading-[22px] font-semibold text-green-900">
-              Posted. Your intake card is now public on the ai4good project list.
+              Posted. Your request card is now public on the ai4good project list.
             </span>
             <Button
               type="button"

@@ -67,7 +67,8 @@ export function errorSummary(problems: FormProblems): string {
 export type ContactKind = "an email address" | "a phone number" | "a street address";
 export type FieldCheck = { contacts: ContactKind[]; name: string; health: string };
 
-const ADDRESS_WORD = "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[\\p{L}'’.-]+\\s+)";
+const ADDRESS_WORD =
+  "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[\\p{L}'’.-]+\\s+)";
 
 function addressPatterns(global: boolean): RegExp[] {
   const flag = global ? "g" : "";
@@ -96,12 +97,15 @@ const YEARS_AND_REGISTER_NUMBERS: readonly RegExp[] = [
 ];
 
 function maskRanges(text: string): string {
-  return text.replace(/(?<!\d|\d[.,])(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)(?!\d|[.,]\d)/g, (range, from, to) => {
-    const low = Number(from.replace(/,/g, ""));
-    const high = Number(to.replace(/,/g, ""));
-    const round = low % 10 === 0 || high % 10 === 0;
-    return !from.startsWith("0") && low < high && round ? " " : range;
-  });
+  return text.replace(
+    /(?<!\d|\d[.,])(\d[\d,]*)\s*[-\u2013]\s*(\d[\d,]*)(?!\d|[.,]\d)/g,
+    (range, from, to) => {
+      const low = Number(from.replace(/,/g, ""));
+      const high = Number(to.replace(/,/g, ""));
+      const round = low % 10 === 0 || high % 10 === 0;
+      return !from.startsWith("0") && low < high && round ? " " : range;
+    },
+  );
 }
 
 function hasPhone(text: string): boolean {
@@ -231,4 +235,14 @@ export function reviewNotice(title: FieldCheck, description: FieldCheck): Review
     text: lead + parts.join(", and ") + end,
     where: inTitle && inDescription ? "title and description" : inTitle ? "title" : "description",
   };
+}
+
+export function describedBy(field: Field, error: boolean, text: string): string {
+  return [
+    `${field}-hint`,
+    error ? `${field}-error` : "",
+    fieldHint(field, fieldCheck(text)) ? `${field}-personal` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
