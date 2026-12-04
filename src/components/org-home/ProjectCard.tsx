@@ -19,10 +19,10 @@ type StageUi = {
 
 const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
   discovery: {
-    chip: "Discovery chat in progress",
+    chip: "Planning chat in progress",
     tone: "bg-actor-dev-soft text-actor-dev",
     action: testIds.projectContinueDiscovery,
-    actionLabel: "Continue the Discovery chat",
+    actionLabel: "Continue the planning chat",
     opens: "discovery",
     needsAdmin: true,
     publicCard: true,
@@ -52,7 +52,7 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
     chip: "Not a fit",
     tone: "bg-actor-ngo-soft text-actor-ngo",
     action: testIds.projectReadChat,
-    actionLabel: "Read the past Discovery chat",
+    actionLabel: "Read the past planning chat",
     opens: "past-chat",
     needsAdmin: false,
     publicCard: false,
@@ -71,7 +71,7 @@ function nextLine(project: ProjectSummary): string {
     case "brief-ready":
       return "Your brief is ready. The ai4good team reads every brief and will email you about the next step.";
     case "declined":
-      return "Discovery found this is not a fit for a volunteer-built tool.";
+      return "The planning chat found this is not a fit for a volunteer-built tool.";
   }
 }
 

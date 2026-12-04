@@ -51,7 +51,7 @@ const VETTING: Readonly<Record<Vetting, { label: string; explain: string; tone: 
   "not-vetted": {
     label: "Not vetted yet",
     explain:
-      "You can start projects and use Discovery now. ai4good checks your organisation's registration details. Once they are checked, you can publish projects and volunteers see the vetted mark on your cards.",
+      "You can start projects and use the planning chat now. ai4good checks your organisation's registration details. Once they are checked, you can publish projects and volunteers see the vetted mark on your cards.",
     tone: "bg-muted text-foreground",
   },
   "founder-vetted": {

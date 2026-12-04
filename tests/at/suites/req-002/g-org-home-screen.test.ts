@@ -571,7 +571,7 @@ atTest(
             `${viewport}: the other screen confirms`,
           ).toContain("Profile changes saved.");
           expect(await page.text(id(testIds.nextScreen))).toContain(
-            "The Discovery chat: Volunteer scheduling",
+            "The planning chat: Volunteer scheduling",
           );
         });
       }
@@ -591,7 +591,7 @@ const STAGES: Record<
   { stage: string; action: (typeof testIds)[keyof typeof testIds] }
 > = {
   "Volunteer scheduling": {
-    stage: "Discovery chat in progress",
+    stage: "Planning chat in progress",
     action: testIds.projectContinueDiscovery,
   },
   [DRAFT_TITLE]: { stage: "Draft · private", action: testIds.projectDraftContinue },

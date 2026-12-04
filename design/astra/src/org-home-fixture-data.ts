@@ -27,7 +27,7 @@ export const ORG_HOME_PROJECTS: readonly ProjectSummary[] = [
     id: "weekly-meal-counts",
     stage: "brief-ready",
     title: "Weekly meal counts report",
-    when: "Discovery finished 12 November",
+    when: "Planning chat finished 12 November",
   },
   {
     id: "client-case-notes",

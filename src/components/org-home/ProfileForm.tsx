@@ -262,8 +262,8 @@ export function ProfileForm(props: ProfileFormProps) {
             <span id="org-mission-hint" className={HINT}>
               What you do, for whom and where, in a sentence or two. For example: “We cook free hot
               meals three evenings a week for people in Harbourside who are homeless or short of
-              money.” Volunteers read it, and the AI in Discovery reads it to understand your work.
-              Do not name the people you help.
+              money.” Volunteers read it, and the AI in the planning chat reads it to understand
+              your work. Do not name the people you help.
             </span>
           }
           after={<Counter id="org-mission-count" length={missionLength} max={MISSION_MAX} />}
