@@ -1,0 +1,114 @@
+import { ACKNOWLEDGMENT_IDENTITY_COPY } from "../../../supabase/functions/_shared/acknowledgment-copy.ts";
+
+export type AccountType = "ngo" | "volunteer";
+export type Provider = "google" | "github";
+
+export type GithubProfile = {
+  handle: string;
+  languages: string[];
+  repositories: number;
+  contributions: number;
+};
+
+export type Account = {
+  email: string;
+  type: AccountType;
+  via: "email" | Provider;
+  name: string | null;
+  github: GithubProfile | null;
+  who: string | null;
+};
+
+export type AuthSession =
+  | { kind: "signed-out" }
+  | { kind: "awaiting-confirmation"; email: string; type: AccountType }
+  | { kind: "unfinished"; account: Account }
+  | { kind: "recovering"; email: string }
+  | { kind: "signed-in"; account: Account; justFinished: boolean };
+
+const STEPS = [
+  "sign-up",
+  "check-email",
+  "finish",
+  "sign-in",
+  "forgot",
+  "forgot-sent",
+  "reset",
+  "home",
+] as const;
+export type Step = (typeof STEPS)[number];
+
+export function isStep(value: string): value is Step {
+  return (STEPS as readonly string[]).includes(value);
+}
+
+export const AUTHORITY_STATEMENT = ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement;
+
+const PASSWORD_MIN = 8;
+
+export const SAME_PASSWORD = "Choose a password different from your current one.";
+
+export const RESEND_WAIT_SECONDS = 60;
+
+export function resendWaitText(seconds: number): string {
+  return `You can send another link in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+}
+
+export function emailProblem(email: string): string | null {
+  const value = email.trim();
+  if (!value) return "Enter your email address.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter an email like name@example.org.";
+  return null;
+}
+
+export function passwordProblem(password: string): string | null {
+  if (!password) return "Choose a password.";
+  const length = Array.from(password).length;
+  if (length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters. It has ${length}.`;
+  return null;
+}
+
+type NgoDetails = { orgName: string; fullName: string; title: string };
+
+export function ngoProblems(details: NgoDetails): Record<keyof NgoDetails, string | null> {
+  return {
+    orgName: details.orgName.trim() ? null : "Enter your organisation’s name.",
+    fullName: details.fullName.trim() ? null : "Enter your full name.",
+    title: details.title.trim() ? null : "Enter your role, for example Director.",
+  };
+}
+
+const ROUTES: Record<AuthSession["kind"], Step | Record<Step, Step>> = {
+  "signed-out": {
+    "sign-up": "sign-up",
+    "check-email": "sign-up",
+    finish: "sign-in",
+    "sign-in": "sign-in",
+    forgot: "forgot",
+    "forgot-sent": "forgot-sent",
+    reset: "forgot",
+    home: "sign-in",
+  },
+  "awaiting-confirmation": {
+    "sign-up": "sign-up",
+    "check-email": "check-email",
+    finish: "check-email",
+    "sign-in": "sign-in",
+    forgot: "forgot",
+    "forgot-sent": "forgot-sent",
+    reset: "forgot",
+    home: "check-email",
+  },
+  unfinished: "finish",
+  recovering: "reset",
+  "signed-in": "home",
+};
+
+export function resolveStep(
+  requested: Step,
+  at: { session: AuthSession; resetSent: boolean },
+): Step {
+  const route = ROUTES[at.session.kind];
+  const step = typeof route === "string" ? route : route[requested];
+  return step === "forgot-sent" && !at.resetSent ? "forgot" : step;
+}

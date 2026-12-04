@@ -1,0 +1,25 @@
+I tried all six starting pages on my phone (390 × 844, touch) and on a desktop (1280 × 900), using the sample inbox and accounts. [Saved review](/tmp/claude-0/-home-user/65ea0594-e68a-5614-a5b6-693dc1564540/scratchpad/personas/r6-codex-dana/harbor-kitchen-auth-review.md)
+
+## 1. Works
+
+- **Create an account.** I could switch between Nonprofit and Volunteer developer by tapping or using the keyboard. Choosing Volunteer showed the GitHub option. I could type my email and password, use Show and Hide, and submit with Create account or Enter. The form told me when I needed to choose a role, fix my email, or use a longer password. The Sign in link worked, and both the page’s Back button and browser Back returned me to sign-up.
+- **Confirm or change my email.** The preview link confirmed my address and opened the kitchen setup. Trying to sign in first gave me a clear reminder and a way to resend. Resending worked from both screens, and another send was available after a minute. Use a different email let me edit the address, go back, or submit a new address. The original link still worked while I was editing. When I tried signing up with my already-registered address, I got the same Check your email screen and the preview inbox explained that no link was sent.
+- **Set up the kitchen.** I entered Harbor Community Kitchen, my name, and my role as Director. I opened and closed the terms before ticking either box. I read that the code would be public, delivery was unguaranteed, and the sign-in was mine alone. Finish sign-up pointed out missing details and required both boxes. Changing the kitchen’s name cleared both boxes and asked me to agree under the new name. The final screen showed who had agreed for the kitchen. A separate sample account using the same organisation name could also finish.
+- **Pause and come back.** I used Google to start as Dana, entered some details, and chose Finish later. Sign in told me to use Google again. I did, and my details were still there when I came back to finish. I could also leave and resume using email and password. Browser Back stayed on the finishing step after Google, GitHub, or email confirmation.
+- **Try the volunteer route.** Email, Google, and GitHub each got the sample volunteer to the right finishing step. Link GitHub showed `@samrivera` and the public profile details. Signing in with GitHub also linked the account when the volunteer still needed to do that. I could open and close the terms, tick and clear the agreement, and finish once both the link and agreement were in place. Finish later worked before and after linking, and the link was still there when I came back.
+- **Sign in.** The wrong password was refused and cleared. My correct password opened Your projects. Google and GitHub signed in as the expected sample users. Show and Hide worked. Tab went from Email to Password, Show, Forgot password?, then Sign in. Create an account and Forgot password? opened the right pages, and I could return using the page’s Back button or browser Back.
+- **Reset my password and sign out.** Send reset link flagged a blank or badly formatted address. For an address with no account, the preview inbox explained that there was no link. For my address, I could resend after a minute, go back to edit the address, or return to Sign in. Opening the reset link brought me to Choose a new password. Show and Hide worked, a short password was refused, and browser Back kept me on that step. After saving, the old password was refused and the new one got me in. Sign out returned me to Sign in with a confirmation, and browser Back kept me signed out.
+- **Find out who can see our information.** Choosing Nonprofit showed the answer, and the terms repeated it. Only I, the volunteer assigned to us, and the ai4good team can see the kitchen’s private information. The software code is public.
+
+## 2. Does not work
+
+- **Sign in, phone and desktop.** I entered `dana-at-harbor` and my password, then pressed Sign in. I replaced the address with `dana@harborkitchen.org` and moved to the password field. The email box stayed red and the page kept telling me to enter a valid address. Pressing Sign in again worked with the address already in the box.
+
+## 3. Usability hints
+
+- On my phone, **Finish later** is a long scroll from the first mention of it. Put the link next to that first mention and tell me my details will be there when I come back.
+- The summary says ai4good pays for AI. The authority box asks whether I can commit the kitchen to non-refundable purchases. Tell me in everyday words whether signing up commits the kitchen to spend anything, when a charge could come up, and what “no SLA” means.
+- On my phone, show me who can read the kitchen’s private information before I pick a role. I wanted that answer before giving you any details.
+- Once I open the reset link, I’d like a way to return to Sign in if I remember my password. I’d also like to know how another director could take over the kitchen’s account if I left or lost access to my work email.
+
+1 interaction does not work.

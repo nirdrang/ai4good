@@ -1721,3 +1721,7 @@ body:has(.discovery-content) {
     scroll-behavior: auto !important;
   }
 }
+
+.auth-shell :is(p, h1, h2, a, button, summary) {
+  all: revert-layer;
+}

@@ -1,7 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import "../../../src/styles.css";
+import "./tailwind.css";
 import "./styles.css";
 
 const root = document.getElementById("root");

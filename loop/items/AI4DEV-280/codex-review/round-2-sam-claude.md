@@ -1,0 +1,5 @@
+Round 2, Sam, Claude lane (pstack-opus-medium). Full report returned as text; summary:
+Works: GitHub facts before committing, volunteer email sign-up by mouse and keyboard, GitHub sign-up, Google volunteer still links GitHub, sign-up errors, Show/Hide everywhere, keyboard role choice, resend available after a minute, change email, sign-in paths and errors, Finish later naming the method and resuming, Back after account exists, keyboard-only reset, sign out, NGO finish, phone layouts, no console errors.
+Does not work (1): Sign in with Google on the sign-in page signs in as Dana (the simulated Google is Dana's account).
+Hints: confirm before linking GitHub; Terms link on sign-up; focus after Link GitHub, Sign out, resend; resend countdown; sign-in malformed email not marked on the field; Finish later from finish-volunteer leaves email empty; Finish later message could mention GitHub when linked; GitHub warning on sign-in scares linked volunteers; browser Back clears password; "Signed in as" line differs by method.
+1 interaction does not work.
