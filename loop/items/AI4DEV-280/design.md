@@ -94,8 +94,10 @@ requires; if they differ, stop and report. Export it as a constant from `model.t
   Transitions the canvas makes with `history: []` use `replace` and clear the trail.
 - Match every board: copy, order, errors, focus rules (first invalid field focused and scrolled to;
   heading focused on step change; password field focused after reset), Show/Hide with `aria-pressed`
-  and the labels "Show password"/"Hide password", a failed submit hides the password, the sign-in
-  error stays until the next submit, busy labels ("Creating your account…", "Opening GitHub…", …).
+  and the labels "Show password"/"Hide password", a failed submit hides the password, a sign-in error from the
+  screen's own check (malformed email, empty field) clears as soon as the input is fixed, and a
+  refusal from the service (wrong password, unconfirmed email) stays until the next submit (Nir
+  2026-12-04: do what people are used to from other services), busy labels ("Creating your account…", "Opening GitHub…", …).
 - Round 5 hints the review record moves to this stage: a "You can finish later" line under the NGO
   finish introduction; on sign-in after "Finish later" for an email account, the email form comes
   first and the GitHub note sits above the GitHub button. "Change your email address" as its own

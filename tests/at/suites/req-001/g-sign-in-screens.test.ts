@@ -427,7 +427,20 @@ atTest('AT-001.47', 'a wrong password or malformed email on sign-in says which o
     expect(await screen.attribute('signin-email', 'aria-invalid'), 'the malformed email is marked').toBe('true');
     await screen.focusMovesTo('signin-email', 'the malformed email');
 
+    await screen.fill('signin-email', 'dana@harborkitchen.');
+    expect(await screen.attribute('signin-email', 'aria-invalid'), 'a still malformed email stays marked').toBe('true');
     await screen.fill('signin-email', DANA.email);
+    await screen.gone('signin-error');
+    expect(await screen.attribute('signin-email', 'aria-invalid'), 'the corrected email is no longer marked').not.toBe('true');
+
+    await screen.fill('signin-email', '');
+    await screen.click('signin-submit');
+    expect(await screen.text('signin-error')).toContain('Enter your email and password.');
+    await screen.fill('signin-email', DANA.email);
+    expect(await screen.text('signin-error'), 'the message stays while a field is still empty').toContain('Enter your email and password.');
+    await screen.fill('signin-password', 'Harbor-2025');
+    await screen.gone('signin-error');
+
     await screen.click('forgot-password');
     await screen.shows('forgot-form');
     expect(await screen.value('forgot-email')).toBe(DANA.email);

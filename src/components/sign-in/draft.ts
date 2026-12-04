@@ -1,4 +1,4 @@
-import type { Account, AccountType } from "./model";
+import { emailProblem, type Account, type AccountType } from "./model";
 
 export type Busy = "submit" | "google" | "github" | "link" | "later" | "resend";
 
@@ -7,7 +7,11 @@ export type Notice =
   | { kind: "finish-later"; via: Account["via"] }
   | { kind: "password-changed" };
 
-export type SignInError = { text: string; unconfirmed: boolean; badEmail: boolean };
+export type SignInError = {
+  text: string;
+  unconfirmed: boolean;
+  check: "email" | "missing" | null;
+};
 
 export type MailKind = "confirm" | "reset";
 
@@ -110,19 +114,27 @@ function settle(draft: Draft, call: number | null): Draft {
     : draft;
 }
 
+function fixSignIn(draft: Draft, field: string): Draft {
+  const error = draft.signInError;
+  if (!error) return draft;
+  const fixed =
+    error.check === "email"
+      ? emailProblem(draft.email.trim()) === null
+      : error.check === "missing"
+        ? draft.email.trim() !== "" && draft.password !== ""
+        : false;
+  if (fixed) return { ...draft, signInError: null };
+  if (field === "email" && error.unconfirmed)
+    return { ...draft, signInError: { ...error, unconfirmed: false } };
+  return draft;
+}
+
 export function draftReducer(draft: Draft, event: DraftEvent): Draft {
   switch (event.type) {
     case "pick-type":
       return { ...draft, type: event.value, oauthTried: false };
     case "edit":
-      if (event.field === "email" && draft.signInError?.unconfirmed) {
-        return {
-          ...draft,
-          email: event.value,
-          signInError: { ...draft.signInError, unconfirmed: false },
-        };
-      }
-      return { ...draft, [event.field]: event.value };
+      return fixSignIn({ ...draft, [event.field]: event.value }, event.field);
     case "edit-org":
       return draft.authority || draft.terms
         ? { ...draft, orgName: event.value, authority: false, terms: false, consentReset: true }
