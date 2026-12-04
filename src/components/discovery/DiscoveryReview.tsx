@@ -35,7 +35,7 @@ export function DiscoveryReview({
       },
       (error: unknown) => {
         if (!live) return;
-        setFailure(error instanceof Error ? error.message : "Discovery did not load.");
+        setFailure(error instanceof Error ? error.message : "The planning chat did not load.");
       },
     );
     return () => {
@@ -43,7 +43,7 @@ export function DiscoveryReview({
     };
   }, [port]);
   if (failure) return <Refused />;
-  if (!loaded) return <p>Loading Discovery.</p>;
+  if (!loaded) return <p>Loading the planning chat.</p>;
   return <Loaded port={port} initial={loaded} onBackToChat={onBackToChat} onFindVolunteer={onFindVolunteer} draftKey={draftKey} />;
 }
 

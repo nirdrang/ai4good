@@ -249,6 +249,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         view: "edit-card",
         current: event.id,
         confirmingDiscard: false,
+        discarded: false,
         homeNotice: "",
       };
     case "card-saved":
@@ -258,6 +259,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
           project.id === event.project.id ? event.project : project,
         ),
         view: "home",
+        posting: false,
         homeNotice: `Saved. The public card for “${event.project.title}” is updated.`,
       };
     case "project-deleted":
@@ -266,6 +268,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         projects: state.projects.filter((project) => project.id !== event.id),
         current: null,
         view: "home",
+        posting: false,
         homeNotice: "Project deleted. Its public card and planning chat are gone.",
       };
     case "open-card":
@@ -423,13 +426,17 @@ export function useIntake(port: IntakePort, start: StartView) {
         id: ProjectId,
         input: { title: string; description: string; urgency: Urgency },
       ) => {
+        dispatch({ type: "posting" });
         const result = await enqueue(() => port.updateCard(id, input));
-        if (result.ok) dispatch({ type: "card-saved", project: result.value });
+        dispatch(
+          result.ok ? { type: "card-saved", project: result.value } : { type: "post-failed" },
+        );
         return result;
       },
       deleteProject: async (id: ProjectId) => {
+        dispatch({ type: "posting" });
         const result = await enqueue(() => port.deleteProject(id));
-        if (result.ok) dispatch({ type: "project-deleted", id });
+        dispatch(result.ok ? { type: "project-deleted", id } : { type: "post-failed" });
         return result;
       },
       openCard: () => dispatch({ type: "open-card" }),

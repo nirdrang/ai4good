@@ -88,7 +88,7 @@ atTest(
           }
           if (viewport === 'phone') {
             expect(await screen.text(testIds.intakePublicNotice), 'the phone notice leads with one line').toMatch(
-              /^The title, description and urgency will be public/,
+              /^Title, description and urgency will be public\./,
             );
             await screen.shows(testIds.intakeLeaveOut, 'the phone notice folds what to leave out');
             await screen.shows(testIds.intakePrivateDetails, 'the phone notice folds what stays private');
@@ -140,6 +140,7 @@ atTest(
 
         await screen.pickUrgency('Urgent');
         await screen.saved();
+        expect(await screen.count(testIds.fieldSaved), 'picking an urgency shows no Saved mark by a text field').toBe(0);
         await screen.toReview();
         await screen.home();
         await screen.click(testIds.projectDraftContinue);
@@ -610,6 +611,7 @@ atTest(
         await screen.focusOn(byId(testIds.projectDeleteNo), 'focus is on Keep the project');
         await screen.click(testIds.projectDeleteNo);
         await screen.gone(testIds.projectDeleteConfirm, 'keeping the project closes the question');
+        await screen.focusOn(byId(testIds.projectDelete), 'focus returns to Delete the project');
         await screen.click(testIds.projectDelete);
         await screen.click(testIds.projectDeleteYes);
         await screen.onView('Your projects');

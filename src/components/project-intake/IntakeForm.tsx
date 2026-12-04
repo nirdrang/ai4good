@@ -104,7 +104,7 @@ export function Count({
   saved?: boolean;
 }) {
   return (
-    <>
+    <span className="ml-auto flex items-center gap-2">
       {saved ? (
         <span
           data-testid={testIds.fieldSaved}
@@ -116,13 +116,13 @@ export function Count({
       <span
         data-testid={testId}
         className={cn(
-          "ml-auto text-[13px]",
+          "text-[13px]",
           count > max ? "font-bold text-destructive" : "text-muted-foreground",
         )}
       >
         {formatCount(count)} / {formatCount(max)}
       </span>
-    </>
+    </span>
   );
 }
 
@@ -188,7 +188,9 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
           )}
         >
           <span className="text-[15px] leading-[22px] font-bold">
-            The title, description and urgency will be public
+            {phone
+              ? "Title, description and urgency will be public."
+              : "The title, description and urgency will be public"}
           </span>
           {phone ? (
             <>
@@ -313,7 +315,9 @@ export function IntakeForm({ state, actions, phone }: ViewProps) {
             value={draft.urgency ?? ""}
             onValueChange={(value) => {
               const picked = URGENCIES.find((item) => item.key === value);
-              if (picked) actions.urgency(picked.key);
+              if (!picked) return;
+              setLastField(null);
+              actions.urgency(picked.key);
             }}
             onFocus={(event) => revealOnKeyboard(event, "fieldset")}
             aria-labelledby="urgency-legend"

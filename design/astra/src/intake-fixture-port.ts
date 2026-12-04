@@ -98,6 +98,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
+  let posts = projects.length;
   const port: IntakePort = {
     async load() {
       return ok({ viewer, draft, projects: [...projects] });
@@ -127,7 +128,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
         .replace(/^-|-$/g, "")
         .slice(0, 40);
       const project: PostedProject = {
-        id: `harbor-${slug}-${projects.length + 1}` as ProjectId,
+        id: `harbor-${slug}-${(posts += 1)}` as ProjectId,
         ...input,
       };
       projects.push(project);

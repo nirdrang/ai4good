@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -47,15 +47,21 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const { accountOpen } = state;
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const keep = useCallback(() => {
+    setConfirming(false);
+    requestAnimationFrame(() => deleteButton.current?.focus());
+  }, []);
 
   useEffect(() => {
     if (!confirming) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setConfirming(false);
+      if (event.key === "Escape" && !busy && !accountOpen) keep();
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [confirming]);
+  }, [confirming, keep, busy, accountOpen]);
 
   if (!project) return null;
   const problems = formProblems(text);
@@ -121,6 +127,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
           aria-describedby={describedBy("title", titleError, text.title)}
           aria-invalid={titleError || fieldCheck(text.title).contacts.length > 0}
           value={text.title}
+          readOnly={busy}
           onChange={(event) => setText({ ...text, title: event.target.value })}
           className={cn(FIELD, "h-12", titleError && "border-2 border-destructive")}
         />
@@ -149,6 +156,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
           aria-describedby={describedBy("description", descriptionError, text.description)}
           aria-invalid={descriptionError || fieldCheck(text.description).contacts.length > 0}
           value={text.description}
+          readOnly={busy}
           onChange={(event) => setText({ ...text, description: event.target.value })}
           className={cn(
             FIELD,
@@ -184,6 +192,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
         </legend>
         <RadioGroup
           value={text.urgency ?? ""}
+          disabled={busy}
           onValueChange={(value) => {
             const picked = URGENCIES.find((item) => item.key === value);
             if (picked) setText({ ...text, urgency: picked.key });
@@ -216,7 +225,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
       <div className="flex flex-col gap-2">
         {tried && hasProblems(problems) ? (
           <span role="alert" className="text-[15px] leading-[22px] font-semibold text-destructive">
-            {errorSummary(problems)}
+            {errorSummary(problems, "Before you save")}
           </span>
         ) : null}
         {notice?.kind === "block" ? (
@@ -273,7 +282,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
                 type="button"
                 variant="outline"
                 data-testid={testIds.projectDeleteNo}
-                onClick={() => setConfirming(false)}
+                onClick={keep}
                 disabled={busy}
                 autoFocus
                 className={cn(BUTTON, OUTLINE)}
@@ -296,6 +305,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
           <Button
             type="button"
             variant="outline"
+            ref={deleteButton}
             data-testid={testIds.projectDelete}
             onClick={() => setConfirming(true)}
             disabled={busy}

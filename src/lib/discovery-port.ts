@@ -19,7 +19,7 @@ export function discoveryRefusal(value: unknown): DiscoveryRefusal {
   if (record(value) && typeof value.reason === "string") {
     return { kind: typeof value.kind === "string" ? value.kind : "refused", reason: value.reason };
   }
-  return { kind: "request-failed", reason: typeof value === "string" && value ? value : "Discovery did not respond as expected." };
+  return { kind: "request-failed", reason: typeof value === "string" && value ? value : "The planning chat did not respond as expected." };
 }
 
 export function parseDiscoveryResponse<T>(text: string, field: string, accepts: (value: unknown) => value is T): Result<T> {
@@ -53,7 +53,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
 
   async function headers(): Promise<Record<string, string>> {
     const { data } = await getSupabase().auth.getSession();
-    if (!data.session) throw new Error(JSON.stringify({ kind: "signed-out", reason: "Sign in to open Discovery." }));
+    if (!data.session) throw new Error(JSON.stringify({ kind: "signed-out", reason: "Sign in to open the planning chat." }));
     return { Authorization: `Bearer ${data.session.access_token}`, apikey: supabasePublishableKey() };
   }
 

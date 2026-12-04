@@ -59,9 +59,9 @@ export function hasProblems(problems: FormProblems): boolean {
   return Boolean(problems.title || problems.description || problems.urgency);
 }
 
-export function errorSummary(problems: FormProblems): string {
+export function errorSummary(problems: FormProblems, before = "Before the preview"): string {
   const missing = [problems.title, problems.description, problems.urgency].filter(Boolean);
-  return `Before the preview: ${missing.join(" ")}`;
+  return `${before}: ${missing.join(" ")}`;
 }
 
 export type ContactKind = "an email address" | "a phone number" | "a street address";
@@ -109,7 +109,7 @@ function maskRanges(text: string): string {
 }
 
 function hasPhone(text: string): boolean {
-  let rest = text;
+  let rest = text.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[\u00a0\u2007\u202f]/g, " ");
   for (const pattern of DATES_AND_TIMES) rest = rest.replace(pattern, " ");
   rest = maskRanges(rest);
   for (const pattern of YEARS_AND_REGISTER_NUMBERS) rest = rest.replace(pattern, " ");

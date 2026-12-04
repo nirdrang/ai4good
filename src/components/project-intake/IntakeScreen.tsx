@@ -179,8 +179,9 @@ export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: 
     cardFocused();
     const card = rootRef.current?.querySelector(`[data-testkey="${CSS.escape(cardFocus)}"]`);
     if (!card) return;
-    card.scrollIntoView({ block: "nearest" });
-    card.querySelector("h3")?.focus({ preventScroll: true });
+    const title = card.querySelector("h3");
+    title?.scrollIntoView({ block: "nearest" });
+    title?.focus({ preventScroll: true });
   }, [view, cards, cardFocus, cardFocused]);
 
   const props: ViewProps = { state, actions, phone };

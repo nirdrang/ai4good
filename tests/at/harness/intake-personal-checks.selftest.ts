@@ -21,7 +21,7 @@ const CASES: [string, string[], string?][] = [
   ['Annual report (2019-2024)', []], ['Reviewed (2024-05-12)', []], ['Open (09.00-11.30)', []], ['Meals (1000-2000)', []],
   ['Charity (1234567)', []], ['On 2024.05.12', []], ['On 2024-05-12 10:30', []], ['IDs 1234567 - 1234568', []],
   ['We served 500-1000 meals on 12-05-2024 during (09.00-11.30).', []], ['Between 500-20000 people', []],
-  ['Call 01234 - 567890', ['a phone number']],
+  ['Call 01234 - 567890', ['a phone number']], ['Call (212) 555\u20110198', ['a phone number']], ['Call 020\u00a07946\u00a00321', ['a phone number']],
   ['At 20 Martin Luther King Jr. Boulevard', ['a street address'], ''], ['At 14 maple court', ['a street address']],
   ['At 12A Rose Way', ['a street address']], ['At 12 St. Mary Way', ['a street address']],
   ['At 12 King’s Road', ['a street address']], ['At 12 St Mary’s Way', ['a street address']],
