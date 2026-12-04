@@ -152,7 +152,7 @@ atTest(
         await screen.review.tick(TEXT.ack.gaps(tier0.open.length));
         expect(await screen.review.finishDisabled(), 'Tier 0 can finish without a data box').toBe(false);
         await screen.review.finish();
-        expect(await screen.review.text(), 'Tier 0 finishes').toContain('Discovery finished');
+        expect(await screen.review.text(), 'Tier 0 finishes').toContain('Planning chat finished');
       });
       await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport: 'desktop' }, async (screen) => {
         await screen.review.ready();
@@ -457,7 +457,7 @@ atTest(
           const unfunded = GIVEN['three-files-unfunded'];
           expect(await screen.files.addDisabled(), 'Add a file is unavailable').toBe('true');
           expect(await screen.files.text(), 'the screen explains the limit of three files for free projects').toContain(
-            'Free projects can add 3 files in Discovery.',
+            'Free projects can add 3 files in the planning chat.',
           );
           for (const name of unfunded.files) {
             expect(await screen.files.has(name), `${name} is listed`).toBe(true);
@@ -473,7 +473,7 @@ atTest(
           const before = await screen.modelCalls();
           expect(await screen.files.addDisabled(), 'a funded project can add a file').not.toBe('true');
           expect(await screen.files.text(), 'a funded project does not show the limit of three').not.toContain(
-            'Free projects can add 3 files in Discovery.',
+            'Free projects can add 3 files in the planning chat.',
           );
           expect(await screen.files.text(), 'the count says 3 added').toContain('3 added');
           expect(await screen.files.text(), 'the count does not say 3 of 3').not.toContain('3 of 3');

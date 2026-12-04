@@ -1,0 +1,191 @@
+import type {
+  DraftText,
+  IntakePort,
+  IntakeRefusal,
+  PostedProject,
+  ProjectId,
+  PublicCard,
+  Result,
+  Viewer,
+} from "@/components/project-intake";
+import {
+  fieldCheck,
+  formProblems,
+  hasProblems,
+  isBlank,
+  reviewNotice,
+} from "@/components/project-intake/model";
+import type { StartView } from "@/components/project-intake/use-intake";
+
+export const INTAKE_SCENARIOS = [
+  "intake-empty",
+  "intake-filled",
+  "intake-posted",
+  "intake-signed-out",
+] as const;
+export type IntakeScenario = (typeof INTAKE_SCENARIOS)[number];
+type Pace = "test" | "demo";
+
+const DELAY_MS: Record<Pace, { save: number; post: number; opening: number }> = {
+  test: { save: 300, post: 1500, opening: 300 },
+  demo: { save: 800, post: 1100, opening: 900 },
+};
+
+const DANA: Viewer = {
+  name: "Dana Okonkwo",
+  email: "dana@harborkitchen.org",
+  orgName: "Harbor Community Kitchen",
+};
+
+const SAMPLE = {
+  title: "Volunteer scheduling",
+  description:
+    "We serve hot meals three evenings a week with about 60 volunteers. Shifts are booked in a WhatsApp group and on a paper sheet in the kitchen, so some evenings have eight helpers and others have one. Our coordinator spends every Sunday evening phoning people to fill the gaps. We want volunteers to see the open shifts and sign up themselves, and we want to see who is coming each evening.",
+};
+
+const OTHER_CARDS: PublicCard[] = [
+  {
+    id: "northside-pickup-routes" as ProjectId,
+    title: "Donation pickup routes",
+    description:
+      "Drivers collect surplus food from 14 shops. Routes are planned on a whiteboard each morning.",
+    urgency: null,
+    orgName: "Northside Food Rescue",
+    state: "open",
+    posted: "Posted 3 days ago",
+    mine: false,
+  },
+  {
+    id: "riverside-tutor-matching" as ProjectId,
+    title: "Matching tutors to pupils",
+    description:
+      "About 40 volunteer tutors and 90 pupils are matched by hand in a spreadsheet each term.",
+    urgency: "soon",
+    orgName: "Riverside Reading Club",
+    state: "intake",
+    posted: "Posted 6 days ago",
+    mine: false,
+  },
+];
+
+export function intakeSelection(search = location.search): {
+  scenario: IntakeScenario;
+  pace: Pace;
+} {
+  const params = new URLSearchParams(search);
+  const requested = params.get("scenario");
+  const scenario = INTAKE_SCENARIOS.find((item) => item === requested) ?? "intake-empty";
+  return { scenario, pace: params.get("pace") === "demo" ? "demo" : "test" };
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+const refuse = <T>(kind: IntakeRefusal["kind"], message: string): Result<T> => ({
+  ok: false,
+  refusal: { kind, message },
+});
+const SIGNED_OUT = "Sign in to continue.";
+
+export type IntakeFixture = { port: IntakePort; start: StartView; signIn(): void };
+
+export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeFixture {
+  const delay = DELAY_MS[pace];
+  let viewer: Viewer | null = scenario === "intake-signed-out" ? null : DANA;
+  let draft: DraftText | null =
+    scenario === "intake-filled" ? { ...SAMPLE, urgency: "soon" } : null;
+  const projects: PostedProject[] =
+    scenario === "intake-posted"
+      ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
+      : [];
+
+  let posts = projects.length;
+  const port: IntakePort = {
+    async load() {
+      return ok({ viewer, draft, projects: [...projects] });
+    },
+    async saveDraft(next) {
+      await wait(delay.save);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      draft = isBlank(next) ? null : { ...next };
+      return ok(draft);
+    },
+    async discardDraft() {
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      draft = null;
+      return ok(null);
+    },
+    async post(input) {
+      await wait(delay.post);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      if (hasProblems(formProblems(input)))
+        return refuse("invalid", "The title, description and urgency are all needed.");
+      const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
+      if (notice?.kind === "block")
+        return refuse("personal-details", `Remove ${notice.what} before you post`);
+      const slug = input.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 40);
+      const project: PostedProject = {
+        id: `harbor-${slug}-${(posts += 1)}` as ProjectId,
+        ...input,
+      };
+      projects.push(project);
+      draft = null;
+      return ok(project);
+    },
+    async updateCard(id, input) {
+      await wait(delay.post);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      const at = projects.findIndex((item) => item.id === id);
+      if (at < 0) return refuse("unavailable", "This project is not available.");
+      if (hasProblems(formProblems(input)))
+        return refuse("invalid", "The title, description and urgency are all needed.");
+      const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
+      if (notice?.kind === "block")
+        return refuse("personal-details", `Remove ${notice.what} before you save`);
+      projects[at] = { id, ...input };
+      return ok(projects[at]);
+    },
+    async deleteProject(id) {
+      await wait(delay.post);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      const at = projects.findIndex((item) => item.id === id);
+      if (at < 0) return refuse("unavailable", "This project is not available.");
+      projects.splice(at, 1);
+      return ok(null);
+    },
+    async publicList() {
+      const own: PublicCard[] = [...projects].reverse().map((project) => ({
+        ...project,
+        orgName: DANA.orgName,
+        state: "intake",
+        posted: "Posted today",
+        mine: viewer !== null,
+      }));
+      return ok([...own, ...OTHER_CARDS]);
+    },
+    async discoveryOpening(projectId) {
+      await wait(delay.opening);
+      const project = projects.find((item) => item.id === projectId);
+      if (!viewer) return refuse("signed-out", SIGNED_OUT);
+      if (!project) return refuse("unavailable", "This project is not available.");
+      const firstName = viewer.name.split(" ")[0];
+      return ok(
+        `Hi ${firstName}. I have read your request about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,
+      );
+    },
+    async signOut() {
+      viewer = null;
+    },
+  };
+
+  return {
+    port,
+    start: viewer ? "home" : "list",
+    signIn() {
+      viewer = DANA;
+    },
+  };
+}

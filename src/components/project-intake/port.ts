@@ -1,0 +1,50 @@
+export type Urgency = "urgent" | "soon" | "flexible";
+export type ProjectId = string & { readonly __brand: "ProjectId" };
+export type Viewer = { name: string; email: string; orgName: string };
+export type DraftText = { title: string; description: string; urgency: Urgency | null };
+export type PostedProject = { id: ProjectId; title: string; description: string; urgency: Urgency };
+export type PublicCard = {
+  id: ProjectId;
+  title: string;
+  description: string;
+  urgency: Urgency | null;
+  orgName: string;
+  state: "intake" | "open";
+  posted: string;
+  mine: boolean;
+};
+export type IntakeSnapshot = {
+  viewer: Viewer | null;
+  draft: DraftText | null;
+  projects: PostedProject[];
+};
+export type IntakeRefusal = {
+  kind: "personal-details" | "invalid" | "signed-out" | "unavailable";
+  message: string;
+};
+export type Result<T> = { ok: true; value: T } | { ok: false; refusal: IntakeRefusal };
+
+export interface IntakePort {
+  load(): Promise<Result<IntakeSnapshot>>;
+  /** Saves the one draft. A draft whose title and description are both blank is deleted instead. */
+  saveDraft(draft: DraftText): Promise<Result<DraftText | null>>;
+  discardDraft(): Promise<Result<null>>;
+  /** Posts the trimmed draft, makes its intake card public and starts Discovery. Refuses contact details. */
+  post(input: {
+    title: string;
+    description: string;
+    urgency: Urgency;
+  }): Promise<Result<PostedProject>>;
+  /** Rewrites a posted project's public card. Refuses contact details. */
+  updateCard(
+    id: ProjectId,
+    input: { title: string; description: string; urgency: Urgency },
+  ): Promise<Result<PostedProject>>;
+  /** Deletes the project, its public card and its planning chat. */
+  deleteProject(id: ProjectId): Promise<Result<null>>;
+  /** Newest first. */
+  publicList(): Promise<Result<PublicCard[]>>;
+  /** The AI's first message in the project's Discovery chat. */
+  discoveryOpening(projectId: ProjectId): Promise<Result<string>>;
+  signOut(): Promise<void>;
+}

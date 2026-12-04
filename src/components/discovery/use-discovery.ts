@@ -866,7 +866,7 @@ export function useDiscoveryReview(
         setConfirmation(result.value);
         setFinishError(null);
       } catch (error) {
-        setFinishError(error instanceof Error ? error.message : "Discovery did not finish.");
+        setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
       } finally {
         release();
       }

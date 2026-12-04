@@ -374,7 +374,7 @@ export class DiscoveryPage {
       await eventually(
         'Finish Discovery confirms the document',
         () => readText(this.page, [this.reviewRoot()]),
-        (text) => text.includes('Discovery finished'),
+        (text) => text.includes('Planning chat finished'),
       );
     },
     backVisible: (): Promise<boolean> => this.page.visible([landmark('button', SCREEN.reviewBack.name)]),
