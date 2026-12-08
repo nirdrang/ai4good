@@ -804,8 +804,43 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await screen.composer.press();
       const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(NAME.notSure));
       expect(kept, 'an unchanged not-sure send says it is free').toContain(TEXT.keptOpenReceipt);
+      await eventually('the reply to the kept-open answer finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      await screen.review.open();
+      expect(
+        await screen.review.openItem(GIVEN['mid-interview'].next.title),
+        'the review does not say the NGO answered who books shifts',
+      ).not.toContain('You said');
     });
     const mid = GIVEN['mid-interview'];
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const typed = 'Our operations lead, with help from Sam';
+      await screen.composer.fill(typed);
+      await screen.composer.send();
+      await eventually(
+        'typed words answer the question the AI asked, as a tap does',
+        () => screen.header.text('progress-label'),
+        (label) => label === TEXT.topicsAnswered(3, 6),
+      );
+      expect(await screen.chat.question(mid.open[0].question).isAsked(), 'the answered question leaves the chat').toBe(false);
+      await screen.brief.open();
+      expect(await screen.brief.text(), 'the typed answer is in the brief').toContain(typed);
+      await screen.brief.edit(mid.agreed[0].title);
+      const priority = screen.chat.question(mid.agreed[0].question);
+      await eventually('Edit shows the question to change', () => priority.isAsked(), (asked) => asked);
+      const calls = await screen.modelCalls();
+      await priority.pick('Fewer unfilled shifts');
+      expect(await screen.composer.value(), 'the new choice fills the message box').toBe('Fewer unfilled shifts');
+      await screen.composer.press();
+      await screen.brief.open();
+      await eventually(
+        'Send saves the changed answer',
+        () => screen.brief.text(),
+        (text) => text.includes('Fewer unfilled shifts') && text.includes(TEXT.source.edit),
+      );
+      expect(await screen.modelCalls(), 'saving a change makes no model call').toEqual(calls);
+      await screen.brief.back();
+      expect(await screen.composer.value(), 'the message box empties after the change is saved').toBe('');
+    });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const secondary = await screen.header.style('open-brief', 'background-color');
       expect(await screen.header.style('header-review', 'background-color'), 'Review is secondary while topics are open').toBe(secondary);
@@ -951,7 +986,16 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       expect(await screen.status.has('see-brief'), 'the status screen offers See your brief').toBe(true);
       await screen.status.seeBrief();
       expect(await screen.status.bannerText(), 'the reopened brief keeps its saved status').toContain(TEXT.review.savedBanner);
-      await screen.status.backToStatus();
+      await screen.review.edit(TEXT.review.need);
+      await screen.review.fill(TEXT.review.need, `${given.need} Some volunteers need a printed rota.`);
+      await screen.review.save(TEXT.review.need);
+      const edited = await eventually('the edit makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > revision);
+      await screen.review.tick(TEXT.ack.reviewed(edited));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('finishing again shows the status screen', () => screen.status.visible(), (visible) => visible);
+      expect(await screen.status.text(), 'finishing again says the brief is saved').toContain(TEXT.review.statusSaved);
       await expectPublish(screen, given);
       await screen.status.seeBrief();
       expect(await screen.status.bannerText(), 'the reopened brief keeps its published status').toContain(TEXT.review.publishedBanner);
@@ -962,6 +1006,8 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
       await expectPublish(screen, { open: confirmed.open, agreed: confirmed.agreed });
+      await screen.review.back();
+      expect(await screen.chatText(), 'the chat says the project is published').toContain(TEXT.review.statusPublishedChip);
     });
   },
 });
