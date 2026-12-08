@@ -8,7 +8,7 @@ describe('need submission starts Discovery', () => {
     const allowance = await sut.readAllowance(ngo.session, ngo.organizationId);
     expect(allowance.ok && allowance.allowance.remaining > 0).toBe(true);
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
+      organizationId: ngo.organizationId, title: 'Shift rota',
       description: 'We need a shared rota for our teams.', urgency: 'soon',
     });
     expect(started).toMatchObject({ ok: true, need: { stage: 'draft' } });

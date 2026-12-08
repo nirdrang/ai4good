@@ -7,7 +7,7 @@ describe('raw intake audit snapshots', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-snapshot'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
+      organizationId: ngo.organizationId, title: 'Shift rota',
       description: 'We need a shared rota for our teams.', urgency: 'soon',
     });
     expect(started.ok).toBe(true);
@@ -34,7 +34,7 @@ describe('raw intake audit snapshots', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-snapshot-edits'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
+      organizationId: ngo.organizationId, title: 'Shift rota',
       description: 'We need a shared rota for our teams.', urgency: 'soon',
     });
     expect(started.ok).toBe(true);

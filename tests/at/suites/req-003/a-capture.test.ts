@@ -50,7 +50,7 @@ describe('need intake capture', () => {
     const { w, sut } = await open();
     for (const urgency of NEED_URGENCIES) {
       const ngo = await sut.provisionNgo(w.email(`ngo-urgency-${urgency}`), { emailVerified: false });
-      const started = await sut.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Volunteer rota', urgency });
+      const started = await sut.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Shift rota', urgency });
       expect(started).toMatchObject({ ok: true, need: { urgency, stage: 'draft', description: null } });
       if (!started.ok) return;
       expect((await sut.needRow(started.need.projectId))?.urgency).toBe(urgency);

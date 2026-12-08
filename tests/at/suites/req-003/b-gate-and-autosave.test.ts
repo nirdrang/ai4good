@@ -29,7 +29,7 @@ describe('need submission gate and autosave', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-autosave'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota', urgency: 'soon',
+      organizationId: ngo.organizationId, title: 'Shift rota', urgency: 'soon',
       description: '  Initial notes\n  still being typed.  ',
     });
     expect(started).toMatchObject({ ok: true, need: { description: '  Initial notes\n  still being typed.  ' } });

@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { eventually, type Viewport } from '../../harness/screen.ts';
-import { atTest } from './_bind.ts';
+import { atTest, TIER } from './_bind.ts';
 import {
   byId,
   heading,
@@ -437,7 +437,7 @@ atTest(
   'posting opens Discovery and the card leads the public list',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-posted', viewport: 'phone' }, async (screen) => {
         const title = 'Weekly food parcels';
         await screen.click(testIds.projectsStartButton);
@@ -449,6 +449,7 @@ atTest(
           'the AI opens the chat',
           () => screen.text(testIds.discoveryStart),
           (text) => text.includes(`I have read your request about “${title}”`),
+          TIER === 'integration' ? 120_000 : undefined,
         );
 
         await screen.click(testIds.intakeCardLink);
@@ -484,7 +485,6 @@ atTest(
         await screen.onView(`Planning chat · ${SAMPLE_TITLE}`);
       });
     },
-    default: wiringPending('AT-003.25'),
   },
 );
 

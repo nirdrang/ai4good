@@ -30,7 +30,6 @@ const DANA_EMAIL = 'dana@harborkitchen.org';
 const PASSWORD = 'correct horse battery staple';
 
 const WAITING_ON: Record<string, string> = {
-  'AT-003.25': 'the real Discovery opening does not greet the request by its title the way the screen design does',
   'AT-003.27': 'Sign in on the public list opens the password sign-in until the sign-in screen is wired',
 };
 
@@ -47,9 +46,8 @@ async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx[
   const { w, sut } = ctx;
   const sql = sqlClient(stack);
   try {
-    // The public list is shared with the other req-003 files, which run in parallel and stay under 30 seconds per test.
     await sql`update public.projects set deleted_at = now() where deleted_at is null
-      and (org_id = any(${`{${seededOrgs.join(',')}}`}::uuid[]) or created_at < now() - interval '2 minutes')`;
+      and org_id = any(${`{${seededOrgs.join(',')}}`}::uuid[])`;
     const reader = await sut.provisionNgo(w.email('screen-riverside'), { emailVerified: true });
     await sql`update public.organizations set name = 'Riverside Reading Club' where id = ${reader.organizationId}::uuid`;
     const tutoring = await sut.startNeed(reader.session, { organizationId: reader.organizationId, title: 'Matching tutors to pupils',
