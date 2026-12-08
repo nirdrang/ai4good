@@ -38,7 +38,11 @@ export type BriefQuestion = {
   recommendation: string;
   uncertaintyHelp: string;
   askedInRound: number;
+  /** The files whose facts inform this question's topic. Absent in briefs saved before files were cited. */
+  files?: QuestionFile[];
 };
+
+export type QuestionFile = { fileId: string; fileName: string };
 
 export type BriefTopic = {
   id: string;
@@ -105,6 +109,7 @@ export type DiscoveryDataTypes = {
     recommendation: string;
     /** How the NGO can find the missing fact when the answer is "not sure". */
     uncertaintyHelp: string;
+    files?: QuestionFile[];
   };
   /** The brief topics this reply saved from the NGO's answers. */
   filed: { topics: { id: string; title: string }[] };

@@ -51,6 +51,9 @@ export function QuestionGroup({
       {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
       <p className="text-sm">{IMPORTANCE[question.importance]}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
+      {question.files && question.files.length > 0 ? (
+        <p className="text-sm text-muted-foreground">{TEXT.fromFiles(question.files.map((file) => file.fileName))}</p>
+      ) : null}
       <p className="text-sm text-muted-foreground">{question.recommendation}</p>
       <div className="flex flex-col gap-2">
         {question.options.map((option, index) => {

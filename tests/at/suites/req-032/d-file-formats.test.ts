@@ -65,7 +65,7 @@ A volunteer may work at most three shifts a week, so that everyone gets a fair t
 A volunteer who cannot come must tell a coordinator a day before the shift.
 New volunteers work their first two shifts beside an experienced volunteer.`;
 
-type QuestionPart = { text?: string; reason?: string };
+type QuestionPart = { topicId?: string; text?: string; files?: { fileId: string; fileName: string }[] };
 
 atTest('AT-032.08', 'file digests and citations in Discovery', { timeoutMs: { integration: 900_000 } }, {
   integration: async ({ open }) => {
@@ -80,20 +80,25 @@ atTest('AT-032.08', 'file digests and citations in Discovery', { timeoutMs: { in
       const row = await waitForFile(stack, seed.freshBearer, seed.projectId, String((upload.body.file as { id: string }).id));
 
       const briefs = await seed.sql`select document from public.brief_revisions
-        where project_id = ${seed.projectId}::uuid order by revision desc limit 1` as { document: { fileFacts?: { source: { fileName: string } }[] } }[];
-      const sources = (briefs[0]?.document.fileFacts ?? []).map((fact) => fact.source.fileName);
-      expect(sources, `the brief cites ${name}`).toContain(name);
+        where project_id = ${seed.projectId}::uuid order by revision desc limit 1` as { document: { fileFacts?: { sectionId: string; source: { fileId: string; fileName: string } }[] } }[];
+      const facts = (briefs[0]?.document.fileFacts ?? []).filter((fact) => fact.source.fileId === row.id);
+      expect(facts.map((fact) => fact.source.fileName), `the brief cites ${name}`).toContain(name);
+      const informed = new Set(facts.map((fact) => fact.sectionId));
 
       const answer = await functionPost(stack, 'discovery-message', {
         mode: 'answer', userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'free',
-        organizationId: seed.ngo.organizationId, projectId: seed.projectId, message: 'I added our volunteer rules. Which decision should we settle next?',
+        organizationId: seed.ngo.organizationId, projectId: seed.projectId, message: 'I added our volunteer rules. Let us settle the booking rules next.',
       }, await seed.freshBearer());
       expect(answer.json.ok, `the turn was refused: ${JSON.stringify(answer.json)}`).toBe(true);
       const turns = await seed.sql`select assistant_ui from public.discovery_turns
         where project_id = ${seed.projectId}::uuid order by seq desc limit 1` as { assistant_ui: { parts?: { type: string; data?: QuestionPart }[] } | null }[];
       const questions = (turns[0]?.assistant_ui?.parts ?? []).filter((part) => part.type === 'data-question').map((part) => part.data ?? {});
-      const cites = questions.some((question) => `${question.text ?? ''} ${question.reason ?? ''}`.includes(row.name));
-      expect(cites, `no question cites ${row.name}: ${JSON.stringify(questions, null, 2)}`).toBe(true);
+      const shown = `topics with facts from ${row.name}: ${[...informed].join(', ')}; questions: ${JSON.stringify(questions, null, 2)}`;
+      const drawing = questions.filter((question) => informed.has(question.topicId ?? ''));
+      expect(drawing.length, `no question is on a topic the file informs. ${shown}`).toBeGreaterThan(0);
+      for (const question of drawing) {
+        expect(question.files ?? [], `question ${question.topicId} does not cite ${row.name}. ${shown}`).toContainEqual({ fileId: row.id, fileName: row.name });
+      }
     } finally { await seed.sql.close(); }
   },
   default: noStack('AT-032.08'),

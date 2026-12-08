@@ -118,7 +118,10 @@ export type BriefQuestion = {
   recommendation: string;
   uncertaintyHelp: string;
   askedInRound: number;
+  files: QuestionFile[];
 };
+
+export type QuestionFile = { fileId: string; fileName: string };
 
 export type BriefTopic = {
   id: string;
@@ -386,6 +389,15 @@ function topicSnapshot(topic: StoredTopic): BriefTopic {
   return projected;
 }
 
+function filesFor(document: BriefDocument, topicId: string): QuestionFile[] {
+  const files = new Map<string, QuestionFile>();
+  for (const fact of document.fileFacts ?? []) {
+    if (fact.sectionId !== topicId || files.has(fact.source.fileId)) continue;
+    files.set(fact.source.fileId, { fileId: fact.source.fileId, fileName: fact.source.fileName });
+  }
+  return [...files.values()];
+}
+
 export function snapshotOf(version: BriefVersion): BriefSnapshot {
   const document = version.document;
   return {
@@ -396,7 +408,7 @@ export function snapshotOf(version: BriefVersion): BriefSnapshot {
     topics: document.topicOrder.filter((id) => document.topics[id]).map((id) => topicSnapshot(document.topics[id]!)),
     questions: document.questionOrder.filter((id) => document.questions[id]).map((id) => {
       const question = document.questions[id]!;
-      return { ...clone(question), id };
+      return { ...clone(question), id, files: filesFor(document, question.topicId) };
     }),
     dataTier: clone(document.dataTier),
     fit: clone(document.fit),
