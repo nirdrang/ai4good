@@ -55,6 +55,7 @@ export type DiscoveryController = {
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
+  heldBack: number;
   refusal: { kind: string; reason: string } | null;
   reopened: readonly string[];
   pinned: readonly string[];
@@ -132,6 +133,16 @@ function answersFromDrafts(
     }
     return [{ questionId: question.id, choice: "uncertain", text: NAME.notSure, certain: false }];
   });
+}
+
+type ReplyPlan = { answers: DiscoveryAnswer[]; note: string; free: boolean; held: number };
+
+function replyPlan(answers: DiscoveryAnswer[], note: string, nextReply: DiscoveryUsage["nextReply"]): ReplyPlan {
+  const keptOpen = answers.filter((answer) => !answer.certain);
+  if (nextReply === "unavailable") {
+    return { answers: keptOpen, note: "", free: true, held: answers.length - keptOpen.length + (note.length > 0 ? 1 : 0) };
+  }
+  return { answers, note, free: note.length === 0 && answers.length > 0 && keptOpen.length === answers.length, held: 0 };
 }
 
 function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): boolean {
@@ -355,17 +366,11 @@ export function useDiscovery(
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
-  const hasDraft = sendable.some((question) => draftReady(question.id, question.options, drafts[question.id]));
-  const hasNote = bound === null && composerText.trim().length > 0;
-  const readyDrafts = sendable.flatMap((question) => {
-    const draft = drafts[question.id];
-    return draft && draftReady(question.id, question.options, draft) ? [draft] : [];
-  });
-  const keptOpenOnly = !hasNote && readyDrafts.length > 0 && readyDrafts.every((draft) => draft.kind === "uncertain");
+  const plan = replyPlan(answersFromDrafts(drafts, sendable), bound === null ? composerText.trim() : "", usage.nextReply);
   const changing = bound !== null && reopened.includes(bound) ? brief.questions.find((item) => item.id === bound) : undefined;
   const canSend = changing
     ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
-    : !busy && (usage.nextReply !== "unavailable" || keptOpenOnly) && (requiredDone ? hasDraft : hasDraft || hasNote);
+    : !busy && (plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
   const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
 
   function pick(questionId: string, draft: Draft | null) {
@@ -524,10 +529,14 @@ export function useDiscovery(
     const open = currentQuestions(briefRef.current, reopenedRef.current).filter(
       (question) => !reopenedRef.current.includes(question.id),
     );
-    const answers = answersFromDrafts(draftsRef.current, open);
     const boundAtSend = boundRef.current;
     const sentComposer = composerRef.current;
-    const note = boundAtSend === null ? sentComposer.trim() : "";
+    const { answers, note } = replyPlan(
+      answersFromDrafts(draftsRef.current, open),
+      boundAtSend === null ? sentComposer.trim() : "",
+      usageRef.current.nextReply,
+    );
+    const composerSent = boundAtSend === null ? note.length > 0 : answers.some((answer) => answer.questionId === boundAtSend);
     const progressNow = progressOf(briefRef.current);
     if (progressNow.total > 0 && progressNow.agreed === progressNow.total && answers.length === 0) return;
     if (answers.length === 0 && note.length === 0) return;
@@ -543,8 +552,10 @@ export function useDiscovery(
       (topic) => topic.state.kind !== "open" || answeredTopics.has(topic.id),
     );
     sending.current = true;
-    setBound(null);
-    boundRef.current = null;
+    if (composerSent) {
+      setBound(null);
+      boundRef.current = null;
+    }
     setWaiting(lastTopic ? "brief" : "next");
     try {
       await chat.sendMessage(
@@ -576,7 +587,7 @@ export function useDiscovery(
         return next;
       });
       setReopened((current) => current.filter((id) => keptIds.has(id) || !answers.some((answer) => answer.questionId === id)));
-      setComposerText((current) => (current === sentComposer || current.trim() === note ? "" : current));
+      setComposerText((current) => (composerSent && (current === sentComposer || current.trim() === note) ? "" : current));
       setRefusal(null);
     } catch (error) {
       setMessages(before);
@@ -608,7 +619,8 @@ export function useDiscovery(
     bound,
     composerText,
     canSend,
-    paidSend: usage.nextReply === "paid" && !changing,
+    paidSend: usage.nextReply === "paid" && !changing && !plan.free,
+    heldBack: plan.held,
     refusal,
     reopened,
     pinned,

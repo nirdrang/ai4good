@@ -264,6 +264,7 @@ function Loaded({
         text={discovery.composerText}
         canSend={discovery.canSend}
         paid={discovery.paidSend}
+        sendNote={discovery.heldBack > 0 && discovery.canSend ? TEXT.keptOpenOnly(discovery.heldBack) : null}
         placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
         onText={discovery.setComposerText}
         onSend={() => void discovery.send()}

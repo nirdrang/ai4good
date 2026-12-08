@@ -157,6 +157,8 @@ export const TEXT = {
   buyFuelNote: "The minimum is $50. Fuel does not add free replies.",
   send: "Send",
   sendPaid: "Send paid reply",
+  keptOpenOnly: (held: number) =>
+    `Send sends only “${NAME.notSure}” at no charge. ${held === 1 ? "Your other answer stays" : "Your other answers stay"} as a draft.`,
   saveChange: "Save change",
   cancelChange: "Cancel",
   stage: { open: "Planning chat in progress", finished: "Planning chat finished" },

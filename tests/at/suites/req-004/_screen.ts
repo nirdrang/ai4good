@@ -201,6 +201,8 @@ export class DiscoveryPage {
     formCount: (): Promise<number> => this.page.count([landmark(SCREEN.composer.role, SCREEN.composer.name)]),
     messageCount: (): Promise<number> => this.page.count([landmark(SCREEN.messageBox.role, SCREEN.messageBox.name)]),
     sendCount: (): Promise<number> => this.page.count([landmark('button', TEXT.send)]),
+    sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
+    sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
     sendDisabled: async (): Promise<boolean> =>
       (await this.page.attribute(
         [landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)],

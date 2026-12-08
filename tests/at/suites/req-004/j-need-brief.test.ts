@@ -919,6 +919,19 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
       await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
         expect(await screen.usage.line(), 'with no free replies left the line says so').toContain('No free replies left today');
         expect(await screen.usage.inChat()).toBe(0);
+        const mid = GIVEN['mid-interview'];
+        const held = screen.chat.question(mid.open[0].question);
+        await held.pick(mid.open[0].suggested);
+        expect(await screen.composer.sendDisabled(), 'with no free replies and no fuel an answer cannot be sent').toBe(true);
+        await screen.chat.question(mid.open[1].question).pick(NAME.notSure);
+        expect(await screen.composer.sendDisabled(), 'keeping a question open is free, even beside an answer that must wait').toBe(false);
+        expect(await screen.composer.sendNote(), 'the reply box says only the kept-open answer goes').toBe(TEXT.keptOpenOnly(1));
+        await screen.composer.press();
+        const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+        expect(kept, 'the answer that must wait is not sent').not.toContain(mid.open[0].suggested);
+        await eventually('the reply finishes', () => held.isAsked(), (asked) => asked);
+        expect(await held.isPressed(mid.open[0].suggested), 'the answer that must wait stays as a draft').toBe(true);
+        expect(await screen.composer.sendDisabled(), 'the waiting answer still cannot be sent').toBe(true);
       });
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const line = await screen.usage.line();
@@ -929,6 +942,11 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         expect(values, 'Reply limits shows the fuel').toContain('Fuel');
         expect(values, 'Reply limits offers Buy fuel').toContain('Buy fuel');
         await screen.limits.back();
+        const mid = GIVEN['mid-interview-paid'];
+        await screen.chat.question(mid.open[0].question).pick(NAME.notSure);
+        expect(await screen.composer.sendText(), 'an unchanged not-sure send is free, so Send does not say paid').toBe(TEXT.send);
+        await screen.chat.question(mid.open[1].question).pick(mid.open[1].suggested);
+        expect(await screen.composer.sendText(), 'with an answer in it the send is a paid reply').toBe(TEXT.sendPaid);
       });
     }
   },

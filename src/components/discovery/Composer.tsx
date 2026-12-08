@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,6 +8,7 @@ export function Composer({
   text,
   canSend,
   paid,
+  sendNote,
   placeholder,
   onText,
   onSend,
@@ -16,11 +17,13 @@ export function Composer({
   text: string;
   canSend: boolean;
   paid: boolean;
+  sendNote: string | null;
   placeholder: string;
   onText(text: string): void;
   onSend(): void;
   onAttach?: () => void;
 }) {
+  const sendNoteId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -44,41 +47,54 @@ export function Composer({
     onText(event.target.value);
   }
   return (
-    <form
-      role={SCREEN.composer.role}
-      aria-label={SCREEN.composer.name}
-      className="flex w-full min-w-0 shrink-0 items-end gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (canSend) onSend();
-      }}
-    >
-      {onAttach ? (
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="attach"
-          aria-label={NAME.attach}
-          className="size-11 shrink-0 p-0"
-          onClick={onAttach}
-        >
-          <Paperclip aria-hidden="true" />
-        </Button>
+    <>
+      {sendNote ? (
+        <p id={sendNoteId} data-testid="send-note" className="m-0 text-sm leading-[18px]">
+          {sendNote}
+        </p>
       ) : null}
-      <Textarea
-        ref={fieldRef}
-        data-testid="reply"
-        aria-label={SCREEN.messageBox.name}
-        rows={1}
-        value={text}
-        placeholder={placeholder}
-        style={{ height: height ?? undefined, minHeight: 0 }}
-        className="min-h-0 min-w-0 flex-1 resize-none overflow-y-auto py-2.5 text-base leading-[22px]"
-        onChange={onChange}
-      />
-      <Button type="submit" data-testid="send" className="h-auto min-h-11 shrink-0" disabled={!canSend}>
-        {paid ? TEXT.sendPaid : TEXT.send}
-      </Button>
-    </form>
+      <form
+        role={SCREEN.composer.role}
+        aria-label={SCREEN.composer.name}
+        className="flex w-full min-w-0 shrink-0 items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (canSend) onSend();
+        }}
+      >
+        {onAttach ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="attach"
+            aria-label={NAME.attach}
+            className="size-11 shrink-0 p-0"
+            onClick={onAttach}
+          >
+            <Paperclip aria-hidden="true" />
+          </Button>
+        ) : null}
+        <Textarea
+          ref={fieldRef}
+          data-testid="reply"
+          aria-label={SCREEN.messageBox.name}
+          rows={1}
+          value={text}
+          placeholder={placeholder}
+          style={{ height: height ?? undefined, minHeight: 0 }}
+          className="min-h-0 min-w-0 flex-1 resize-none overflow-y-auto py-2.5 text-base leading-[22px]"
+          onChange={onChange}
+        />
+        <Button
+          type="submit"
+          data-testid="send"
+          className="h-auto min-h-11 shrink-0"
+          disabled={!canSend}
+          aria-describedby={sendNote ? sendNoteId : undefined}
+        >
+          {paid ? TEXT.sendPaid : TEXT.send}
+        </Button>
+      </form>
+    </>
   );
 }
