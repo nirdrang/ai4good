@@ -8,7 +8,7 @@ describe('need submission gate and autosave', () => {
     const allowance = await sut.readAllowance(ngo.session, ngo.organizationId);
     expect(allowance.ok && allowance.allowance.remaining > 0).toBe(true);
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Grant deadline tracker', urgency: 'soon',
+      organizationId: ngo.organizationId, title: 'Grant deadline tracker', urgency: 'urgent',
     });
     expect(started).toMatchObject({ ok: true, need: { description: null, stage: 'draft' } });
     if (!started.ok) return;
@@ -29,7 +29,7 @@ describe('need submission gate and autosave', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-autosave'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota', urgency: 'this_quarter',
+      organizationId: ngo.organizationId, title: 'Volunteer rota', urgency: 'soon',
       description: '  Initial notes\n  still being typed.  ',
     });
     expect(started).toMatchObject({ ok: true, need: { description: '  Initial notes\n  still being typed.  ' } });

@@ -34,7 +34,7 @@ submitted text is kept, even as the admin keeps editing afterward.
   them): 403 `not-a-member` or `not-an-admin` for the target organisation. 400 `invalid-name` for
   an empty or whitespace title on `start` or `save`. 400 `invalid-request` for a non-uuid project
   id, an unknown body or `patch` key, an `attach` or other unknown action, or an urgency other
-  than `soon`, `this_quarter` or `no_deadline`. 409 `no-such-need` for a caller
+  than `urgent`, `soon` or `flexible`. 409 `no-such-need` for a caller
   with no matching need in its own organisation (a different NGO's project, or a stale project
   id). The read side never answers `no-such-need`; see the read bullet above.
 

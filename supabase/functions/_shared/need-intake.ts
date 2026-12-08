@@ -4,7 +4,7 @@ import { isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteIn
 
 export const NEED_STAGES = ['draft', 'discovery_in_progress'] as const;
 export type NeedStage = (typeof NEED_STAGES)[number];
-export const NEED_URGENCIES = ['soon', 'this_quarter', 'no_deadline'] as const;
+export const NEED_URGENCIES = ['urgent', 'soon', 'flexible'] as const;
 export type NeedUrgency = (typeof NEED_URGENCIES)[number];
 export type NeedIntakeView = {
   projectId: string; organizationId: string; title: string; description: string | null;
