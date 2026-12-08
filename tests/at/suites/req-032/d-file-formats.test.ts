@@ -99,6 +99,12 @@ atTest('AT-032.08', 'file digests and citations in Discovery', { timeoutMs: { in
       for (const question of drawing) {
         expect(question.files ?? [], `question ${question.topicId} does not cite ${row.name}. ${shown}`).toContainEqual({ fileId: row.id, fileName: row.name });
       }
+
+      const removed = await functionPost(stack, 'discovery-file', { action: 'remove', organizationId: seed.ngo.organizationId, projectId: seed.projectId, fileId: row.id }, await seed.freshBearer());
+      expect(removed, JSON.stringify(removed.json)).toMatchObject({ status: 200, json: { ok: true } });
+      const after = await seed.sql`select document from public.brief_revisions
+        where project_id = ${seed.projectId}::uuid order by revision desc limit 1` as { document: { fileFacts?: { source: { fileId: string } }[] } }[];
+      expect((after[0]?.document.fileFacts ?? []).filter((fact) => fact.source.fileId === row.id), `the brief still cites the removed ${row.name}`).toEqual([]);
     } finally { await seed.sql.close(); }
   },
   default: noStack('AT-032.08'),
