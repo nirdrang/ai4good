@@ -16,13 +16,13 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
   const version: BriefVersion = testOpening(finish ? given.need : 'We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week.');
   const doc = version.document;
   doc.topics.measure!.importance = 'suggested';
-  doc.topics.rules!.importance = 'suggested';
-  doc.topics.info!.importance = 'later';
-  doc.topics.rules!.why = given.open[2].why;
+  doc.topics.rules!.importance = finish ? 'needed' : 'suggested';
+  doc.topics.info!.importance = finish ? 'needed' : 'later';
+  doc.topics.rules!.why = given.open[0].why;
   doc.dependsOn.measure = ['priority'];
   if (!first) {
     version.revision = finish ? 6 : 4;
-    for (const [id, round] of [['priority', 2], ['booking', 3]] as const) {
+    for (const [id, round] of [['priority', 2], ['booking', 3], ...(finish ? [['owner', 4], ['info', 5]] as const : [])] as const) {
       const topic = doc.topics[id]!;
       topic.state = { kind: 'agreed', answer: topic.suggestion!, source: { kind: 'chat', round }, answerMessageId: `seed-${id}` };
     }

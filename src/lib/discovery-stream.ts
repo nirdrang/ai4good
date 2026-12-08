@@ -44,6 +44,8 @@ export type BriefTopic = {
   id: string;
   title: string;
   required: boolean;
+  /** Set in code, never by the AI. Finish needs an agreed answer on every key topic. */
+  key: boolean;
   importance: Importance;
   /** Present from the start, so a review at zero coverage can show it. */
   why: string;

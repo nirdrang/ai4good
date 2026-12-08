@@ -33,6 +33,28 @@ export function dataTierOf(brief: BriefSnapshot): 0 | 1 | 2 {
   return tier === 1 || tier === 2 ? tier : 0;
 }
 
+export function draftFromReply(question: BriefQuestion, text: string): Draft | null {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return null;
+  if (trimmed === NAME.notSure) return { kind: "uncertain" };
+  const option = question.options.find((item) => item.label === trimmed);
+  return option ? { kind: "option", optionId: option.id } : { kind: "own", text };
+}
+
+export function keptOpenSend(text: string): boolean {
+  return text.trim() === NAME.notSure;
+}
+
+export function missingKeyTopics(brief: BriefSnapshot): BriefTopic[] {
+  return brief.topics.filter((topic) => topic.key && !topicSettled(topic));
+}
+
+export function reviewReadiness(brief: BriefSnapshot): { ready: boolean; missingKey: BriefTopic[] } {
+  const missingKey = missingKeyTopics(brief);
+  const covered = brief.topics.every((topic) => topic.state.kind !== "open" && topic.needsReview !== true);
+  return { ready: covered && missingKey.length === 0, missingKey };
+}
+
 export function answerText(question: BriefQuestion, draft: Draft | undefined): string | null {
   if (!draft) return null;
   if (draft.kind === "option") {
@@ -88,7 +110,10 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
     const filed: string[] = [];
     let receipt: string | null = null;
     for (const part of message.parts) {
-      if (part.type === "text") paragraphs.push(...paragraphsOf(part.text));
+      if (part.type === "text") {
+        paragraphs.push(...paragraphsOf(part.text));
+        if (message.role === "user" && keptOpenSend(part.text)) receipt = TEXT.keptOpenReceipt;
+      }
       else if (part.type === "data-filed") {
         for (const topic of part.data.topics) filed.push(topic.title);
       } else if (part.type === "data-charge" && part.data.kind === "free") {
@@ -432,6 +457,22 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
 }
 
 export type UsageTone = "green" | "yellow" | "red";
+
+export type UsageLine =
+  | { kind: "none" }
+  | { kind: "free-low"; left: number }
+  | { kind: "free-none" }
+  | { kind: "paid"; fuelLeft: string; tone: UsageTone };
+
+export function usageLine(usage: DiscoveryUsage): UsageLine {
+  if (usage.nextReply === "paid") {
+    const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
+    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed) };
+  }
+  if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
+  if (usage.dailyLeft <= 3) return { kind: "free-low", left: usage.dailyLeft };
+  return { kind: "none" };
+}
 
 /**
  * Colour from the unrounded consumed fraction.

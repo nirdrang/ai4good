@@ -219,7 +219,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
   }
 }
 
-const OPEN_IMPORTANCE = ['Needed before build', 'A suggestion exists', 'A suggestion exists', 'Can wait'] as const;
+const OPEN_IMPORTANCE = ['Needed before build', 'A suggestion exists'] as const;
 
 export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIVEN)['finish-open']): Promise<void> {
   await screen.review.ready();
@@ -244,7 +244,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     expect(row, `${item.title} shows why it matters`).toContain(item.why);
     expect(row, `${item.title} shows its suggestion`).toContain(`Suggested: ${item.suggested}`);
   }
-  const rules = given.open[2];
+  const rules = given.open[1];
   await screen.review.useSuggestion(rules.title);
   const section = await eventually(
     'the accepted suggestion becomes a section',
@@ -252,12 +252,12 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     (text) => text.includes('Suggestion you accepted') && text.includes(rules.suggested),
   );
   expect(section, 'the source is Suggestion you accepted').toContain('Suggestion you accepted');
-  expect(section, 'the accepted words stay Weekly shift limit').toContain(rules.suggested);
+  expect(section, 'the accepted words stay the suggestion').toContain(rules.suggested);
   expect(await screen.review.hasEdit(rules.title), 'the accepted section has Edit').toBe(true);
   expect(await screen.modelCalls(), 'Use the suggestion makes no model call').toEqual([]);
   const accepted = await screen.review.text();
   expect(accepted, 'accepting creates the next revision').toContain(`Revision ${given.revision + 1}`);
-  expect(accepted, 'accepting lowers the open count').toContain('3 questions are still open');
+  expect(accepted, 'accepting lowers the open count').toContain('1 question is still open');
   const line = TEXT.usedSuggestion(rules.title, rules.suggested);
   await screen.review.back();
   await eventually('Use the suggestion adds your line', () => screen.chat.yourText(), (text) => text.includes(line));

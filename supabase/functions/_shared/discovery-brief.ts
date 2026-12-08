@@ -124,6 +124,7 @@ export type BriefTopic = {
   id: string;
   title: string;
   required: boolean;
+  key: boolean;
   importance: Importance;
   why: string;
   suggestion: string | null;
@@ -376,6 +377,7 @@ function topicSnapshot(topic: StoredTopic): BriefTopic {
     id: topic.id,
     title: topic.title,
     required: topic.required,
+    key: isKeyTopic(topic.id),
     importance: topic.importance,
     why: topic.why,
     suggestion: topic.suggestion,

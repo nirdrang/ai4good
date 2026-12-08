@@ -121,6 +121,8 @@ function option(id: string, label: string): SuggestedAnswer {
   return { id, label, answer: label };
 }
 
+const KEY_TOPICS = new Set(["priority", "info", "owner"]);
+
 function topic(input: {
   id: string;
   title: string;
@@ -132,6 +134,7 @@ function topic(input: {
     id: input.id,
     title: input.title,
     required: true,
+    key: KEY_TOPICS.has(input.id),
     importance: "needed",
     why: input.why,
     suggestion: input.suggestion,
@@ -438,6 +441,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "priority",
       title: priority.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "A clear priority keeps the first version small and useful.",
       suggestion: priority.answer,
@@ -453,6 +457,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "booking",
       title: booking.title,
       required: true,
+      key: false,
       importance: "needed",
       why: "This decides who needs access and which rules we ask about next.",
       suggestion: booking.answer,
@@ -468,6 +473,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "measure",
       title: measure.title,
       required: true,
+      key: false,
       importance: "suggested",
       why: "You can use this target to check whether the first version helps.",
       suggestion: "Two hours a week, down from four",
@@ -478,6 +484,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "owner",
       title: owner.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "Someone must manage access and small changes after handoff.",
       suggestion: owner.suggested,
@@ -488,6 +495,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "info",
       title: info.title,
       required: true,
+      key: true,
       importance: "later",
       why: "Less personal information means less risk and simpler rules.",
       suggestion: info.suggested,
@@ -498,6 +506,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "rules",
       title: rules.title,
       required: true,
+      key: false,
       importance: "suggested",
       why: "The tool needs limits once volunteers book themselves.",
       suggestion: "Weekly shift limit",
@@ -612,16 +621,17 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
   const given = GIVEN["finish-open"];
   const priority = given.agreed[0];
   const booking = given.agreed[1];
-  const owner = given.open[0];
+  const owner = given.agreed[2];
+  const info = given.agreed[3];
+  const rules = given.open[0];
   const measure = given.open[1];
-  const rules = given.open[2];
-  const info = given.open[3];
   const measureHelp = "To find out: ask the people who schedule shifts how long last week took.";
   const topics: BriefTopic[] = [
     {
       id: "priority",
       title: priority.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "A clear priority keeps the first version small and useful.",
       suggestion: priority.answer,
@@ -632,6 +642,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "booking",
       title: booking.title,
       required: true,
+      key: false,
       importance: "needed",
       why: "This decides who needs access and which rules we ask about next.",
       suggestion: booking.answer,
@@ -642,6 +653,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "measure",
       title: measure.title,
       required: true,
+      key: false,
       importance: "suggested",
       why: measure.why,
       suggestion: measure.suggested,
@@ -652,27 +664,30 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "owner",
       title: owner.title,
       required: true,
+      key: true,
       importance: "needed",
-      why: owner.why,
-      suggestion: owner.suggested,
-      plannedQuestion: owner.question,
-      state: { kind: "open" },
+      why: "Someone must manage access and small changes after handoff.",
+      suggestion: owner.answer,
+      plannedQuestion: "Who will look after the tool?",
+      state: { kind: "agreed", answer: owner.answer, source: { kind: "chat", round: 4 }, answerMessageId: "u-owner" },
     },
     {
       id: "info",
       title: info.title,
       required: true,
-      importance: "later",
-      why: info.why,
-      suggestion: info.suggested,
-      plannedQuestion: info.question,
-      state: { kind: "open" },
+      key: true,
+      importance: "needed",
+      why: "Less personal information means less risk and simpler rules.",
+      suggestion: info.answer,
+      plannedQuestion: "What volunteer information will the tool keep?",
+      state: { kind: "agreed", answer: info.answer, source: { kind: "chat", round: 5 }, answerMessageId: "u-info" },
     },
     {
       id: "rules",
       title: rules.title,
       required: true,
-      importance: "suggested",
+      key: false,
+      importance: "needed",
       why: rules.why,
       suggestion: rules.suggested,
       plannedQuestion: rules.question,
@@ -715,9 +730,9 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
     ),
     asked(
       "owner",
-      owner.question,
-      owner.why,
-      [option("lead", owner.suggested), option("coordinators", "Our coordinators")],
+      "Who will look after the tool?",
+      "Someone must manage access and small changes after handoff.",
+      [option("lead", owner.answer), option("coordinators", "Our coordinators")],
       "lead",
       "Suggested: your operations lead already handles access.",
       "To find out: ask who fixes a problem when a coordinator is away.",
@@ -726,14 +741,25 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
     ),
     asked(
       "info",
-      info.question,
-      info.why,
-      [option("phone", info.suggested), option("email", "Name, phone and email")],
+      "What volunteer information will the tool keep?",
+      "Less personal information means less risk and simpler rules.",
+      [option("phone", info.answer), option("email", "Name, phone and email")],
       "phone",
       "Suggested: name and phone are enough to fill a shift.",
       "To find out: list the fields your rota uses today.",
-      "later",
-      4,
+      "needed",
+      5,
+    ),
+    asked(
+      "rules",
+      rules.question,
+      rules.why,
+      [option("weekly", rules.suggested), option("none", "No limit")],
+      "weekly",
+      "Suggested: a weekly shift limit keeps the rota fair.",
+      "To find out: ask your coordinators how often one volunteer takes many shifts.",
+      "needed",
+      5,
     ),
   ];
   return {
@@ -774,6 +800,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: index === 0 ? "priority" : index === 1 ? "booking" : "owner",
       title: item.title,
       required: true,
+      key: index !== 1,
       importance: "needed" as const,
       why: "This answer is already in the brief.",
       suggestion: item.answer,
@@ -789,6 +816,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: "info",
       title: info.title,
       required: true,
+      key: true,
       importance: info.importance,
       why: info.why,
       suggestion: null,
@@ -799,6 +827,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: "rules",
       title: rules.title,
       required: true,
+      key: false,
       importance: rules.importance,
       why: rules.why,
       suggestion: null,

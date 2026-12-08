@@ -42,6 +42,11 @@ export const SCREEN = {
   reviewBack: { role: "button", name: "Back to the chat" },
   document: { role: "region", name: "Your planning document" },
   findVolunteer: { role: "button", name: "Find a volunteer" },
+  chat: { role: "region", name: "Planning chat" },
+  limits: { role: "region", name: "Reply limits" },
+  limitsFull: { role: "dialog", name: "Reply limits" },
+  status: { role: "region", name: "Project status" },
+  publishPreview: { role: "region", name: "What volunteers will see" },
 } as const satisfies Record<string, Landmark>;
 
 export const NAME = {
@@ -56,7 +61,8 @@ export const NAME = {
   removeFile: (fileName: string) => `Remove ${fileName}`,
   useSuggestion: "Use the suggestion",
   answerInChat: "Answer in the chat",
-  notSure: "I'm not sure",
+  notSure: "I'm not sure yet. Keep it open.",
+  attach: "Attach a file",
   aiReply: "AI reply",
   yourTurn: "You",
 } as const;
@@ -90,6 +96,33 @@ export const TEXT = {
   carried: "Still open from last round",
   changing: "Changing your earlier answer",
   freeReceipt: "Free reply · no charge",
+  keptOpenReceipt: "Kept open · no charge",
+  intro: (topics: number) =>
+    `Answer ${topics} short questions. Your answers become a brief a volunteer can build from.`,
+  choiceNote: "Your choice goes into the reply box below. Change the words if you like, then press Send.",
+  thinking: { next: "Preparing your next question…", brief: "Updating your brief…" },
+  topicsAnswered: (agreed: number, total: number) => `${agreed} of ${total} topics answered`,
+  keptOpenCount: (count: number) => `${count} kept open`,
+  readyToReview: "Ready to review",
+  headerReview: "Review",
+  account: "Account",
+  replyLimits: "Reply limits",
+  accountLimits: (left: number) => `Reply limits · ${left} free today`,
+  usageLine: {
+    freeLow: (left: number) =>
+      `Only ${left} ${left === 1 ? "free reply" : "free replies"} left today · no charge`,
+    freeNone: (reset: string) =>
+      reset.length > 0
+        ? `No free replies left today. Your draft stays; replies return at ${reset}.`
+        : "No free replies left today. Your draft stays.",
+    paid: (fuel: string) => `${fuel} fuel left · paid reply`,
+  },
+  limitsHeadline: (left: number) => `${left} free ${left === 1 ? "reply" : "replies"} left today`,
+  limitsRules: [
+    "Each answer you send, and the AI's reply to it, uses one free reply. Keeping a question open with “I'm not sure yet” is free.",
+    "Reading files, editing your brief, keeping a question open with “I'm not sure yet”, and finishing are always free.",
+    "When 3 or fewer free replies are left, a short line above the message box tells you.",
+  ],
   acceptedTypes: "A PDF or a picture (PNG, JPEG, GIF or WebP).",
   sampleData: "Use sample or redacted data, not real records. ai4good and your volunteer will see it.",
   fileLimit: "Free projects can add 3 files in the planning chat.",
@@ -167,6 +200,40 @@ export const TEXT = {
     intro:
       "This is your brief as it stands, in your words. Edit any section before you finish. Nothing here is rewritten by the AI.",
     openTitle: (open: number) => (open === 1 ? "1 question is still open" : `${open} questions are still open`),
+    phoneIntro: "This is your brief in your words. A volunteer reads it before they agree to build. Editing is free, and the AI does not rewrite it.",
+    openJump: (open: number) =>
+      `${open === 1 ? "1 question is still open" : `${open} questions are still open`} · see them ↓`,
+    stillToDecide: "Still to decide",
+    neededToFinish: "Needed to finish",
+    notDecided: "Not decided yet.",
+    keyIntro: (titles: string) =>
+      `To finish, answer ${titles}. The other open questions can stay open: a volunteer will ask about them before building starts.`,
+    gateKey: (titles: string) => `To finish, answer ${titles} first. Finishing is free.`,
+    added: (title: string) => `Added to your brief: ${title}`,
+    undo: "Undo",
+    savedBanner: "Brief saved, not yet published. Editing a section reopens it, and you confirm again.",
+    publishedBanner: "Published. Volunteers can see this brief. Editing a section reopens it, and you confirm again.",
+    backToStatus: "Back to project status",
+    statusSaved: "Your brief is saved",
+    statusPublished: "Your project is published",
+    statusPublishedChip: "Published · volunteers can see it",
+    statusOpen: (open: number) =>
+      open === 0 ? "Every question has an answer." : `${open} ${open === 1 ? "question stays" : "questions stay"} open in it for the volunteer.`,
+    nextVolunteer: "Next: find a volunteer",
+    nextVolunteerBody:
+      "Find a volunteer shows you what volunteers will see, then you publish. Once published, volunteers on ai4good can see it straight away, and ai4good helps you match with one. You can still edit the brief until a volunteer starts work.",
+    seeBrief: "See your brief",
+    previewTitle: (project: string, org: string) => `${project} · ${org}.`,
+    previewOpen: "Still to decide. The volunteer will ask you.",
+    publishNote: (open: number) =>
+      open === 0
+        ? "You can still edit the brief until a volunteer starts work."
+        : `${open} ${open === 1 ? "question is" : "questions are"} still open. Volunteers see them as still to decide. You can still edit the brief until a volunteer starts work.`,
+    publish: "Publish brief",
+    notYet: "Not yet",
+    publishedTitle: "What happens now",
+    publishedBody:
+      "Volunteers can now see your brief, and ai4good is looking for a match. We will email you when a volunteer is interested. Nothing else is needed from you today.",
     openNote: (open: number) =>
       open === 1
         ? "You can finish with it open. It stays in this document for the ai4good team and the volunteer."

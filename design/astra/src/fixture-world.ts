@@ -209,7 +209,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (actual !== "unavailable" && request.expectedCharge !== actual) {
         return refusal("mode-changed", TEXT.modeChanged);
       }
-      const charged = charge(state.usage);
+      const keptOpen =
+        request.answers.length > 0 && request.answers.every((answer) => !answer.certain) && request.message.trim() === "";
+      const charged = keptOpen
+        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "free" as const } } }
+        : charge(state.usage);
       if (!charged) {
         return refusal(
           "daily-limit",
