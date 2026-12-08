@@ -1,4 +1,6 @@
 alter table public.projects add column deleted_at timestamptz;
+alter table public.projects drop constraint projects_name_check;
+alter table public.projects add constraint projects_name_check check (name = '' or length(btrim(name)) > 0);
 
 alter policy projects_select_org_member on public.projects
   using (public.viewer_is_org_member(org_id) and deleted_at is null);
@@ -645,6 +647,40 @@ $$;
 revoke execute on function public.read_public_project(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.read_public_project(uuid) to service_role;
 
+create or replace function public.need_intake_submit(v_need public.need_intakes, p_account_id uuid)
+returns boolean
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_submitted_at timestamptz;
+begin
+  if v_need.stage = 'discovery_in_progress' then return false; end if;
+  if (select name from public.projects where id = v_need.project_id) = '' then
+    raise exception 'project_need refuses submission of %: the title is missing', v_need.project_id
+      using errcode = '22023', detail = 'invalid-name';
+  end if;
+  if btrim(coalesce(v_need.description, ''), E' \t\r\n\f' || chr(160)) = '' then
+    raise exception 'project_need refuses submission of %: the problem description is missing', v_need.project_id
+      using errcode = 'P0001', detail = 'missing-description';
+  end if;
+  v_submitted_at := clock_timestamp();
+  update public.need_intakes set stage = 'discovery_in_progress', submitted_at = v_submitted_at, updated_at = v_submitted_at
+   where project_id = v_need.project_id;
+  perform public.append_audit_event(
+    'need_intake_submitted', p_account_id, null, v_need.org_id, 'need intake submitted',
+    jsonb_build_object(
+      'project_id', v_need.project_id, 'org_id', v_need.org_id,
+      'title', (select name from public.projects where id = v_need.project_id),
+      'description', v_need.description, 'urgency', v_need.urgency,
+      'submitted_at', v_submitted_at
+    ), v_submitted_at
+  );
+  return true;
+end;
+$$;
+revoke execute on function public.need_intake_submit(public.need_intakes, uuid) from public, anon, authenticated, service_role;
+
 create or replace function public.project_need(
   p_account_id uuid,
   p_organization_id uuid,
@@ -700,9 +736,8 @@ begin
       raise exception 'project_need refuses an unknown intake field'
         using errcode = '22023', detail = 'invalid-request';
     end if;
-    v_title := btrim(p_payload->>'title', E' \t\r\n\f' || chr(160));
-    if jsonb_typeof(p_payload->'title') is distinct from 'string' or v_title is null or v_title = '' then
-      raise exception 'project_need requires a non-empty title'
+    if jsonb_typeof(p_payload->'title') is distinct from 'string' then
+      raise exception 'project_need requires a text title'
         using errcode = '22023', detail = 'invalid-name';
     end if;
     if (p_payload ? 'description' and jsonb_typeof(p_payload->'description') not in ('string', 'null'))
@@ -710,11 +745,16 @@ begin
       raise exception 'project_need requires text intake fields'
         using errcode = '22023', detail = 'invalid-request';
     end if;
+    v_title := btrim(p_payload->>'title', E' \t\r\n\f' || chr(160));
     v_description := case when btrim(p_payload->>'description', E' \t\r\n\f' || chr(160)) <> '' then p_payload->>'description' else null end;
     v_urgency := p_payload->>'urgency';
     if v_urgency is not null and v_urgency not in ('urgent', 'soon', 'flexible') then
       raise exception 'project_need refuses an unknown urgency'
         using errcode = '22023', detail = 'invalid-request';
+    end if;
+    if v_title = '' and v_description is null and v_urgency is null then
+      raise exception 'project_need requires a title, a description or an urgency'
+        using errcode = '22023', detail = 'invalid-name';
     end if;
 
     insert into public.projects (org_id, name) values (p_organization_id, v_title) returning id into v_project_id;

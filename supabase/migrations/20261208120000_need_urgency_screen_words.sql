@@ -28,17 +28,25 @@ begin
   v_title := v_old_title;
   if p_patch ? 'title' then
     v_title := btrim(p_patch->>'title', E' \t\r\n\f' || chr(160));
-    if v_title is null or v_title = '' then
-      raise exception 'a need requires a non-empty title'
+    if v_title = '' and v_need.stage <> 'draft' then
+      raise exception 'a posted need requires a non-empty title'
         using errcode = '22023', detail = 'invalid-name';
     end if;
   end if;
   if p_patch ? 'description' then
     v_description := case when btrim(p_patch->>'description', E' \t\r\n\f' || chr(160)) <> '' then p_patch->>'description' else null end;
+    if v_description is null and v_need.stage <> 'draft' then
+      raise exception 'a posted need requires a problem description'
+        using errcode = 'P0001', detail = 'missing-description';
+    end if;
   end if;
   if p_patch ? 'urgency' then
     if p_patch->>'urgency' not in ('urgent', 'soon', 'flexible') then
       raise exception 'a need requires a known urgency'
+        using errcode = '22023', detail = 'invalid-request';
+    end if;
+    if p_patch->>'urgency' is null and v_need.stage <> 'draft' then
+      raise exception 'a posted need requires an urgency'
         using errcode = '22023', detail = 'invalid-request';
     end if;
     v_urgency := (p_patch->>'urgency')::public.need_urgency;

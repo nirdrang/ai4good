@@ -2,7 +2,7 @@ import type { Caller } from './caller.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
 import { contactsIn } from './personal-details.ts';
 import { TENANT_NOT_FOUND, TENANT_READ_FAILED, type CallerReads, type ReadResult, type TenantReads } from './tenant-reads.ts';
-import { isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
+import { isRecord, refuseWrite, uuidField, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
 
 export const NEED_STAGES = ['draft', 'discovery_in_progress'] as const;
 export type NeedStage = (typeof NEED_STAGES)[number];
@@ -64,8 +64,7 @@ export function decideProjectNeed(input: AccountWriteRouteInput): WriteRouteDeci
   if (Object.keys(body).some((key) => !['organizationId', 'action', 'title', 'description', 'urgency'].includes(key))) {
     return refuseWrite('invalid-request', 400, 'a need write contains an unknown intake field');
   }
-  const title = stringField(body.title);
-  if (title === null) return refuseWrite('invalid-name', 400, 'a need requires a non-empty title');
+  if (typeof body.title !== 'string') return refuseWrite('invalid-name', 400, 'a need requires a text title');
   if (body.description !== undefined && body.description !== null && typeof body.description !== 'string') {
     return refuseWrite('invalid-request', 400, 'a need description must be text');
   }
@@ -73,9 +72,14 @@ export function decideProjectNeed(input: AccountWriteRouteInput): WriteRouteDeci
   if (urgency !== null && (typeof urgency !== 'string' || !(NEED_URGENCIES as readonly string[]).includes(urgency))) {
     return refuseWrite('invalid-request', 400, 'a need requires a known urgency');
   }
+  const title = body.title.trim();
+  const description = descriptionField(body.description);
+  if (title === '' && description === null && urgency === null) {
+    return refuseWrite('invalid-name', 400, 'a need requires a title, a description or an urgency');
+  }
   return { ok: true, args: {
     p_account_id: input.caller.id, p_organization_id: input.target, p_action: 'start', p_project_id: null,
-    p_payload: { title, description: descriptionField(body.description), urgency: urgency as NeedUrgency | null },
+    p_payload: { title, description, urgency: urgency as NeedUrgency | null },
   } };
 }
 
@@ -112,11 +116,7 @@ function parseNeedPatch(value: unknown): WriteRouteDecision<NeedPatch> {
     return refuseWrite('invalid-request', 400, 'a need patch requires known fields with valid types');
   }
   const patch: NeedPatch = {};
-  if ('title' in value) {
-    const title = stringField(value.title);
-    if (title === null) return refuseWrite('invalid-name', 400, 'a need requires a non-empty title');
-    patch.title = title;
-  }
+  if ('title' in value) patch.title = (value.title as string).trim();
   if ('description' in value) patch.description = descriptionField(value.description);
   if ('urgency' in value) patch.urgency = value.urgency as NeedUrgency | null;
   return { ok: true, args: patch };
