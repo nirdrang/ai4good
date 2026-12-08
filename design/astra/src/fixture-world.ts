@@ -12,9 +12,11 @@ import type {
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
 import { nextFileId, nextOpenQuestions, questionForTopic, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
-import type { Pace, ScreenScenario } from "./givens";
+import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
+
+const FILE_MEDIA_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"];
 
 export type AppliedTurn = {
   assistantId: string;
@@ -438,7 +440,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       }
       const confirmation: Confirmation = {
         revision: input.revision,
-        approver: "Sam Taylor",
+        approver: SAMPLE_ACCOUNT.name,
         at: new Date().toISOString(),
         acceptedGaps: open.map((topic) => ({
           topicId: topic.id,
@@ -509,8 +511,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     const file = discoveryFile(next, fileId);
     if (!file || file.status.kind !== "reading") return;
     const script = scriptForName(file.name);
-    file.status = { kind: "ready", facts: script.facts };
-    if (!next.confirmation) file.tookFromIt = script.fact;
+    file.status = { kind: "ready", facts: script.facts.length };
+    if (!next.confirmation) file.tookFromIt = script.facts.join(" ");
     commit(next);
   }
 
@@ -544,14 +546,16 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     const lines: string[] = [];
     for (const file of state.files) {
       if (file.status.kind !== "ready" || file.tookFromIt === null) continue;
-      if (shown.includes(file.tookFromIt)) continue;
-      lines.push(scriptForName(file.name).report);
+      const report = scriptForName(file.name).report;
+      if (shown.includes(report)) continue;
+      lines.push(report);
     }
     return lines.join("\n\n");
   }
 
   function fileRefusal(file: File): { kind: string; reason: string } | null {
     if (state.confirmation) return { kind: "finished", reason: TEXT.filesFinished };
+    if (!FILE_MEDIA_TYPES.includes(file.type)) return { kind: "unsupported-file-type", reason: TEXT.fileType };
     const discoveryCount = state.files.length;
     if (!state.project.funded && discoveryCount >= 3) return { kind: "file-limit", reason: TEXT.fileLimit };
     if (state.files.some((item) => item.name === file.name)) {

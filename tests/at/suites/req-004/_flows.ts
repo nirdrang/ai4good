@@ -324,7 +324,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   } else await eventually(
     'the read is ready and the hint is gone',
     () => screen.review.text(),
-    (text) => text.includes('I found three facts in shift-notes.pdf') && !text.includes(TEXT.fileStillReading),
+    (text) => text.includes('Shifts are listed by kitchen and by day.') && !text.includes(TEXT.fileStillReading),
     8_000,
   );
   expect(await screen.review.finishDisabled(), 'Finish Discovery is available when the read is ready').toBe(false);

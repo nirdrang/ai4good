@@ -24,6 +24,7 @@ import {
   type Route,
   type ScreenProps,
 } from "./components";
+import { SAMPLE_ACCOUNT } from "./givens";
 import { invalidateApproval, usd } from "./model";
 
 export function Dashboard({
@@ -38,7 +39,7 @@ export function Dashboard({
     <>
       <PageTitle
         eyebrow="Harbor Community Kitchen"
-        title="Good morning, Sam."
+        title={`Good morning, ${SAMPLE_ACCOUNT.name.split(" ")[0]}.`}
         action={
           <Button testId="dashboard-continue" variant="primary" onClick={() => navigate(next)}>
             <Next>{submitted ? "View review status" : "Continue your project"}</Next>

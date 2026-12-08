@@ -409,8 +409,12 @@ function Workspace() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <span className="avatar" aria-label="Sam Taylor">
-            ST
+          <span className="avatar" aria-label={SAMPLE_ACCOUNT.name}>
+            {SAMPLE_ACCOUNT.name
+              .split(" ")
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("")}
           </span>
           <button
             type="button"

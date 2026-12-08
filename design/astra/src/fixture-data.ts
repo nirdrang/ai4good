@@ -10,7 +10,7 @@ import type {
   Importance,
   SuggestedAnswer,
 } from "../../../src/lib/discovery-stream";
-import { GIVEN, type ScreenScenario } from "./givens";
+import { GIVEN, SAMPLE_ACCOUNT, type ScreenScenario } from "./givens";
 
 const NEED =
   "We coordinate 45 volunteers across three community kitchens using spreadsheets and messages. Filling shifts takes four hours every week, and last-minute gaps are easy to miss.";
@@ -27,8 +27,7 @@ export type FileScript = {
   id: string;
   name: string;
   size: string;
-  facts: number;
-  fact: string;
+  facts: string[];
   report: string;
 };
 
@@ -42,24 +41,36 @@ const FILE_SCRIPTS: readonly FileScript[] = [
     id: "volunteer-rota",
     name: "volunteer-rota.pdf",
     size: "48 KB",
-    facts: 4,
-    fact: ROTA_FACT,
+    facts: [
+      "Last month 38 of your 45 volunteers booked at least one shift.",
+      "The same 20 people filled most shifts.",
+      "Shifts are 4 hours long.",
+      "Each kitchen needs three volunteers per shift.",
+    ],
     report: `I finished reading volunteer-rota.pdf, and it shows that ${ROTA_FACT}.`,
   },
   {
     id: "sunday-gaps",
     name: "sunday-gaps.pdf",
     size: "6 KB",
-    facts: 3,
-    fact: SUNDAY_FACT,
+    facts: [
+      "There were 14 empty Sunday shifts this year.",
+      "Most of them were in August.",
+      "Most of them were at the harbor kitchen.",
+    ],
     report: `I finished reading sunday-gaps.pdf, and it shows that ${SUNDAY_FACT}.`,
   },
   {
     id: "kitchen-rules",
     name: "kitchen-rules.pdf",
     size: "31 KB",
-    facts: 5,
-    fact: KITCHEN_FACT,
+    facts: [
+      "Volunteers must be 16 or older.",
+      "Volunteers finish a hygiene course before their first shift.",
+      "Each shift has one shift lead.",
+      "Volunteers sign in when they arrive.",
+      "Volunteers cancel at least a day ahead.",
+    ],
     report: `I finished reading kitchen-rules.pdf, and it shows that ${KITCHEN_FACT}.`,
   },
 ];
@@ -81,14 +92,16 @@ export function nextFileId(name: string, taken: readonly string[]): string {
 export function scriptForName(name: string): FileScript {
   const found = FILE_SCRIPTS.find((item) => item.name === name);
   if (found) return found;
-  const fact = `I found three facts in ${name} that matter for your need.`;
   return {
     id: "",
     name,
     size: "1 KB",
-    facts: 3,
-    fact,
-    report: `I finished reading ${name}, and it shows that ${fact}`,
+    facts: [
+      "Shifts are listed by kitchen and by day.",
+      "Most shifts need three volunteers.",
+      "Sunday evening shifts have the most gaps.",
+    ],
+    report: `I finished reading ${name}, and it shows that shifts are listed by kitchen and by day.`,
   };
 }
 
@@ -287,7 +300,7 @@ function discoveryFiles(): DiscoveryFile[] {
       id: script.id,
       name: script.name,
       sizeBytes: kilobytes(script.size),
-      status: { kind: "ready", facts: script.facts },
+      status: { kind: "ready", facts: script.facts.length },
       tookFromIt: null,
     };
   });
@@ -352,7 +365,7 @@ function brief(): BriefSnapshot {
       id: "rules",
       title: "Booking rules",
       plannedQuestion: "Which booking rules should the tool enforce?",
-      why: "You said volunteers book themselves, so the tool needs limits.",
+      why: "If volunteers book themselves, the tool needs limits.",
       suggestion: "Weekly shift limit",
     }),
   ];
@@ -612,7 +625,7 @@ function tookFile(name: string, took: string): DiscoveryFile {
     id: script.id,
     name,
     sizeBytes: kilobytes(script.size),
-    status: { kind: "ready", facts: script.facts },
+    status: { kind: "ready", facts: script.facts.length },
     tookFromIt: took,
   };
 }
@@ -865,7 +878,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
     usage: midUsage(false),
     confirmation: {
       revision: given.revision,
-      approver: "Sam Taylor",
+      approver: SAMPLE_ACCOUNT.name,
       at: "2026-09-29T12:00:00.000Z",
       acceptedGaps: [
         { topicId: "info", title: info.title, importance: info.importance, reason: info.why },
