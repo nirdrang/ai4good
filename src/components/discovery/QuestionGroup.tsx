@@ -8,6 +8,8 @@ import type { Draft } from "./model";
 export function QuestionGroup({
   question,
   draft,
+  inReplyBox,
+  replyBox,
   tag,
   focused,
   focusNonce,
@@ -19,6 +21,8 @@ export function QuestionGroup({
 }: {
   question: BriefQuestion;
   draft: Draft | undefined;
+  inReplyBox: boolean;
+  replyBox: boolean;
   tag: "carried" | "changing" | "review" | null;
   focused: boolean;
   focusNonce: number;
@@ -30,6 +34,8 @@ export function QuestionGroup({
 }) {
   const headingId = useId();
   const firstOption = useRef<HTMLButtonElement>(null);
+  const ownField = useRef<HTMLTextAreaElement>(null);
+  const focusOwn = useRef(false);
   const selected = draft?.kind === "option" ? draft.optionId : null;
   const writing = draft?.kind === "own";
   const uncertain = draft?.kind === "uncertain";
@@ -43,6 +49,11 @@ export function QuestionGroup({
     }, 300);
     return () => window.clearTimeout(timer);
   }, [focused, focusNonce]);
+  useEffect(() => {
+    if (!writing || !focusOwn.current) return;
+    focusOwn.current = false;
+    ownField.current?.focus();
+  }, [writing]);
   return (
     <div
       role="group"
@@ -85,12 +96,16 @@ export function QuestionGroup({
           variant={writing ? "default" : "outline"}
           aria-pressed={writing}
           className="h-auto min-h-11 justify-start whitespace-normal"
-          onClick={() => onPick(question.id, writing ? null : { kind: "own", text: "" })}
+          onClick={() => {
+            focusOwn.current = !writing;
+            onPick(question.id, writing ? null : { kind: "own", text: "" });
+          }}
         >
           {NAME.writeOwn}
         </Button>
-        {writing ? (
+        {writing && !inReplyBox ? (
           <Textarea
+            ref={ownField}
             aria-label={NAME.ownAnswer(question.text)}
             rows={2}
             value={draft?.kind === "own" ? draft.text : ""}
@@ -109,7 +124,7 @@ export function QuestionGroup({
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
       </div>
-      <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p>
+      {replyBox ? <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p> : null}
       {onSave ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!canSave} onClick={onSave}>

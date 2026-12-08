@@ -79,6 +79,27 @@ export function currentQuestions(
   });
 }
 
+export function replyTarget(brief: BriefSnapshot, reopened: readonly string[]): BriefQuestion | null {
+  const questions = currentQuestions(brief, reopened);
+  const changing = [...reopened].reverse().find((id) => questions.some((question) => question.id === id));
+  if (changing) return questions.find((question) => question.id === changing) ?? null;
+  const asked = questions.filter((question) => !reopened.includes(question.id));
+  const open = asked.find(
+    (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
+  );
+  return open ?? asked[0] ?? null;
+}
+
+export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
+  const text = answerText(question, draft);
+  if (!text) return false;
+  const topic = brief.topics.find((item) => item.id === question.topicId);
+  if (!topic || topic.needsReview === true) return true;
+  if (topic.state.kind === "agreed") return topic.state.answer !== text;
+  if (topic.state.kind === "not-sure") return text !== NAME.notSure;
+  return true;
+}
+
 export type PresentedMessage = {
   id: string;
   role: "user" | "assistant";

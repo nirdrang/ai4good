@@ -19,6 +19,8 @@ export function Conversation({
   messages,
   questions,
   drafts,
+  bound,
+  replyBox,
   highlight,
   focusId,
   focusNonce,
@@ -42,6 +44,8 @@ export function Conversation({
   messages: readonly DiscoveryUIMessage[];
   questions: readonly BriefQuestion[];
   drafts: Readonly<Record<string, Draft>>;
+  bound: string | null;
+  replyBox: boolean;
   highlight: { messageId: string; text: string } | null;
   focusId: string | null;
   focusNonce: number;
@@ -194,6 +198,8 @@ export function Conversation({
           key={question.id}
           question={question}
           draft={drafts[question.id]}
+          inReplyBox={bound === question.id}
+          replyBox={replyBox}
           tag={tags[question.id] ?? null}
           focused={focusId === question.id}
           focusNonce={focusNonce}

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
-import { NAME, SCREEN, TEXT } from "./a11y";
+import { SCREEN, TEXT } from "./a11y";
 import { BriefCard, BriefDialog, BriefSide } from "./BriefPanel";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { FileOverlay } from "./FilePanel";
 import { FilesCard } from "./FilesCard";
 import {
-  answerText,
+  changeSavable,
   confirmationCurrent,
   currentQuestions,
   progressOf,
@@ -91,16 +91,6 @@ function tagFor(
   return null;
 }
 
-function canSaveQuestion(question: BriefQuestion, discovery: ReturnType<typeof useDiscovery>): boolean {
-  const text = answerText(question, discovery.drafts[question.id]);
-  if (!text) return false;
-  const topic = discovery.brief.topics.find((item) => item.id === question.topicId);
-  if (!topic || topic.needsReview === true) return true;
-  if (topic.state.kind === "agreed") return topic.state.answer !== text;
-  if (topic.state.kind === "not-sure") return text !== NAME.notSure;
-  return true;
-}
-
 function Loaded({
   port,
   account,
@@ -121,7 +111,7 @@ function Loaded({
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
-  const discovery = useDiscovery(port, initial, active, returnFocus, draftKey);
+  const discovery = useDiscovery(port, initial, active, returnFocus, draftKey, phone);
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
@@ -153,7 +143,9 @@ function Loaded({
   const visible = discovery.oneAtATime ? questions.slice(discovery.questionIndex, discovery.questionIndex + 1) : questions;
   const offerSave = (questionId: string) =>
     discovery.reopened.includes(questionId) || (finished && discovery.pinned.includes(questionId));
-  const editPending = questions.some((question) => offerSave(question.id) && canSaveQuestion(question, discovery));
+  const editPending = questions.some(
+    (question) => offerSave(question.id) && changeSavable(discovery.brief, question, discovery.drafts[question.id]),
+  );
   const blocked = discovery.replying ? TEXT.finishBlocked.reply : editPending ? TEXT.finishBlocked.edit : null;
   const saveState = discovery.saving
     ? TEXT.saveState.saving
@@ -227,6 +219,8 @@ function Loaded({
       messages={discovery.messages}
       questions={visible}
       drafts={discovery.drafts}
+      bound={discovery.bound}
+      replyBox={!finished}
       highlight={discovery.highlight}
       focusId={discovery.focus?.id ?? null}
       focusNonce={discovery.focus?.nonce ?? 0}
@@ -244,7 +238,7 @@ function Loaded({
       onCancel={discovery.cancelChange}
       canSave={(questionId) => {
         const question = visible.find((item) => item.id === questionId);
-        return question !== undefined && canSaveQuestion(question, discovery);
+        return question !== undefined && changeSavable(discovery.brief, question, discovery.drafts[question.id]);
       }}
       onShowOne={discovery.showOne}
       onShowTogether={discovery.showTogether}

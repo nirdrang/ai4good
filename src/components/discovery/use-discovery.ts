@@ -12,6 +12,7 @@ import type {
 import { NAME } from "./a11y";
 import {
   answerText,
+  changeSavable,
   confirmationCurrent,
   currentQuestions,
   dataTierOf,
@@ -23,6 +24,7 @@ import {
   missingKeyTopics,
   openForReview,
   progressOf,
+  replyTarget,
   reviewGate,
   reviewSections,
   type Draft,
@@ -48,6 +50,7 @@ export type DiscoveryController = {
   confirmation: Confirmation | null;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
+  bound: string | null;
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
@@ -213,6 +216,7 @@ export function useDiscovery(
   active = true,
   returnFocus: { questionId: string; nonce: number } | null = null,
   draftKey: string | null = null,
+  oneBox = false,
 ): DiscoveryController {
   const [saved] = useState(() => readDraft(draftKey));
   const [brief, setBrief] = useState(initial.brief);
@@ -354,8 +358,10 @@ export function useDiscovery(
     return draft && draftReady(question.id, question.options, draft) ? [draft] : [];
   });
   const keptOpenOnly = !hasNote && readyDrafts.length > 0 && readyDrafts.every((draft) => draft.kind === "uncertain");
-  const canSend =
-    !busy && (usage.nextReply !== "unavailable" || keptOpenOnly) && (requiredDone ? hasDraft : hasDraft || hasNote);
+  const changing = bound !== null && reopened.includes(bound) ? brief.questions.find((item) => item.id === bound) : undefined;
+  const canSend = changing
+    ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
+    : !busy && (usage.nextReply !== "unavailable" || keptOpenOnly) && (requiredDone ? hasDraft : hasDraft || hasNote);
   const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
 
   function pick(questionId: string, draft: Draft | null) {
@@ -377,7 +383,8 @@ export function useDiscovery(
 
   function type(text: string) {
     setComposerText(text);
-    const questionId = boundRef.current;
+    const questionId =
+      boundRef.current ?? (oneBox ? (replyTarget(briefRef.current, reopenedRef.current)?.id ?? null) : null);
     const question = questionId ? briefRef.current.questions.find((item) => item.id === questionId) : undefined;
     if (!questionId || !question) return;
     const draft = draftFromReply(question, text);
@@ -387,7 +394,9 @@ export function useDiscovery(
       else next[questionId] = draft;
       return next;
     });
-    if (draft === null) setBound(null);
+    const nextBound = draft === null ? null : questionId;
+    boundRef.current = nextBound;
+    setBound(nextBound);
   }
 
   function remember(opener: DiscoveryOpener) {
@@ -462,7 +471,49 @@ export function useDiscovery(
     setFiles(loaded.value.files);
   }
 
+  async function saveChange(questionId: string) {
+    if (savingChange.current || sending.current) return;
+    const briefNow = briefRef.current;
+    const question = briefNow.questions.find((item) => item.id === questionId);
+    if (!question) return;
+    const text = answerText(question, draftsRef.current[questionId]);
+    if (!text) return;
+    savingChange.current = true;
+    try {
+      const result = await tracked(port.saveBriefEdit({
+        sectionId: question.topicId,
+        text,
+        baseRevision: briefNow.revision,
+      }));
+      if (!result.ok) {
+        setRefusal(result.refusal);
+        return;
+      }
+      setBrief((current) => newerBrief(current, result.value));
+      setDrafts((current) => {
+        const next = { ...current };
+        delete next[questionId];
+        return next;
+      });
+      if (boundRef.current === questionId) {
+        boundRef.current = null;
+        setBound(null);
+        setComposerText("");
+      }
+      setReopened((current) => current.filter((id) => id !== questionId));
+      setPinned((current) => current.filter((id) => id !== questionId));
+      setRefusal(null);
+    } finally {
+      savingChange.current = false;
+    }
+  }
+
   async function send() {
+    const target = boundRef.current;
+    if (target !== null && reopenedRef.current.includes(target)) {
+      await saveChange(target);
+      return;
+    }
     if (confirmationCurrent(briefRef.current, confirmationRef.current)) return;
     if (sending.current) return;
     if (chat.status === "submitted" || chat.status === "streaming") return;
@@ -549,9 +600,10 @@ export function useDiscovery(
     confirmation,
     messages,
     drafts,
+    bound,
     composerText,
     canSend,
-    paidSend: usage.nextReply === "paid",
+    paidSend: usage.nextReply === "paid" && !changing,
     refusal,
     reopened,
     pinned,
@@ -569,37 +621,7 @@ export function useDiscovery(
     pick,
     setComposerText: type,
     send,
-    async saveChange(questionId) {
-      if (savingChange.current || sending.current) return;
-      const briefNow = briefRef.current;
-      const question = briefNow.questions.find((item) => item.id === questionId);
-      if (!question) return;
-      const text = answerText(question, draftsRef.current[questionId]);
-      if (!text) return;
-      savingChange.current = true;
-      try {
-        const result = await tracked(port.saveBriefEdit({
-          sectionId: question.topicId,
-          text,
-          baseRevision: briefNow.revision,
-        }));
-        if (!result.ok) {
-          setRefusal(result.refusal);
-          return;
-        }
-        setBrief((current) => newerBrief(current, result.value));
-        setDrafts((current) => {
-          const next = { ...current };
-          delete next[questionId];
-          return next;
-        });
-        setReopened((current) => current.filter((id) => id !== questionId));
-        setPinned((current) => current.filter((id) => id !== questionId));
-        setRefusal(null);
-      } finally {
-        savingChange.current = false;
-      }
-    },
+    saveChange,
     cancelChange(questionId) {
       pick(questionId, null);
       setReopened((current) => current.filter((id) => id !== questionId));
