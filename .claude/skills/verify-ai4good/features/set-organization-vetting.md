@@ -1,6 +1,6 @@
 # Set organization vetting (platform admin vet and unvet)
 
-A platform administrator records that an organization is founder-vetted, or revokes it. A vet
+A platform administrator records that an organization is vetted by ai4good, or revokes it. A vet
 carries the mandated audit fields. Those are the organization's legal or display name, a public
 reference link, and the contact's name and title. They also include the contact's authority
 attestation, one of four evidence types, and a note. The actor and the time are never request
@@ -96,8 +96,8 @@ select utc_day, spent, granted from public.discovery_spend where org_id = '<orga
 Expect `audit_events.actor_label = 'platform_admin:<admin id>'` and `reason` equal to the
 note. Expect two `notification_deliveries` rows, channels `email` and `inapp`, both `state =
 'pending'`, `emitted_by = 'notifications.emitter'`. The email row's `recipient_address` is the
-seat holder's address. The subject is "Your organisation is founder-vetted" on a vet and "Your
-organisation is no longer founder-vetted" on an unvet.
+seat holder's address. The subject is "Your organisation is vetted by ai4good" on a vet and "Your
+organisation is no longer vetted by ai4good" on an unvet.
 
 Mailpit: `GET /api/v1/search?query=to:<ngo address>` holds the signup confirmation only.
 

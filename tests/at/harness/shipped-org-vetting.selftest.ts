@@ -34,13 +34,13 @@ function missingOrgInput(body: Record<string, unknown>): AccountWriteRouteInput 
 }
 
 describe('the shipped publishing permissibility', () => {
-  it('permits publishing only at the founder-vetted tier, and the refusal names that condition', () => {
+  it('permits publishing only at the vetted tier, and the refusal names that condition', () => {
     const vetted = publishingAllowed(true);
     const unverified = publishingAllowed(false);
     expect(vetted).toEqual({ ok: true, value: 'vetted' });
     expect(unverified).toEqual({
       ok: false,
-      reason: 'publishing needs a founder-vetted organisation — this organisation is not founder-vetted',
+      reason: 'publishing needs an organisation vetted by ai4good — this organisation is not vetted by ai4good',
     });
   });
 });
@@ -98,7 +98,7 @@ describe('the shipped vetting decision', () => {
     });
     expect(unvet.ok, 'an unvet of a present organisation was refused').toBe(true);
     if (!unvet.ok) return;
-    expect(unvet.args.p_notice.copy.subject).toBe('Your organisation is no longer founder-vetted');
+    expect(unvet.args.p_notice.copy.subject).toBe('Your organisation is no longer vetted by ai4good');
   });
 });
 
@@ -111,8 +111,8 @@ describe('the shipped vetting outcome notice', () => {
     if (!vetted.ok || !unvetted.ok) return;
     expect(vetted.value.copy.body).not.toMatch(/publish/i);
     expect(unvetted.value.copy.body).not.toMatch(/publish/i);
-    expect(vetted.value.copy.subject).toBe('Your organisation is founder-vetted');
-    expect(unvetted.value.copy.subject).toBe('Your organisation is no longer founder-vetted');
+    expect(vetted.value.copy.subject).toBe('Your organisation is vetted by ai4good');
+    expect(unvetted.value.copy.subject).toBe('Your organisation is no longer vetted by ai4good');
   });
 
   it('returns a refusal when the taxonomy row is missing, and does not throw', () => {

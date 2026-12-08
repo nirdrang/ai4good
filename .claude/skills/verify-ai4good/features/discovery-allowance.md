@@ -1,7 +1,7 @@
 # Discovery allowance (read and debit daily credits)
 
 An NGO admin's organization holds a daily grant of Discovery credits: 10 while unverified, 30
-once founder-vetted. The Discovery agent reads the remaining credits before a turn and debits
+once vetted by ai4good. The Discovery agent reads the remaining credits before a turn and debits
 them after one. The day is the UTC calendar day, taken after a share lock on the organization
 row.
 `remaining` is never stored; it is `granted − spent`. The route creates no conversation and no

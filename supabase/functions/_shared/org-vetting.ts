@@ -50,7 +50,7 @@ export function publishingAllowed(vetted: boolean): Decision<'vetted'> {
   if (vetted === true) return { ok: true, value: 'vetted' };
   return {
     ok: false,
-    reason: 'publishing needs a founder-vetted organisation — this organisation is not founder-vetted',
+    reason: 'publishing needs an organisation vetted by ai4good — this organisation is not vetted by ai4good',
   };
 }
 

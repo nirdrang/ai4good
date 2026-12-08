@@ -318,7 +318,7 @@ Never design any of the following into any screen:
 - Editable requirement status anywhere (In Progress only from the volunteer's pull, Done only
   from verified completion; violations auto-revert) — and **never any dev-tree content** on an
   NGO or public surface (d82).
-- A "verified" public claim — the v1 flag may render only as **"founder-vetted"** (REQ-002).
+- A "verified" public claim — the v1 flag may render only as **"Vetted by ai4good"** (REQ-002; d109, before it "founder-vetted").
 
 ## 11. Screen inventory (design in batch order)
 
@@ -333,7 +333,7 @@ lifecycle badges.
 |---|--------|------------------------|--------|-----|
 | 1 | Marketing landing + waitlist | Explain the model honestly (coordination layer, fuel, open source); dual CTAs (NGO / volunteer); allow-list beta → waitlist form | open-beta / waitlist | Promise |
 | 2 | Sign up / log in | Email+password, GitHub, Google. **Volunteer signup requires GitHub link** (imports stats). NGO signup fires the full ToS+Promise acknowledgment (gates project creation; captures name/title/authority). The approved canvas copy is `design/canvas/sign-in/project/` (screen design 2026-11-27: account type first, confirm the email before sign-in, one finish step per account type, Finish later). | error, loading, awaiting-email-confirm | REQ-001/007 |
-| 3 | NGO org profile | Name, mission, country, website, logo. Vetting status display: unverified (10 credits/day, can't publish) vs **founder-vetted** (30/day, can publish+fund). No self-serve doc upload — vetting happens in concierge onboarding. **Screen design 2026-11-28 (d108):** sign-up names the organisation; the first sign-in opens this page to finish the profile (mission and country required, website and logo optional, logo PNG/JPEG/WebP up to 2 MB, initials without one); the page says the profile shows beside each posted project and the admin's own name and email stay private; later sign-ins open Your projects with the organisation card, its vetting state and the projects by stage | unverified / vetted | REQ-002 |
+| 3 | NGO org profile | Name, mission, country, website, logo. Vetting status display: unverified (10 credits/day, can't publish) vs **Vetted by ai4good** (30/day, can publish+fund). No self-serve doc upload — vetting happens in concierge onboarding. **Screen design 2026-11-28 (d108):** sign-up names the organisation; the first sign-in opens this page to finish the profile (mission and country required, website and logo optional, logo PNG/JPEG/WebP of any size since d109, initials without one); the page says the profile shows beside each posted project and the admin's own name and email stay private; later sign-ins open Your projects with the organisation card, its vetting state and the projects by stage. **Change 2026-12-04 (d109, change order 019):** the vetted label is "Vetted by ai4good"; vetting is a check of the organisation's registration details by the ai4good team, not a call (the not-vetted line says "ai4good checks your organisation's registration details"); the logo has no size limit: PNG/JPEG/WebP of any size, shrunk on the device to at most 512 px on its longest side and stored as PNG or WebP under 2 MB, and the hint reads "PNG, JPEG or WebP, any size" | unverified / vetted | REQ-002 |
 | 4 | Volunteer profile | GitHub-imported stats (languages, repos, contributions), skills, causes, availability h/week, optional bio | import loading | REQ-007 |
 
 ### Batch 2 — NGO: need → Discovery → publish

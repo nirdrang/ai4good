@@ -1,0 +1,5 @@
+I've completed the main desktop profile, projects, and edit-guard checks, and the full desktop keyboard and sign-out test suite is finishing up now. Once it reports back, I'll review the screenshots and run the phone-size tests across all four scenarios.
+Desktop keyboard navigation, focus trapping, logo persistence, and dirty sign-out checks are all complete. I'm now running the phone-size (390×844, touch) suite across all four scenarios and will inspect the mobile screenshots as soon as it finishes.
+The phone-size suite is working through `home-vetted` now; once it finishes, I'll review the remaining mobile screenshots and test any extra edge cases like the mobile header Back button and the header Sign in button.
+I checked the phone `< Back` button on `Edit the organisation profile`—when you have unsaved edits at the top of the page, tapping `< Back` scrolls straight down to the inline `Discard your changes?` confirmation. Waiting on the final desktop edge-case checks to wrap up.
+I'm waiting for the final edge-case script to wrap up, then I'll verify focus and Tab order on the signed-out screen before putting together Omar's review.

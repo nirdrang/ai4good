@@ -8,7 +8,7 @@ Authoritative reference: Out of Scope = never built; this section = when feature
 
 **Foundation:**
 - REQ-001 — Auth: email + GitHub + Google.
-- REQ-002 minimal — NGO trust via the audited founder-vetted action (→RM-6).
+- REQ-002 minimal — NGO trust via the audited vet action, shown as "Vetted by ai4good" (→RM-6).
 - REQ-003 — Project Need intake.
 - REQ-007 — Volunteer profile + concierge matching (enforce-match, one-action consent, match log).
 - REQ-011 minimal — Public read-only newest-first listings (→RM-8, RM-21).

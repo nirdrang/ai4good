@@ -30,7 +30,7 @@ No project is guaranteed to reach completion: volunteers may ghost (inactivity �
 - Bounded financial risk: NGO-chosen per-project fuel budgets; nothing charged beyond commitment.
 - A transparent volunteer track record: completion credit from day one (→ RM-3), never stars; every repo is MIT from setup validation onward and normally public, so the portfolio is normally visible on GitHub throughout the build — an active REQ-031 hide may interrupt canonical visibility, never MIT licensing or already-distributed copies.
 - Open-source IP norms: MIT rights are never revoked — copies and forks already made persist; no lock-in.
-- NGO-side vetting (REQ-002, founder-vetted in v1) that gates against fraudulent and abusive demand.
+- NGO-side vetting (REQ-002, "Vetted by ai4good" in v1) that gates against fraudulent and abusive demand.
 - Escalation paths on stalls: messaging (REQ-015) and notifications (REQ-016); post-completion issue surfacing (→ RM-4; in v1, re-engage via a new project).
 - A genuine attempt to ship: motivated volunteers, AI leverage, real NGO problems.
 

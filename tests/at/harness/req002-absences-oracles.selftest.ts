@@ -33,7 +33,7 @@ describe('scanTrustWording refusals', () => {
     {
       path: 'supabase/functions/_shared/notification-copy.ts',
       text:
-        "subject: 'Your organisation is founder-vetted';\n" +
+        "subject: 'Your organisation is vetted by ai4good';\n" +
         "body: 'A platform administrator vetted your organisation. Your daily Discovery allowance is now the vetted grant.';\n" +
         "if (text(payload, 'outcome') === 'vetted') return subject;\n",
     },
@@ -47,16 +47,20 @@ describe('scanTrustWording refusals', () => {
     },
     {
       path: 'supabase/functions/_shared/org-vetting.ts',
-      text: "reason: 'publishing needs a founder-vetted organisation — this organisation is not founder-vetted';\n",
+      text: "reason: 'publishing needs an organisation vetted by ai4good — this organisation is not vetted by ai4good';\n",
     },
     {
       path: 'supabase/migrations/allowance.sql',
       text: "raise exception 'discovery_allowance refuses %: the caller''s email address is not verified';\n",
     },
     { path: 'src/routes/index.tsx', text: '<h1 className="text-4xl font-bold">ai4good</h1>\n' },
+    {
+      path: 'src/components/org-home/OrgCard.tsx',
+      text: 'const VETTING = { "founder-vetted": { label: "Vetted by ai4good" } };\n',
+    },
   ];
 
-  it('accepts email-verification copy, the email-decision token, internal tier names, and founder-vetted wording', () => {
+  it('accepts email-verification copy, the email-decision token, internal tier names, and Vetted by ai4good wording', () => {
     expect(scanTrustWording(clean)).toEqual([]);
   });
 
@@ -68,7 +72,7 @@ describe('scanTrustWording refusals', () => {
         text: "subject: 'Your organisation is verified';\n",
       },
     ]);
-    expect(problems.some((problem) => /verified trust claim|other than founder-vetted/.test(problem))).toBe(true);
+    expect(problems.some((problem) => /verified trust claim|other than Vetted by ai4good/.test(problem))).toBe(true);
   });
 
   it('fails a person-facing Verified badge', () => {
@@ -86,14 +90,29 @@ describe('scanTrustWording refusals', () => {
     expect(problems.some((problem) => /verified field/.test(problem))).toBe(true);
   });
 
-  it('fails organisation-is-vetted copy that drops founder-', () => {
+  it('fails the retired founder-vetted label in copy', () => {
+    const problems = scanTrustWording([
+      {
+        path: 'supabase/functions/_shared/notification-copy.ts',
+        text: "subject: 'Your organisation is founder-vetted';\n",
+      },
+    ]);
+    expect(problems.some((problem) => /retired trust label/.test(problem))).toBe(true);
+  });
+
+  it('fails a Verified by ai4good label', () => {
+    const problems = scanTrustWording([{ path: 'src/routes/index.tsx', text: '<span>Verified by ai4good</span>\n' }]);
+    expect(problems.some((problem) => /trust label/.test(problem))).toBe(true);
+  });
+
+  it('fails organisation-is-vetted copy that drops by ai4good', () => {
     const problems = scanTrustWording([
       {
         path: 'supabase/functions/_shared/notification-copy.ts',
         text: "subject: 'Your organisation is vetted';\n",
       },
     ]);
-    expect(problems.some((problem) => /other than founder-vetted/.test(problem))).toBe(true);
+    expect(problems.some((problem) => /other than Vetted by ai4good/.test(problem))).toBe(true);
   });
 
   it('does not flag a verified email refusal that names an organisation', () => {
@@ -393,7 +412,7 @@ alter table public.accounts
         text:
           "export function publishingAllowed(vetted: boolean): { ok: true; value: 'vetted' } | { ok: false; reason: string } {\n" +
           "  if (vetted === true) return { ok: true; value: 'vetted' };\n" +
-          "  return { ok: false, reason: 'publishing needs a founder-vetted organisation — this organisation is not founder-vetted' };\n" +
+          "  return { ok: false, reason: 'publishing needs an organisation vetted by ai4good — this organisation is not vetted by ai4good' };\n" +
           '}\n',
       },
       {
