@@ -38,7 +38,6 @@ export type BriefQuestion = {
   recommendation: string;
   uncertaintyHelp: string;
   askedInRound: number;
-  /** The files whose facts inform this question's topic. Absent in briefs saved before files were cited. */
   files?: QuestionFile[];
 };
 
