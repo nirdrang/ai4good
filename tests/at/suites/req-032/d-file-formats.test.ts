@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
 import { functionPost, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
+import { pdfFromText } from '../../harness/pdf.ts';
 import { fileReport, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 import { seedFileProject, uploadFile, waitForFile } from './_files.ts';
@@ -58,4 +59,42 @@ atTest('AT-032.12', 'reads derive content from a PDF, an image and a scanned PDF
   default: noStack('AT-032.12'),
 });
 
-atTest('AT-032.08', 'file digests and citations in Discovery', async () => { throw new AtPending('AT-032.08', 'sut-missing', 'A Discovery question cannot cite a file yet: question text comes from the planned topic questions in discovery-brief.ts, not from the model.'); });
+const VOLUNTEER_RULES = `Community kitchen volunteer rules, written by the kitchen coordinators.
+Volunteers sign up for shifts on the paper sheet by the kitchen door. A coordinator copies the sheet into the rota each Friday.
+A volunteer may work at most three shifts a week, so that everyone gets a fair turn.
+A volunteer who cannot come must tell a coordinator a day before the shift.
+New volunteers work their first two shifts beside an experienced volunteer.`;
+
+type QuestionPart = { text?: string; reason?: string };
+
+atTest('AT-032.08', 'file digests and citations in Discovery', { timeoutMs: { integration: 900_000 } }, {
+  integration: async ({ open }) => {
+    const { w, sut } = await open();
+    const stack = stackFromEnv();
+    const seed = await seedFileProject(stack, sut, w.email('file-citation'), { title: 'Kitchen volunteer rota', description: NEED, brief: testOpening(NEED) });
+    try {
+      await seed.sql`update public.projects set funded_at = clock_timestamp() where id = ${seed.projectId}::uuid`;
+      const name = `volunteer-rules-${crypto.randomUUID().slice(0, 8)}.pdf`;
+      const upload = await uploadFile(stack, await seed.freshBearer(), seed.ngo.organizationId, seed.projectId, name, pdfFromText(VOLUNTEER_RULES));
+      expect(upload, JSON.stringify(upload)).toMatchObject({ status: 200, body: { ok: true } });
+      const row = await waitForFile(stack, seed.freshBearer, seed.projectId, String((upload.body.file as { id: string }).id));
+
+      const briefs = await seed.sql`select document from public.brief_revisions
+        where project_id = ${seed.projectId}::uuid order by revision desc limit 1` as { document: { fileFacts?: { source: { fileName: string } }[] } }[];
+      const sources = (briefs[0]?.document.fileFacts ?? []).map((fact) => fact.source.fileName);
+      expect(sources, `the brief cites ${name}`).toContain(name);
+
+      const answer = await functionPost(stack, 'discovery-message', {
+        mode: 'answer', userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'free',
+        organizationId: seed.ngo.organizationId, projectId: seed.projectId, message: 'I added our volunteer rules. Which decision should we settle next?',
+      }, await seed.freshBearer());
+      expect(answer.json.ok, `the turn was refused: ${JSON.stringify(answer.json)}`).toBe(true);
+      const turns = await seed.sql`select assistant_ui from public.discovery_turns
+        where project_id = ${seed.projectId}::uuid order by seq desc limit 1` as { assistant_ui: { parts?: { type: string; data?: QuestionPart }[] } | null }[];
+      const questions = (turns[0]?.assistant_ui?.parts ?? []).filter((part) => part.type === 'data-question').map((part) => part.data ?? {});
+      const cites = questions.some((question) => `${question.text ?? ''} ${question.reason ?? ''}`.includes(row.name));
+      expect(cites, `no question cites ${row.name}: ${JSON.stringify(questions, null, 2)}`).toBe(true);
+    } finally { await seed.sql.close(); }
+  },
+  default: noStack('AT-032.08'),
+});
