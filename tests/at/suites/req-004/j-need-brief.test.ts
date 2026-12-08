@@ -472,6 +472,10 @@ atTest(
             expect(await screen.files.has(name), `${name} is listed`).toBe(true);
           }
           expect(await screen.files.text(), 'the count says 3 of 3 added').toContain('3 of 3 added');
+          if (viewport === 'phone') {
+            expect(await screen.files.attachDisabled(), 'the paperclip beside the message box is unavailable too').toBe('true');
+            expect(await screen.files.attachDescription(), 'the paperclip explains the same limit').toBe(TEXT.fileLimitFull);
+          }
           const opening = await screen.chat.lastAssistantText();
           expect(opening, 'three Discovery files: the first reply does not point to Add a file').not.toContain('Add a file');
           expect(opening, 'three Discovery files: the first reply does not ask for files that show how you work today').not.toContain(
@@ -486,6 +490,9 @@ atTest(
           );
           expect(await screen.files.text(), 'the count says 3 added').toContain('3 added');
           expect(await screen.files.text(), 'the count does not say 3 of 3').not.toContain('3 of 3');
+          if (viewport === 'phone') {
+            expect(await screen.files.attachDisabled(), 'a funded project can attach with the paperclip').toBeNull();
+          }
           await screen.files.openAdd();
           expect(await screen.chooser.visible(), 'Add a file opens the chooser').toBe(true);
           expect(await screen.modelCalls(), 'opening the chooser makes no model call').toEqual(before);

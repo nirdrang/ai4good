@@ -13,6 +13,7 @@ export function Composer({
   onText,
   onSend,
   onAttach,
+  attachBlocked,
 }: {
   text: string;
   canSend: boolean;
@@ -22,8 +23,10 @@ export function Composer({
   onText(text: string): void;
   onSend(): void;
   onAttach?: () => void;
+  attachBlocked: string | null;
 }) {
   const sendNoteId = useId();
+  const attachNoteId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -68,10 +71,17 @@ export function Composer({
             variant="outline"
             data-testid="attach"
             aria-label={NAME.attach}
-            className="size-11 shrink-0 p-0"
+            aria-disabled={attachBlocked ? true : undefined}
+            aria-describedby={attachBlocked ? attachNoteId : undefined}
+            className={`size-11 shrink-0 p-0 ${attachBlocked ? "opacity-50" : ""}`}
             onClick={onAttach}
           >
             <Paperclip aria-hidden="true" />
+            {attachBlocked ? (
+              <span id={attachNoteId} data-testid="attach-limit" className="sr-only">
+                {attachBlocked}
+              </span>
+            ) : null}
           </Button>
         ) : null}
         <Textarea

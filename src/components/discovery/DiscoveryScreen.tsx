@@ -12,6 +12,7 @@ import {
   changeSavable,
   confirmationCurrent,
   currentQuestions,
+  fileRows,
   progressOf,
   questionRows,
   resetClock,
@@ -190,6 +191,7 @@ function Loaded({
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(discovery.brief, discovery.drafts, messageIds);
+  const fileLimit = fileRows(discovery.files, discovery.project.funded);
   const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
   const openFileId = discovery.panel?.kind === "file" ? discovery.panel.key : null;
   const files = (
@@ -269,6 +271,7 @@ function Loaded({
         onText={discovery.setComposerText}
         onSend={() => void discovery.send()}
         onAttach={phone && !finished ? discovery.openChooser : undefined}
+        attachBlocked={fileLimit.canAdd ? null : fileLimit.limitText}
       />
     </div>
   );

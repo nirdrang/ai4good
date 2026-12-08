@@ -231,6 +231,13 @@ export class DiscoveryPage {
     text: (): Promise<string> => this.page.text([this.filesRoot()]),
     addDisabled: (): Promise<string | null> =>
       this.page.attribute([landmark('button', SCREEN.addFile.name)], 'aria-disabled'),
+    attachDisabled: (): Promise<string | null> => this.page.attribute([{ testId: 'attach' }], 'aria-disabled'),
+    attachDescription: async (): Promise<string> => {
+      const describedBy = await this.page.attribute([{ testId: 'attach' }], 'aria-describedby');
+      if (describedBy === null || (await this.page.count([{ testId: 'attach-limit' }])) === 0) return '';
+      if ((await this.page.attribute([{ testId: 'attach-limit' }], 'id')) !== describedBy) return '';
+      return this.page.text([{ testId: 'attach-limit' }]);
+    },
     addBox: (): Promise<Box> => waitBox(this.page, [landmark('button', SCREEN.addFile.name)], SCREEN.addFile.name),
     openAdd: async (): Promise<void> => {
       await this.page.click([landmark('button', SCREEN.addFile.name)]);
