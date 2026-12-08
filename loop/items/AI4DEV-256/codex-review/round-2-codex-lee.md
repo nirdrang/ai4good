@@ -1,0 +1,46 @@
+## A. First impression
+
+I understood this as the place to describe what Harbor Community Kitchen needs, check what will go public, and then work on a brief in private. On my phone, the empty board felt calm, and the full-width “Start a new project” button was easy to spot. On desktop, the same card and clear type sat in a narrow column with a lot of space around it.
+
+## B. Does not work
+
+1. **Preview lands halfway through the description error.** On the empty board at phone size, I entered a valid title, chose an urgency, pasted 2,149 characters into the description, and tapped “Preview the public card.” The form blocked the preview, then scrolled into the middle of the oversized text box. The label was above the screen and the error was at the bottom edge. [26-phone-validation-long-description-focus-hidden.png](/tmp/claude-0/personas-build/r2/lee/shots/26-phone-validation-long-description-focus-hidden.png)
+2. **The discard confirmation lets the keyboard move into Account.** On the saved-draft board at desktop size, I opened “Discard draft” with Enter. From “Keep the draft,” Shift+Tab moved focus to Account. Enter opened the Account menu over the still-open discard prompt, and Escape dismissed both. [50-desktop-discard-shift-tab-focus.png](/tmp/claude-0/personas-build/r2/lee/shots/50-desktop-discard-shift-tab-focus.png), [94-desktop-account-opens-over-pending-discard.png](/tmp/claude-0/personas-build/r2/lee/shots/94-desktop-account-opens-over-pending-discard.png)
+3. **A visitor can’t open the brief marked ready.** On the signed-out phone board, I tapped the “Open for volunteers” badge and the “Donation pickup routes” title. Neither did anything, and the card offered no link to the brief the page said was ready. [79-phone-signed-out-ready-card-taps-do-nothing.png](/tmp/claude-0/personas-build/r2/lee/shots/79-phone-signed-out-ready-card-taps-do-nothing.png)
+4. **Keyboard focus drops after sign-in.** On the signed-out desktop board, I pressed Enter on “Sign in.” The account opened on Your projects, but focus was lost. The next Tab started in the header, so I had to tab through the navigation again to reach the project action. [60-desktop-signed-out-sign-in-keyboard.png](/tmp/claude-0/personas-build/r2/lee/shots/60-desktop-signed-out-sign-in-keyboard.png), [80-desktop-first-tab-after-sign-in-returns-to-header.png](/tmp/claude-0/personas-build/r2/lee/shots/80-desktop-first-tab-after-sign-in-returns-to-header.png)
+
+## C. Usability hints
+
+1. **Put Edit where I decide whether to publish.** On the empty board’s phone preview, I read the foster project, scrolled to the privacy checkbox, and found the only “Edit project details” button back above the card. Put an “Edit public card” button beside the confirmation and call the primary action “Publish card and open private chat.” That wording tells me what becomes public at the moment I commit. [07-phone-public-card-preview-top.png](/tmp/claude-0/personas-build/r2/lee/shots/07-phone-public-card-preview-top.png), [08-phone-preview-unchecked-confirmation.png](/tmp/claude-0/personas-build/r2/lee/shots/08-phone-preview-unchecked-confirmation.png)
+2. **Make the posted card look like the visitor’s card.** On the posted phone board, “View your public card” puts “Your project” and “Back to the Discovery chat” inside the highlighted card. I had to sign out to check whether visitors could see a route into the chat. Keep the card itself identical for both audiences, put “Return to private chat” outside it, and keep the “Projects looking for help” heading visible on arrival. [73-phone-posted-view-public-card.png](/tmp/claude-0/personas-build/r2/lee/shots/73-phone-posted-view-public-card.png), [76-phone-posted-public-list-after-sign-out.png](/tmp/claude-0/personas-build/r2/lee/shots/76-phone-posted-public-list-after-sign-out.png)
+3. **Bring the first question up on the phone.** On the empty form, the amber notice and introductory copy push the title field about 600 px down. At 390 × 844, I could see only the top of the description box. Desktop has room for separate privacy and next-step panels. Use a shorter notice above the phone fields: “When you post, anyone can see your title, description, urgency and organisation name. Leave out personal details.” Put the examples and longer explanation under “What stays private?” [02-phone-empty-project-form.png](/tmp/claude-0/personas-build/r2/lee/shots/02-phone-empty-project-form.png), [35-desktop-empty-project-form-keyboard.png](/tmp/claude-0/personas-build/r2/lee/shots/35-desktop-empty-project-form-keyboard.png)
+4. **Use status words that tell me what I can do.** On the posted board, “Intake card public” made me stop to work out what had been published. On the signed-out list, I had to read the introductory paragraph to decode “Intake.” Use “Project card is public” on Your projects and “Brief in progress” on the public card. Add a “Read the brief” link to cards marked “Open for volunteers.” [71-phone-posted-your-projects.png](/tmp/claude-0/personas-build/r2/lee/shots/71-phone-posted-your-projects.png), [79-phone-signed-out-ready-card-taps-do-nothing.png](/tmp/claude-0/personas-build/r2/lee/shots/79-phone-signed-out-ready-card-taps-do-nothing.png)
+
+**Accessibility**
+
+- **Error recovery.** On the empty phone form, cap the description box’s automatic growth and bring its label and error below the sticky header. “Remove 149 characters to preview your card” would tell me what to do. For missing urgency, the red border around all three choices made each look wrong. Mark the group once and put “Choose one urgency option” beside its heading. [26-phone-validation-long-description-focus-hidden.png](/tmp/claude-0/personas-build/r2/lee/shots/26-phone-validation-long-description-focus-hidden.png), [31-phone-validation-only-urgency-missing.png](/tmp/claude-0/personas-build/r2/lee/shots/31-phone-validation-only-urgency-missing.png)
+- **Keyboard focus and contrast.** Keep Tab and Shift+Tab inside the saved-draft confirmation while it’s open, and focus the Your projects heading after sign-in. On the empty desktop form, the pale blue-gray focus outline was about 2.5:1 against the page background. A darker outline would make the keyboard position easier to pick out. [50-desktop-discard-shift-tab-focus.png](/tmp/claude-0/personas-build/r2/lee/shots/50-desktop-discard-shift-tab-focus.png), [80-desktop-first-tab-after-sign-in-returns-to-header.png](/tmp/claude-0/personas-build/r2/lee/shots/80-desktop-first-tab-after-sign-in-returns-to-header.png), [37-desktop-keyboard-urgency-selected.png](/tmp/claude-0/personas-build/r2/lee/shots/37-desktop-keyboard-urgency-selected.png)
+- **Touch targets and labels.** On the phone form, the visible resize grip is roughly 9 px across. Replace it with a 44 px-high “Expand description” control. The radio and checkbox marks are small, but their full rows respond to taps. The controls I checked had accessible names. The visible “Projects” label on the phone public list was ambiguous, so I’d match the accessible wording with “Your projects.” [90-phone-targets-urgency-rows-and-textarea-grip.png](/tmp/claude-0/personas-build/r2/lee/shots/90-phone-targets-urgency-rows-and-textarea-grip.png), [70-phone-public-list-from-your-projects-draft-absent.png](/tmp/claude-0/personas-build/r2/lee/shots/70-phone-public-list-from-your-projects-draft-absent.png)
+
+## D. Works
+
+I checked all four sample boards in Chromium at 390 × 844 and 1280 × 900, using only the keyboard for desktop interactions.
+
+- I posted the foster-family scheduling project on the phone and repeated the flow on desktop. The card appeared on the public list and the scripted private chat opened.
+- Each empty field, spaces-only text, a 101-character title, a 2,149-character description, missing urgency, and an unchecked confirmation were blocked at the appropriate step. All three urgency choices could be selected.
+- Autosave kept my draft. Editing the preview retained the fields and required a fresh confirmation. Keep, Escape, and confirmed discard worked from the discard prompt.
+- I could open and close Account, sign out, and sign back in. The draft was still there on return. The posted card remained visible to a signed-out visitor, with account details and chat controls kept private.
+
+## E. If I could change only three things
+
+1. Put “Edit public card” beside the checkbox and make the publish button name the private chat explicitly.
+2. Keep the description label and error visible when validation brings me back to the field.
+3. Make the card Dana reviews match the card a signed-out visitor sees.
+
+## F. Scores
+
+- **Looks — 8/10.** The type, spacing, and cards feel orderly, though the mobile form gives too much of its first screen to introductory copy.
+- **Clarity — 7/10.** I could follow the main task, but “Intake,” the visitor’s dead end, and the way the long-description error appeared slowed me down.
+- **Safety about what becomes public — 8/10.** The preview and required checkbox made me comfortable posting, but I still signed out to verify that visitors couldn’t see the chat controls.
+
+4

@@ -320,7 +320,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   await screen.review.finish();
   if (screen.backend) expect((await screen.backend.read()).confirmation?.revision).toBe((await screen.backend.read()).brief.revision);
   expect(await screen.review.text(), 'Finish records Discovery finished with open questions').toContain(
-    'Discovery finished with open questions',
+    'Planning chat finished with open questions',
   );
   expect(await screen.modelCalls(), 'Finish makes no model call').toEqual(callsAfter);
   await screen.review.back();
@@ -363,7 +363,7 @@ export async function expectChangeReopensDiscovery(
   expect(ownerText, 'Answer shows an option').toContain(owner.suggested);
   expect(ownerText, 'Answer shows Save change').toContain(TEXT.saveChange);
   await screen.review.open();
-  expect(await screen.review.text(), 'Answer does not clear the confirmation').toContain('Discovery finished');
+  expect(await screen.review.text(), 'Answer does not clear the confirmation').toContain('Planning chat finished');
 
   await screen.review.back();
   await screen.brief.open();
@@ -376,7 +376,7 @@ export async function expectChangeReopensDiscovery(
   await screen.brief.open();
   await screen.brief.back();
   await screen.review.open();
-  expect(await screen.review.text(), 'Back without Save change keeps the confirmation').toContain('Discovery finished');
+  expect(await screen.review.text(), 'Back without Save change keeps the confirmation').toContain('Planning chat finished');
   expect(await screen.modelCalls(), 'Edit and Back make no model call').toEqual(calls);
 
   await screen.review.back();
@@ -400,7 +400,7 @@ export async function expectChangeReopensDiscovery(
 
   await screen.review.open();
   const review = await screen.review.text();
-  expect(review, 'the finished state is gone').not.toContain('Discovery finished');
+  expect(review, 'the finished state is gone').not.toContain('Planning chat finished');
   expect(review, 'the review asks for the new revision').toContain(TEXT.ack.reviewed(given.revision + 1));
   expect(await screen.review.ticked(TEXT.ack.reviewed(given.revision + 1)), 'the review tick is clear').toBe(false);
   expect(await screen.review.ticked(TEXT.ack.data), 'the data acknowledgment is clear').toBe(false);
@@ -418,9 +418,9 @@ export async function expectDocument(
 ): Promise<void> {
   const text = await screen.document.text();
   expect(text, 'the document names the project').toContain('Volunteer scheduling');
-  expect(text, 'the document is your Discovery document').toContain('your Discovery document');
+  expect(text, 'the document is your Discovery document').toContain('your planning document');
   expect(text, 'the document holds the need in the NGO words').toContain(given.need);
-  expect(text, 'the need shows From your intake').toContain('From your intake');
+  expect(text, 'the need shows From your intake').toContain('From your request');
   expect(text, 'the document names who uses the tool').toContain('Who uses it, and what they do today');
   for (const line of given.users.split('\n')) {
     expect(text, 'the document holds how they work today').toContain(line);

@@ -9,8 +9,8 @@ export const STATE_LABEL: Readonly<Record<TopicState, string>> = {
 };
 
 export const STAGES = [
-  "Intake",
-  "Discovery",
+  "New request",
+  "Planning chat",
   "Volunteer match",
   "PRD",
   "UI Design",

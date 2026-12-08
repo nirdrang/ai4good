@@ -17,16 +17,16 @@ export type Role =
 export type Landmark = { readonly role: Role; readonly name: string };
 
 export const SCREEN = {
-  progress: { role: "region", name: "Discovery progress" },
-  finish: { role: "button", name: "Finish Discovery" },
+  progress: { role: "region", name: "Planning chat progress" },
+  finish: { role: "button", name: "Finish chat" },
   conversation: { role: "log", name: "NGO and AI conversation" },
   composer: { role: "form", name: "Your reply" },
   messageBox: { role: "textbox", name: "Your message" },
-  readyInvite: { role: "region", name: "Discovery is ready for review" },
+  readyInvite: { role: "region", name: "The planning chat is ready for review" },
   questions: { role: "region", name: "Questions" },
   questionsFull: { role: "dialog", name: "Questions" },
   openQuestions: { role: "button", name: "Open the questions" },
-  usage: { role: "region", name: "Discovery usage" },
+  usage: { role: "region", name: "Planning chat usage" },
   openBrief: { role: "button", name: "Open your live brief" },
   briefSide: { role: "complementary", name: "Your live brief" },
   briefFull: { role: "dialog", name: "Your live brief" },
@@ -38,9 +38,9 @@ export const SCREEN = {
   cancelAdding: { role: "button", name: "Cancel adding this file" },
   review: { role: "main", name: "Review before you finish" },
   reviewOpen: { role: "region", name: "Open questions" },
-  confirmation: { role: "region", name: "Confirm Discovery" },
+  confirmation: { role: "region", name: "Confirm the planning chat" },
   reviewBack: { role: "button", name: "Back to the chat" },
-  document: { role: "region", name: "Your Discovery document" },
+  document: { role: "region", name: "Your planning document" },
   findVolunteer: { role: "button", name: "Find a volunteer" },
 } as const satisfies Record<string, Landmark>;
 
@@ -92,10 +92,10 @@ export const TEXT = {
   freeReceipt: "Free reply · no charge",
   acceptedTypes: "A PDF or a picture (PNG, JPEG, GIF or WebP).",
   sampleData: "Use sample or redacted data, not real records. ai4good and your volunteer will see it.",
-  fileLimit: "Free projects can add 3 files in Discovery.",
-  fileLimitFull: "Free projects can add 3 files in Discovery. Open a file to remove it and free a place.",
+  fileLimit: "Free projects can add 3 files in the planning chat.",
+  fileLimitFull: "Free projects can add 3 files in the planning chat. Open a file to remove it and free a place.",
   removeFile: "Remove this file",
-  removeConfirm: "Remove this file from your Discovery files? A place opens for another file.",
+  removeConfirm: "Remove this file from your planning chat files? A place opens for another file.",
   removeYes: "Remove",
   removeNo: "Keep the file",
   fileDuplicate: "This file is already in your files.",
@@ -108,7 +108,7 @@ export const TEXT = {
     ready: (facts: number) => `Ready · ${facts} ${facts === 1 ? "fact" : "facts"}`,
   },
   source: {
-    intake: "From your intake",
+    intake: "From your request",
     chat: (round: number) => `From the chat, round ${round}`,
     accepted: "Suggestion you accepted",
     edit: "Your edit",
@@ -125,23 +125,23 @@ export const TEXT = {
   sendPaid: "Send paid reply",
   saveChange: "Save change",
   cancelChange: "Cancel",
-  stage: { open: "Discovery in progress", finished: "Discovery finished" },
+  stage: { open: "Planning chat in progress", finished: "Planning chat finished" },
   saveState: { saving: "Saving…", unsaved: "Changed answer not saved", saved: "All changes saved" },
   finishBlocked: {
-    edit: "Save or cancel your changed answer first, then select Finish Discovery.",
-    reply: "Wait for the AI reply to finish, then select Finish Discovery.",
+    edit: "Save or cancel your changed answer first, then select Finish chat.",
+    reply: "Wait for the AI reply to finish, then select Finish chat.",
   },
   refused: {
-    title: "You can't open this Discovery",
-    body: "Discovery is open only to the NGO that owns the project. The link may be wrong, or it may belong to another account.",
+    title: "You can't open this planning chat",
+    body: "The planning chat is open only to the NGO that owns the project. The link may be wrong, or it may belong to another account.",
     home: "Go to the home page",
     signOut: "Sign out",
   },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,
   usedSuggestion: (title: string, answer: string) => `You used the suggestion for ${title}: ${answer}`,
-  readyReply: "Discovery is ready for review. I have stopped asking questions.",
+  readyReply: "The planning chat is ready for review. I have stopped asking questions.",
   readyInvite:
-    "Discovery is ready for review. The AI has stopped asking questions. Select Finish Discovery.",
+    "The planning chat is ready for review. The AI has stopped asking questions. Select Finish chat.",
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
   usageValues: { daily: "Free today", fuel: "Fuel" },
@@ -150,20 +150,20 @@ export const TEXT = {
       `I have reviewed revision ${revision}. It describes the first version we need.`,
     gaps: (open: number) =>
       open === 1
-        ? "I understand that 1 question remains open. I choose to finish Discovery anyway and keep it in the brief."
-        : `I understand that ${open} questions remain open. I choose to finish Discovery anyway and keep them in the brief.`,
+        ? "I understand that 1 question remains open. I choose to finish the planning chat anyway and keep it in the brief."
+        : `I understand that ${open} questions remain open. I choose to finish the planning chat anyway and keep them in the brief.`,
     data: "Our NGO takes responsibility for data access and keeps only the personal information this tool needs.",
     dataSensitive:
       "Our NGO keeps real sensitive data out of the build. The volunteer and the AI work only with fake or anonymized records.",
   },
   modeChanged: "The reply cost changed. Review the usage card, then send again.",
-  finished: "Discovery finished",
-  finishedOpen: "Discovery finished with open questions",
-  finishedClosed: "Discovery is finished. No further reply is charged.",
-  filesFinished: "Discovery is finished, so files cannot be added. Change an answer to reopen it.",
+  finished: "Planning chat finished",
+  finishedOpen: "Planning chat finished with open questions",
+  finishedClosed: "The planning chat is finished. No further reply is charged.",
+  filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
-    crumb: "Your project / Discovery · review before you finish",
-    title: (project: string) => `${project} · your Discovery document`,
+    crumb: "Your project / Planning chat · review before you finish",
+    title: (project: string) => `${project} · your planning document`,
     intro:
       "This is your brief as it stands, in your words. Edit any section before you finish. Nothing here is rewritten by the AI.",
     openTitle: (open: number) => (open === 1 ? "1 question is still open" : `${open} questions are still open`),
@@ -177,7 +177,7 @@ export const TEXT = {
       `Revision ${revision} · you changed: ${changed}. Tick the review box again for this revision.`,
     took: (fact: string) => `The AI took from it: ${fact}`,
     tookNothing: "The AI took nothing from it yet.",
-    addedInDiscovery: "added in Discovery",
+    addedInDiscovery: "added in the planning chat",
     causeNote: "The AI chose this label. You can remove it, but not type a new one.",
     noCause: "No cause label.",
     removeLabel: (label: string) => `Remove the label ${label}`,
@@ -187,14 +187,14 @@ export const TEXT = {
     nextTitle: "What happens next",
     nextBody:
       "ai4good reviews your project, then helps you find a volunteer. The technical plan, the tools and who builds what, is written later in the PRD step, after a volunteer agrees.",
-    goToFinish: "Go to Finish Discovery",
+    goToFinish: "Go to Finish chat",
     save: "Save",
     cancel: "Cancel",
     edit: "Edit",
     gateEditing: "Save or cancel your edit first.",
     gateReady: (revision: number) => `Finishing is free. It records your name, the time, and revision ${revision}.`,
     gateIdle: "Tick the boxes above to finish. Finishing is free.",
-    doneBody: (revision: number) => `You confirmed revision ${revision} of your Discovery document.`,
+    doneBody: (revision: number) => `You confirmed revision ${revision} of your planning document.`,
     doneOpen: (open: number) =>
       open === 0
         ? "Every question has an answer."
