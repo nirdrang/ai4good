@@ -9,6 +9,7 @@ import { atTest } from "./_bind.ts";
 import {
   DRAFT_TITLE,
   IMAGES,
+  LOGO_STORED_MAX_BYTES,
   id,
   inCard,
   orgHomeScreens,
@@ -222,7 +223,7 @@ atTest(
 
 atTest(
   "AT-002.34",
-  "the logo takes a small PNG, JPEG or WebP image, a refused image is not added and does not stop the save, and initials stand in",
+  "the logo takes a PNG, JPEG or WebP image of any size and shrinks it, a refused image is not added and does not stop the save, and initials stand in",
   UI,
   {
     loop: async (ctx) => {
@@ -232,8 +233,8 @@ atTest(
           for (const image of [IMAGES.png, IMAGES.jpeg, IMAGES.webp]) {
             await page.setFiles(id(testIds.orgLogoInput), [image]);
             await screen.shows(id(testIds.orgLogoPreview), `${viewport}: ${image.name} shows`);
-            expect(await page.attribute(id(testIds.orgLogoPreview), "src")).toContain(
-              `data:${image.mimeType}`,
+            expect(await page.attribute(id(testIds.orgLogoPreview), "src")).toMatch(
+              /^data:image\/(?:webp|png);base64,/,
             );
             if (viewport === "desktop") {
               expect(
@@ -254,10 +255,29 @@ atTest(
             }
           }
 
-          await page.setFiles(id(testIds.orgLogoInput), [IMAGES.tooLarge]);
-          await screen.shows(id(testIds.orgLogoError), `${viewport}: a large image is refused`);
+          await page.setFiles(id(testIds.orgLogoInput), [IMAGES.large]);
+          await screen.shows(
+            id(testIds.orgLogoPreview),
+            `${viewport}: an image over 2 MB is added`,
+          );
+          const shrunk = (await page.attribute(id(testIds.orgLogoPreview), "src")) ?? "";
+          expect(shrunk, `${viewport}: the large image is stored as PNG or WebP`).toMatch(
+            /^data:image\/(?:webp|png);base64,/,
+          );
+          expect(
+            Buffer.from(shrunk.slice(shrunk.indexOf(",") + 1), "base64").length,
+            `${viewport}: the shrunk logo is under 2 MB`,
+          ).toBeLessThan(LOGO_STORED_MAX_BYTES);
+          expect(await page.count(id(testIds.orgLogoError)), `${viewport}: no error`).toBe(0);
+          await page.click(id(testIds.orgLogoRemove));
+          await screen.gone(
+            id(testIds.orgLogoPreview),
+            `${viewport}: Remove takes the large image away`,
+          );
+
+          await page.setFiles(id(testIds.orgLogoInput), [IMAGES.gif]);
+          await screen.shows(id(testIds.orgLogoError), `${viewport}: another file type is refused`);
           let error = await page.text(id(testIds.orgLogoError));
-          expect(error).toContain("2 MB or less");
           expect(error).toContain("It was not added, so your initials show.");
           expect(
             await page.count(id(testIds.orgLogoPreview)),
@@ -418,7 +438,7 @@ atTest(
           expect(
             await screen.page.text(id(testIds.orgVetting)),
             `${viewport}: the label is exact`,
-          ).toBe("founder-vetted");
+          ).toBe("Vetted by ai4good");
           if (screen.phone) {
             expect(
               await screen.page.text(id(testIds.orgCard)),

@@ -4,14 +4,7 @@ export type LogoRead =
   | { readonly ok: true; readonly logo: Logo }
   | { readonly ok: false; readonly reason: string };
 
-function dataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
+const LOGO_LONGEST_SIDE = 512;
 
 const SIGNATURES: readonly (readonly (number | null)[])[] = [
   [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
@@ -26,13 +19,26 @@ async function hasImageSignature(file: File): Promise<boolean> {
   );
 }
 
-function opensAsImage(src: string): Promise<boolean> {
-  return new Promise((resolve) => {
+function decode(file: File): Promise<HTMLImageElement | null> {
+  const url = URL.createObjectURL(file);
+  return new Promise<HTMLImageElement | null>((resolve) => {
     const image = new Image();
-    image.onload = () => resolve(image.naturalWidth > 0);
-    image.onerror = () => resolve(false);
-    image.src = src;
-  });
+    image.onload = () => resolve(image.naturalWidth > 0 ? image : null);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  }).finally(() => URL.revokeObjectURL(url));
+}
+
+function shrink(image: HTMLImageElement): string | null {
+  const scale = Math.min(1, LOGO_LONGEST_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const webp = canvas.toDataURL("image/webp", 0.9);
+  return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
 }
 
 export async function readLogo(file: File): Promise<LogoRead> {
@@ -40,7 +46,8 @@ export async function readLogo(file: File): Promise<LogoRead> {
   if (problem) return { ok: false, reason: problem };
   if (!(await hasImageSignature(file).catch(() => false)))
     return { ok: false, reason: LOGO_UNREADABLE };
-  const src = await dataUrl(file).catch(() => null);
-  if (src === null || !(await opensAsImage(src))) return { ok: false, reason: LOGO_UNREADABLE };
+  const image = await decode(file);
+  const src = image ? shrink(image) : null;
+  if (src === null) return { ok: false, reason: LOGO_UNREADABLE };
   return { ok: true, logo: { src } };
 }

@@ -55,9 +55,9 @@ const VETTING: Readonly<Record<Vetting, { label: string; explain: string; tone: 
     tone: "bg-muted text-foreground",
   },
   "founder-vetted": {
-    label: "founder-vetted",
+    label: "Vetted by ai4good",
     explain:
-      'ai4good checked your organisation\'s registration details. Volunteers see "founder-vetted" on your cards.',
+      'ai4good checked your organisation\'s registration details. Volunteers see "Vetted by ai4good" on your cards.',
     tone: "bg-funds-ok/10 text-funds-ok",
   },
 };

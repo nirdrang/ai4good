@@ -55,7 +55,6 @@ export type ProfileErrors = Partial<Record<ProfileField, string>>;
 
 export const NAME_MAX = 120;
 export const MISSION_MAX = 600;
-export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_TYPES: readonly string[] = ["image/png", "image/jpeg", "image/webp"];
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
@@ -137,13 +136,11 @@ export function sameDraft(a: ProfileDraft, b: ProfileDraft): boolean {
   );
 }
 
-export type LogoFile = { readonly name: string; readonly type: string; readonly size: number };
+export type LogoFile = { readonly name: string; readonly type: string };
 
 export function logoFileProblem(file: LogoFile): string | null {
   if (!LOGO_TYPES.includes(file.type))
     return `Choose a PNG, JPEG or WebP image. "${file.name}" is not one.`;
-  if (file.size > LOGO_MAX_BYTES)
-    return `Choose an image of 2 MB or less. This one is ${(file.size / (1024 * 1024)).toFixed(1)} MB.`;
   return null;
 }
 

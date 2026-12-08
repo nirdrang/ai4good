@@ -469,8 +469,7 @@ function LogoField({ form, onLogoFile, onRemoveLogo }: ProfileFormProps) {
         {form.logoStatus ? LOGO_STATUS[form.logoStatus] : ""}
       </span>
       <span id="org-logo-hint" className={HINT}>
-        PNG, JPEG or WebP, up to 2 MB. A square image looks best. Without a logo, your initials
-        show.
+        PNG, JPEG or WebP, any size. A square image looks best. Without a logo, your initials show.
       </span>
       {logoError ? (
         <span
