@@ -102,20 +102,29 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop', pace: 'demo' }, async (screen) => {
       const first = GIVEN['first-reply'];
+      let chosen: string = first.suggested;
       if (screen.backend) {
         const question = (await screen.backend.read()).brief.questions[0]!;
-        await screen.chat.question(question.text).pick(question.options[0]!.label);
+        chosen = question.options[0]!.label;
+        await screen.chat.question(question.text).pick(chosen);
       } else await screen.chat.question(first.questions.priority).pick(first.suggested);
+      expect(await screen.composer.value(), 'on desktop a choice stays in its card, and the box is for a note').toBe('');
       await screen.composer.fill('note before send');
       const pending = screen.composer.send();
-      await eventually(
+      const sent = await eventually(
         'the sent note is in the chat',
         () => screen.chat.yourText(),
         (text) => text.includes('note before send'),
       );
+      expect(sent, 'the note travels beside the chosen answer, not instead of it').toContain(chosen);
       await screen.composer.fill('typed while the reply streams');
       await pending;
       expect(await screen.composer.value(), 'text typed during the reply stays').toBe('typed while the reply streams');
+      if (!screen.backend) {
+        await screen.brief.open();
+        const brief = await eventually('the brief takes the chosen answer', () => screen.brief.text(), (text) => text.includes(chosen));
+        expect(brief, 'the note does not replace the answer in the brief').not.toContain('note before send');
+      }
     });
   },
   drill: async () => {

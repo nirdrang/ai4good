@@ -376,7 +376,7 @@ export function useDiscovery(
       return next;
     });
     const question = briefRef.current.questions.find((item) => item.id === questionId);
-    if (draft !== null && draft.kind !== "own" && question) {
+    if (oneBox && draft !== null && draft.kind !== "own" && question) {
       setBound(questionId);
       setComposerText(answerText(question, draft) ?? "");
     } else if (boundRef.current === questionId) {

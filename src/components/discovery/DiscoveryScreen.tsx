@@ -220,7 +220,7 @@ function Loaded({
       questions={visible}
       drafts={discovery.drafts}
       bound={discovery.bound}
-      replyBox={!finished}
+      replyBox={phone && !finished}
       highlight={discovery.highlight}
       focusId={discovery.focus?.id ?? null}
       focusNonce={discovery.focus?.nonce ?? 0}
