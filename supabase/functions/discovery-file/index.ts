@@ -30,12 +30,12 @@ Deno.serve(writeRoute({
   },
   decide: decideDiscoveryFile,
   prepare: async (_caller, args, reads) => {
-    if (args.p_action === 'remove') return { ok: true, args };
-    const upload = uploads.get(args.p_file);
-    if (upload === undefined) return refuseWrite('invalid-request', 400, 'Add a file as a multipart upload.');
     const project = await reads.project(args.p_project_id);
     if (!project.ok) throw new Error(project.detail);
     if (!project.rows.some((row) => row.org_id === args.p_organization_id)) return refuseWrite('no-such-project', 409, 'No such project in this organisation.');
+    if (args.p_action === 'remove') return { ok: true, args };
+    const upload = uploads.get(args.p_file);
+    if (upload === undefined) return refuseWrite('invalid-request', 400, 'Add a file as a multipart upload.');
     const stored = await discoveryFileWorker().upload(args.p_project_id, String(args.p_file.id), upload);
     if (!stored.ok) throw new Error('The file could not be stored.');
     return { ok: true, args };
