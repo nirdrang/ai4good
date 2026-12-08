@@ -218,7 +218,7 @@ it('projects a snapshot the screen can read, and keeps a removed label off it', 
   expect(snapshot.causeLabels).toEqual(['Health']);
   expect(snapshot.topics).toHaveLength(6);
   expect(Object.keys(snapshot.topics[0] ?? {})).toEqual([
-    'id', 'title', 'required', 'importance', 'why', 'suggestion', 'plannedQuestion', 'state',
+    'id', 'title', 'required', 'key', 'importance', 'why', 'suggestion', 'plannedQuestion', 'state',
   ]);
   expect(snapshot.questions).toEqual([]);
   expect(snapshot.revision).toBe(2);
