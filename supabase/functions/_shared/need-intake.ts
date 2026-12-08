@@ -25,7 +25,7 @@ export type NeedPatch = { title?: string; description?: string | null; urgency?:
 export type ProjectNeedArgs = {
   readonly p_account_id: string; readonly p_organization_id: string;
   readonly p_action: ProjectNeedAction; readonly p_project_id: string | null;
-  readonly p_payload: StartPayload | NeedPatch | Record<never, never>;
+  readonly p_payload: StartPayload | NeedPatch | Record<never, never> | (NeedPatch & { expectedUpdatedAt: string });
 };
 
 export function needViewFromSql(row: NeedIntakeSqlRow): NeedIntakeView {
@@ -94,7 +94,7 @@ export async function prepareProjectNeed(
   const title = patch.title ?? read.body.need.title;
   const description = patch.description === undefined ? read.body.need.description : patch.description;
   const kinds = [...new Set([...contactsIn(title), ...contactsIn(description ?? '')])];
-  if (kinds.length === 0) return { ok: true, args };
+  if (kinds.length === 0) return { ok: true, args: { ...args, p_payload: { ...patch, expectedUpdatedAt: read.body.need.updatedAt } } };
   return refuseWrite('personal-details', 400, `The card will be public. Remove ${kinds.join(' and ')} first.`);
 }
 

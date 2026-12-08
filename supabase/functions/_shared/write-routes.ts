@@ -124,6 +124,7 @@ export const WRITE_REFUSAL_KINDS = [
   'no-such-need',
   'missing-description',
   'draft-exists',
+  'need-changed',
   'personal-details',
   'platform-acknowledgment-missing',
   'not-the-current-contact',

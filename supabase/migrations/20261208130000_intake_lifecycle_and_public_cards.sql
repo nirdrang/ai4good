@@ -768,8 +768,13 @@ begin
       raise exception 'project_need refuses %: no such need in organisation %', p_project_id, p_organization_id
         using errcode = '42501', detail = 'no-such-need';
     end if;
+    if (p_payload ? 'expectedUpdatedAt' and v_need.updated_at is distinct from (p_payload->>'expectedUpdatedAt')::timestamptz)
+       or (p_action = 'save' and not p_payload ? 'expectedUpdatedAt' and v_need.stage <> 'draft') then
+      raise exception 'project_need refuses %: the need changed after it was checked', p_project_id
+        using errcode = 'P0001', detail = 'need-changed';
+    end if;
     case p_action
-      when 'save' then v_changed := public.need_intake_save(v_need, p_payload);
+      when 'save' then v_changed := public.need_intake_save(v_need, p_payload - 'expectedUpdatedAt');
       when 'submit' then v_changed := public.need_intake_submit(v_need, p_account_id);
       when 'discard' then
         if v_need.stage <> 'draft' then
