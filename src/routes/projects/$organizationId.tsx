@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { IntakeScreen, type IntakePort, type ProjectId } from "@/components/project-intake";
+import { IntakeScreen } from "@/components/project-intake";
 import { PasswordSignIn } from "@/components/password-sign-in";
 import { intakePort } from "@/lib/intake-port";
 import { getSupabase } from "@/lib/supabase";
@@ -15,7 +15,6 @@ function ProjectsPage() {
   const [session, setSession] = useState<"unknown" | "signed-out" | "signed-in">("unknown");
   const [signingIn, setSigningIn] = useState(false);
   const [generation, setGeneration] = useState(0);
-  const [chatProject, setChatProject] = useState<ProjectId | null>(null);
   const previous = useRef<"unknown" | "signed-out" | "signed-in">("unknown");
 
   useEffect(() => {
@@ -31,16 +30,7 @@ function ProjectsPage() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const port = useMemo<IntakePort>(() => {
-    const base = intakePort({ organizationId });
-    return {
-      ...base,
-      discoveryOpening: (projectId) => {
-        setChatProject(projectId);
-        return base.discoveryOpening(projectId);
-      },
-    };
-  }, [organizationId]);
+  const port = useMemo(() => intakePort({ organizationId }), [organizationId]);
 
   if (session === "unknown") return null;
   if (signingIn && session === "signed-out") return <PasswordSignIn />;
@@ -50,17 +40,15 @@ function ProjectsPage() {
       port={port}
       start={session === "signed-in" ? "home" : "list"}
       onSignIn={() => setSigningIn(true)}
-      discoveryChat={
-        chatProject ? (
-          <Link
-            to="/discovery/$organizationId/$projectId"
-            params={{ organizationId, projectId: chatProject }}
-            className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold underline"
-          >
-            Continue in the planning chat
-          </Link>
-        ) : null
-      }
+      discoveryChat={(projectId) => (
+        <Link
+          to="/discovery/$organizationId/$projectId"
+          params={{ organizationId, projectId }}
+          className="inline-flex min-h-11 items-center self-start text-[15px] font-semibold underline"
+        >
+          Continue in the planning chat
+        </Link>
+      )}
     />
   );
 }
