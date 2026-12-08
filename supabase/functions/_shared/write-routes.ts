@@ -123,6 +123,8 @@ export const WRITE_REFUSAL_KINDS = [
   'no-such-organisation',
   'no-such-need',
   'missing-description',
+  'draft-exists',
+  'personal-details',
   'platform-acknowledgment-missing',
   'not-the-current-contact',
   'transferee-no-account',

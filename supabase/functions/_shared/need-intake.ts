@@ -1,5 +1,7 @@
+import type { Caller } from './caller.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
-import { TENANT_NOT_FOUND, TENANT_READ_FAILED, type ReadResult, type TenantReads } from './tenant-reads.ts';
+import { contactsIn } from './personal-details.ts';
+import { TENANT_NOT_FOUND, TENANT_READ_FAILED, type CallerReads, type ReadResult, type TenantReads } from './tenant-reads.ts';
 import { isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
 
 export const NEED_STAGES = ['draft', 'discovery_in_progress'] as const;
@@ -17,7 +19,7 @@ export type NeedIntakeSqlRow = {
   tier2_classified_at: string | null;
   submitted_at: string | null; updated_at: string;
 };
-export type ProjectNeedAction = 'start' | 'save' | 'submit';
+export type ProjectNeedAction = 'start' | 'save' | 'submit' | 'discard' | 'delete';
 export type StartPayload = { title: string; description: string | null; urgency: NeedUrgency | null };
 export type NeedPatch = { title?: string; description?: string | null; urgency?: NeedUrgency | null };
 export type ProjectNeedArgs = {
@@ -44,7 +46,7 @@ export function decideProjectNeed(input: AccountWriteRouteInput): WriteRouteDeci
   const allowed = orgAdminActionAllowed(input.standing.orgRole);
   if (!allowed.ok) return refuseWrite(allowed.kind, 403, allowed.reason);
   const body = input.body;
-  if (body.action === 'save' || body.action === 'submit') {
+  if (body.action === 'save' || body.action === 'submit' || body.action === 'discard' || body.action === 'delete') {
     const keys = body.action === 'save' ? ['organizationId', 'action', 'projectId', 'patch'] : ['organizationId', 'action', 'projectId'];
     const projectId = uuidField(body.projectId);
     if (projectId === null) return refuseWrite('invalid-request', 400, 'a need write must name the project as a uuid');
@@ -75,6 +77,21 @@ export function decideProjectNeed(input: AccountWriteRouteInput): WriteRouteDeci
     p_account_id: input.caller.id, p_organization_id: input.target, p_action: 'start', p_project_id: null,
     p_payload: { title, description: descriptionField(body.description), urgency: urgency as NeedUrgency | null },
   } };
+}
+
+export async function prepareProjectNeed(
+  _caller: Caller, args: ProjectNeedArgs, reads: CallerReads,
+): Promise<WriteRouteDecision<ProjectNeedArgs>> {
+  if ((args.p_action !== 'save' && args.p_action !== 'submit') || args.p_project_id === null) return { ok: true, args };
+  const read = await needIntakeAnswer(reads, args.p_project_id);
+  if (read.status === 502) throw new Error(read.body.reason);
+  if (read.status !== 200 || (args.p_action === 'save' && read.body.need.stage === 'draft')) return { ok: true, args };
+  const patch: NeedPatch = args.p_payload;
+  const title = patch.title ?? read.body.need.title;
+  const description = patch.description === undefined ? read.body.need.description : patch.description;
+  const kinds = [...new Set([...contactsIn(title), ...contactsIn(description ?? '')])];
+  if (kinds.length === 0) return { ok: true, args };
+  return refuseWrite('personal-details', 400, `The card will be public. Remove ${kinds.join(' and ')} first.`);
 }
 
 export function renderProjectNeed(value: unknown): { changed: boolean; need: NeedIntakeView | null } {

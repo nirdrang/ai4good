@@ -48,8 +48,8 @@ describe('need intake capture', () => {
 
   atTest('AT-003.02', 'every supported urgency persists and renders on the draft read', async ({ open }) => {
     const { w, sut } = await open();
-    const ngo = await sut.provisionNgo(w.email('ngo-urgency'), { emailVerified: false });
     for (const urgency of NEED_URGENCIES) {
+      const ngo = await sut.provisionNgo(w.email(`ngo-urgency-${urgency}`), { emailVerified: false });
       const started = await sut.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Volunteer rota', urgency });
       expect(started).toMatchObject({ ok: true, need: { urgency, stage: 'draft', description: null } });
       if (!started.ok) return;
