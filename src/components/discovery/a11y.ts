@@ -114,8 +114,7 @@ export const TEXT = {
     edit: "Your edit",
     file: (fileName: string) => `From ${fileName}`,
   },
-  fromFiles: (fileNames: readonly string[]) =>
-    `${fileNames.length === 1 ? "From your file" : "From your files"}: ${fileNames.join(", ")}`,
+  fromFiles: (count: number) => (count === 1 ? "From your file" : "From your files"),
   revision: (n: number) => `Revision ${n}`,
   editsFree: "Edits are free.",
   oneAtATime: "One question at a time",

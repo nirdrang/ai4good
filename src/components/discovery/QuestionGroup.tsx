@@ -27,6 +27,7 @@ export function QuestionGroup({
   canSave?: boolean;
 }) {
   const headingId = useId();
+  const filesId = useId();
   const firstOption = useRef<HTMLButtonElement>(null);
   const selected = draft?.kind === "option" ? draft.optionId : null;
   const writing = draft?.kind === "own";
@@ -52,7 +53,16 @@ export function QuestionGroup({
       <p className="text-sm">{IMPORTANCE[question.importance]}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
       {question.files && question.files.length > 0 ? (
-        <p className="text-sm text-muted-foreground">{TEXT.fromFiles(question.files.map((file) => file.fileName))}</p>
+        <div className="text-sm text-muted-foreground">
+          <p id={filesId}>{TEXT.fromFiles(question.files.length)}</p>
+          <ul aria-labelledby={filesId} className="list-disc pl-5">
+            {question.files.map((file) => (
+              <li key={file.fileId} className="[overflow-wrap:anywhere]">
+                {file.fileName}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       <p className="text-sm text-muted-foreground">{question.recommendation}</p>
       <div className="flex flex-col gap-2">
