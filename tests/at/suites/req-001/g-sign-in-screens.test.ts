@@ -316,7 +316,7 @@ atTest('AT-001.45', 'a volunteer finishes only after linking GitHub', UI, async 
     await eventually('the confirmed account takes over', () => screen.text('finish-volunteer-form'), (text) => text.includes(`Email confirmed: ${email}`));
     expect(await screen.text('preview-confirmed')).toContain(email);
     await screen.shows('link-github');
-    expect(await screen.checked(screen.checkbox('finish-terms')), 'the other account agrees on its own').toBe(false);
+    await eventually('the Terms tick clears for the confirmed account', () => screen.checked(screen.checkbox('finish-terms')), (ticked) => !ticked);
     await screen.focusMovesTo([{ testId: 'finish-volunteer-form' }, { role: 'heading', position: 0 }], 'the finish heading');
   });
 
