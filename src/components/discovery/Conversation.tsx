@@ -26,7 +26,10 @@ export function Conversation({
   oneAtATime,
   canToggle,
   canAdvance,
+  compact = false,
   tail,
+  intro,
+  thinking,
   onPick,
   offerSave,
   onCancel,
@@ -46,7 +49,10 @@ export function Conversation({
   oneAtATime: boolean;
   canToggle: boolean;
   canAdvance: boolean;
+  compact?: boolean;
   tail?: ReactNode;
+  intro?: string | null;
+  thinking?: string | null;
   onPick(questionId: string, draft: Draft | null): void;
   offerSave?(questionId: string): boolean;
   onCancel?(questionId: string): void;
@@ -118,9 +124,14 @@ export function Conversation({
       ref={scroller}
       role={SCREEN.conversation.role}
       aria-label={SCREEN.conversation.name}
-      className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain"
+      className={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain ${compact ? "gap-3" : "gap-4"}`}
       onScroll={onLogScroll}
     >
+      {intro ? (
+        <p data-testid="intro" className="m-0 text-sm text-muted-foreground">
+          {intro}
+        </p>
+      ) : null}
       {presented.map((message) => {
         const name = message.role === "assistant" ? NAME.aiReply : NAME.yourTurn;
         return (
@@ -129,8 +140,8 @@ export function Conversation({
             aria-label={name}
             className={
               message.role === "assistant"
-                ? "rounded-lg border border-border bg-card p-4"
-                : "rounded-lg bg-muted p-4"
+                ? `rounded-lg border border-border bg-card ${compact ? "p-3" : "p-4"}`
+                : `rounded-lg bg-muted ${compact ? "p-3" : "p-4"}`
             }
           >
             <h2 className="sr-only">{name}</h2>
@@ -159,12 +170,26 @@ export function Conversation({
           </article>
         );
       })}
-      {canToggle ? (
-        <Button type="button" variant="outline" className="self-start" onClick={oneAtATime ? onShowTogether : onShowOne}>
+      {thinking ? (
+        <div
+          data-testid="thinking"
+          role="status"
+          className="flex items-center gap-2 self-start rounded-lg border border-border bg-card px-4 py-3 text-sm"
+        >
+          <span aria-hidden="true" className="flex gap-1">
+            <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground" />
+            <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground [animation-delay:150ms]" />
+            <span className="size-1.5 animate-pulse rounded-full bg-muted-foreground [animation-delay:300ms]" />
+          </span>
+          {thinking}
+        </div>
+      ) : null}
+      {canToggle && !thinking ? (
+        <Button type="button" variant="outline" className="h-auto min-h-11 self-start" onClick={oneAtATime ? onShowTogether : onShowOne}>
           {oneAtATime ? TEXT.showTogether : TEXT.oneAtATime}
         </Button>
       ) : null}
-      {questions.map((question) => (
+      {(thinking ? [] : questions).map((question) => (
         <QuestionGroup
           key={question.id}
           question={question}
@@ -172,6 +197,7 @@ export function Conversation({
           tag={tags[question.id] ?? null}
           focused={focusId === question.id}
           focusNonce={focusNonce}
+          compact={compact}
           onPick={onPick}
           onSave={onSave && offerSave?.(question.id) ? () => onSave(question.id) : undefined}
           onCancel={onCancel ? () => onCancel(question.id) : undefined}
@@ -179,7 +205,7 @@ export function Conversation({
         />
       ))}
       {oneAtATime && canAdvance ? (
-        <Button type="button" variant="outline" className="self-start" onClick={onNext}>
+        <Button type="button" variant="outline" className="h-auto min-h-11 self-start" onClick={onNext}>
           {TEXT.nextQuestion}
         </Button>
       ) : null}

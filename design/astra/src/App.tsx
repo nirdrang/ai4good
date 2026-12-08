@@ -35,6 +35,7 @@ import { IntakeShell } from "./IntakeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
+import { SAMPLE_ACCOUNT } from "./givens";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -221,6 +222,7 @@ function DiscoveryRoutes({
       <div hidden={!showChat} className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden">
         <DiscoveryScreen
           port={port}
+          account={SIGNED_IN}
           active={showChat}
           returnFocus={returnFocus}
           onOpenReview={() => navigate("discovery-review")}
@@ -234,12 +236,18 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
-          onFindVolunteer={() => navigate("publish")}
         />
       ) : null}
     </>
   );
 }
+
+const SIGNED_IN = {
+  ...SAMPLE_ACCOUNT,
+  onSignOut: () => {
+    location.hash = "auth/sign-in";
+  },
+};
 
 function isAuthHash(): boolean {
   return location.hash.startsWith("#auth/");

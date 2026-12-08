@@ -685,12 +685,12 @@ atTest(
               expect(saved, 'the brief records your edit').toContain('Your edit');
               expect(saved, 'the dependent topic needs review').toContain('Needs review');
               expect(await screen.modelCalls(), 'Save change makes no model call').toEqual(calls);
-              const after = await screen.usage.text();
-              expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
-              expect(after, 'the edit leaves the usage card unchanged').toBe(usage);
               const line = TEXT.changedAnswer(given.agreed[0].title, 'Fewer unfilled shifts');
               await eventually('Save change adds your line', () => screen.chat.yourText(), (text) => text.includes(line));
               await screen.brief.back();
+              const after = await screen.usage.text();
+              expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
+              expect(after, 'the edit leaves the usage card unchanged').toBe(usage);
               await screen.questions.view(given.agreed[0].question);
               await eventually(
                 'View highlights the saved change',
@@ -722,7 +722,6 @@ atTest(
                 (box) => box.x <= 1 && box.y <= 1 && box.x + box.width >= screen.width - 1 && box.y + box.height >= screen.height - 1,
               );
               expect(panel.width, 'the phone brief has width').toBeGreaterThan(0);
-              expect(await screen.usage.visible(), 'the usage card stays visible while the brief is open').toBe(true);
               await screen.brief.back();
               await eventually(
                 'focus returns to Open your live brief',

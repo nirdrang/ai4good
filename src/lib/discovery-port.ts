@@ -146,6 +146,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
     askTopic: (input) => write("discovery-brief", { action: "ask", ...input }, "brief"),
     removeCauseLabel: (input) => write("discovery-brief", { action: "remove-label", ...input }, "brief"),
     finish: (input) => write("discovery-brief", { action: "finish", ...input }, "confirmation"),
+    publish: async () => ({ ok: false, refusal: { kind: "not-available", reason: "Publishing is not available yet." } }),
   };
 }
 

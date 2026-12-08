@@ -58,7 +58,7 @@ export function UsageCard({
           <p className={dense || dock ? "m-0 text-xs text-muted-foreground" : "m-0 text-sm text-muted-foreground"}>{view.footer}</p>
           {showBuyFuel ? (
             <div className="flex flex-col items-start gap-1">
-              <Button type="button" variant="outline" onClick={onBuyFuel}>
+              <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onBuyFuel}>
                 {TEXT.buyFuel}
               </Button>
               <p className="m-0 text-sm text-muted-foreground">{TEXT.buyFuelNote}</p>

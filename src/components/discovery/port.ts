@@ -49,4 +49,6 @@ export interface DiscoveryPort {
     revision: number;
     acks: { reviewed: true; openGaps: boolean; data: boolean };
   }): Promise<Result<Confirmation>>;
+  /** Publish the confirmed revision so volunteers can see it. */
+  publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
 }

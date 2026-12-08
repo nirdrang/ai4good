@@ -15,10 +15,12 @@ import {
   confirmationCurrent,
   currentQuestions,
   dataTierOf,
+  draftFromReply,
   fileReadView,
   fileRows,
   messageLead,
   newerBrief,
+  missingKeyTopics,
   openForReview,
   progressOf,
   reviewGate,
@@ -32,10 +34,11 @@ import type { DiscoveryPort } from "./port";
 export type DiscoveryPanel =
   | { kind: "brief" }
   | { kind: "questions" }
+  | { kind: "limits" }
   | { kind: "chooser" }
   | { kind: "file"; key: string };
 
-export type DiscoveryOpener = "brief" | "questions" | "add" | { kind: "file"; fileId: string };
+export type DiscoveryOpener = "brief" | "questions" | "limits" | "add" | { kind: "file"; fileId: string };
 
 export type DiscoveryController = {
   project: DiscoveryState["project"];
@@ -60,13 +63,14 @@ export type DiscoveryController = {
   questionIndex: number;
   assistantCount: number;
   replying: boolean;
+  waiting: "next" | "brief" | null;
   saving: boolean;
   pick(questionId: string, draft: Draft | null): void;
   setComposerText(text: string): void;
   send(): Promise<void>;
   saveChange(questionId: string): Promise<void>;
   cancelChange(questionId: string): void;
-  openPanel(panel: "brief" | "questions"): void;
+  openPanel(panel: "brief" | "questions" | "limits"): void;
   closePanel(): void;
   openChooser(): void;
   chooseFile(file: File): Promise<void>;
@@ -217,6 +221,8 @@ export function useDiscovery(
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
+  const [bound, setBound] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
   const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
   const [reopened, setReopened] = useState<string[]>(saved.reopened);
@@ -232,6 +238,7 @@ export function useDiscovery(
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const composerRef = useRef(composerText);
+  const boundRef = useRef(bound);
   const reopenedRef = useRef(reopened);
   const filesRef = useRef(files);
   const panelRef = useRef(panel);
@@ -246,6 +253,7 @@ export function useDiscovery(
   briefRef.current = brief;
   draftsRef.current = drafts;
   composerRef.current = composerText;
+  boundRef.current = bound;
   reopenedRef.current = reopened;
   filesRef.current = files;
   panelRef.current = panel;
@@ -340,8 +348,14 @@ export function useDiscovery(
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
   const hasDraft = sendable.some((question) => draftReady(question.id, question.options, drafts[question.id]));
-  const hasNote = composerText.trim().length > 0;
-  const canSend = !busy && usage.nextReply !== "unavailable" && (requiredDone ? hasDraft : hasDraft || hasNote);
+  const hasNote = bound === null && composerText.trim().length > 0;
+  const readyDrafts = sendable.flatMap((question) => {
+    const draft = drafts[question.id];
+    return draft && draftReady(question.id, question.options, draft) ? [draft] : [];
+  });
+  const keptOpenOnly = !hasNote && readyDrafts.length > 0 && readyDrafts.every((draft) => draft.kind === "uncertain");
+  const canSend =
+    !busy && (usage.nextReply !== "unavailable" || keptOpenOnly) && (requiredDone ? hasDraft : hasDraft || hasNote);
   const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
 
   function pick(questionId: string, draft: Draft | null) {
@@ -351,6 +365,29 @@ export function useDiscovery(
       else next[questionId] = draft;
       return next;
     });
+    const question = briefRef.current.questions.find((item) => item.id === questionId);
+    if (draft !== null && draft.kind !== "own" && question) {
+      setBound(questionId);
+      setComposerText(answerText(question, draft) ?? "");
+    } else if (boundRef.current === questionId) {
+      setBound(null);
+      setComposerText("");
+    }
+  }
+
+  function type(text: string) {
+    setComposerText(text);
+    const questionId = boundRef.current;
+    const question = questionId ? briefRef.current.questions.find((item) => item.id === questionId) : undefined;
+    if (!questionId || !question) return;
+    const draft = draftFromReply(question, text);
+    setDrafts((current) => {
+      const next = { ...current };
+      if (draft === null) delete next[questionId];
+      else next[questionId] = draft;
+      return next;
+    });
+    if (draft === null) setBound(null);
   }
 
   function remember(opener: DiscoveryOpener) {
@@ -433,7 +470,9 @@ export function useDiscovery(
       (question) => !reopenedRef.current.includes(question.id),
     );
     const answers = answersFromDrafts(draftsRef.current, open);
-    const note = composerRef.current.trim();
+    const boundAtSend = boundRef.current;
+    const sentComposer = composerRef.current;
+    const note = boundAtSend === null ? sentComposer.trim() : "";
     const progressNow = progressOf(briefRef.current);
     if (progressNow.total > 0 && progressNow.agreed === progressNow.total && answers.length === 0) return;
     if (answers.length === 0 && note.length === 0) return;
@@ -442,7 +481,16 @@ export function useDiscovery(
       .join("\n\n");
     const expectedCharge = usageRef.current.nextReply === "paid" ? "paid" : "free";
     const before = structuredClone(messagesRef.current);
+    const answeredTopics = new Set(
+      answers.flatMap((answer) => open.filter((question) => question.id === answer.questionId).map((question) => question.topicId)),
+    );
+    const lastTopic = briefRef.current.topics.every(
+      (topic) => topic.state.kind !== "open" || answeredTopics.has(topic.id),
+    );
     sending.current = true;
+    setBound(null);
+    boundRef.current = null;
+    setWaiting(lastTopic ? "brief" : "next");
     try {
       await chat.sendMessage(
         { text },
@@ -457,6 +505,7 @@ export function useDiscovery(
       );
       if (chat.status === "error") {
         setMessages(before);
+        setBound(boundAtSend);
         const parsed = parseRefusal(chat.error);
         if (parsed.kind === "mode-changed") await refreshAfterModeChange();
         setRefusal(parsed);
@@ -472,15 +521,17 @@ export function useDiscovery(
         return next;
       });
       setReopened((current) => current.filter((id) => keptIds.has(id) || !answers.some((answer) => answer.questionId === id)));
-      setComposerText((current) => (current.trim() === note ? "" : current));
+      setComposerText((current) => (current === sentComposer || current.trim() === note ? "" : current));
       setRefusal(null);
     } catch (error) {
       setMessages(before);
+      setBound(boundAtSend);
       const parsed = parseRefusal(error);
       if (parsed.kind === "mode-changed") await refreshAfterModeChange();
       setRefusal(parsed);
     } finally {
       sending.current = false;
+      setWaiting(null);
     }
   }
 
@@ -513,9 +564,10 @@ export function useDiscovery(
     questionIndex: index,
     assistantCount,
     replying: busy,
+    waiting,
     saving: busy || writes > 0,
     pick,
-    setComposerText,
+    setComposerText: type,
     send,
     async saveChange(questionId) {
       if (savingChange.current || sending.current) return;
@@ -623,6 +675,10 @@ export type DiscoveryReviewController = {
   labelError: Readonly<Record<string, string>>;
   changed: readonly string[];
   gate: { canFinish: boolean; hint: string };
+  missingKey: readonly string[];
+  lastUse: { topicId: string; title: string } | null;
+  published: boolean;
+  publishError: string | null;
   setReviewed(checked: boolean): void;
   setOpenGaps(checked: boolean): void;
   setData(checked: boolean): void;
@@ -634,6 +690,8 @@ export type DiscoveryReviewController = {
   askTopic(topicId: string): Promise<string | null>;
   removeLabel(label: string): Promise<void>;
   finish(): Promise<void>;
+  undoUse(): Promise<void>;
+  publish(): Promise<boolean>;
 };
 
 export function useDiscoveryReview(
@@ -658,6 +716,9 @@ export function useDiscoveryReview(
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [changed, setChanged] = useState<string[]>([]);
+  const [lastUse, setLastUse] = useState<{ topicId: string; title: string } | null>(null);
+  const [published, setPublished] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const busyRef = useRef(false);
   briefRef.current = brief;
@@ -681,6 +742,7 @@ export function useDiscoveryReview(
   const ticks: ReviewTicks = { reviewedRevision, openGapsCount, data: dataAck };
   const reading = files.some((file) => file.status.kind === "reading");
   const dataRequired = dataTierOf(brief) !== 0;
+  const missingKey = missingKeyTopics(brief).map((topic) => topic.title);
   const gate = reviewGate({
     revision: brief.revision,
     openCount: open.length,
@@ -688,7 +750,14 @@ export function useDiscoveryReview(
     editing: editingId !== null,
     reading,
     dataRequired,
+    missingKey,
   });
+
+  function clearAcks() {
+    setReviewedRevision(null);
+    setOpenGapsCount(null);
+    setDataAck(false);
+  }
 
   function hold(): boolean {
     if (busyRef.current) return false;
@@ -718,6 +787,10 @@ export function useDiscoveryReview(
     labelError,
     changed,
     gate,
+    missingKey,
+    lastUse,
+    published,
+    publishError,
     setReviewed(checked) {
       setReviewedRevision(checked ? briefRef.current.revision : null);
     },
@@ -755,6 +828,10 @@ export function useDiscoveryReview(
         }
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChanged((list) => [...list, title]);
+        if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
+          clearAcks();
+          setLastUse(null);
+        }
         setEditingId(null);
         setDraft("");
         setEditError(null);
@@ -805,6 +882,8 @@ export function useDiscoveryReview(
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChanged((list) => [...list, title]);
+        setLastUse({ topicId, title });
+        clearAcks();
       } catch (error) {
         setAcceptError((current) => ({
           ...current,
@@ -848,6 +927,7 @@ export function useDiscoveryReview(
         editing: editingId !== null,
         reading: files.some((file) => file.status.kind === "reading"),
         dataRequired: tier !== 0,
+        missingKey: missingKeyTopics(latest).map((topic) => topic.title),
       });
       if (!ready.canFinish || !hold()) return;
       try {
@@ -865,8 +945,47 @@ export function useDiscoveryReview(
         }
         setConfirmation(result.value);
         setFinishError(null);
+        setLastUse(null);
+        setPublished(false);
       } catch (error) {
         setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
+      } finally {
+        release();
+      }
+    },
+    async undoUse() {
+      const use = lastUse;
+      if (!use || !hold()) return;
+      try {
+        const result = await port.saveBriefEdit({
+          sectionId: use.topicId,
+          text: NAME.notSure,
+          baseRevision: briefRef.current.revision,
+        });
+        if (!result.ok) {
+          setAcceptError((current) => ({ ...current, [use.topicId]: result.refusal.reason }));
+          return;
+        }
+        setBrief((currentBrief) => newerBrief(currentBrief, result.value));
+        setChanged((list) => list.filter((title) => title !== use.title));
+        setLastUse(null);
+        clearAcks();
+      } finally {
+        release();
+      }
+    },
+    async publish() {
+      const current = confirmation;
+      if (!current || !hold()) return false;
+      try {
+        const result = await port.publish({ revision: current.revision });
+        if (!result.ok) {
+          setPublishError(result.refusal.reason);
+          return false;
+        }
+        setPublished(true);
+        setPublishError(null);
+        return true;
       } finally {
         release();
       }

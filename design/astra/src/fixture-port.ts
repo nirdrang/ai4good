@@ -31,5 +31,6 @@ export function fixturePort(scenario: ScreenScenario, pace: Pace = "test"): Disc
     askTopic: (input) => world.askTopic(input),
     removeCauseLabel: (input) => world.removeCauseLabel(input),
     finish: (input) => world.finish(input),
+    publish: (input) => world.publish(input),
   };
 }

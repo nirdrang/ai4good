@@ -258,14 +258,56 @@ export class DiscoveryPage {
   };
 
   readonly usage = {
-    barCount: (): Promise<number> => this.page.count([this.usageRoot(), { role: 'img' }]),
-    barLabel: async (): Promise<string> => (await this.page.attribute([this.usageRoot(), { role: 'img' }], 'aria-label')) ?? '',
-    text: (): Promise<string> => this.page.text([this.usageRoot()]),
-    visible: (): Promise<boolean> => this.page.visible([this.usageRoot()]),
-    barBox: (): Promise<Box> => waitBox(this.page, [this.usageRoot(), { role: 'img' }], 'the usage bar'),
-    box: (): Promise<Box> => waitBox(this.page, [this.usageRoot()], 'the usage card'),
+    barCount: (): Promise<number> => this.withLimits(() => this.page.count([this.usageRoot(), { role: 'img' }])),
+    barLabel: (): Promise<string> =>
+      this.withLimits(async () => (await this.page.attribute([this.usageRoot(), { role: 'img' }], 'aria-label')) ?? ''),
+    text: (): Promise<string> => this.withLimits(() => this.page.text([this.usageRoot()])),
     labelBox: (label: string): Promise<Box> => waitBox(this.page, [this.usageRoot(), { text: label }], label),
-    buyFuel: (): Promise<void> => this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]),
+    buyFuel: async (): Promise<void> => {
+      await this.limits.open();
+      await this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]);
+    },
+    inChat: (): Promise<number> => this.page.count([this.chatRoot(), this.usageRoot()]),
+    line: (): Promise<string> => readText(this.page, [{ testId: 'usage-line' }]),
+    lineCount: (): Promise<number> => this.page.count([{ testId: 'usage-line' }]),
+    lineBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'usage-line' }], 'the usage line'),
+    limitsLinkBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'open-limits' }], 'Reply limits'),
+  };
+
+  readonly limits = {
+    open: async (): Promise<void> => {
+      await this.account.open();
+      await this.page.click([{ testId: 'account-limits' }]);
+      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+    },
+    openFromLine: async (): Promise<void> => {
+      await this.page.click([{ testId: 'open-limits' }]);
+      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+    },
+    visible: (): Promise<boolean> => this.page.visible([this.limitsRoot()]),
+    box: (): Promise<Box> => waitBox(this.page, [this.limitsRoot()], 'Reply limits'),
+    text: (): Promise<string> => this.page.text([this.limitsRoot()]),
+    back: async (): Promise<void> => {
+      await this.page.click([this.limitsRoot(), { testId: 'back-to-chat' }]);
+      await eventually('Reply limits closes', () => this.page.visible([this.limitsRoot()]), (open) => open === false);
+    },
+  };
+
+  readonly account = {
+    open: async (): Promise<void> => {
+      await this.page.click([{ testId: 'account-button' }]);
+      await eventually('the account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
+    },
+    text: (): Promise<string> => this.page.text([landmark('dialog', 'Account')]),
+    limitsText: (): Promise<string> => this.page.text([{ testId: 'account-limits' }]),
+    signOut: (): Promise<void> => this.page.click([{ testId: 'sign-out' }]),
+  };
+
+  readonly header = {
+    visible: (testId: string): Promise<boolean> => this.page.visible([{ testId }]),
+    box: (testId: string): Promise<Box> => waitBox(this.page, [{ testId }], testId),
+    text: (testId: string): Promise<string> => this.page.text([{ testId }]),
+    style: (testId: string, cssName: string): Promise<string> => this.page.style([{ testId }], cssName),
   };
 
   readonly fuel = {
@@ -304,7 +346,7 @@ export class DiscoveryPage {
 
   readonly brief = {
     open: async (): Promise<void> => {
-      await this.page.click([landmark('button', SCREEN.openBrief.name)]);
+      await this.page.click([this.briefOpener()]);
       const root = this.briefRoot();
       await eventually('the live brief opens', () => this.page.visible([root]), (open) => open);
     },
@@ -319,7 +361,7 @@ export class DiscoveryPage {
     },
     box: (): Promise<Box> => waitBox(this.page, [this.briefRoot()], 'the live brief'),
     openVisible: (): Promise<boolean> => this.page.visible([this.briefRoot()]),
-    openerFocused: (): Promise<boolean> => this.page.focused([landmark('button', SCREEN.openBrief.name)]),
+    openerFocused: (): Promise<boolean> => this.page.focused([this.briefOpener()]),
   };
 
   readonly ready = {
@@ -329,7 +371,7 @@ export class DiscoveryPage {
   };
 
   readonly progress = {
-    finishBox: (): Promise<Box> => waitBox(this.page, [landmark('button', SCREEN.finish.name)], SCREEN.finish.name),
+    finishBox: (): Promise<Box> => waitBox(this.page, [this.reviewOpener()], SCREEN.finish.name),
     text: (): Promise<string> => this.page.text([landmark(SCREEN.progress.role, SCREEN.progress.name)]),
   };
 
@@ -387,7 +429,7 @@ export class DiscoveryPage {
       );
     },
     open: async (): Promise<void> => {
-      await this.page.click([landmark('button', SCREEN.finish.name)]);
+      await this.page.click([this.reviewOpener()]);
       await eventually('Finish Discovery opens the review', () => this.page.visible([this.reviewRoot()]), (open) => open);
     },
     jumpVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.goToFinish)]),
@@ -463,6 +505,34 @@ export class DiscoveryPage {
       [landmark(SCREEN.conversation.role, SCREEN.conversation.name)],
       SCREEN.conversation.name,
     );
+  }
+
+  private async withLimits<T>(read: () => Promise<T>): Promise<T> {
+    if (await this.page.visible([this.usageRoot()])) return read();
+    await this.limits.open();
+    try {
+      return await read();
+    } finally {
+      await this.limits.back();
+    }
+  }
+
+  private chatRoot(): LocatorStep {
+    return landmark(SCREEN.chat.role, SCREEN.chat.name);
+  }
+
+  private limitsRoot(): LocatorStep {
+    return this.viewport === 'desktop'
+      ? landmark(SCREEN.limits.role, SCREEN.limits.name)
+      : landmark(SCREEN.limitsFull.role, SCREEN.limitsFull.name);
+  }
+
+  private briefOpener(): LocatorStep {
+    return this.viewport === 'desktop' ? landmark('button', SCREEN.openBrief.name) : { testId: 'open-brief' };
+  }
+
+  private reviewOpener(): LocatorStep {
+    return this.viewport === 'desktop' ? landmark('button', SCREEN.finish.name) : { testId: 'header-review' };
   }
 
   private filesRoot(): LocatorStep {

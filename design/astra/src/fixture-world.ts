@@ -34,6 +34,7 @@ export type FixtureWorld = {
   askTopic(input: { topicId: string }): Promise<Result<BriefSnapshot>>;
   removeCauseLabel(input: { label: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   finish(input: { revision: number; acks: { reviewed: true; openGaps: boolean; data: boolean } }): Promise<Result<Confirmation>>;
+  publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
   buyFuel(amountMicros: number): DiscoveryUsage;
   fileRefusal(file: File): { kind: string; reason: string } | null;
   addFile(file: File): Result<DiscoveryFile>;
@@ -412,6 +413,12 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(next.brief) };
+    },
+    async publish(input) {
+      if (!state.confirmation || state.confirmation.revision !== input.revision || state.brief.revision !== input.revision) {
+        return refusal("not-confirmed", "Finish the planning chat before you publish the brief.");
+      }
+      return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {
       if (state.confirmation && state.confirmation.revision === input.revision) {

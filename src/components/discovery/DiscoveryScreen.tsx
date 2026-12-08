@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
+import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
 import { NAME, SCREEN, TEXT } from "./a11y";
 import { BriefCard, BriefDialog, BriefSide } from "./BriefPanel";
@@ -7,17 +8,29 @@ import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { FileOverlay } from "./FilePanel";
 import { FilesCard } from "./FilesCard";
-import { answerText, confirmationCurrent, currentQuestions, progressOf, questionRows } from "./model";
+import {
+  answerText,
+  confirmationCurrent,
+  currentQuestions,
+  progressOf,
+  questionRows,
+  resetClock,
+  reviewReadiness,
+  usageLine,
+} from "./model";
 import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
-import { questionCountLine, QuestionsCard, QuestionsDialog } from "./QuestionsCard";
+import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
+import { LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
-import { UsageCard } from "./UsageCard";
+
+export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
 
 export function DiscoveryScreen({
   port,
+  account,
   onOpenReview,
   onBuyFuel,
   active = true,
@@ -25,6 +38,7 @@ export function DiscoveryScreen({
   draftKey = null,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   onOpenReview(): void;
   onBuyFuel?: () => void;
   active?: boolean;
@@ -55,6 +69,7 @@ export function DiscoveryScreen({
   return (
     <Loaded
       port={port}
+      account={account}
       initial={loaded}
       onOpenReview={onOpenReview}
       onBuyFuel={onBuyFuel}
@@ -88,6 +103,7 @@ function canSaveQuestion(question: BriefQuestion, discovery: ReturnType<typeof u
 
 function Loaded({
   port,
+  account,
   initial,
   onOpenReview,
   onBuyFuel,
@@ -96,6 +112,7 @@ function Loaded({
   draftKey,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   initial: DiscoveryState;
   onOpenReview(): void;
   onBuyFuel?: () => void;
@@ -108,6 +125,7 @@ function Loaded({
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -115,6 +133,7 @@ function Loaded({
       const opener = token.opener;
       if (opener === "brief") briefOpenerRef.current?.focus();
       else if (opener === "questions") questionsOpenerRef.current?.focus();
+      else if (opener === "limits") return;
       else if (opener === "add") addOpenerRef.current?.focus();
       else document.getElementById(`discovery-file-${opener.fileId}`)?.focus();
     }, 0);
@@ -142,6 +161,41 @@ function Loaded({
       ? TEXT.saveState.unsaved
       : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
+  const readiness = reviewReadiness(discovery.brief);
+  const lastMessage = discovery.messages[discovery.messages.length - 1];
+  const thinking =
+    discovery.waiting !== null && lastMessage?.role !== "assistant"
+      ? discovery.waiting === "brief"
+        ? TEXT.thinking.brief
+        : TEXT.thinking.next
+      : null;
+  const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
+  const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
+  const line = usageLine(discovery.usage);
+  const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
+  const openLimits = () => {
+    setAccountOpen(false);
+    discovery.openPanel("limits");
+  };
+  const accountMenu = (
+    <AccountDialog
+      viewer={{ name: account.name, email: account.email, orgName: discovery.project.organizationName }}
+      open={accountOpen}
+      disabled={false}
+      onOpenChange={setAccountOpen}
+      onSignOut={account.onSignOut}
+    >
+      <Button
+        type="button"
+        variant="outline"
+        data-testid="account-limits"
+        className="h-auto min-h-11 whitespace-normal"
+        onClick={openLimits}
+      >
+        {TEXT.accountLimits(discovery.usage.dailyLeft)}
+      </Button>
+    </AccountDialog>
+  );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(discovery.brief, discovery.drafts, messageIds);
   const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
@@ -178,9 +232,12 @@ function Loaded({
       focusNonce={discovery.focus?.nonce ?? 0}
       tags={tags}
       oneAtATime={discovery.oneAtATime}
-      canToggle={discovery.oneAtATime || questions.length > 1}
+      canToggle={!phone && (discovery.oneAtATime || questions.length > 1)}
+      compact={phone}
       canAdvance={discovery.oneAtATime && discovery.questionIndex < questions.length - 1}
       tail={phone ? files : null}
+      intro={intro}
+      thinking={thinking}
       onPick={discovery.pick}
       offerSave={offerSave}
       onSave={(questionId) => void discovery.saveChange(questionId)}
@@ -206,17 +263,25 @@ function Loaded({
       <p className="m-0 text-sm">{TEXT.readyInvite}</p>
     </div>
   ) : (
-    <Composer
-      text={discovery.composerText}
-      canSend={discovery.canSend}
-      paid={discovery.paidSend}
-      placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
-      onText={discovery.setComposerText}
-      onSend={() => void discovery.send()}
-    />
+    <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
+      <UsageLine line={line} reset={reset} onOpen={openLimits} />
+      <Composer
+        text={discovery.composerText}
+        canSend={discovery.canSend}
+        paid={discovery.paidSend}
+        placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
+        onText={discovery.setComposerText}
+        onSend={() => void discovery.send()}
+        onAttach={phone && !finished ? discovery.openChooser : undefined}
+      />
+    </div>
   );
   return (
-    <div className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}>
+    <div
+      role={SCREEN.chat.role}
+      aria-label={SCREEN.chat.name}
+      className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}
+    >
       {discovery.refusal ? <p role="alert" className="m-0 shrink-0">{discovery.refusal.reason}</p> : null}
       <ProgressStrip
         brief={discovery.brief}
@@ -225,20 +290,18 @@ function Loaded({
         stage={finished ? TEXT.stage.finished : TEXT.stage.open}
         saveState={saveState}
         blocked={blocked}
+        ready={readiness.ready}
         phone={phone}
+        account={accountMenu}
+        currentTopicId={visible[0]?.topicId ?? null}
+        briefRef={briefOpenerRef}
+        questionsRef={questionsOpenerRef}
+        onOpenBrief={() => discovery.openPanel("brief")}
+        onOpenQuestions={() => discovery.openPanel("questions")}
         onOpenReview={onOpenReview}
       />
       {phone ? (
-        <PhoneColumn
-          counts={questionCountLine(rows)}
-          briefRef={briefOpenerRef}
-          questionsRef={questionsOpenerRef}
-          onOpenBrief={() => discovery.openPanel("brief")}
-          onOpenQuestions={() => discovery.openPanel("questions")}
-          conversation={conversation}
-          usage={discovery.panel?.kind === "brief" ? null : <UsageCard usage={discovery.usage} dock onBuyFuel={onBuyFuel} />}
-          composer={composer}
-        />
+        <PhoneColumn conversation={conversation} composer={composer} />
       ) : (
         <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4">
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -248,6 +311,8 @@ function Loaded({
           <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden">
             {showFile ? (
               fileOverlay
+            ) : discovery.panel?.kind === "limits" ? (
+              <LimitsSide usage={discovery.usage} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -270,7 +335,6 @@ function Loaded({
               </>
             )}
             {files}
-            <UsageCard usage={discovery.usage} dense={showFile} onBuyFuel={onBuyFuel} />
           </div>
         </div>
       )}
@@ -279,10 +343,12 @@ function Loaded({
         <BriefDialog
           brief={discovery.brief}
           files={discovery.files}
-          usage={<UsageCard usage={discovery.usage} onBuyFuel={onBuyFuel} />}
           onClose={discovery.closePanel}
           onEdit={discovery.reopen}
         />
+      ) : null}
+      {phone && discovery.panel?.kind === "limits" ? (
+        <LimitsDialog usage={discovery.usage} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog
@@ -296,40 +362,11 @@ function Loaded({
   );
 }
 
-function PhoneColumn({
-  counts,
-  briefRef,
-  questionsRef,
-  onOpenBrief,
-  onOpenQuestions,
-  conversation,
-  usage,
-  composer,
-}: {
-  counts: string;
-  briefRef: Ref<HTMLButtonElement>;
-  questionsRef: Ref<HTMLButtonElement>;
-  onOpenBrief(): void;
-  onOpenQuestions(): void;
-  conversation: ReactNode;
-  usage: ReactNode;
-  composer: ReactNode;
-}) {
+function PhoneColumn({ conversation, composer }: { conversation: ReactNode; composer: ReactNode }) {
   return (
     <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-2">
-      <div className="grid shrink-0 grid-cols-2 gap-2">
-        <Button ref={briefRef} type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-2 text-sm leading-snug" onClick={onOpenBrief}>
-          {SCREEN.openBrief.name}
-        </Button>
-        <Button ref={questionsRef} type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-2 text-sm leading-snug" onClick={onOpenQuestions}>
-          {`Questions · ${counts}`}
-        </Button>
-      </div>
       {conversation}
-      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2">
-        {usage}
-        {composer}
-      </div>
+      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 border-t border-border pt-1.5">{composer}</div>
     </div>
   );
 }

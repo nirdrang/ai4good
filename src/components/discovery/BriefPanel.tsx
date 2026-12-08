@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import type { BriefSnapshot, DiscoveryFile } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -6,7 +6,7 @@ import { NAME, SCREEN, TEXT } from "./a11y";
 import { briefSections, progressOf } from "./model";
 
 const FULL_SCREEN =
-  "inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none";
+  "inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none [&>button:last-child]:hidden";
 
 function briefHeading(brief: BriefSnapshot): string {
   const progress = progressOf(brief);
@@ -107,7 +107,7 @@ export function BriefSide({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{SCREEN.briefSide.name}</h2>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onClose}>
           {SCREEN.backToChat.name}
         </Button>
       </div>
@@ -119,13 +119,11 @@ export function BriefSide({
 export function BriefDialog({
   brief,
   files,
-  usage,
   onClose,
   onEdit,
 }: {
   brief: BriefSnapshot;
   files: readonly DiscoveryFile[];
-  usage: ReactNode;
   onClose(): void;
   onEdit(questionId: string): void;
 }) {
@@ -133,7 +131,7 @@ export function BriefDialog({
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className={FULL_SCREEN} onCloseAutoFocus={(event) => event.preventDefault()}>
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b p-3">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onClose}>
             {SCREEN.backToChat.name}
           </Button>
           <DialogTitle className="text-base">{SCREEN.briefFull.name}</DialogTitle>
@@ -141,7 +139,6 @@ export function BriefDialog({
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <Sections brief={brief} files={files} onEdit={onEdit} />
         </div>
-        <div className="shrink-0 border-t p-3">{usage}</div>
       </DialogContent>
     </Dialog>
   );

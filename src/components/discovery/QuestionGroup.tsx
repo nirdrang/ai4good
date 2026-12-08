@@ -11,6 +11,7 @@ export function QuestionGroup({
   tag,
   focused,
   focusNonce,
+  compact,
   onPick,
   onSave,
   onCancel,
@@ -21,6 +22,7 @@ export function QuestionGroup({
   tag: "carried" | "changing" | "review" | null;
   focused: boolean;
   focusNonce: number;
+  compact: boolean;
   onPick(questionId: string, draft: Draft | null): void;
   onSave?(): void;
   onCancel?(): void;
@@ -42,7 +44,12 @@ export function QuestionGroup({
     return () => window.clearTimeout(timer);
   }, [focused, focusNonce]);
   return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+    <div
+      role="group"
+      aria-labelledby={headingId}
+      data-testid="answer-card"
+      className={`flex flex-col rounded-lg border border-border ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}
+    >
       <h3 id={headingId} className="text-base font-semibold">
         {question.text}
       </h3>
@@ -51,7 +58,7 @@ export function QuestionGroup({
       {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
       <p className="text-sm">{IMPORTANCE[question.importance]}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
-      <p className="text-sm text-muted-foreground">{question.recommendation}</p>
+      {compact ? null : <p className="text-sm text-muted-foreground">{question.recommendation}</p>}
       <div className="flex flex-col gap-2">
         {question.options.map((option, index) => {
           const suggested = option.id === question.suggestedId;
@@ -60,6 +67,7 @@ export function QuestionGroup({
             <Button
               key={option.id}
               ref={index === 0 ? firstOption : undefined}
+              data-testid={`option-${index + 1}`}
               type="button"
               variant={pressed ? "default" : "outline"}
               aria-pressed={pressed}
@@ -93,6 +101,7 @@ export function QuestionGroup({
           type="button"
           variant={uncertain ? "default" : "outline"}
           aria-pressed={uncertain}
+          data-testid="not-sure"
           className="h-auto min-h-11 justify-start whitespace-normal"
           onClick={() => onPick(question.id, uncertain ? null : { kind: "uncertain" })}
         >
@@ -100,6 +109,7 @@ export function QuestionGroup({
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
       </div>
+      <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p>
       {onSave ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!canSave} onClick={onSave}>

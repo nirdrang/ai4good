@@ -16,12 +16,12 @@ const NEED =
   "We coordinate 45 volunteers across three community kitchens using spreadsheets and messages. Filling shifts takes four hours every week, and last-minute gaps are easy to miss.";
 
 const THANKS =
-  "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start. I will ask the questions that do not depend on each other together.";
+  "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start.";
 
 const FILE_KINDS = GIVEN["first-reply"].fileKinds;
-const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help this need. Add a file in Your files, as a PDF or a picture. Attaching is free, and you can also add files later.`;
+const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files. It is free.`;
 
-const QUESTIONS_INTRO = "Here are the first two questions. Each has my suggestion, but you decide.";
+const QUESTIONS_INTRO = "Each question has my suggestion, but you decide.";
 
 export type FileScript = {
   id: string;
@@ -182,7 +182,7 @@ function questionBank(topic: BriefTopic): {
     case "priority":
       return {
         text: topic.plannedQuestion,
-        options: [option("time", suggestion), option("coverage", "Fewer unfilled shifts")],
+        options: [option("time", suggestion), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
         suggestedId: "time",
         recommendation: "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
         uncertaintyHelp: "To find out: ask your coordinators which problem causes the most work.",
@@ -310,7 +310,7 @@ function usage(): DiscoveryUsage {
 }
 
 function brief(): BriefSnapshot {
-  const priorityOptions = [option("time", GIVEN["first-reply"].suggested), option("coverage", "Fewer unfilled shifts")];
+  const priorityOptions = [option("time", GIVEN["first-reply"].suggested), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")];
   const bookingOptions = [option("self", "Volunteers book themselves"), option("coordinators", "Coordinators book shifts")];
   const topics: BriefTopic[] = [
     topic({
@@ -519,7 +519,7 @@ function midState(paid: boolean): DiscoveryState {
       "priority",
       priority.question,
       "A clear priority keeps the first version small and useful.",
-      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts")],
+      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
       "time",
       "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
       "To find out: ask your coordinators which problem causes the most work.",
@@ -699,7 +699,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       "priority",
       "What should improve first?",
       "A clear priority keeps the first version small and useful.",
-      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts")],
+      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
       "time",
       "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
       "To find out: ask your coordinators which problem causes the most work.",

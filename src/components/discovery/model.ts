@@ -567,9 +567,14 @@ export function resetClock(iso: string): string {
 
 const IMPORTANCE_RANK: Record<Importance, number> = { needed: 0, suggested: 1, later: 2 };
 
+export function quotedList(titles: readonly string[]): string {
+  return titles.map((title) => `“${title}”`).join(", ");
+}
+
 export type OpenReviewItem = {
   topicId: string;
   topicTitle: string;
+  key: boolean;
   questionId: string | null;
   importance: Importance;
   why: string;
@@ -586,6 +591,7 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
       {
         topicId: topic.id,
         topicTitle: topic.title,
+        key: topic.key,
         questionId,
         importance: question?.importance ?? topic.importance,
         why: [
@@ -597,7 +603,9 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
       },
     ];
   });
-  return items.sort((a, b) => IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance]);
+  return items.sort(
+    (a, b) => Number(b.key) - Number(a.key) || IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance],
+  );
 }
 
 export type ReviewSection = {
@@ -663,9 +671,11 @@ export function reviewGate(input: {
   editing: boolean;
   reading: boolean;
   dataRequired: boolean;
+  missingKey: readonly string[];
 }): { canFinish: boolean; hint: string } {
   if (input.reading) return { canFinish: false, hint: TEXT.fileStillReading };
   if (input.editing) return { canFinish: false, hint: TEXT.review.gateEditing };
+  if (input.missingKey.length > 0) return { canFinish: false, hint: TEXT.review.gateKey(quotedList(input.missingKey)) };
   const reviewed = input.ticks.reviewedRevision === input.revision;
   const gapsOk = input.openCount === 0 || input.ticks.openGapsCount === input.openCount;
   const dataOk = !input.dataRequired || input.ticks.data;

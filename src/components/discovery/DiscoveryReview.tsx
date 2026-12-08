@@ -1,12 +1,18 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { DiscoveryState, Importance } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORTANCE, NAME, SCREEN, TEXT } from "./a11y";
 import { DiscoveryDocument } from "./DiscoveryDocument";
-import { confirmationCurrent, dataTierOf, fileTookLine, type OpenReviewItem, type ReviewSection } from "./model";
+import {
+  confirmationCurrent,
+  dataTierOf,
+  fileTookLine,
+  quotedList,
+  type OpenReviewItem,
+  type ReviewSection,
+} from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
 import { useIsPhone } from "./use-is-phone";
@@ -15,12 +21,10 @@ import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discov
 export function DiscoveryReview({
   port,
   onBackToChat,
-  onFindVolunteer,
   draftKey = null,
 }: {
   port: DiscoveryPort;
   onBackToChat(questionId: string | null): void;
-  onFindVolunteer(): void;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -44,47 +48,68 @@ export function DiscoveryReview({
   }, [port]);
   if (failure) return <Refused />;
   if (!loaded) return <p>Loading the planning chat.</p>;
-  return <Loaded port={port} initial={loaded} onBackToChat={onBackToChat} onFindVolunteer={onFindVolunteer} draftKey={draftKey} />;
+  return <Loaded port={port} initial={loaded} onBackToChat={onBackToChat} draftKey={draftKey} />;
 }
 
 function Loaded({
   port,
   initial,
   onBackToChat,
-  onFindVolunteer,
   draftKey,
 }: {
   port: DiscoveryPort;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
-  onFindVolunteer(): void;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
   const review = useDiscoveryReview(port, initial, draftKey);
-  if (confirmationCurrent(review.brief, review.confirmation)) {
-    return <Finished review={review} onBackToChat={onBackToChat} onFindVolunteer={onFindVolunteer} />;
+  const [seeing, setSeeing] = useState(false);
+  const finished = confirmationCurrent(review.brief, review.confirmation);
+  if (finished && !seeing) {
+    return <Finished review={review} onBackToChat={onBackToChat} onSeeBrief={() => setSeeing(true)} />;
   }
-  if (phone) return <PhoneReview review={review} onBackToChat={onBackToChat} />;
-  return <DesktopReview review={review} onBackToChat={onBackToChat} />;
+  const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeeing(false)} /> : null;
+  if (phone) return <PhoneReview review={review} banner={banner} onBackToChat={onBackToChat} />;
+  return <DesktopReview review={review} banner={banner} onBackToChat={onBackToChat} />;
+}
+
+function SavedBanner({ published, onBack }: { published: boolean; onBack(): void }) {
+  return (
+    <div data-testid="saved-banner" className="flex flex-col gap-2 rounded-lg bg-usage-ok/15 p-3">
+      <p className="m-0 text-sm">{published ? TEXT.review.publishedBanner : TEXT.review.savedBanner}</p>
+      <Button
+        type="button"
+        variant="outline"
+        data-testid="back-to-status"
+        className="h-auto min-h-11 self-start whitespace-normal"
+        onClick={onBack}
+      >
+        {TEXT.review.backToStatus}
+      </Button>
+    </div>
+  );
 }
 
 function DesktopReview({
   review,
+  banner,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
+  banner: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
   return (
     <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4">
         <article className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden rounded-xl border border-border p-4">
+          {banner}
           <DocumentHead review={review} />
           <ReviewBody review={review} phone={false} onBackToChat={onBackToChat} />
         </article>
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
-          <ConfirmCard review={review} />
+          {banner ? null : <ConfirmCard review={review} />}
           <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
             <h2 className="text-sm font-semibold">{TEXT.review.nextTitle}</h2>
             <p className="text-sm">{TEXT.review.nextBody}</p>
@@ -98,29 +123,58 @@ function DesktopReview({
 
 function PhoneReview({
   review,
+  banner,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
+  banner: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const openRef = useRef<HTMLElement>(null);
   const inView = useConfirmInView(scroller, card);
   return (
     <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <header className="flex flex-col gap-2 pb-3">
-          <p className="text-sm font-semibold">
-            {SCREEN.review.name} · {TEXT.revision(review.brief.revision)}
-          </p>
-          <BackButton onBackToChat={onBackToChat} />
-        </header>
-        <ReviewBody review={review} phone onBackToChat={onBackToChat} />
-        <div ref={card} className="scroll-mt-2 pt-3">
-          <ConfirmCard review={review} />
+      <header className="flex shrink-0 items-center gap-2 border-b border-border pb-2">
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="review-back"
+          className="h-auto min-h-11 shrink-0 whitespace-normal"
+          onClick={() => onBackToChat(null)}
+        >
+          {SCREEN.reviewBack.name}
+        </Button>
+        <div className="flex min-w-0 flex-col">
+          <h1 className="m-0 truncate text-[17px] font-bold">{SCREEN.review.name}</h1>
+          <span className="truncate text-[13px] text-muted-foreground">
+            {review.project.title} · {TEXT.revision(review.brief.revision)}
+          </span>
         </div>
+      </header>
+      <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
+        {banner}
+        <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.phoneIntro}</p>
+        {review.open.length > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="open-jump"
+            className="h-auto min-h-11 justify-start whitespace-normal border-usage-warn bg-usage-warn/10 text-left"
+            onClick={() => openRef.current?.scrollIntoView({ block: "start" })}
+          >
+            {TEXT.review.openJump(review.open.length)}
+          </Button>
+        ) : null}
+        <ReviewBody review={review} phone openRef={openRef} onBackToChat={onBackToChat} />
+        {banner ? null : (
+          <div ref={card} className="scroll-mt-2 pt-3">
+            <ConfirmCard review={review} />
+          </div>
+        )}
       </div>
-      {inView ? null : (
+      {banner || inView ? null : (
         <div className="shrink-0 border-t border-border bg-background p-3">
           <Button
             type="button"
@@ -138,15 +192,17 @@ function PhoneReview({
 function Finished({
   review,
   onBackToChat,
-  onFindVolunteer,
+  onSeeBrief,
 }: {
   review: DiscoveryReviewController;
   onBackToChat(questionId: string | null): void;
-  onFindVolunteer(): void;
+  onSeeBrief(): void;
 }) {
+  const [previewing, setPreviewing] = useState(false);
   const confirmation = review.confirmation;
   if (!confirmation) return null;
   const open = confirmation.acceptedGaps.length;
+  const published = review.published;
   return (
     <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -157,23 +213,119 @@ function Finished({
             </p>
             <BackButton onBackToChat={onBackToChat} />
           </header>
-          <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-3 rounded-xl border border-border p-6">
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-usage-ok/15 text-usage-ok">
-              <Check aria-hidden="true" />
-            </span>
-            <h2 className="text-lg font-semibold">{open > 0 ? TEXT.finishedOpen : TEXT.finished}</h2>
-            <p className="text-sm">
-              {TEXT.review.doneBody(confirmation.revision)} {TEXT.review.doneOpen(open)}
+          <section
+            role={SCREEN.status.role}
+            aria-label={SCREEN.status.name}
+            className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-3 rounded-xl border border-border p-4"
+          >
+            <div className="flex flex-wrap gap-2">
+              <span className="rounded-full bg-usage-ok/15 px-2.5 py-1 text-[13px] font-semibold">
+                {open > 0 ? TEXT.finishedOpen : TEXT.finished}
+              </span>
+              {published ? (
+                <span className="rounded-full bg-usage-ok/15 px-2.5 py-1 text-[13px] font-semibold">
+                  {TEXT.review.statusPublishedChip}
+                </span>
+              ) : null}
+            </div>
+            <h2 className="m-0 text-[22px] font-bold leading-7">
+              {published ? TEXT.review.statusPublished : TEXT.review.statusSaved}
+            </h2>
+            <p className="m-0 text-base">
+              {TEXT.review.doneBody(confirmation.revision)} {TEXT.review.statusOpen(open)}
             </p>
-            <p className="text-sm text-muted-foreground">{TEXT.review.doneNext}</p>
-            <Button type="button" className="min-h-11 w-full" onClick={onFindVolunteer}>
-              {SCREEN.findVolunteer.name}
+            {!published && !previewing ? (
+              <>
+                <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-3.5">
+                  <h3 className="m-0 text-[15px] font-bold">{TEXT.review.nextVolunteer}</h3>
+                  <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.nextVolunteerBody}</p>
+                </div>
+                <Button
+                  type="button"
+                  data-testid="find-volunteer"
+                  className="h-auto min-h-12 w-full whitespace-normal"
+                  onClick={() => setPreviewing(true)}
+                >
+                  {SCREEN.findVolunteer.name}
+                </Button>
+              </>
+            ) : null}
+            {previewing && !published ? (
+              <>
+                <PublishPreview review={review} />
+                <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.publishNote(open)}</p>
+                <Button
+                  type="button"
+                  data-testid="publish-confirm"
+                  className="h-auto min-h-12 w-full whitespace-normal"
+                  onClick={() => void review.publish().then((done) => { if (done) setPreviewing(false); })}
+                >
+                  {TEXT.review.publish}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-testid="publish-back"
+                  className="h-auto min-h-12 w-full whitespace-normal"
+                  onClick={() => setPreviewing(false)}
+                >
+                  {TEXT.review.notYet}
+                </Button>
+              </>
+            ) : null}
+            {published ? (
+              <div data-testid="published" className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/40 p-3.5">
+                <h3 className="m-0 text-[15px] font-bold">{TEXT.review.publishedTitle}</h3>
+                <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.publishedBody}</p>
+              </div>
+            ) : null}
+            {review.publishError ? (
+              <p role="alert" className="m-0 text-sm">
+                {review.publishError}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="see-brief"
+              className="h-auto min-h-12 w-full whitespace-normal"
+              onClick={onSeeBrief}
+            >
+              {TEXT.review.seeBrief}
             </Button>
-          </div>
+          </section>
           <DiscoveryDocument projectTitle={review.project.title} brief={review.brief} files={review.files} />
         </div>
       </div>
     </div>
+  );
+}
+
+function PublishPreview({ review }: { review: DiscoveryReviewController }) {
+  return (
+    <section
+      role={SCREEN.publishPreview.role}
+      aria-label={SCREEN.publishPreview.name}
+      data-testid="publish-preview"
+      className="flex flex-col gap-2.5 rounded-xl border border-border p-3.5"
+    >
+      <h3 className="m-0 text-[17px] font-bold">{SCREEN.publishPreview.name}</h3>
+      <p className="m-0 text-sm text-muted-foreground">
+        {TEXT.review.previewTitle(review.project.title, review.project.organizationName)}
+      </p>
+      {review.sections.map((section) => (
+        <div key={section.id} className="flex flex-col gap-0.5 border-t border-border pt-2">
+          <span className="text-sm font-semibold">{section.title}</span>
+          <span className="whitespace-pre-line break-words text-sm text-muted-foreground">{section.text}</span>
+        </div>
+      ))}
+      {review.open.map((item) => (
+        <div key={item.topicId} className="flex flex-col gap-0.5 border-t border-border pt-2">
+          <span className="text-sm font-semibold">{item.topicTitle}</span>
+          <span className="text-sm text-usage-warn">{TEXT.review.previewOpen}</span>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -193,12 +345,15 @@ function DocumentHead({ review }: { review: DiscoveryReviewController }) {
 function ReviewBody({
   review,
   phone,
+  openRef,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
   phone: boolean;
+  openRef?: RefObject<HTMLElement | null>;
   onBackToChat(questionId: string | null): void;
 }) {
+  const open = <OpenList review={review} phone={phone} openRef={openRef} onBackToChat={onBackToChat} />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {review.changed.length > 0 ? (
@@ -206,10 +361,19 @@ function ReviewBody({
           {TEXT.review.changeNote(review.brief.revision, review.changed.join(", "))}
         </p>
       ) : null}
-      <OpenList review={review} phone={phone} onBackToChat={onBackToChat} />
+      {phone ? null : open}
       {review.sections.map((section) => (
         <BriefSection key={section.id} section={section} review={review} phone={phone} />
       ))}
+      {phone ? open : null}
+      {review.lastUse ? (
+        <div role="status" className="flex items-center gap-2 rounded-lg bg-foreground py-1.5 pl-3.5 pr-1.5 text-sm text-background">
+          <span className="min-w-0 flex-1">{TEXT.review.added(review.lastUse.title)}</span>
+          <Button type="button" variant="secondary" className="h-auto min-h-11" onClick={() => void review.undoUse()}>
+            {TEXT.review.undo}
+          </Button>
+        </div>
+      ) : null}
       <FilesBlock files={review.files} />
       <CauseBlock review={review} />
     </div>
@@ -219,17 +383,27 @@ function ReviewBody({
 function OpenList({
   review,
   phone,
+  openRef,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
   phone: boolean;
+  openRef?: RefObject<HTMLElement | null>;
   onBackToChat(questionId: string | null): void;
 }) {
   if (review.open.length === 0) return null;
   return (
-    <section aria-label={SCREEN.reviewOpen.name} className="flex min-w-0 flex-col gap-2 rounded-xl border border-usage-warn bg-usage-warn/10 p-3">
+    <section
+      ref={openRef}
+      aria-label={SCREEN.reviewOpen.name}
+      className="flex min-w-0 scroll-mt-2 flex-col gap-2 rounded-xl border border-usage-warn bg-usage-warn/10 p-3"
+    >
       <h2 className="text-base font-semibold">{TEXT.review.openTitle(review.open.length)}</h2>
-      <p className="text-sm text-muted-foreground">{TEXT.review.openNote(review.open.length)}</p>
+      <p className="text-sm text-muted-foreground">
+        {review.missingKey.length > 0
+          ? TEXT.review.keyIntro(quotedList(review.missingKey))
+          : TEXT.review.openNote(review.open.length)}
+      </p>
       <ul className="flex flex-col">
         {review.open.map((item) => (
           <OpenItem key={item.topicId} item={item} phone={phone} review={review} onBackToChat={onBackToChat} />
@@ -259,6 +433,11 @@ function OpenItem({
             <h3 id={titleId} className="text-sm font-semibold">
               {item.topicTitle}
             </h3>
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.key ? "bg-usage-warn text-foreground" : "bg-usage-warn/20 text-foreground"}`}
+            >
+              {item.key ? TEXT.review.neededToFinish : TEXT.review.stillToDecide}
+            </span>
             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${importanceClass(item.importance)}`}>
               {IMPORTANCE[item.importance]}
             </span>
@@ -270,6 +449,7 @@ function OpenItem({
           {item.suggestion ? (
             <Button
               type="button"
+              variant={phone ? "outline" : "default"}
               className="h-auto min-h-11 whitespace-normal"
               onClick={() => void review.accept(item.topicId, item.topicTitle)}
             >

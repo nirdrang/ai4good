@@ -163,6 +163,10 @@ export const GIVEN = {
   },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 
+export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;
+
+export const SAMPLE_ACCOUNT = { name: "Dana Okonkwo (sample account)", email: "dana@harborkitchen.org" } as const;
+
 /** The fixture calls this, when it exists, once per model call it stands in for.
  * The screen test installs it with exposeFunction. Nothing in src/ calls it. */
 export const MODEL_CALL_PROBE = "atFixtureModelCall";
