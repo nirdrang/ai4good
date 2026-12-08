@@ -33,8 +33,10 @@ import {
 } from "./prd-fixture-port";
 import { OrgHomeScreen } from "@/components/org-home";
 import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
+import { IntakeShell } from "./IntakeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
+import { AuthShell } from "./AuthShell";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -241,7 +243,21 @@ function DiscoveryRoutes({
   );
 }
 
+function isAuthHash(): boolean {
+  return location.hash.startsWith("#auth/");
+}
+
 export default function App() {
+  const [auth, setAuth] = useState(isAuthHash);
+  useEffect(() => {
+    const changed = () => setAuth(isAuthHash());
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  return auth ? <AuthShell /> : <Workspace />;
+}
+
+function Workspace() {
   const [initial] = useState(readState);
   const [state, setState] = useState<MockState>(initial.state);
   const [warning, setWarning] = useState(initial.warning);
@@ -350,6 +366,7 @@ export default function App() {
     { route: "projects", label: "My projects", icon: FolderOpen },
     { route: "funding", label: "Project fuel", icon: Wallet },
   ].map((item) => ({ ...item, route: routeSchema.parse(item.route) }));
+  if (route === "project-intake") return <IntakeShell />;
   const projectNav: { route: Route; label: string; step: number }[] = [
     { route: "intake", label: "Intake", step: 1 },
     { route: "discovery", label: "Discovery", step: 2 },

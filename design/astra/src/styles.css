@@ -1704,6 +1704,9 @@ body:has(.discovery-content) {
 .discovery-content p {
   margin: 0;
 }
+.intake-shell :is(h1, h2, h3, p) {
+  all: revert-layer;
+}
 .discovery-content > .page-footer {
   display: none;
 }
@@ -1732,4 +1735,8 @@ body:has(.discovery-content) {
   opacity: revert-layer;
   outline: revert-layer;
   outline-offset: revert-layer;
+}
+
+.auth-shell :is(p, h1, h2, a, button, summary) {
+  all: revert-layer;
 }

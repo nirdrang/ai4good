@@ -1,0 +1,28 @@
+I tested all six preview starts in Chromium at 390 × 844 with touch and at 1280 × 900 on desktop. I used only the keyboard for the password reset at both sizes. [Full review](/tmp/claude-0/-home-user/65ea0594-e68a-5614-a5b6-693dc1564540/scratchpad/personas/r3-codex-sam/auth-review.md)
+
+## Works
+
+- **Create your account.** I could choose either role by clicking, tapping, or using Tab, Space and the arrow keys. Choosing Volunteer developer revealed the GitHub button and the warning that linking is permanent. I could edit both fields and show or hide the password without losing it. The form flagged missing details, malformed email and a short password.
+- **Volunteer sign-up.** I signed up with my email and password, opened the preview confirmation, linked `@samrivera`, agreed to the terms, and reached my volunteer profile. In a fresh preview I also signed up directly with GitHub and finished. Continue with Google under Nonprofit opened Dana’s organisation setup.
+- **Check your email.** Resend the email became available again after about a minute. Use a different email let me edit the address, and both the page Back button and browser Back worked where available. I could open the original confirmation while editing, or submit a replacement address and confirm that one. Signing up with an existing address still showed Check your email, and the preview inbox explained why it had no link.
+- **Sign in before confirming.** The page told me to confirm my email first. Send the confirmation link again respected the original countdown, then took me to Check your email with a fresh countdown and a working link.
+- **Finish sign-up.** On both finish pages, the terms opened and closed, and I could check and uncheck the agreements by pointer or keyboard. Volunteer sign-up required agreement and showed my linked handle and public stats. The nonprofit form accepted edits to the organisation name, full name and role, and required both checkboxes. Finish later let me return to the step I’d left. The nonprofit form kept my entries, and signing back in with GitHub resumed my direct GitHub sign-up.
+- **Sign in.** GitHub and email/password both reopened the account I created with my usual address. Standalone Google sign-in opened Dana’s projects. A malformed email got a format hint, and I could retry after a wrong password. Show and Hide, Forgot password?, Create an account and the available Back buttons worked.
+- **Reset your password.** Blank and malformed emails were flagged. An unknown address got the ordinary Check your email screen, with no link in the preview inbox. Back kept my email, Back to sign in worked, and Send another reset link became available after about a minute. Using Send reset link again during the countdown kept the original timer. With Tab, Enter and Space, I requested and opened the link, showed and hid the new password, and saved it. The form rejected blank and short passwords. The old password stopped working and the new one signed me in.
+- **Sign out and Back.** Sign out cleared the form and told me I was signed out. Browser Back kept me signed out. In the ordinary confirmation, Google, GitHub and reset flows, browser Back kept me on the current step once I’d committed.
+
+## Does not work
+
+1. **Sign in with GitHub after linking from an email alias — phone and desktop.** I created and confirmed `sam.rivera+linkedagain@gmail.com`, linked `@samrivera`, finished, and signed out. Sign in with GitHub asked me to finish sign-up again. Doing so put me in a second account under `sam.rivera@gmail.com`. My alias and password still opened the first account.
+2. **Continue with Google on volunteer sign-up — phone and desktop.** In a fresh sign-up I chose Volunteer developer and clicked Continue with Google. The preview signed me in as `sam.rivera@gmail.com`. I expected Google to use Dana’s sample account.
+3. **Open the confirmation link during a repeat sign-up — phone and desktop.** I submitted a new volunteer sign-up, went Back from Check your email, and clicked Create account again. While it said “Creating your account…”, I opened the waiting confirmation. I briefly reached Link your GitHub account, then got sent back to Check your email. The inbox said the account already existed and had no link.
+4. **Open the reset link during a repeat reset request — phone and desktop.** I requested a reset, went Back from Check your email, and clicked Send reset link again during the countdown. I opened the waiting link while the button said “Sending…”. After I saved a new password, the preview inbox still offered that link. I opened it again, saved a second password, and signed in with it without requesting a fresh link.
+
+## Usability hints
+
+- I want to know exactly what nonprofits will see before I click Continue with GitHub. The email route spells out my handle, languages, public repository count and contributions. Put that same detail before the direct GitHub button and make it clear that pressing it links the account permanently.
+- On the phone, choosing Volunteer developer pushed Create account below the first screen. An email option near the provider buttons would help me get to the form.
+- When I submitted a blank Sign in form, the error appeared above the fields while keyboard focus stayed on Sign in. Move focus to the first field I need to fix.
+- The nonprofit summary says ai4good pays for AI, and the checkbox asks me to agree that I can fund non-refundable model-fuel purchases. I’d want plain language about who pays for what and what “no SLA” means before ticking that box.
+
+4
