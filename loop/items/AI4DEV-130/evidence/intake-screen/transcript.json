@@ -1,0 +1,7 @@
+[
+  {
+    "exitCode": "[REDACTED]",
+    "stdout": "PASS signed in; Your projects is empty\nPASS typing saves one draft row\nPASS clearing the form discards the draft\nPASS posting submits the need, writes one audit row and leads the public list\nPASS the planning chat opens with the AI greeting naming the request\nPASS a phone number in the title blocks saving the card\nPASS the server refuses the same title with personal-details\nPASS the edited title shows on the public list\nPASS delete hides the project, its card and its planning chat\nPASS phone layout renders on the real app\n",
+    "stderr": ""
+  }
+]

@@ -95,6 +95,7 @@ bun .claude/skills/verify-ai4good/scripts/drive-need-intake.ts [outDir]      # n
 bun .claude/skills/verify-ai4good/scripts/drive-access-and-admin.ts [outDir] # volunteer gate, organisations, tenant reads, admin operations
 bun .claude/skills/verify-ai4good/scripts/drive-discovery-refusals.ts [outDir] # Discovery read, refusals, scope refusals, the switch; no provider key
 bun .claude/skills/verify-ai4good/scripts/drive-discovery-screen.ts [outDir] # wired screen, desktop and phone
+bun .claude/skills/verify-ai4good/scripts/drive-intake-screen.ts [outDir]    # wired intake screen: draft, post, edit, delete; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
 ```

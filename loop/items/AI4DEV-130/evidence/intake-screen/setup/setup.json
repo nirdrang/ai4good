@@ -1,0 +1,24 @@
+{
+  "email": "verify-intake-1796757157242-f8a43b@example.com",
+  "organizationId": "1662f354-8fda-46b4-8d30-0330d04f1d5b",
+  "transcript": [
+    {
+      "name": "complete-signup",
+      "request": {
+        "accountType": "ngo",
+        "organizationName": "Intake drive 1796757157501",
+        "acknowledgmentTextVersion": "tos-platform-promise-v1",
+        "signerName": "Intake verifier",
+        "signerTitle": "Coordinator",
+        "authorityAttestation": "I attest that I have the authority to make this acknowledgment for my organisation — to bind it, to fund non-refundable model-fuel purchases, and to accept services that carry no SLA."
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "accountId": "0b461885-1f82-43e6-b737-0aa7b259d23d",
+        "accountType": "ngo",
+        "organizationId": "1662f354-8fda-46b4-8d30-0330d04f1d5b"
+      }
+    }
+  ]
+}
