@@ -38,14 +38,32 @@ function refuse<T>(kind: IntakeRefusal["kind"], message: string): Result<T> {
   return { ok: false, refusal: { kind, message } };
 }
 
+const INVALID = new Map([
+  ["invalid-name", "Add a project title."],
+  ["missing-description", "Add a problem description."],
+  ["invalid-request", "Check the title, description and urgency, then try again."],
+]);
+
+const UNAVAILABLE_BECAUSE = new Map([
+  ["draft-exists", "Your organisation already has a draft. Reload the page to continue it."],
+  ["need-changed", "This request changed while it was saving. Try again."],
+  ["no-such-need", "This request no longer exists. Reload the page."],
+  ["no-such-project", "This request no longer exists. Reload the page."],
+  ["not-a-member", "You are not a member of this organisation."],
+  ["not-an-admin", "Only an admin of your organisation can do this."],
+  ["email-unverified", "Verify your email address first."],
+  ["platform-acknowledgment-missing", "Accept the platform terms first."],
+  ["account-deactivated", "This account is deactivated."],
+]);
+
 function failed<T>(answer: Answer): Result<T> {
   if (answer.status === 401) return refuse("signed-out", SIGNED_OUT);
-  const reason = text(answer.body.reason) || UNAVAILABLE;
-  const kind = answer.body.kind;
-  if (kind === "personal-details") return refuse("personal-details", reason);
-  if (kind === "invalid-request" || kind === "invalid-name" || kind === "missing-description")
-    return refuse("invalid", reason);
-  return refuse("unavailable", reason);
+  const kind = text(answer.body.kind);
+  if (kind === "personal-details")
+    return refuse("personal-details", text(answer.body.reason) || UNAVAILABLE);
+  const invalid = INVALID.get(kind);
+  if (invalid !== undefined) return refuse("invalid", invalid);
+  return refuse("unavailable", UNAVAILABLE_BECAUSE.get(kind) ?? UNAVAILABLE);
 }
 
 function succeeded(answer: Answer): boolean {
@@ -178,6 +196,15 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
     return opening;
   }
 
+  async function startDraft(fields: DraftText): Promise<Answer> {
+    const started = await need("start", fields);
+    if (started.body.kind !== "draft-exists") return started;
+    const home = await call("project-intake", { organizationId: scope.organizationId });
+    const existing = succeeded(home) && record(home.body.draft) ? text(home.body.draft.projectId) : "";
+    if (existing === "") return started;
+    return need("save", { projectId: existing, patch: fields });
+  }
+
   async function saveDraft(draft: DraftText): Promise<Result<DraftText | null>> {
     if (isBlank(draft)) {
       if (draftId !== null) {
@@ -187,27 +214,14 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
       }
       return ok(null);
     }
-    const hasTitle = draft.title.trim() !== "";
-    if (draftId === null) {
-      if (!hasTitle) return refuse("invalid", "Add a project title to save the draft.");
-      const answer = await need("start", {
-        title: draft.title,
-        description: draft.description,
-        urgency: draft.urgency,
-      });
-      if (!succeeded(answer) || !record(answer.body.need)) return failed(answer);
-      draftId = text(answer.body.need.projectId) as ProjectId;
-      return ok(draft);
-    }
-    const answer = await need("save", {
-      projectId: draftId,
-      patch: {
-        ...(hasTitle ? { title: draft.title } : {}),
-        description: draft.description,
-        urgency: draft.urgency,
-      },
-    });
-    return succeeded(answer) ? ok(draft) : failed(answer);
+    const fields = { title: draft.title, description: draft.description, urgency: draft.urgency };
+    const answer =
+      draftId === null
+        ? await startDraft(fields)
+        : await need("save", { projectId: draftId, patch: fields });
+    if (!succeeded(answer) || !record(answer.body.need)) return failed(answer);
+    draftId = text(answer.body.need.projectId) as ProjectId;
+    return ok(draft);
   }
 
   return {
@@ -248,16 +262,19 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
       return ok(null);
     },
     async post(input) {
-      const saved = await saveDraft(input);
-      if (!saved.ok) return saved;
-      if (draftId === null)
-        return refuse("invalid", "The title, description and urgency are all needed.");
-      const projectId = draftId;
-      const answer = await need("submit", { projectId });
-      if (!succeeded(answer)) return failed(answer);
-      draftId = null;
-      void startOpening(projectId);
-      return ok({ id: projectId, ...input });
+      for (let attempt = 1; ; attempt++) {
+        const saved = await saveDraft(input);
+        if (!saved.ok) return saved;
+        if (draftId === null)
+          return refuse("invalid", "The title, description and urgency are all needed.");
+        const projectId = draftId;
+        const answer = await need("submit", { projectId });
+        if (answer.body.kind === "need-changed" && attempt === 1) continue;
+        if (!succeeded(answer)) return failed(answer);
+        draftId = null;
+        void startOpening(projectId);
+        return ok({ id: projectId, ...input });
+      }
     },
     async updateCard(id, input) {
       const answer = await need("save", { projectId: id, patch: input });
