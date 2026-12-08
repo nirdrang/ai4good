@@ -11,11 +11,14 @@ submitted text is kept, even as the admin keeps editing afterward.
   `draft` stage. An organisation holds one draft at a time: a second `start` while a draft
   exists is 409 `draft-exists`. `start` needs the
   account's platform terms acknowledgment (written by `complete-signup`); without it, 409
-  `platform-acknowledgment-missing`. `save` and `submit` do not check it.
+  `platform-acknowledgment-missing`. `save` and `submit` do not check it. A draft may hold a
+  blank title: `start` accepts one when a description or an urgency is present.
 - NGO admin caller, `save`: a partial patch (title, description, urgency) is applied. An
   identical save is a no-op (`changed: false`, the same `updatedAt`). Whitespace-only text
-  collapses to `null`.
-- NGO admin caller, `submit`: refused as `missing-description` while the description is empty.
+  collapses to `null`. On a submitted need, a blank title is 409 `invalid-name`, a blank
+  description 409 `missing-description` and a cleared urgency 409 `invalid-request`.
+- NGO admin caller, `submit`: refused as `missing-description` while the description is empty,
+  and 409 `invalid-name` while the title is blank.
   Once a description is present, submit moves the need to `discovery_in_progress` and stamps
   `submittedAt`. It also writes one `audit_events` row (`event_kind = 'need_intake_submitted'`).
   That row holds a snapshot of the title, description and urgency at that
@@ -24,12 +27,15 @@ submitted text is kept, even as the admin keeps editing afterward.
 - `submit`, and `save` on a submitted need, are refused 400 `personal-details` when the
   resulting title or description holds an email address, a phone number or a street address
   (`contactsIn` in `supabase/functions/_shared/personal-details.ts`, the detector the intake
-  screen uses). A `save` on a draft is not checked: a draft is private.
+  screen uses). A `save` on a draft is not checked: a draft is private. The check is bound to
+  the `updatedAt` it read: when the need changed before the write took its lock, the write is
+  409 `need-changed`.
 - NGO admin caller, `discard`: deletes a draft and its project row. Refused 400
   `invalid-request` for a submitted need.
 - NGO admin caller, `delete`: soft-deletes a submitted project (`projects.deleted_at`). The
   project then answers as absent everywhere: the tenant reads, `need-intake`, Discovery,
-  `public-project` and `public-projects`. Refused 400 `invalid-request` for a draft.
+  `public-project` and `public-projects`, its files (`project-file`, `discovery-file`), its brief
+  and the REST reads of its child rows. Refused 400 `invalid-request` for a draft.
 - Tier-2 classification (`need_intakes.tier2_classified_at`) is monotonic: clearing or
   rewriting it is refused by a database trigger (SQLSTATE `42501`).
 - Read-only caller, `need-intake`: an organisation member or a platform administrator reads the
@@ -41,7 +47,8 @@ submitted text is kept, even as the admin keeps editing afterward.
   public at once (decision d96): 200 on `public-project`, and a card on `public-projects`.
 - Write refusals on `project-need`, after the common write gate (403 `not-an-ngo-account` among
   them): 403 `not-a-member` or `not-an-admin` for the target organisation. 400 `invalid-name` for
-  an empty or whitespace title on `start` or `save`. 400 `invalid-request` for a non-uuid project
+  a `start` with no text title, or with a blank title, description and urgency. 400
+  `invalid-request` for a non-uuid project
   id, an unknown body or `patch` key, an `attach` or other unknown action, or an urgency other
   than `urgent`, `soon` or `flexible`. 409 `no-such-need` for a caller
   with no matching need in its own organisation (a different NGO's project, or a stale project
