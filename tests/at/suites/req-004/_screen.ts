@@ -180,6 +180,7 @@ export class DiscoveryPage {
       }
       return eventually('the next AI reply', () => readText(this.page, article), (text) => text.trim().length > 0 && text !== before, 5_000);
     },
+    press: (): Promise<void> => this.page.click([{ testId: 'send' }]),
     formText: (): Promise<string> => this.page.text([landmark(SCREEN.composer.role, SCREEN.composer.name)]),
     fill: (text: string): Promise<void> =>
       this.page.fill(
@@ -277,8 +278,7 @@ export class DiscoveryPage {
   readonly limits = {
     open: async (): Promise<void> => {
       await this.account.open();
-      await this.page.click([{ testId: 'account-limits' }]);
-      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+      await this.account.openLimits();
     },
     openFromLine: async (): Promise<void> => {
       await this.page.click([{ testId: 'open-limits' }]);
@@ -299,6 +299,14 @@ export class DiscoveryPage {
       await eventually('the account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
     },
     text: (): Promise<string> => this.page.text([landmark('dialog', 'Account')]),
+    close: async (): Promise<void> => {
+      await this.page.click([{ testId: 'account-close' }]);
+      await eventually('the account menu closes', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open === false);
+    },
+    openLimits: async (): Promise<void> => {
+      await this.page.click([{ testId: 'account-limits' }]);
+      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+    },
     limitsText: (): Promise<string> => this.page.text([{ testId: 'account-limits' }]),
     signOut: (): Promise<void> => this.page.click([{ testId: 'sign-out' }]),
   };
@@ -309,6 +317,88 @@ export class DiscoveryPage {
     text: (testId: string): Promise<string> => this.page.text([{ testId }]),
     style: (testId: string, cssName: string): Promise<string> => this.page.style([{ testId }], cssName),
   };
+
+  readonly card = {
+    count: (): Promise<number> => this.page.count([{ testId: 'answer-card' }]),
+    text: (): Promise<string> => this.page.text([this.firstCard()]),
+    choiceBox: (testId: string): Promise<Box> => waitBox(this.page, [this.firstCard(), { testId }], testId),
+    choiceText: (testId: string): Promise<string> => this.page.text([this.firstCard(), { testId }]),
+    tap: (testId: string): Promise<void> => this.page.click([this.firstCard(), { testId }]),
+    tapEach: async (testId: string): Promise<void> => {
+      const count = await this.page.count([{ testId: 'answer-card' }]);
+      for (let index = 0; index < count; index += 1) await this.page.click([{ testId: 'answer-card', position: index }, { testId }]);
+    },
+  };
+
+  readonly thinking = {
+    visible: (): Promise<boolean> => this.page.visible([{ testId: 'thinking' }]),
+    text: (): Promise<string> => readText(this.page, [{ testId: 'thinking' }]),
+  };
+
+  readonly status = {
+    visible: (): Promise<boolean> => this.page.visible([this.statusRoot()]),
+    text: (): Promise<string> => this.page.text([this.statusRoot()]),
+    findVolunteer: async (): Promise<void> => {
+      await this.page.click([{ testId: 'find-volunteer' }]);
+      await eventually('the publish preview opens', () => this.page.visible([{ testId: 'publish-preview' }]), (open) => open);
+    },
+    previewText: (): Promise<string> => this.page.text([{ testId: 'publish-preview' }]),
+    previewVisible: (): Promise<boolean> => this.page.visible([{ testId: 'publish-preview' }]),
+    has: (testId: string): Promise<boolean> => this.page.visible([{ testId }]),
+    publishBack: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-back' }]);
+      await eventually('Not yet closes the preview', () => this.page.visible([{ testId: 'publish-preview' }]), (open) => open === false);
+    },
+    publish: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-confirm' }]);
+      await eventually('Publish brief publishes', () => this.page.visible([{ testId: 'published' }]), (open) => open);
+    },
+    seeBrief: async (): Promise<void> => {
+      await this.page.click([{ testId: 'see-brief' }]);
+      await eventually('See your brief reopens the brief', () => this.page.visible([{ testId: 'saved-banner' }]), (open) => open);
+    },
+    bannerText: (): Promise<string> => this.page.text([{ testId: 'saved-banner' }]),
+    backToStatus: async (): Promise<void> => {
+      await this.page.click([{ testId: 'back-to-status' }]);
+      await eventually('Back to project status returns', () => this.page.visible([this.statusRoot()]), (open) => open);
+    },
+  };
+
+  readonly phoneReview = {
+    jumpText: (): Promise<string> => this.page.text([{ testId: 'open-jump' }]),
+    jump: (): Promise<void> => this.page.click([{ testId: 'open-jump' }]),
+    openHeadingBox: (): Promise<Box> => waitBox(this.page, [this.openRoot(), { role: 'heading', position: 0 }], 'the open questions heading'),
+    sectionEditBox: (title: string): Promise<Box> =>
+      waitBox(this.page, [this.sectionRoot(title), landmark('button', NAME.editSection(title))], `Edit ${title}`),
+    toastText: (): Promise<string> => readText(this.page, [{ text: TEXT.review.added(''), exact: false }]),
+    undo: (): Promise<void> => this.page.click([landmark('button', TEXT.review.undo)]),
+  };
+
+  readonly signIn = {
+    visible: (): Promise<boolean> => this.page.visible([{ testId: 'signin-form' }]),
+  };
+
+  async smallControls(root: LocatorStep[]): Promise<string[]> {
+    let last = '';
+    let same = 0;
+    await eventually('the screen settles', async () => {
+      const box = JSON.stringify(await this.page.box(root));
+      same = box === last ? same + 1 : 0;
+      last = box;
+      return same;
+    }, (count) => count >= 3);
+    const small: string[] = [];
+    for (const role of ['button', 'link', 'textbox', 'combobox']) {
+      const count = await this.page.count([...root, { role }]);
+      for (let index = 0; index < count; index += 1) {
+        const chain = [...root, { role, position: index }];
+        const box = await this.page.box(chain);
+        if (box === null || box.width <= 1) continue;
+        if (box.height < 44 - 0.5) small.push(`${role} "${(await readText(this.page, chain)).trim() || (await this.page.attribute(chain, 'aria-label'))}" is ${box.height} px`);
+      }
+    }
+    return small;
+  }
 
   readonly fuel = {
     visible: (): Promise<boolean> => this.page.visible([landmark('heading', 'Fuel for your project')]),
@@ -499,6 +589,18 @@ export class DiscoveryPage {
     };
   }
 
+  firstReplyBox(): Promise<Box> {
+    return waitBox(
+      this.page,
+      [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.aiReply, 0)],
+      'the first AI message',
+    );
+  }
+
+  chatText(): Promise<string> {
+    return this.page.text([this.chatRoot()]);
+  }
+
   conversationBox(): Promise<Box> {
     return waitBox(
       this.page,
@@ -517,7 +619,15 @@ export class DiscoveryPage {
     }
   }
 
-  private chatRoot(): LocatorStep {
+  private firstCard(): LocatorStep {
+    return { testId: 'answer-card', position: 0 };
+  }
+
+  private statusRoot(): LocatorStep {
+    return landmark(SCREEN.status.role, SCREEN.status.name);
+  }
+
+  chatRoot(): LocatorStep {
     return landmark(SCREEN.chat.role, SCREEN.chat.name);
   }
 
