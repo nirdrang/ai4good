@@ -92,6 +92,7 @@ export type DiscoveryController = {
 
 function parseRefusal(error: unknown): { kind: string; reason: string } {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  const fallback = { kind: "send-failed", reason: message || "The reply did not finish." };
   try {
     const parsed: unknown = JSON.parse(message);
     if (
@@ -103,8 +104,10 @@ function parseRefusal(error: unknown): { kind: string; reason: string } {
       const refusal = parsed as { kind: string; reason: string };
       return { kind: refusal.kind, reason: refusal.reason };
     }
-  } catch {}
-  return { kind: "send-failed", reason: message || "The reply did not finish." };
+  } catch {
+    return fallback;
+  }
+  return fallback;
 }
 
 function draftReady(questionId: string, options: { id: string }[], draft: Draft | undefined): boolean {
