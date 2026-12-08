@@ -143,6 +143,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
     },
     saveBriefEdit: (input) => write("discovery-brief", { action: "edit", ...input }, "brief"),
     acceptSuggestion: (input) => write("discovery-brief", { action: "accept", ...input }, "brief"),
+    undoSuggestion: async () => ({ ok: false, refusal: { kind: "not-available", reason: "Undo is not available yet." } }),
     askTopic: (input) => write("discovery-brief", { action: "ask", ...input }, "brief"),
     removeCauseLabel: (input) => write("discovery-brief", { action: "remove-label", ...input }, "brief"),
     finish: (input) => write("discovery-brief", { action: "finish", ...input }, "confirmation"),

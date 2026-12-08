@@ -703,7 +703,7 @@ export type DiscoveryReviewController = {
   changed: readonly string[];
   gate: { canFinish: boolean; hint: string };
   missingKey: readonly string[];
-  lastUse: { topicId: string; title: string } | null;
+  lastUse: { topicId: string; title: string; revision: number } | null;
   published: boolean;
   publishError: string | null;
   setReviewed(checked: boolean): void;
@@ -743,7 +743,7 @@ export function useDiscoveryReview(
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [changed, setChanged] = useState<string[]>([]);
-  const [lastUse, setLastUse] = useState<{ topicId: string; title: string } | null>(null);
+  const [lastUse, setLastUse] = useState<{ topicId: string; title: string; revision: number } | null>(null);
   const [published, setPublished] = useState(initial.published === true);
   const [publishError, setPublishError] = useState<string | null>(null);
   const briefRef = useRef(brief);
@@ -910,7 +910,7 @@ export function useDiscoveryReview(
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChanged((list) => [...list, title]);
-        setLastUse({ topicId, title });
+        setLastUse({ topicId, title, revision: result.value.revision });
         clearAcks();
       } catch (error) {
         setAcceptError((current) => ({
@@ -984,11 +984,7 @@ export function useDiscoveryReview(
       const use = lastUse;
       if (!use || !hold()) return;
       try {
-        const result = await port.saveBriefEdit({
-          sectionId: use.topicId,
-          text: NAME.notSure,
-          baseRevision: briefRef.current.revision,
-        });
+        const result = await port.undoSuggestion({ topicId: use.topicId, revision: use.revision });
         if (!result.ok) {
           setAcceptError((current) => ({ ...current, [use.topicId]: result.refusal.reason }));
           return;

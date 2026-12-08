@@ -33,6 +33,7 @@ export type FixtureWorld = {
   applyTurn(input: { messages: DiscoveryUIMessage[]; request: DiscoveryRequestBody }): Result<AppliedTurn>;
   saveBriefEdit(input: { sectionId: string; text: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   acceptSuggestion(input: { topicId: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
+  undoSuggestion(input: { topicId: string; revision: number }): Promise<Result<BriefSnapshot>>;
   askTopic(input: { topicId: string }): Promise<Result<BriefSnapshot>>;
   removeCauseLabel(input: { label: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   finish(input: { revision: number; acks: { reviewed: true; openGaps: boolean; data: boolean } }): Promise<Result<Confirmation>>;
@@ -148,6 +149,7 @@ export function openFixtureWorld(scenario: ScreenScenario, pace: Pace = "test"):
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
   const listeners = new Set<(change: ServerChange) => void>();
+  const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
   function notify(change: ServerChange) {
     const snapshot = structuredClone(change);
@@ -393,6 +395,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         next.brief.questions.push(questionForTopic(topic, Math.max(round, 1)));
       }
       const revision = next.brief.revision + 1;
+      accepted.set(revision, {
+        topicId: topic.id,
+        topics: structuredClone(state.brief.topics),
+        questions: structuredClone(state.brief.questions),
+      });
       const lineId = appendPersonLine(next, revision, TEXT.usedSuggestion(topic.title, topic.suggestion));
       topic.needsReview = false;
       topic.state = {
@@ -403,6 +410,23 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       };
       markDependents(next.brief, topic.id);
       next.brief.revision = revision;
+      commit(next, true);
+      return { ok: true, value: structuredClone(next.brief) };
+    },
+    async undoSuggestion(input) {
+      if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
+      const before = accepted.get(input.revision);
+      if (!before || before.topicId !== input.topicId) {
+        return refusal("no-suggestion", "There is no used suggestion to undo.");
+      }
+      if (state.brief.revision !== input.revision) return stale();
+      const next = structuredClone(state);
+      const title = next.brief.topics.find((item) => item.id === input.topicId)?.title ?? input.topicId;
+      next.brief.topics = structuredClone(before.topics);
+      next.brief.questions = structuredClone(before.questions);
+      next.brief.revision = input.revision + 1;
+      appendPersonLine(next, next.brief.revision, TEXT.undidSuggestion(title));
+      accepted.delete(input.revision);
       commit(next, true);
       return { ok: true, value: structuredClone(next.brief) };
     },
