@@ -1,21 +1,23 @@
 export type ContactKind = "an email address" | "a phone number" | "a street address";
 
 const ADDRESS_WORD =
-  "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near)\\b)[\\p{L}'’.-]+\\s+)";
+  "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near|minutes?|mins?|hours?|hrs?|miles?|km|kilomet(?:re|er)s?|each|every|more|other)\\b)[\\p{L}'’.-]+\\s+)";
+
+const CAPITALISED_SUFFIXES = ["Way", "Court", "Ct", "Place", "Pl", "Close", "Green", "Row", "Walk", "Hill", "Rise", "Drive", "Dr", "St", "Square", "Sq"];
 
 export function addressPatterns(global: boolean): RegExp[] {
   const flag = global ? "g" : "";
   return [
     new RegExp(
-      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(street|road|rd|avenue|ave|lane|ln|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove|court)\\b`,
+      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd|crescent|terrace|gardens|mews|parade|grove|court|dr|pl|sq)\\b`,
       `${flag}iu`,
     ),
     new RegExp(
-      "\\b\\d{1,5}[A-Za-z]?\\s+(\\p{Lu}[\\p{L}'’.-]*\\s+){1,4}(Way|Court|Ct|Place|Pl|Close|Green|Row|Walk|Hill|Rise|Drive|Dr|St|Square|Sq)\\b",
+      `\\b\\d{1,5}[A-Za-z]?\\s+(\\p{Lu}[\\p{L}'’.-]*\\s+){1,4}(${[...CAPITALISED_SUFFIXES, ...CAPITALISED_SUFFIXES.map((word) => word.toUpperCase())].join("|")})\\b`,
       `${flag}u`,
     ),
     new RegExp(
-      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(drive|way|close|place|square)\\b(?!\\s+\\p{Ll})`,
+      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}([Dd]rive|[Pp]lace|[Ss]quare)\\b(?!\\s+(?!(?:in|near|by|off|then|is|was)\\b)\\p{Ll})`,
       `${flag}u`,
     ),
   ];

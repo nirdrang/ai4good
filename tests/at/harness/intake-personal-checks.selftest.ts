@@ -26,8 +26,12 @@ const CASES: [string, string[], string?][] = [
   ['At 12A Rose Way', ['a street address']], ['At 12 St. Mary Way', ['a street address']],
   ['At 12 King’s Road', ['a street address']], ['At 12 St Mary’s Way', ['a street address']],
   ['José García helps', [], 'José García'],
-  ['We meet at 14 maple drive', ['a street address']], ['Post to 3 oak close, then call', ['a street address']],
+  ['We meet at 14 maple drive', ['a street address']], ['Post to 3 OAK CLOSE, then call', ['a street address']],
   ['Our 3 volunteers drive vans', []], ['Our 12 drivers close the kitchen', []],
+  ['It is a 10 minute drive', []], ['Volunteers travel 3 miles each way', []], ['Our 3 sites close at noon', []],
+  ['Parcels go to 14 maple drive in bristol', ['a street address']], ['Parcels go to 14 MAPLE DRIVE', ['a street address']],
+  ['Parcels go to 12 baker st', ['a street address']], ['Parcels go to 3 elm sq', ['a street address']],
+  ['Parcels go to 9 park pl', ['a street address']], ['Parcels go to 14 maple st.', ['a street address']],
 ];
 
 describe('intake personal-detail checks', () => {
