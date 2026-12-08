@@ -103,9 +103,7 @@ function parseRefusal(error: unknown): { kind: string; reason: string } {
       const refusal = parsed as { kind: string; reason: string };
       return { kind: refusal.kind, reason: refusal.reason };
     }
-  } catch {
-    /* The transport threw plain text, not the refusal JSON. */
-  }
+  } catch {}
   return { kind: "send-failed", reason: message || "The reply did not finish." };
 }
 

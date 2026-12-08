@@ -495,10 +495,6 @@ export function usageLine(usage: DiscoveryUsage): UsageLine {
   return { kind: "none" };
 }
 
-/**
- * Colour from the unrounded consumed fraction.
- * 0.8 and 0.95 stay yellow; the next fraction above 0.95 is red.
- */
 function gaugeTone(consumed: number): UsageTone {
   if (consumed > 0.95) return "red";
   if (consumed >= 0.8) return "yellow";
