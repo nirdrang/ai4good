@@ -13,7 +13,7 @@ import {
 } from './_screen.ts';
 
 const withIntake = intakeScreens();
-const OPTIONS = { surface: 'ui', timeoutMs: { loop: 60_000 } } as const;
+const OPTIONS = { surface: 'ui', timeoutMs: { loop: 60_000, integration: 600_000 } } as const;
 const BOTH: Viewport[] = ['phone', 'desktop'];
 
 async function buttonTexts(screen: IntakePage): Promise<string[]> {
@@ -61,7 +61,7 @@ atTest(
   'Your projects starts a project and the form has no file control',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of BOTH) {
         await withIntake(ctx, { scenario: 'intake-empty', viewport }, async (screen) => {
           await screen.onView('Your projects');
@@ -102,7 +102,6 @@ atTest(
         });
       }
     },
-    default: wiringPending('AT-003.19'),
   },
 );
 
@@ -111,7 +110,7 @@ atTest(
   'the draft saves itself, one draft at a time, and an empty form leaves no draft',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-empty', viewport: 'phone' }, async (screen) => {
         await screen.click(testIds.projectsStartButton);
         await screen.onView('Tell us what you need');
@@ -174,7 +173,6 @@ atTest(
         ).toBe('false');
       });
     },
-    default: wiringPending('AT-003.20'),
   },
 );
 
@@ -183,7 +181,7 @@ atTest(
   'discarding a draft asks first and keeps it on no',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-filled', viewport: 'phone' }, async (screen) => {
         await screen.shows(testIds.projectDraftCard, 'the draft shows');
         await screen.click(testIds.projectDraftDiscard);
@@ -222,7 +220,6 @@ atTest(
         await screen.shows(testIds.projectsStartButton, 'a new project can start');
       });
     },
-    default: wiringPending('AT-003.21'),
   },
 );
 
@@ -231,7 +228,7 @@ atTest(
   'empty, spaces-only, too long or missing urgency stops at the form with focus on the first problem',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-empty', viewport: 'phone' }, async (screen) => {
         await screen.click(testIds.projectsStartButton);
         await screen.onView('Tell us what you need');
@@ -302,7 +299,6 @@ atTest(
         await screen.inView(byId(testIds.urgencyError), 'the urgency error');
       });
     },
-    default: wiringPending('AT-003.22'),
   },
 );
 
@@ -311,7 +307,7 @@ atTest(
   'contact details block posting and a name only warns',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-empty', viewport: 'phone' }, async (screen) => {
         await screen.click(testIds.projectsStartButton);
         await screen.onView('Tell us what you need');
@@ -369,7 +365,6 @@ atTest(
         await screen.onView('Planning chat · Meal rota');
       });
     },
-    default: wiringPending('AT-003.23'),
   },
 );
 
@@ -378,7 +373,7 @@ atTest(
   'the preview shows the exact public card and needs the confirmation',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of BOTH) {
         await withIntake(ctx, { scenario: 'intake-filled', viewport }, async (screen) => {
           const title = 'Volunteer rota for Maria Lopez';
@@ -434,7 +429,6 @@ atTest(
         });
       }
     },
-    default: wiringPending('AT-003.24'),
   },
 );
 
@@ -576,7 +570,7 @@ atTest(
   'a posted card can be edited, and deleted from the edit view',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-posted', viewport: 'phone' }, async (screen) => {
         await screen.onView('Your projects');
         await screen.page.click([{ testId: testIds.projectCard, text: SAMPLE_TITLE }, { testId: testIds.projectEditCard }]);
@@ -623,6 +617,5 @@ atTest(
         expect(await screen.count(testIds.publicIntakeCard, 'Volunteer rota'), 'the public card is gone').toBe(0);
       });
     },
-    default: wiringPending('AT-003.28'),
   },
 );

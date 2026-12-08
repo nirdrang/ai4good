@@ -1,5 +1,7 @@
 import { expect } from 'vitest';
 import { AtPending, TIER } from './_bind.ts';
+import type { NeedsSut } from './_contract.ts';
+import { authPost, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
 import {
   eventually,
   shellUrl,
@@ -16,17 +18,71 @@ export { testIds };
 export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-signed-out';
 export type IntakeGiven = { scenario: IntakeScenario; viewport: Viewport };
 
-type IntakeCtx = { open(): Promise<unknown> };
+type IntakeCtx = { atId: string; open(): Promise<{ w: { email(name: string): string }; sut: NeedsSut }> };
 type Box = { x: number; y: number; width: number; height: number };
 
 export const TOUCH = 44;
 export const ORG = 'Harbor Community Kitchen';
 export const SAMPLE_TITLE = 'Volunteer scheduling';
+const SAMPLE_DESCRIPTION =
+  'We serve hot meals three evenings a week with about 60 volunteers. Shifts are booked in a WhatsApp group and on a paper sheet in the kitchen, so some evenings have eight helpers and others have one. Our coordinator spends every Sunday evening phoning people to fill the gaps. We want volunteers to see the open shifts and sign up themselves, and we want to see who is coming each evening.';
+const DANA_EMAIL = 'dana@harborkitchen.org';
+const PASSWORD = 'correct horse battery staple';
+
+const WAITING_ON: Record<string, string> = {
+  'AT-003.25': 'the real Discovery opening does not greet the request by its title the way the screen design does',
+  'AT-003.27': 'Sign in on the public list opens the password sign-in until the sign-in screen is wired',
+};
 
 export function wiringPending(atId: string): () => Promise<void> {
   return async () => {
-    throw new AtPending(atId, 'sut-missing', 'the intake screen is wired to edge functions in screen wiring');
+    throw new AtPending(atId, 'sut-missing', WAITING_ON[atId] ?? 'the intake screen is wired to edge functions in screen wiring');
   };
+}
+
+type Seed = { organizationId: string; session: Record<string, unknown> | null };
+const seededOrgs: string[] = [];
+
+async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx['open']>>, scenario: IntakeScenario): Promise<Seed> {
+  const { w, sut } = ctx;
+  const sql = sqlClient(stack);
+  try {
+    // The public list is shared with the other req-003 files, which run in parallel and stay under 30 seconds per test.
+    await sql`update public.projects set deleted_at = now() where deleted_at is null
+      and (org_id = any(${`{${seededOrgs.join(',')}}`}::uuid[]) or created_at < now() - interval '2 minutes')`;
+    const reader = await sut.provisionNgo(w.email('screen-riverside'), { emailVerified: true });
+    await sql`update public.organizations set name = 'Riverside Reading Club' where id = ${reader.organizationId}::uuid`;
+    const tutoring = await sut.startNeed(reader.session, { organizationId: reader.organizationId, title: 'Matching tutors to pupils',
+      description: 'About 40 volunteer tutors and 90 pupils are matched by hand in a spreadsheet each term.', urgency: 'soon' });
+    if (!tutoring.ok) throw new Error(tutoring.reason);
+    const posted = await sut.submitNeed(reader.session, { organizationId: reader.organizationId, projectId: tutoring.need.projectId });
+    if (!posted.ok) throw new Error(posted.reason);
+    await sql`update public.need_intakes set submitted_at = now() - interval '6 days' where project_id = ${tutoring.need.projectId}::uuid`;
+    const rescue = await sut.provisionNgo(w.email('screen-northside'), { emailVerified: true });
+    await sql`update public.organizations set name = 'Northside Food Rescue' where id = ${rescue.organizationId}::uuid`;
+    await sql`insert into public.projects (org_id, name, created_at) values (${rescue.organizationId}::uuid, 'Donation pickup routes', now() - interval '3 days')`;
+
+    const dana = await sut.provisionNgo(w.email('screen-dana'), { emailVerified: true });
+    seededOrgs.push(dana.organizationId, reader.organizationId, rescue.organizationId);
+    await sql`update auth.users set email = 'retired-' || id || '@example.test' where email = ${DANA_EMAIL}`;
+    await sql`update auth.users set email = ${DANA_EMAIL} where id = ${dana.accountId}::uuid`;
+    await sql`update public.organizations set name = ${ORG} where id = ${dana.organizationId}::uuid`;
+    if (scenario === 'intake-filled' || scenario === 'intake-posted') {
+      const draft = await sut.startNeed(dana.session, { organizationId: dana.organizationId, title: SAMPLE_TITLE,
+        description: SAMPLE_DESCRIPTION, urgency: 'soon' });
+      if (!draft.ok) throw new Error(draft.reason);
+      if (scenario === 'intake-posted') {
+        const submitted = await sut.submitNeed(dana.session, { organizationId: dana.organizationId, projectId: draft.need.projectId });
+        if (!submitted.ok) throw new Error(submitted.reason);
+      }
+    }
+    if (scenario === 'intake-signed-out') return { organizationId: dana.organizationId, session: null };
+    const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email: DANA_EMAIL, password: PASSWORD });
+    if (typeof login.json.access_token !== 'string') throw new Error(`signing Dana in answered ${login.status}`);
+    return { organizationId: dana.organizationId, session: login.json };
+  } finally {
+    await sql.close();
+  }
 }
 
 export function byId(testId: string, text?: string, position?: number): LocatorStep[] {
@@ -213,16 +269,36 @@ export class IntakePage {
 }
 
 export function intakeScreens() {
-  const driver = useScreenDriver({ viteConfig: 'design/astra/vite.config.ts', enabled: TIER === 'loop' });
+  const stack = TIER === 'integration' ? stackFromEnv() : null;
+  const driver = useScreenDriver({
+    viteConfig: 'design/astra/vite.config.ts',
+    enabled: TIER === 'loop' || TIER === 'integration',
+    ...(stack ? { appEnv: { VITE_SUPABASE_URL: stack.apiUrl, VITE_SUPABASE_PUBLISHABLE_KEY: stack.anonKey } } : {}),
+  });
   return async function withIntake(
     ctx: IntakeCtx,
     given: IntakeGiven,
     body: (screen: IntakePage) => Promise<void>,
   ): Promise<void> {
-    await ctx.open();
+    if (TIER !== 'loop' && TIER !== 'integration') {
+      throw new AtPending(ctx.atId, 'sut-missing', 'the intake screen runs at the loop and integration tiers');
+    }
+    const world = await ctx.open();
+    const seed = stack ? await seedIntakeScreen(stack, world, given.scenario) : null;
+    const session = seed?.session ?? null;
     const opened = await driver.open({
       viewport: given.viewport,
-      url: (base) => shellUrl(base, given.scenario, 'project-intake'),
+      url: (base) => (seed ? `${base}/projects/${seed.organizationId}` : shellUrl(base, given.scenario, 'project-intake')),
+      ...(stack && session
+        ? {
+            storageState: (base: string) => ({
+              cookies: [] as never[],
+              origins: [{ origin: base, localStorage: [{
+                name: `sb-${new URL(stack.apiUrl).hostname.split('.')[0]}-auth-token`, value: JSON.stringify(session),
+              }] }],
+            }),
+          }
+        : {}),
     });
     try {
       const screen = new IntakePage(opened.page, given.viewport);
