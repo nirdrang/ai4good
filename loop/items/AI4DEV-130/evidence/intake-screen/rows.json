@@ -3,7 +3,7 @@
     "step": "draft saved",
     "needs": [
       {
-        "id": "e9692048-d0e8-4143-9ef7-5884efd30c93",
+        "id": "8055901b-052a-4f49-b645-61f873b084a5",
         "name": "Shift sign-up",
         "deleted": false,
         "stage": "draft",
@@ -19,7 +19,7 @@
     "step": "posted",
     "needs": [
       {
-        "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
         "name": "Weekly food parcels",
         "deleted": false,
         "stage": "discovery_in_progress",
@@ -28,13 +28,13 @@
     ],
     "auditRows": 1,
     "firstCard": {
-      "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+      "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
       "title": "Weekly food parcels",
       "description": "We pack 120 parcels on paper lists every Friday and lose track of who collected.",
       "urgency": "soon",
-      "orgName": "Intake drive 1796757157501",
+      "orgName": "Intake drive 1796761981379",
       "state": "intake",
-      "postedAt": "2026-12-08T19:12:45.790Z",
+      "postedAt": "2026-12-08T20:33:11.055Z",
       "mine": false
     }
   },
@@ -42,7 +42,7 @@
     "step": "server refuses contact details on a public card",
     "needs": [
       {
-        "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
         "name": "Weekly food parcels",
         "deleted": false,
         "stage": "discovery_in_progress",
@@ -56,7 +56,7 @@
     "step": "card edited",
     "needs": [
       {
-        "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
         "name": "Food parcel tracking",
         "deleted": false,
         "stage": "discovery_in_progress",
@@ -64,13 +64,13 @@
       }
     ],
     "firstCard": {
-      "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+      "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
       "title": "Food parcel tracking",
       "description": "We pack 120 parcels on paper lists every Friday and lose track of who collected.",
       "urgency": "soon",
-      "orgName": "Intake drive 1796757157501",
+      "orgName": "Intake drive 1796761981379",
       "state": "intake",
-      "postedAt": "2026-12-08T19:12:45.790Z",
+      "postedAt": "2026-12-08T20:33:11.055Z",
       "mine": false
     }
   },
@@ -78,14 +78,14 @@
     "step": "deleted",
     "needs": [
       {
-        "id": "2854358d-e0d4-45f1-ac1c-f9b817e21346",
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
         "name": "Food parcel tracking",
         "deleted": true,
         "stage": "discovery_in_progress",
         "urgency": "soon"
       }
     ],
-    "publicCards": 94,
+    "publicCards": 98,
     "conversationStatus": 404
   }
 ]
