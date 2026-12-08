@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { AccountDialog } from "./AccountDialog";
+import { AccountDialog } from "@/components/account/AccountDialog";
 import { CardEdit } from "./CardEdit";
 import { CardPreview } from "./CardPreview";
 import { DiscoveryStart } from "./DiscoveryStart";
