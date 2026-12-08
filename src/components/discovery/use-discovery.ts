@@ -48,6 +48,7 @@ export type DiscoveryController = {
   files: DiscoveryState["files"];
   usage: DiscoveryState["usage"];
   confirmation: Confirmation | null;
+  published: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
@@ -223,6 +224,7 @@ export function useDiscovery(
   const [files, setFiles] = useState(initial.files);
   const [usage, setUsage] = useState(initial.usage);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
+  const [published, setPublished] = useState(initial.published === true);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(null);
@@ -298,6 +300,7 @@ export function useDiscovery(
         setPinned([]);
       }
       setConfirmation(incoming);
+      setPublished(result.value.published === true);
       setBrief((current) => newerBrief(current, result.value.brief));
       setUsage(result.value.usage);
       setFiles(result.value.files);
@@ -317,6 +320,7 @@ export function useDiscovery(
       if (incomingBrief) setBrief((current) => newerBrief(current, incomingBrief));
       if (change.usage) setUsage(change.usage);
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
+      if (change.published !== undefined) setPublished(change.published);
       const incomingTranscript = change.transcript;
       if (incomingTranscript) {
         setMessages((current) => {
@@ -598,6 +602,7 @@ export function useDiscovery(
     files,
     usage,
     confirmation,
+    published,
     messages,
     drafts,
     bound,
@@ -739,7 +744,7 @@ export function useDiscoveryReview(
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [changed, setChanged] = useState<string[]>([]);
   const [lastUse, setLastUse] = useState<{ topicId: string; title: string } | null>(null);
-  const [published, setPublished] = useState(false);
+  const [published, setPublished] = useState(initial.published === true);
   const [publishError, setPublishError] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const busyRef = useRef(false);
@@ -752,6 +757,7 @@ export function useDiscoveryReview(
       if (change.files) setFiles(change.files);
       if (change.usage) setUsage(change.usage);
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
+      if (change.published !== undefined) setPublished(change.published);
     });
   }, [port]);
 
@@ -968,7 +974,6 @@ export function useDiscoveryReview(
         setConfirmation(result.value);
         setFinishError(null);
         setLastUse(null);
-        setPublished(false);
       } catch (error) {
         setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
       } finally {

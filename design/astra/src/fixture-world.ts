@@ -166,6 +166,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       brief: state.brief,
       usage: state.usage,
       confirmation: state.confirmation,
+      published: state.published === true,
       ...(transcript ? { transcript: state.transcript } : {}),
     });
   }
@@ -421,6 +422,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!state.confirmation || state.confirmation.revision !== input.revision || state.brief.revision !== input.revision) {
         return refusal("not-confirmed", "Finish the planning chat before you publish the brief.");
       }
+      commit({ ...state, published: true });
       return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {

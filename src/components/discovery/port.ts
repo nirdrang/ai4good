@@ -20,6 +20,7 @@ export type ServerChange = {
   transcript?: DiscoveryUIMessage[];
   /** The confirmation after the change. Null when Discovery is open. */
   confirmation?: Confirmation | null;
+  published?: boolean;
 };
 
 /** Everything the Discovery screen reads or writes. No member rewrites or regenerates. */
@@ -49,6 +50,6 @@ export interface DiscoveryPort {
     revision: number;
     acks: { reviewed: true; openGaps: boolean; data: boolean };
   }): Promise<Result<Confirmation>>;
-  /** Publish the confirmed revision so volunteers can see it. */
+  /** Publish the confirmed revision so volunteers can see it. The project stays published through later edits. */
   publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
 }

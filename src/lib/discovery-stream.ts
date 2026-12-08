@@ -129,6 +129,7 @@ export type DiscoveryState = {
   files: DiscoveryFile[];
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
+  published?: boolean;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */
