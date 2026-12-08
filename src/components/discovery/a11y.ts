@@ -241,6 +241,7 @@ export const TEXT = {
         : "You can finish with them open. They stay in this document for the ai4good team and the volunteer.",
     suggestedLine: (text: string) => `Suggested: ${text}`,
     saveNote: "Saving makes a new revision. Editing is free.",
+    emptyEdit: "Write something before you save. A section cannot be empty.",
     changeNote: (revision: number, changed: string) =>
       `Revision ${revision} · you changed: ${changed}. Tick the review box again for this revision.`,
     took: (fact: string) => `The AI took from it: ${fact}`,

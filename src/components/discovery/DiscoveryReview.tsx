@@ -64,12 +64,18 @@ function Loaded({
 }) {
   const phone = useIsPhone();
   const review = useDiscoveryReview(port, initial, draftKey);
-  const [seeing, setSeeing] = useState(false);
+  const [seenRevision, setSeenRevision] = useState<number | null>(null);
   const finished = confirmationCurrent(review.brief, review.confirmation);
-  if (finished && !seeing) {
-    return <Finished review={review} onBackToChat={onBackToChat} onSeeBrief={() => setSeeing(true)} />;
+  if (finished && seenRevision !== review.confirmation?.revision) {
+    return (
+      <Finished
+        review={review}
+        onBackToChat={onBackToChat}
+        onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
+      />
+    );
   }
-  const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeeing(false)} /> : null;
+  const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeenRevision(null)} /> : null;
   if (phone) return <PhoneReview review={review} banner={banner} onBackToChat={onBackToChat} />;
   return <DesktopReview review={review} banner={banner} onBackToChat={onBackToChat} />;
 }
@@ -500,6 +506,7 @@ function BriefSection({
   const headingId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const editing = review.editingId === section.id;
+  const blank = review.draft.trim().length === 0;
   useEffect(() => {
     if (!editing) return;
     fieldRef.current?.focus();
@@ -540,11 +547,11 @@ function BriefSection({
             <Button type="button" variant="outline" className="min-h-11" onClick={() => review.cancelEdit()}>
               {TEXT.review.cancel}
             </Button>
-            <Button type="button" className="min-h-11" onClick={() => void review.saveEdit(section.title)}>
+            <Button type="button" className="min-h-11" disabled={blank} onClick={() => void review.saveEdit(section.title)}>
               {TEXT.review.save}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{TEXT.review.saveNote}</p>
+          <p className="text-xs text-muted-foreground">{blank ? TEXT.review.emptyEdit : TEXT.review.saveNote}</p>
           {review.editError ? (
             <p role="alert" className="text-sm">
               {review.editError}

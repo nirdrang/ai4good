@@ -319,6 +319,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       };
     },
     async saveBriefEdit(input) {
+      if (input.text.trim().length === 0) return refusal("empty-edit", TEXT.review.emptyEdit);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
       const revision = next.brief.revision + 1;
