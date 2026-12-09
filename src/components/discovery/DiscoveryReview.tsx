@@ -103,19 +103,19 @@ function Loaded({
       onOpenLimits={() => setLimitsOpen(true)}
     />
   );
-  const status = finished && seenRevision !== review.confirmation?.revision;
+  const showStatus = finished && seenRevision !== review.confirmation?.revision;
   const limitsProps = {
     usage: review.usage,
     back: SCREEN.backToReview.name,
     onBuyFuel,
     onClose: () => setLimitsOpen(false),
   };
-  const limitsSide = limitsOpen && !phone && !status ? <LimitsSide {...limitsProps} /> : null;
+  const limitsSide = limitsOpen && !phone && !showStatus ? <LimitsSide {...limitsProps} /> : null;
   const limitsDialog = limitsOpen && !limitsSide ? <LimitsDialog {...limitsProps} /> : null;
   const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeenRevision(null)} /> : null;
   return (
     <>
-      {status ? (
+      {showStatus ? (
         <Finished
           review={review}
           account={accountMenu}
