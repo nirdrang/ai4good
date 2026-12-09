@@ -533,6 +533,9 @@ verify_jwt = true
 [functions.project-intake]
 verify_jwt = true
 
+[functions.account-status]
+verify_jwt = true
+
 [functions.public-projects]
 verify_jwt = false
 
