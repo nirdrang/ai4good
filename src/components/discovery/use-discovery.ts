@@ -801,6 +801,8 @@ export type DiscoveryReviewController = {
   publish(): Promise<boolean>;
 };
 
+const NO_TICKS: ReviewTicks = { reviewedRevision: null, openGapsCount: null, data: false };
+
 export function useDiscoveryReview(
   port: DiscoveryPort,
   initial: DiscoveryState,
@@ -811,9 +813,7 @@ export function useDiscoveryReview(
   const [files, setFiles] = useState(initial.files);
   const [usage, setUsage] = useState(initial.usage);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
-  const [reviewedRevision, setReviewedRevision] = useState<number | null>(null);
-  const [openGapsCount, setOpenGapsCount] = useState<number | null>(null);
-  const [dataAck, setDataAck] = useState(false);
+  const [acks, setAcks] = useState<{ revision: number; ticks: ReviewTicks }>({ revision: initial.brief.revision, ticks: NO_TICKS });
   const [editingId, setEditingId] = useState<string | null>(saved?.editingId ?? null);
   const [draft, setDraft] = useState(saved?.draft ?? "");
   const [editBase, setEditBase] = useState(saved?.editBase ?? initial.brief.revision);
@@ -848,7 +848,7 @@ export function useDiscoveryReview(
 
   const open = openForReview(brief);
   const sections = reviewSections(brief);
-  const ticks: ReviewTicks = { reviewedRevision, openGapsCount, data: dataAck };
+  const ticks = acks.revision === brief.revision ? acks.ticks : NO_TICKS;
   const reading = files.some((file) => file.status.kind === "reading");
   const dataRequired = dataTierOf(brief) !== 0;
   const missingKey = missingKeyTopics(brief).map((topic) => topic.title);
@@ -862,10 +862,9 @@ export function useDiscoveryReview(
     missingKey,
   });
 
-  function clearAcks() {
-    setReviewedRevision(null);
-    setOpenGapsCount(null);
-    setDataAck(false);
+  function tick(change: Partial<ReviewTicks>) {
+    const revision = briefRef.current.revision;
+    setAcks((current) => ({ revision, ticks: { ...(current.revision === revision ? current.ticks : NO_TICKS), ...change } }));
   }
 
   function noteReopened(before: BriefSnapshot, after: BriefSnapshot, title: string) {
@@ -910,12 +909,14 @@ export function useDiscoveryReview(
     published,
     publishError,
     setReviewed(checked) {
-      setReviewedRevision(checked ? briefRef.current.revision : null);
+      tick({ reviewedRevision: checked ? briefRef.current.revision : null });
     },
     setOpenGaps(checked) {
-      setOpenGapsCount(checked ? openForReview(briefRef.current).length : null);
+      tick({ openGapsCount: checked ? openForReview(briefRef.current).length : null });
     },
-    setData: setDataAck,
+    setData(checked) {
+      tick({ data: checked });
+    },
     beginEdit(sectionId, text) {
       setEditingId(sectionId);
       setDraft(text);
@@ -948,10 +949,7 @@ export function useDiscoveryReview(
         noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
-        if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
-          clearAcks();
-          setLastUse(null);
-        }
+        if (briefRef.current.topics.some((topic) => topic.id === editingId)) setLastUse(null);
         setEditingId(null);
         setDraft("");
         setEditError(null);
@@ -1005,7 +1003,6 @@ export function useDiscoveryReview(
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
         setLastUse({ topicId, title, revision: result.value.revision });
-        clearAcks();
       } catch (error) {
         setAcceptError((current) => ({
           ...current,
@@ -1046,7 +1043,7 @@ export function useDiscoveryReview(
       const ready = reviewGate({
         revision: latest.revision,
         openCount: openNow.length,
-        ticks: { reviewedRevision, openGapsCount, data: dataAck },
+        ticks,
         editing: editingId !== null,
         reading: files.some((file) => file.status.kind === "reading"),
         dataRequired: tier !== 0,
@@ -1058,8 +1055,8 @@ export function useDiscoveryReview(
           revision: latest.revision,
           acks: {
             reviewed: true,
-            openGaps: openNow.length > 0 ? openGapsCount === openNow.length : false,
-            data: tier === 0 ? false : dataAck,
+            openGaps: openNow.length > 0 ? ticks.openGapsCount === openNow.length : false,
+            data: tier === 0 ? false : ticks.data,
           },
         });
         if (!result.ok) {
@@ -1088,7 +1085,6 @@ export function useDiscoveryReview(
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange(null);
         setLastUse(null);
-        clearAcks();
       } finally {
         release();
       }

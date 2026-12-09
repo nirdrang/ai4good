@@ -1199,6 +1199,19 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
         'an answer from the chat names the round it was given in, after round 5 of the brief',
       ).toContain(TEXT.source.chat(6));
     });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      await addRota(screen);
+      await screen.review.open();
+      const reading = revisionOf(await screen.review.text());
+      await screen.review.tick(TEXT.ack.reviewed(reading));
+      const landed = await eventually(
+        'the facts from the file make a new revision',
+        async () => revisionOf(await screen.review.text()),
+        (next) => next > reading,
+        8_000,
+      );
+      expect(await screen.review.ticked(TEXT.ack.reviewed(landed)), 'facts from a file clear the review tick').toBe(false);
+    });
     const confirmed = GIVEN['confirmed-tier-1'];
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);

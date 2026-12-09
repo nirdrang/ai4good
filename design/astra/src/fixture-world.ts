@@ -494,7 +494,10 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const file = state.files.find((item) => item.id === fileId);
       if (!file) return refusal("no-such-file", "The file is not in this project.");
-      commit({ ...state, files: state.files.filter((item) => item.id !== fileId) });
+      const next = structuredClone(state);
+      next.files = next.files.filter((item) => item.id !== fileId);
+      if (file.tookFromIt) next.brief.revision += 1;
+      commit(next);
       return { ok: true, value: structuredClone(file) };
     },
     buyFuel(amountMicros) {
@@ -548,7 +551,10 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     if (!file || file.status.kind !== "reading") return;
     const script = scriptForName(file.name);
     file.status = { kind: "ready", facts: script.facts.length };
-    if (!next.confirmation) file.tookFromIt = script.facts.join(" ");
+    if (!next.confirmation) {
+      file.tookFromIt = script.facts.join(" ");
+      next.brief.revision += 1;
+    }
     commit(next);
   }
 
