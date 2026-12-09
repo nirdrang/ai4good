@@ -163,8 +163,8 @@ function Loaded({
       )
     : asked;
   const progress = progressOf(discovery.brief);
-  const readyToFinish =
-    !finished && questions.length === 0 && progress.total > 0 && progress.agreed === progress.total;
+  const readiness = reviewReadiness(discovery.brief);
+  const readyToFinish = !finished && questions.length === 0 && progress.total > 0 && readiness.ready;
   const visible = discovery.oneAtATime ? questions.slice(discovery.questionIndex, discovery.questionIndex + 1) : questions;
   const offerSave = (questionId: string) =>
     discovery.reopened.includes(questionId) || (finished && discovery.pinned.includes(questionId));
@@ -197,7 +197,6 @@ function Loaded({
       return [question.id, importanceText(topic?.key === true, question.importance)];
     }),
   );
-  const readiness = reviewReadiness(discovery.brief);
   const lastMessage = discovery.messages[discovery.messages.length - 1];
   const thinking =
     discovery.waiting !== null && lastMessage?.role !== "assistant"

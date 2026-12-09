@@ -1122,6 +1122,18 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await eventually('the ready invitation replaces the message box', () => screen.ready.visible(), (open) => open);
       expect((await screen.ready.text()).trim(), 'the invitation names the Review button a phone shows').toBe(TEXT.readyInvite(TEXT.headerReview));
     });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.back();
+      const left = await screen.card.count();
+      for (let index = left; index > 0; index -= 1) {
+        await screen.card.tap('not-sure');
+        await screen.composer.press();
+        await eventually('the kept-open question leaves the chat', () => screen.card.count(), (count) => count < index, 15_000);
+      }
+      await eventually('with no question left in the chat the ready invitation shows', () => screen.ready.visible(), (open) => open);
+      expect(await screen.composer.messageCount(), 'no message box is left without a question to answer').toBe(0);
+    });
   },
 });
 
