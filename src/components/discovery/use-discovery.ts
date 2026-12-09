@@ -787,6 +787,7 @@ export function useDiscovery(
       pointAt(questionId);
     },
     async saveSection(sectionId, text) {
+      if (sending.current) return TEXT.editDuringReply;
       const result = await tracked(port.saveBriefEdit({ sectionId, text, baseRevision: briefRef.current.revision }));
       if (!result.ok) return result.refusal.reason;
       setBrief((current) => newerBrief(current, result.value));

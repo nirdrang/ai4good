@@ -153,6 +153,7 @@ export const TEXT = {
   },
   revision: (n: number) => `Revision ${n}`,
   editsFree: "Edits are free.",
+  editDuringReply: "The AI is still replying. Save your edit after the reply.",
   oneAtATime: "One question at a time",
   showTogether: "Show questions together",
   nextQuestion: "Next question",

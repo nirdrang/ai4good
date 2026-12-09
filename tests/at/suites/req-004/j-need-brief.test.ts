@@ -956,6 +956,24 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       );
       expect(await screen.composer.sendDisabled(), 'words typed during the reply can be sent').toBe(false);
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      const title = GIVEN['mid-interview'].agreed[0].title;
+      const edited = 'Cut the hours coordinators spend on the rota';
+      await screen.card.tap('option-2');
+      await screen.composer.press();
+      await screen.brief.open();
+      await screen.brief.edit(title);
+      await screen.brief.fill(title, edited);
+      await screen.brief.save();
+      const answer = await eventually('the save answers', () => screen.brief.text(), (text) => text.includes(edited) || text.includes(TEXT.editDuringReply));
+      await screen.brief.back();
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      await screen.brief.open();
+      expect(
+        answer.includes(TEXT.editDuringReply) || (await screen.brief.text()).includes(edited),
+        'an edit saved during a reply survives it, or the NGO is told it was not saved',
+      ).toBe(true);
+    });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       const priority = screen.chat.question(given.questions.priority);
       const booking = screen.chat.question(given.questions.booking);
