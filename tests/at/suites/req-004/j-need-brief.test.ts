@@ -1384,6 +1384,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       const edited = await eventually('the edit makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > revision);
       const retick = TEXT.review.changeNote(edited, TEXT.review.need, [TEXT.review.boxes.reviewed]);
       expect(await screen.review.text(), 'a change after finishing asks for a new tick').toContain(retick);
+      await screen.review.goToFinish();
       await screen.review.tick(TEXT.ack.reviewed(edited));
       await screen.review.tick(TEXT.ack.gaps(2));
       await screen.review.tick(TEXT.ack.data);

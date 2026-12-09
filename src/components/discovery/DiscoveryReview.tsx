@@ -269,7 +269,7 @@ function PhoneReview({
   onBackToChat(questionId: string | null): void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
+  const [card, setCard] = useState<HTMLDivElement | null>(null);
   const openRef = useRef<HTMLElement>(null);
   const inView = useConfirmInView(scroller, card);
   return (
@@ -317,7 +317,7 @@ function PhoneReview({
         ) : null}
         <ReviewBody review={review} phone openRef={openRef} onBackToChat={onBackToChat} />
         {confirm ? (
-          <div ref={card} className="scroll-mt-2 pt-3">
+          <div ref={setCard} className="scroll-mt-2 pt-3">
             <ConfirmCard review={review} />
           </div>
         ) : null}
@@ -327,7 +327,7 @@ function PhoneReview({
           <Button
             type="button"
             className="h-auto min-h-11 w-full whitespace-normal"
-            onClick={() => card.current?.scrollIntoView({ block: "start", inline: "nearest" })}
+            onClick={() => card?.scrollIntoView({ block: "start", inline: "nearest" })}
           >
             {TEXT.review.goToFinish}
           </Button>
@@ -874,12 +874,11 @@ function importanceClass(importance: Importance): string {
   return "bg-muted text-muted-foreground";
 }
 
-function useConfirmInView(root: RefObject<HTMLDivElement | null>, card: RefObject<HTMLDivElement | null>): boolean {
+function useConfirmInView(root: RefObject<HTMLDivElement | null>, card: HTMLDivElement | null): boolean {
   const [inView, setInView] = useState(false);
   useEffect(() => {
     const scroller = root.current;
-    const target = card.current;
-    if (!scroller || !target) return;
+    if (!scroller || !card) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
@@ -887,7 +886,7 @@ function useConfirmInView(root: RefObject<HTMLDivElement | null>, card: RefObjec
       },
       { root: scroller, threshold: [0, 0.25, 0.5, 1] },
     );
-    observer.observe(target);
+    observer.observe(card);
     return () => observer.disconnect();
   }, [root, card]);
   return inView;
