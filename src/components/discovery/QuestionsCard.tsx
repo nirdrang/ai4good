@@ -6,7 +6,7 @@ import { NAME, SCREEN } from "./a11y";
 import { questionStatusText, type QuestionRow } from "./model";
 
 const FULL_SCREEN =
-  "inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none";
+  "inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none [&>button:last-child]:hidden";
 
 function Rows({
   rows,
@@ -115,21 +115,21 @@ export function QuestionsDialog({
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className={FULL_SCREEN} onCloseAutoFocus={(event) => event.preventDefault()}>
         <div className="flex shrink-0 items-center gap-2 border-b p-3">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onClose}>
             {SCREEN.backToChat.name}
           </Button>
           <DialogTitle className="text-base">{SCREEN.questionsFull.name}</DialogTitle>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <Rows rows={rows} onAnswer={onAnswer} onView={onView} />
+          <Rows rows={phoneOrder(rows)} onAnswer={onAnswer} onView={onView} />
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-export function questionCountLine(rows: readonly QuestionRow[]): string {
-  const answered = rows.filter((row) => row.status === "answered").length;
-  const open = rows.filter((row) => row.status === "open" || row.status === "ready" || row.status === "notSure").length;
-  return `${answered} answered · ${open} open`;
+const PHONE_RANK: Record<QuestionRow["status"], number> = { open: 0, ready: 0, notSure: 1, next: 2, answered: 3 };
+
+function phoneOrder(rows: readonly QuestionRow[]): QuestionRow[] {
+  return [...rows].sort((a, b) => PHONE_RANK[a.status] - PHONE_RANK[b.status]);
 }

@@ -16,13 +16,13 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
   const version: BriefVersion = testOpening(finish ? given.need : 'We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week.');
   const doc = version.document;
   doc.topics.measure!.importance = 'suggested';
-  doc.topics.rules!.importance = 'suggested';
-  doc.topics.info!.importance = 'later';
-  doc.topics.rules!.why = given.open[2].why;
+  doc.topics.rules!.importance = finish ? 'needed' : 'suggested';
+  doc.topics.info!.importance = finish ? 'needed' : 'later';
+  doc.topics.rules!.why = given.open[0].why;
   doc.dependsOn.measure = ['priority'];
   if (!first) {
     version.revision = finish ? 6 : 4;
-    for (const [id, round] of [['priority', 2], ['booking', 3]] as const) {
+    for (const [id, round] of [['priority', 2], ['booking', 3], ...(finish ? [['owner', 4], ['info', 5]] as const : [])] as const) {
       const topic = doc.topics[id]!;
       topic.state = { kind: 'agreed', answer: topic.suggestion!, source: { kind: 'chat', round }, answerMessageId: `seed-${id}` };
     }
@@ -63,12 +63,12 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
     if (adminEmail !== null) await sut.vetOrganizationAsAdmin(await sut.provisionPlatformAdmin(adminEmail), scope.organizationId);
     if (scenario === 'three-files-funded') await sut.setProjectFundingAsOperator(seed.projectId, { fundedAt: new Date().toISOString(), fuelMicros: 0 });
     if (finish || scenario.includes('three-files')) {
-      const files = finish ? (confirmed ? GIVEN['confirmed-tier-2'].files : given.files) : GIVEN['first-reply-three-files'].files.map((name) => ({ name, took: 'Volunteer scheduling source material.' }));
+      const files = finish ? (confirmed ? GIVEN['confirmed-tier-2'].files : given.files) : GIVEN['first-reply-three-files'].files.map((name) => ({ name, facts: ['Volunteer scheduling source material.'] }));
       for (const file of files) {
         const id = crypto.randomUUID();
         await seed.sql`insert into public.discovery_files(id, project_id, name, media_type, size_bytes, content_hash, status, facts_count,
           total_parts, completed_parts, created_by, digest) values (${id}::uuid, ${seed.projectId}::uuid, ${file.name}, 'application/pdf', 100,
-          ${id.replaceAll('-', '').repeat(2)}, 'read', 1, 1, 1, ${seed.ngo.accountId}::uuid, ${JSON.stringify({ facts: [{ sectionId: 'need', text: file.took }], questions: [] })}::text::jsonb)`;
+          ${id.replaceAll('-', '').repeat(2)}, 'read', ${file.facts.length}, 1, 1, ${seed.ngo.accountId}::uuid, ${JSON.stringify({ facts: file.facts.map((text) => ({ sectionId: 'need', text })), questions: [] })}::text::jsonb)`;
       }
     }
     if (!first) {

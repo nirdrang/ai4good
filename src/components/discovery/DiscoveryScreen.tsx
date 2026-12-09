@@ -1,34 +1,52 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
-import { Button } from "@/components/ui/button";
-import { NAME, SCREEN, TEXT } from "./a11y";
+import { AccountDialog } from "@/components/account/AccountDialog";
+import { SCREEN, TEXT } from "./a11y";
 import { BriefCard, BriefDialog, BriefSide } from "./BriefPanel";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { FileOverlay } from "./FilePanel";
 import { FilesCard } from "./FilesCard";
-import { answerText, confirmationCurrent, currentQuestions, progressOf, questionRows } from "./model";
+import {
+  changeSavable,
+  confirmationCurrent,
+  currentQuestions,
+  fileRows,
+  importanceText,
+  progressOf,
+  questionRows,
+  resetClock,
+  reviewReadiness,
+  reviewReason,
+  usageLine,
+} from "./model";
 import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
-import { questionCountLine, QuestionsCard, QuestionsDialog } from "./QuestionsCard";
+import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
+import { AccountLimits, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
-import { UsageCard } from "./UsageCard";
+
+export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
 
 export function DiscoveryScreen({
   port,
+  account,
   onOpenReview,
   onBuyFuel,
   active = true,
   returnFocus = null,
+  showLimits = null,
   draftKey = null,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   onOpenReview(): void;
   onBuyFuel?: () => void;
   active?: boolean;
   returnFocus?: { questionId: string; nonce: number } | null;
+  showLimits?: number | null;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -55,11 +73,13 @@ export function DiscoveryScreen({
   return (
     <Loaded
       port={port}
+      account={account}
       initial={loaded}
       onOpenReview={onOpenReview}
       onBuyFuel={onBuyFuel}
       active={active}
       returnFocus={returnFocus}
+      showLimits={showLimits}
       draftKey={draftKey}
     />
   );
@@ -76,38 +96,35 @@ function tagFor(
   return null;
 }
 
-function canSaveQuestion(question: BriefQuestion, discovery: ReturnType<typeof useDiscovery>): boolean {
-  const text = answerText(question, discovery.drafts[question.id]);
-  if (!text) return false;
-  const topic = discovery.brief.topics.find((item) => item.id === question.topicId);
-  if (!topic || topic.needsReview === true) return true;
-  if (topic.state.kind === "agreed") return topic.state.answer !== text;
-  if (topic.state.kind === "not-sure") return text !== NAME.notSure;
-  return true;
-}
-
 function Loaded({
   port,
+  account,
   initial,
   onOpenReview,
   onBuyFuel,
   active,
   returnFocus,
+  showLimits,
   draftKey,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   initial: DiscoveryState;
   onOpenReview(): void;
   onBuyFuel?: () => void;
   active: boolean;
   returnFocus: { questionId: string; nonce: number } | null;
+  showLimits: number | null;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
-  const discovery = useDiscovery(port, initial, active, returnFocus, draftKey);
+  const discovery = useDiscovery(port, initial, active, returnFocus, draftKey, phone);
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [reviewAfterReply, setReviewAfterReply] = useState(false);
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -115,35 +132,105 @@ function Loaded({
       const opener = token.opener;
       if (opener === "brief") briefOpenerRef.current?.focus();
       else if (opener === "questions") questionsOpenerRef.current?.focus();
+      else if (opener === "limits") return;
       else if (opener === "add") addOpenerRef.current?.focus();
       else document.getElementById(`discovery-file-${opener.fileId}`)?.focus();
     }, 0);
     return () => window.clearTimeout(timer);
   }, [discovery.restore]);
+  useEffect(() => {
+    if (active && showLimits !== null) discovery.openPanel("limits");
+  }, [active, showLimits]);
+  useEffect(() => {
+    if (active) return;
+    setAccountOpen(false);
+    if (discovery.panel !== null) discovery.closePanel();
+  }, [active]);
+  useEffect(() => {
+    if (phone || discovery.panel === null) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) discovery.closePanel();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [phone, discovery.panel]);
   const confirmation = discovery.confirmation;
   const finished = confirmationCurrent(discovery.brief, confirmation);
-  const asked = currentQuestions(discovery.brief, discovery.reopened);
+  const asked = currentQuestions(discovery.brief, discovery.ask);
   const questions = finished
     ? asked.filter(
         (question) => discovery.reopened.includes(question.id) || discovery.pinned.includes(question.id),
       )
     : asked;
   const progress = progressOf(discovery.brief);
-  const readyToFinish =
-    !finished && questions.length === 0 && progress.total > 0 && progress.agreed === progress.total;
+  const readiness = reviewReadiness(discovery.brief);
+  const readyToFinish = !finished && questions.length === 0 && progress.total > 0 && readiness.ready;
   const visible = discovery.oneAtATime ? questions.slice(discovery.questionIndex, discovery.questionIndex + 1) : questions;
   const offerSave = (questionId: string) =>
     discovery.reopened.includes(questionId) || (finished && discovery.pinned.includes(questionId));
-  const editPending = questions.some((question) => offerSave(question.id) && canSaveQuestion(question, discovery));
-  const blocked = discovery.replying ? TEXT.finishBlocked.reply : editPending ? TEXT.finishBlocked.edit : null;
+  const editPending = questions.some(
+    (question) => offerSave(question.id) && changeSavable(discovery.brief, question, discovery.drafts[question.id]),
+  );
+  const reviewButton = phone ? TEXT.headerReview : SCREEN.finish.name;
+  const blocked = editPending ? TEXT.finishBlocked.edit(reviewButton) : null;
+  const replyDone = !discovery.replying && discovery.waiting === null;
+  useEffect(() => {
+    if (!reviewAfterReply || !replyDone) return;
+    setReviewAfterReply(false);
+    if (active && !editPending && !discovery.refusal) onOpenReview();
+  }, [reviewAfterReply, replyDone]);
   const saveState = discovery.saving
     ? TEXT.saveState.saving
     : editPending
       ? TEXT.saveState.unsaved
       : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
+  const reasons = Object.fromEntries(
+    visible.map((question) => [
+      question.id,
+      reviewReason(discovery.brief, discovery.brief.topics.find((topic) => topic.id === question.topicId)),
+    ]),
+  );
+  const importances = Object.fromEntries(
+    visible.map((question) => {
+      const topic = discovery.brief.topics.find((item) => item.id === question.topicId);
+      return [question.id, importanceText(topic?.key === true, question.importance)];
+    }),
+  );
+  const lastMessage = discovery.messages[discovery.messages.length - 1];
+  const thinking =
+    discovery.waiting !== null && lastMessage?.role !== "assistant"
+      ? discovery.waiting === "brief"
+        ? TEXT.thinking.brief
+        : TEXT.thinking.next
+      : null;
+  const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
+  const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
+  const line = usageLine(discovery.usage, discovery.paidSend);
+  const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
+  const openLimits = () => {
+    setAccountOpen(false);
+    discovery.openPanel("limits");
+  };
+  const accountMenu = (
+    <AccountDialog
+      viewer={{ name: account.name, email: account.email, orgName: discovery.project.organizationName }}
+      open={accountOpen}
+      disabled={false}
+      onOpenChange={setAccountOpen}
+      onSignOut={account.onSignOut}
+    >
+      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
+    </AccountDialog>
+  );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
-  const rows = questionRows(discovery.brief, discovery.drafts, messageIds);
+  const rows = questionRows(
+    discovery.brief,
+    discovery.drafts,
+    messageIds,
+    (questionId) => phone && !finished && discovery.bound !== questionId,
+  );
+  const fileLimit = fileRows(discovery.files, discovery.project.funded);
   const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
   const openFileId = discovery.panel?.kind === "file" ? discovery.panel.key : null;
   const files = (
@@ -173,50 +260,83 @@ function Loaded({
       messages={discovery.messages}
       questions={visible}
       drafts={discovery.drafts}
+      bound={discovery.bound}
+      target={discovery.answering?.id ?? null}
+      settled={!discovery.replying && discovery.waiting === null}
+      replyBox={phone && !finished}
       highlight={discovery.highlight}
       focusId={discovery.focus?.id ?? null}
       focusNonce={discovery.focus?.nonce ?? 0}
       tags={tags}
+      reasons={reasons}
+      importances={importances}
       oneAtATime={discovery.oneAtATime}
-      canToggle={discovery.oneAtATime || questions.length > 1}
+      canToggle={!phone && (discovery.oneAtATime || questions.length > 1)}
+      compact={phone}
       canAdvance={discovery.oneAtATime && discovery.questionIndex < questions.length - 1}
+      canGoBack={discovery.oneAtATime && discovery.questionIndex > 0}
       tail={phone ? files : null}
+      intro={intro}
+      closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
+      thinking={thinking}
       onPick={discovery.pick}
+      onWriteOwn={
+        phone && !finished
+          ? (questionId) => {
+              discovery.writeOwn(questionId);
+              replyRef.current?.focus();
+            }
+          : undefined
+      }
       offerSave={offerSave}
       onSave={(questionId) => void discovery.saveChange(questionId)}
       onCancel={discovery.cancelChange}
       canSave={(questionId) => {
         const question = visible.find((item) => item.id === questionId);
-        return question !== undefined && canSaveQuestion(question, discovery);
+        return question !== undefined && changeSavable(discovery.brief, question, discovery.drafts[question.id]);
       }}
       onShowOne={discovery.showOne}
       onShowTogether={discovery.showTogether}
       onNext={discovery.nextQuestion}
+      onPrevious={discovery.previousQuestion}
     />
   );
   const composer = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
+      {discovery.published ? <p className="m-0 text-sm font-semibold">{TEXT.review.statusPublishedChip}</p> : null}
     </div>
   ) : discovery.brief.fit?.verdict === "declined" ? (
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
   ) : readyToFinish ? (
     <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
-      <p className="m-0 text-sm">{TEXT.readyInvite}</p>
+      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
     </div>
   ) : (
-    <Composer
-      text={discovery.composerText}
-      canSend={discovery.canSend}
-      paid={discovery.paidSend}
-      placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
-      onText={discovery.setComposerText}
-      onSend={() => void discovery.send()}
-    />
+    <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
+      <UsageLine line={line} reset={reset} onOpen={openLimits} />
+      <Composer
+        text={discovery.composerText}
+        canSend={discovery.canSend}
+        paid={discovery.paidSend}
+        sendNote={discovery.heldBack > 0 && discovery.canSend ? TEXT.keptOpenOnly(discovery.heldBack) : null}
+        answering={discovery.answering?.text ?? null}
+        placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
+        onText={discovery.setComposerText}
+        onSend={() => void discovery.send()}
+        onAttach={phone && !finished ? discovery.openChooser : undefined}
+        attachBlocked={fileLimit.canAdd ? null : fileLimit.limitText}
+        fieldRef={replyRef}
+      />
+    </div>
   );
   return (
-    <div className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}>
+    <div
+      role={SCREEN.chat.role}
+      aria-label={SCREEN.chat.name}
+      className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}
+    >
       {discovery.refusal ? <p role="alert" className="m-0 shrink-0">{discovery.refusal.reason}</p> : null}
       <ProgressStrip
         brief={discovery.brief}
@@ -225,20 +345,19 @@ function Loaded({
         stage={finished ? TEXT.stage.finished : TEXT.stage.open}
         saveState={saveState}
         blocked={blocked}
+        notice={reviewAfterReply ? TEXT.reviewAfterReply(reviewButton) : null}
+        ready={readiness.ready}
         phone={phone}
-        onOpenReview={onOpenReview}
+        account={accountMenu}
+        currentTopicId={visible[0]?.topicId ?? null}
+        briefRef={briefOpenerRef}
+        questionsRef={questionsOpenerRef}
+        onOpenBrief={() => discovery.openPanel("brief")}
+        onOpenQuestions={() => discovery.openPanel("questions")}
+        onOpenReview={replyDone ? onOpenReview : () => setReviewAfterReply(true)}
       />
       {phone ? (
-        <PhoneColumn
-          counts={questionCountLine(rows)}
-          briefRef={briefOpenerRef}
-          questionsRef={questionsOpenerRef}
-          onOpenBrief={() => discovery.openPanel("brief")}
-          onOpenQuestions={() => discovery.openPanel("questions")}
-          conversation={conversation}
-          usage={discovery.panel?.kind === "brief" ? null : <UsageCard usage={discovery.usage} dock onBuyFuel={onBuyFuel} />}
-          composer={composer}
-        />
+        <PhoneColumn conversation={conversation} composer={composer} />
       ) : (
         <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4">
           <div className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -248,6 +367,8 @@ function Loaded({
           <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden">
             {showFile ? (
               fileOverlay
+            ) : discovery.panel?.kind === "limits" ? (
+              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -256,6 +377,7 @@ function Loaded({
                     files={discovery.files}
                     onClose={discovery.closePanel}
                     onEdit={discovery.reopen}
+                    onSaveText={discovery.saveSection}
                   />
                 ) : (
                   <BriefCard
@@ -270,7 +392,6 @@ function Loaded({
               </>
             )}
             {files}
-            <UsageCard usage={discovery.usage} dense={showFile} onBuyFuel={onBuyFuel} />
           </div>
         </div>
       )}
@@ -279,10 +400,13 @@ function Loaded({
         <BriefDialog
           brief={discovery.brief}
           files={discovery.files}
-          usage={<UsageCard usage={discovery.usage} onBuyFuel={onBuyFuel} />}
           onClose={discovery.closePanel}
           onEdit={discovery.reopen}
+          onSaveText={discovery.saveSection}
         />
+      ) : null}
+      {phone && discovery.panel?.kind === "limits" ? (
+        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog
@@ -296,40 +420,11 @@ function Loaded({
   );
 }
 
-function PhoneColumn({
-  counts,
-  briefRef,
-  questionsRef,
-  onOpenBrief,
-  onOpenQuestions,
-  conversation,
-  usage,
-  composer,
-}: {
-  counts: string;
-  briefRef: Ref<HTMLButtonElement>;
-  questionsRef: Ref<HTMLButtonElement>;
-  onOpenBrief(): void;
-  onOpenQuestions(): void;
-  conversation: ReactNode;
-  usage: ReactNode;
-  composer: ReactNode;
-}) {
+function PhoneColumn({ conversation, composer }: { conversation: ReactNode; composer: ReactNode }) {
   return (
     <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-2">
-      <div className="grid shrink-0 grid-cols-2 gap-2">
-        <Button ref={briefRef} type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-2 text-sm leading-snug" onClick={onOpenBrief}>
-          {SCREEN.openBrief.name}
-        </Button>
-        <Button ref={questionsRef} type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-2 text-sm leading-snug" onClick={onOpenQuestions}>
-          {`Questions · ${counts}`}
-        </Button>
-      </div>
       {conversation}
-      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2">
-        {usage}
-        {composer}
-      </div>
+      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 border-t border-border pb-1 pt-1.5">{composer}</div>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import { expect } from 'vitest';
-import { eventually } from '../../harness/screen.ts';
-import { TEXT } from '../../../../src/components/discovery/a11y.ts';
-import { GIVEN } from '../../../../design/astra/src/givens.ts';
+import { eventually, type LocatorStep } from '../../harness/screen.ts';
+import { BRIEF_STATUS, IMPORTANCE, NAME, QUESTION_STATUS, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { GIVEN, SAMPLE_ACCOUNT, SAMPLE_PROJECT } from '../../../../design/astra/src/givens.ts';
 import { atTest, AtPending, CapabilityPending, TIER } from './_bind.ts';
 import { AWAITED, notYet } from './_pending.ts';
-import { discoveryScreens } from './_screen.ts';
+import { discoveryScreens, type DiscoveryPage } from './_screen.ts';
 import {
   addRota,
   agreeRequiredTopics,
@@ -34,6 +34,16 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop' }, async (screen) => {
       const before = await screen.modelCalls();
       const info = screen.chat.question(given.open[1].question);
+      if (!screen.backend) {
+        const card = await info.text();
+        expect(card, 'a key question shows Needed to finish in the chat').toContain(TEXT.review.neededToFinish);
+        expect(card, 'a key question never shows Can wait').not.toContain(IMPORTANCE.later);
+        await screen.brief.open();
+        const keyBrief = await screen.brief.text();
+        const infoAt = keyBrief.indexOf(given.open[1].title);
+        expect(keyBrief.slice(infoAt, keyBrief.indexOf('Question:', infoAt)), 'the brief shows Needed to finish for the key topic').toContain(TEXT.review.neededToFinish);
+        await screen.brief.back();
+      }
       await info.pick(given.open[1].suggested);
       await screen.composer.send();
       const calls = await screen.modelCalls();
@@ -61,12 +71,17 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
       expect(await owner.suggestedCount(), 'the owner question has one Suggested option').toBe(1);
       expect(await measure.suggestedCount(), 'the measure question has one Suggested option').toBe(1);
       if (!screen.backend) {
-        expect(await owner.text(), 'the owner question shows Needed before build').toContain('Needed before build');
+        expect(await owner.text(), 'the key owner question shows Needed to finish').toContain(TEXT.review.neededToFinish);
         expect(await measure.text(), 'the measure question shows A suggestion exists').toContain('A suggestion exists');
       }
       expect(await screen.modelCalls(), 'opening the brief makes no model call').toEqual(calls);
       await screen.review.open();
       expect(await screen.modelCalls(), 'opening Finish makes no model call').toEqual(calls);
+      if (!screen.backend) {
+        const row = await screen.review.openItem(given.open[0].title);
+        expect(row, 'the review shows the key topic as Needed to finish').toContain(TEXT.review.neededToFinish);
+        expect(row, 'the review shows one importance for a key topic').not.toContain(IMPORTANCE.needed);
+      }
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop' }, async (screen) => {
       const first = GIVEN['first-reply'];
@@ -89,7 +104,7 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
       }
       await eventually('the finish invitation replaces the composer', () => screen.ready.visible(), (open) => open);
       expect(await screen.chat.lastAssistantText(), 'the reply says Discovery is ready for review').toContain(TEXT.readyReply);
-      expect((await screen.ready.text()).trim(), 'the invitation points to Finish Discovery').toBe(TEXT.readyInvite);
+      expect((await screen.ready.text()).trim(), 'the invitation points to Finish Discovery').toBe(TEXT.readyInvite(SCREEN.finish.name));
       expect(await screen.composer.formCount(), 'the message form is gone').toBe(0);
       expect(await screen.composer.messageCount(), 'the message box is gone').toBe(0);
       expect(await screen.composer.sendCount(), 'Send is gone').toBe(0);
@@ -102,20 +117,29 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop', pace: 'demo' }, async (screen) => {
       const first = GIVEN['first-reply'];
+      let chosen: string = first.suggested;
       if (screen.backend) {
         const question = (await screen.backend.read()).brief.questions[0]!;
-        await screen.chat.question(question.text).pick(question.options[0]!.label);
+        chosen = question.options[0]!.label;
+        await screen.chat.question(question.text).pick(chosen);
       } else await screen.chat.question(first.questions.priority).pick(first.suggested);
+      expect(await screen.composer.value(), 'on desktop a choice stays in its card, and the box is for a note').toBe('');
       await screen.composer.fill('note before send');
       const pending = screen.composer.send();
-      await eventually(
+      const sent = await eventually(
         'the sent note is in the chat',
         () => screen.chat.yourText(),
         (text) => text.includes('note before send'),
       );
+      expect(sent, 'the note travels beside the chosen answer, not instead of it').toContain(chosen);
       await screen.composer.fill('typed while the reply streams');
       await pending;
       expect(await screen.composer.value(), 'text typed during the reply stays').toBe('typed while the reply streams');
+      if (!screen.backend) {
+        await screen.brief.open();
+        const brief = await eventually('the brief takes the chosen answer', () => screen.brief.text(), (text) => text.includes(chosen));
+        expect(brief, 'the note does not replace the answer in the brief').not.toContain('note before send');
+      }
     });
   },
   drill: async () => {
@@ -294,7 +318,15 @@ atTest(
           await screen.chooser.cancel();
           expect(await screen.files.text(), 'Cancel adds nothing: the count stays 0 of 3 added').toContain('0 of 3 added');
           expect(await screen.files.has('volunteer-rota.pdf'), 'Cancel adds nothing: volunteer-rota.pdf is not listed').toBe(false);
+          if (viewport === 'desktop') {
+            await screen.files.openAdd();
+            await screen.chooser.escape();
+          }
           await readRotaUntilReady(screen);
+          if (viewport === 'desktop') {
+            await screen.files.reopen('volunteer-rota.pdf');
+            await screen.filePanel('volunteer-rota.pdf').escape();
+          }
         });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'narrow' }, async (screen) => {
@@ -463,6 +495,10 @@ atTest(
             expect(await screen.files.has(name), `${name} is listed`).toBe(true);
           }
           expect(await screen.files.text(), 'the count says 3 of 3 added').toContain('3 of 3 added');
+          if (viewport === 'phone') {
+            expect(await screen.files.attachDisabled(), 'the paperclip beside the message box is unavailable too').toBe('true');
+            expect(await screen.files.attachDescription(), 'the paperclip explains the same limit').toBe(TEXT.fileLimitFull);
+          }
           const opening = await screen.chat.lastAssistantText();
           expect(opening, 'three Discovery files: the first reply does not point to Add a file').not.toContain('Add a file');
           expect(opening, 'three Discovery files: the first reply does not ask for files that show how you work today').not.toContain(
@@ -477,6 +513,9 @@ atTest(
           );
           expect(await screen.files.text(), 'the count says 3 added').toContain('3 added');
           expect(await screen.files.text(), 'the count does not say 3 of 3').not.toContain('3 of 3');
+          if (viewport === 'phone') {
+            expect(await screen.files.attachDisabled(), 'a funded project can attach with the paperclip').toBeNull();
+          }
           await screen.files.openAdd();
           expect(await screen.chooser.visible(), 'Add a file opens the chooser').toBe(true);
           expect(await screen.modelCalls(), 'opening the chooser makes no model call').toEqual(before);
@@ -506,7 +545,13 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
         await screen.questions.close();
         const owner = screen.chat.question(given.open[0].question);
         await owner.writeOwn();
-        expect(await owner.ownVisible(), 'Write my own opens a text box').toBe(true);
+        if (viewport === 'phone') {
+          expect(await screen.composer.answering(), 'Write my own points the message box at that question').toBe(TEXT.answering(given.open[0].question));
+          expect(await screen.composer.focused(), 'Write my own focuses the message box').toBe(true);
+          expect(await owner.ownVisible(), 'a phone has one message box, so the card opens no text box').toBe(false);
+        } else {
+          expect(await owner.ownVisible(), 'Write my own opens a text box').toBe(true);
+        }
         expect(await screen.questions.row(given.open[0].question), 'an empty own answer stays Open').toContain('Open');
         await screen.questions.answer(given.open[0].question);
         await eventually('Answer focuses the question in the chat', () => owner.hasFocus(), (focused) => focused);
@@ -521,12 +566,25 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
         expect(outline, 'View draws an outline on the answer').not.toBe('none');
         expect(background, 'View fills the answer').not.toBe('rgba(0, 0, 0, 0)');
         expect(background, 'View fills the answer').not.toBe('transparent');
+        if (viewport === 'phone') {
+          expect(await info.text(), 'the chosen option waits on its own card').toContain(TEXT.heldDraft(given.open[1].suggested));
+          await screen.questions.answer(given.open[1].question);
+          expect(await screen.composer.value(), 'Answer brings the waiting choice back to the message box').toBe(given.open[1].suggested);
+        }
         await screen.composer.send();
         await eventually(
           'the unanswered question is still open from last round',
           () => owner.tag(),
           (tag) => tag === TEXT.carried,
         );
+        const measure = screen.chat.question(given.notSure.question);
+        expect(await measure.isAsked(), 'a question the AI asked again stays until it is answered or kept open').toBe(true);
+        await measure.pick(NAME.notSure);
+        await screen.composer.send();
+        await eventually('keeping it open again moves the chat on', () => measure.isAsked(), (asked) => asked === false);
+        expect(await screen.questions.row(given.notSure.question), 'it stays in Questions as Not sure').toContain('Not sure');
+        await screen.questions.answer(given.notSure.question);
+        await eventually('Answer on a Not sure row brings its question back', () => measure.isAsked(), (asked) => asked);
       });
     }
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop' }, async (screen) => {
@@ -562,6 +620,11 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
       await screen.chat.nextQuestion();
       await eventually('Next question shows who books shifts', () => booking.isAsked(), (asked) => asked);
       expect(await priority.isAsked(), 'Next question leaves the first question').toBe(false);
+      await screen.chat.previousQuestion();
+      await eventually('Previous question goes back to the first question', () => priority.isAsked(), (asked) => asked);
+      expect(await booking.isAsked(), 'Previous question leaves the second question').toBe(false);
+      await screen.chat.nextQuestion();
+      await eventually('Next question shows who books shifts again', () => booking.isAsked(), (asked) => asked);
       await booking.pick(mid.agreed[1].answer);
       await screen.composer.send();
       const measure = screen.chat.question(mid.notSure.question);
@@ -574,6 +637,18 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
       await screen.chat.showTogether();
       await eventually('Show questions together shows Success measure', () => measure.isAsked(), (asked) => asked);
       expect(await owner.isAsked(), 'Show questions together keeps Maintenance owner').toBe(true);
+      await screen.chat.oneAtATime();
+      await screen.questions.answer(mid.open[0].question);
+      await eventually('Answer steps to that question', () => owner.isAsked(), (asked) => asked);
+      expect(await measure.isAsked(), 'Answer shows only that question').toBe(false);
+      expect(await screen.chat.showTogetherVisible(), 'Answer keeps one question at a time').toBe(true);
+      await screen.chat.previousQuestion();
+      await eventually('Previous question shows Success measure', () => measure.isAsked(), (asked) => asked);
+      await measure.pick(NAME.notSure);
+      await screen.composer.send();
+      await eventually('after a send the card moves to the next unanswered question', () => owner.isAsked(), (asked) => asked);
+      expect(await measure.isAsked(), 'the kept-open question gives way').toBe(false);
+      expect(await screen.chat.showTogetherVisible(), 'a send keeps one question at a time').toBe(true);
     });
   },
   drill: async () => {
@@ -654,7 +729,7 @@ atTest(
               expect(await screen.brief.text(), 'a section shows Agreed').toContain('Agreed');
               expect(await screen.brief.text(), 'a section shows Not sure yet').toContain('Not sure yet');
               expect(await screen.brief.text(), 'a section shows To be discussed').toContain('To be discussed');
-              for (const title of [given.agreed[0].title, given.notSure.title, given.open[0].title]) {
+              for (const title of [given.agreed[0].title, given.notSure.title, given.open[0].title, given.next.title]) {
                 expect(await screen.brief.hasEdit(title), `${title} has Edit`).toBe(true);
               }
               await screen.brief.back();
@@ -685,12 +760,12 @@ atTest(
               expect(saved, 'the brief records your edit').toContain('Your edit');
               expect(saved, 'the dependent topic needs review').toContain('Needs review');
               expect(await screen.modelCalls(), 'Save change makes no model call').toEqual(calls);
-              const after = await screen.usage.text();
-              expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
-              expect(after, 'the edit leaves the usage card unchanged').toBe(usage);
               const line = TEXT.changedAnswer(given.agreed[0].title, 'Fewer unfilled shifts');
               await eventually('Save change adds your line', () => screen.chat.yourText(), (text) => text.includes(line));
               await screen.brief.back();
+              const after = await screen.usage.text();
+              expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
+              expect(after, 'the edit leaves the usage card unchanged').toBe(usage);
               await screen.questions.view(given.agreed[0].question);
               await eventually(
                 'View highlights the saved change',
@@ -722,7 +797,6 @@ atTest(
                 (box) => box.x <= 1 && box.y <= 1 && box.x + box.width >= screen.width - 1 && box.y + box.height >= screen.height - 1,
               );
               expect(panel.width, 'the phone brief has width').toBeGreaterThan(0);
-              expect(await screen.usage.visible(), 'the usage card stays visible while the brief is open').toBe(true);
               await screen.brief.back();
               await eventually(
                 'focus returns to Open your live brief',
@@ -730,6 +804,26 @@ atTest(
                 (focused) => focused,
               );
               expect(await screen.composer.value(), 'Back to chat keeps the message draft').toBe(draft);
+              await screen.brief.open();
+              for (const title of [given.open[0].title, given.next.title]) {
+                expect(await screen.brief.hasEdit(title), `${title}, still open, has Edit`).toBe(true);
+              }
+              const calls = await screen.modelCalls();
+              const line = await screen.usage.line();
+              const answer = 'Our operations lead, with Sam as backup';
+              await screen.brief.edit(given.open[0].title);
+              expect(await screen.brief.openVisible(), 'Edit on an open topic edits in the brief').toBe(true);
+              await screen.brief.fill(given.open[0].title, answer);
+              await screen.brief.save();
+              const saved = await eventually(
+                'the edit makes a new revision',
+                () => screen.brief.text(),
+                (text) => text.includes(answer) && text.includes('Revision 5'),
+              );
+              expect(saved, 'the brief records your edit').toContain('Your edit');
+              expect(await screen.modelCalls(), 'an edit in the brief makes no model call').toEqual(calls);
+              await screen.brief.back();
+              expect(await screen.usage.line(), 'an edit in the brief uses no free reply').toBe(line);
             }
           });
         }
@@ -747,9 +841,814 @@ atTest(
 const pendingUntilBuilt = (id: string) => async () => {
   throw new AtPending(id, 'sut-missing', 'the founder rulings of 2026-11-18 land in screen build and screen wiring');
 };
-atTest('AT-004.76', 'the phone chat shows the first question and one message box', pendingUntilBuilt('AT-004.76'));
-atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits stays one tap away', pendingUntilBuilt('AT-004.77'));
-atTest('AT-004.78', 'the phone review shows the brief first and keeps the status', pendingUntilBuilt('AT-004.78'));
-atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', pendingUntilBuilt('AT-004.79'));
+const pendingUntilWired = (id: string) => async () => {
+  throw new AtPending(id, 'sut-missing', 'screen wiring connects the phone redesign to the real route');
+};
+
+function inView(box: { y: number; height: number }, bottom: number): boolean {
+  return box.y >= 0 && box.y + box.height <= bottom + 0.5;
+}
+
+function revisionOf(text: string): number {
+  const match = /Revision (\d+)/.exec(text);
+  if (!match) throw new Error('the review shows no revision');
+  return Number(match[1]);
+}
+
+async function expectQuestionShown(screen: DiscoveryPage, question: string, what: string): Promise<void> {
+  await eventually(
+    what,
+    async () => {
+      const log = await screen.conversationBox();
+      const heading = await screen.chat.question(question).headingBox();
+      return heading.y >= log.y - 0.5 && heading.y + heading.height <= log.y + log.height + 0.5;
+    },
+    (shown) => shown,
+  );
+}
+
+atTest('AT-004.76', 'the phone chat shows the first question and one message box', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+  default: pendingUntilWired('AT-004.76'),
+  loop: async (ctx) => {
+    const given = GIVEN['first-reply'];
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      const header = await screen.progress.text();
+      for (const part of [SAMPLE_PROJECT.title, SAMPLE_PROJECT.organizationName, TEXT.saveState.saved]) {
+        expect(header, `the header shows ${part}`).toContain(part);
+      }
+      for (const testId of ['account-button', 'progress-label', 'open-questions', 'open-brief', 'header-review']) {
+        expect(await screen.header.visible(testId), `${testId} is in the header`).toBe(true);
+      }
+      expect(await screen.header.text('progress-label')).toBe(TEXT.topicsAnswered(0, 6));
+      const secondary = await screen.header.style('open-brief', 'background-color');
+      expect(await screen.header.style('header-review', 'background-color'), 'Review starts secondary').toBe(secondary);
+      const first = await eventually('the first AI message', () => screen.chat.lastAssistantText(), (text) => text.length > 0);
+      expect(first).toContain(given.filePhrase);
+      const reply = await screen.composer.messageBox();
+      expect(inView(reply, screen.height), 'the message box is on the first screen').toBe(true);
+      expect(inView(await screen.firstReplyBox(), screen.height), 'the first AI message is on the first screen').toBe(true);
+      const log = await screen.conversationBox();
+      const intro = await screen.introBox();
+      expect(
+        intro.y >= log.y - 0.5 && intro.y + intro.height <= log.y + log.height + 0.5,
+        'the intro line is in the chat on the first screen',
+      ).toBe(true);
+      expect(await screen.card.text(), 'the first card shows the question the AI asked').toContain(given.questions.priority);
+      for (const testId of ['option-1', 'option-2', 'option-3']) {
+        expect(inView(await screen.card.choiceBox(testId), reply.y), `${testId} is above the message box without scrolling`).toBe(true);
+      }
+      await screen.card.tap('option-1');
+      expect(await screen.composer.value(), 'a choice fills the message box').toBe(given.suggested);
+      await screen.card.tap('not-sure');
+      expect(await screen.composer.value(), 'I am not sure fills the message box').toBe(NAME.notSure);
+      await screen.card.tap('option-1');
+      const own = `${given.suggested}, mostly on Sundays`;
+      await screen.composer.fill(own);
+      expect(await screen.composer.value(), 'the NGO can edit the filled text').toBe(own);
+      const before = await screen.chat.lastAssistantText();
+      await screen.composer.press();
+      await eventually('Send shows the answer in the chat', () => screen.chat.yourText(), (text) => text.includes(own));
+      const waiting = await eventually('a waiting line shows', () => screen.thinking.text(), (text) => text.length > 0);
+      expect([TEXT.thinking.next, TEXT.thinking.brief], 'the waiting line says what the AI is doing').toContain(waiting.trim());
+      await eventually('the reply arrives', () => screen.chat.lastAssistantText(), (text) => text !== before, 15_000);
+      await eventually('the waiting line goes', () => screen.thinking.visible(), (visible) => visible === false, 15_000);
+      expect(await screen.card.text(), 'the card shows the question the AI asked next').toContain(given.questions.booking);
+      await screen.card.tap('not-sure');
+      await screen.composer.press();
+      const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(NAME.notSure));
+      expect(kept, 'an unchanged not-sure send says it is free').toContain(TEXT.keptOpenReceipt);
+      await eventually('the reply to the kept-open answer finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      const keptTitle = GIVEN['mid-interview'].agreed[1].title;
+      expect(await screen.chat.lastAssistantText(), 'the reply names the question it kept open').toContain(`kept “${keptTitle}” open`);
+      const keptCard = screen.chat.question(given.questions.booking);
+      expect(await keptCard.isAsked(), 'the kept-open question leaves the chat, so it cannot be sent again').toBe(false);
+      expect(
+        await screen.chat.question(GIVEN['mid-interview'].next.question).isAsked(),
+        'the booking rules question waits while who books shifts is kept open',
+      ).toBe(false);
+      expect(await screen.composer.answering(), 'the message box moves on from the kept-open question').not.toBe(TEXT.answering(given.questions.booking));
+      expect(await screen.questions.row(given.questions.booking), 'Questions lists the kept-open question as Not sure').toContain(QUESTION_STATUS.notSure);
+      await screen.questions.answer(given.questions.booking);
+      await eventually('Answer brings the kept-open question back', () => keptCard.isAsked(), (asked) => asked);
+      expect(await screen.composer.answering(), 'the message box answers the question brought back').toBe(TEXT.answering(given.questions.booking));
+      await screen.review.open();
+      const rulesRow = await screen.review.openItem(GIVEN['mid-interview'].next.title);
+      expect(rulesRow, 'the review does not say the NGO answered who books shifts').not.toContain('You said');
+      expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      await screen.card.tap('option-1');
+      await screen.composer.press();
+      await screen.review.tapOpener();
+      await eventually('a Review tap during the reply opens the review when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      await screen.card.tap('option-1');
+      await screen.composer.press();
+      await screen.review.tapOpener();
+      await screen.brief.open();
+      await eventually('the review opens when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
+      expect(await screen.brief.openVisible(), 'no chat panel stays open over the review').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      await priority.pick(given.suggested);
+      await screen.composer.press();
+      const typed = 'We also need a Sunday rota';
+      await screen.composer.fill(typed);
+      await eventually('the answered question leaves the chat', () => priority.isAsked(), (asked) => !asked, 15_000);
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      expect(await screen.composer.value(), 'words typed during the reply stay in the box').toBe(typed);
+      expect(await screen.composer.answering(), 'they answer an open question, not the one just answered').not.toBe(
+        TEXT.answering(given.questions.priority),
+      );
+      expect(await screen.composer.sendDisabled(), 'words typed during the reply can be sent').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      const title = GIVEN['mid-interview'].agreed[0].title;
+      const edited = 'Cut the hours coordinators spend on the rota';
+      await screen.card.tap('option-2');
+      await screen.composer.press();
+      await screen.brief.open();
+      await screen.brief.edit(title);
+      await screen.brief.fill(title, edited);
+      await screen.brief.save();
+      const answer = await eventually('the save answers', () => screen.brief.text(), (text) => text.includes(edited) || text.includes(TEXT.editDuringReply));
+      await screen.brief.back();
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      await screen.brief.open();
+      expect(
+        answer.includes(TEXT.editDuringReply) || (await screen.brief.text()).includes(edited),
+        'an edit saved during a reply survives it, or the NGO is told it was not saved',
+      ).toBe(true);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      const booking = screen.chat.question(given.questions.booking);
+      await screen.composer.fill('Less paperwork');
+      await screen.questions.answer(given.questions.booking);
+      expect(await screen.composer.answering(), 'Answer moves the message box to that question').toBe(TEXT.answering(given.questions.booking));
+      expect(await screen.composer.value(), 'the message box shows the draft of the question it answers').toBe('');
+      await priority.writeOwn();
+      expect(await screen.composer.answering(), 'Write my own moves the message box to its question').toBe(TEXT.answering(given.questions.priority));
+      expect(await screen.composer.value(), 'the earlier draft comes back with its question').toBe('Less paperwork');
+      expect(await screen.composer.focused(), 'Write my own focuses the message box').toBe(true);
+      expect(await priority.ownVisible(), 'the card opens no second text box').toBe(false);
+      await screen.composer.fill('');
+      await booking.writeOwn();
+      expect(await screen.composer.answering()).toBe(TEXT.answering(given.questions.booking));
+      const typed = 'Volunteers book, the coordinator approves';
+      await screen.composer.fill(typed);
+      await screen.composer.send();
+      await eventually('typed words answer the question the message box names', () => booking.isAsked(), (asked) => !asked);
+      expect(await priority.isAsked(), 'the question the box no longer names stays open').toBe(true);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      await priority.pick(given.suggested);
+      await screen.chat.question(given.questions.booking).pick('Coordinators book shifts');
+      await priority.pick(given.suggested);
+      await screen.composer.send();
+      await eventually('the answered question leaves the chat', () => priority.isAsked(), (asked) => !asked);
+      expect(await screen.composer.answering(), 'the message box moves to the held answer').toBe(TEXT.answering(given.questions.booking));
+      await expectQuestionShown(screen, given.questions.booking, 'after a reply the chat shows the held question the message box answers');
+    });
+    const mid = GIVEN['mid-interview'];
+    for (const scenario of ['mid-interview', 'mid-interview-paid', 'daily-empty'] as const) {
+      await withDiscovery(ctx, { scenario, viewport: 'phone' }, async (screen) => {
+        expect(await screen.composer.answering(), `${scenario}: the message box names the question it answers`).toBe(TEXT.answering(mid.open[0].question));
+        await expectQuestionShown(screen, mid.open[0].question, `${scenario}: the chat opens on the question the message box answers`);
+      });
+    }
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      const [rules, measure] = GIVEN['finish-open'].open;
+      await screen.review.ready();
+      await screen.review.back();
+      await screen.chat.question(rules.question).pick(rules.suggested);
+      expect(await screen.composer.answering()).toBe(TEXT.answering(rules.question));
+      await screen.review.open();
+      await screen.review.useSuggestion(rules.title);
+      await eventually('Use the suggestion settles the question', () => screen.phoneReview.toastText(), (text) => text.length > 0);
+      await screen.review.back();
+      expect(await screen.composer.answering(), 'the message box leaves a question settled in the review').toBe(TEXT.answering(measure.question));
+      await screen.composer.fill('Two hours a week');
+      expect(await screen.composer.sendDisabled(), 'an answer to the open question can be sent').toBe(false);
+      await screen.reload();
+      expect(await screen.composer.answering(), 'after a reload the message box still names the open question').toBe(TEXT.answering(measure.question));
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const typed = 'Our operations lead, with help from Sam';
+      expect(await screen.composer.answering(), 'the message box names the question it answers').toBe(TEXT.answering(mid.open[0].question));
+      await screen.composer.fill(typed);
+      await screen.composer.send();
+      await eventually(
+        'typed words answer the question the AI asked, as a tap does',
+        () => screen.header.text('progress-label'),
+        (label) => label === TEXT.topicsAnswered(3, 6),
+      );
+      const answering = await eventually('the message box moves to the next question', () => screen.composer.answering(), (text) => text !== TEXT.answering(mid.open[0].question));
+      const next = [mid.open[1].question, mid.next.question].find((question) => TEXT.answering(question) === answering);
+      expect(next, 'the message box answers a question the AI asked').toBeDefined();
+      await expectQuestionShown(screen, next!, 'after a reply the chat shows the question the message box answers');
+      expect(await screen.chat.question(mid.open[0].question).isAsked(), 'the answered question leaves the chat').toBe(false);
+      await screen.brief.open();
+      expect(await screen.brief.text(), 'the typed answer is in the brief').toContain(typed);
+      await screen.brief.edit(mid.agreed[0].title);
+      const priority = screen.chat.question(mid.agreed[0].question);
+      await eventually('Edit shows the question to change', () => priority.isAsked(), (asked) => asked);
+      const calls = await screen.modelCalls();
+      await priority.pick('Fewer unfilled shifts');
+      expect(await screen.composer.value(), 'the new choice fills the message box').toBe('Fewer unfilled shifts');
+      await screen.composer.press();
+      await screen.brief.open();
+      await eventually(
+        'Send saves the changed answer',
+        () => screen.brief.text(),
+        (text) => text.includes('Fewer unfilled shifts') && text.includes(TEXT.source.edit),
+      );
+      expect(await screen.modelCalls(), 'saving a change makes no model call').toEqual(calls);
+      await screen.brief.back();
+      expect(await screen.composer.value(), 'the message box empties after the change is saved').toBe('');
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const rules = mid.next.title;
+      await screen.brief.open();
+      await screen.brief.edit(rules);
+      await screen.brief.fill(rules, 'At most two shifts a week');
+      await screen.brief.save();
+      await eventually('the edit of a topic not asked yet is saved', () => screen.brief.text(), (text) => text.includes('At most two shifts a week'));
+      expect(await screen.brief.hasEdit(rules), 'the edited topic can be edited again').toBe(true);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const [owner, info] = mid.open;
+      await screen.questions.answer(info.question);
+      expect(await screen.composer.answering(), 'Answer points the message box at that question').toBe(TEXT.answering(info.question));
+      const typed = 'Name and phone, and an emergency contact';
+      await screen.composer.fill(typed);
+      await screen.composer.send();
+      await eventually('typed words answer the question the NGO is on', () => screen.chat.question(info.question).isAsked(), (asked) => !asked);
+      expect(await screen.chat.question(owner.question).isAsked(), 'the other open question stays open').toBe(true);
+      await screen.brief.open();
+      expect(await screen.brief.text(), 'the typed answer is in the brief').toContain(typed);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const [owner, info] = mid.open;
+      const infoCard = screen.chat.question(info.question);
+      await infoCard.pick(NAME.notSure);
+      await screen.chat.question(owner.question).pick(owner.other);
+      expect(await screen.composer.answering(), 'the last choice moves the message box to its question').toBe(TEXT.answering(owner.question));
+      expect(await screen.composer.value(), 'the message box shows only that choice').toBe(owner.other);
+      expect(await infoCard.text(), 'the earlier choice stays on its own card').toContain(TEXT.heldDraft(NAME.notSure));
+      expect(await infoCard.isPressed(NAME.notSure), 'a held choice Send will not send does not look chosen').toBe(false);
+      expect(await screen.chat.question(owner.question).isPressed(owner.other), 'the choice in the message box looks chosen').toBe(true);
+      const heldRow = await screen.questions.row(info.question);
+      expect(heldRow, 'Questions does not call a held choice ready to send').not.toContain(QUESTION_STATUS.ready);
+      expect(heldRow, 'Questions says the held choice is not sent yet').toContain(TEXT.heldDraft(NAME.notSure));
+      expect(await screen.questions.row(owner.question), 'Questions calls the message box answer ready to send').toContain(QUESTION_STATUS.ready);
+      await screen.questions.close();
+      await screen.composer.send();
+      const sent = await screen.chat.yourText();
+      expect(sent, 'Send sends the answer the message box shows').toContain(owner.other);
+      expect(sent, 'Send sends no answer the message box did not show').not.toContain(NAME.notSure);
+      expect(await infoCard.isAsked(), 'the held question stays open').toBe(true);
+      expect(await screen.composer.answering(), 'the message box moves to the held answer').toBe(TEXT.answering(info.question));
+      expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(NAME.notSure);
+      expect(await infoCard.isPressed(NAME.notSure), 'the answer in the message box looks chosen again').toBe(true);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const secondary = await screen.header.style('open-brief', 'background-color');
+      expect(await screen.header.style('header-review', 'background-color'), 'Review is secondary while topics are open').toBe(secondary);
+      for (const open of mid.open) {
+        await screen.chat.question(open.question).pick(open.suggested);
+        await screen.composer.send();
+      }
+      await eventually('the next question is asked', () => screen.chat.question(mid.next.question).isAsked(), (asked) => asked);
+      expect(await screen.header.style('header-review', 'background-color'), 'Review stays secondary with Booking rules open').toBe(secondary);
+      const left = await screen.card.count();
+      for (let index = 0; index < left; index += 1) {
+        await screen.card.tap('option-1');
+        await screen.composer.send();
+      }
+      await eventually(
+        'Review becomes primary once every topic is answered or kept open and the key topics are agreed',
+        () => screen.header.style('header-review', 'background-color'),
+        (color) => color !== secondary,
+      );
+      expect(await screen.progress.text()).toContain(TEXT.readyToReview);
+      await eventually('the ready invitation replaces the message box', () => screen.ready.visible(), (open) => open);
+      expect((await screen.ready.text()).trim(), 'the invitation names the Review button a phone shows').toBe(TEXT.readyInvite(TEXT.headerReview));
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.back();
+      const left = await screen.card.count();
+      for (let index = left; index > 0; index -= 1) {
+        await screen.card.tap('not-sure');
+        await screen.composer.press();
+        await eventually('the kept-open question leaves the chat', () => screen.card.count(), (count) => count < index, 15_000);
+      }
+      await eventually('with no question left in the chat the ready invitation shows', () => screen.ready.visible(), (open) => open);
+      expect(await screen.composer.messageCount(), 'no message box is left without a question to answer').toBe(0);
+    });
+  },
+});
+
+atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits stays one tap away', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+  default: pendingUntilWired('AT-004.77'),
+  loop: async (ctx) => {
+    for (const viewport of SIZES) {
+      await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
+        expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);
+        expect(await screen.usage.lineCount(), 'with more than 3 free replies left there is no usage line').toBe(0);
+        expect(await screen.chatText(), 'no usage text shows in the chat').not.toContain('left today');
+        await screen.account.open();
+        expect(await screen.account.limitsText(), 'the Account menu offers Reply limits with the free count').toBe(TEXT.accountLimits(10));
+        await screen.account.openLimits();
+        expect(await screen.usage.freeShare(), 'with 10 of 10 free replies left the free part is full').toBeCloseTo(1, 1);
+        expect(await screen.usage.partsGap(), 'the free part and the fuel part read as two parts').toBeGreaterThan(2);
+        await screen.limits.back();
+      });
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
+        expect(await screen.usage.inChat(), 'no usage card sits above the message box').toBe(0);
+        expect(await screen.usage.line(), 'the usage line gives the free replies left').toBe(TEXT.usageLine.freeLow(3));
+        const line = await screen.usage.lineBox();
+        const box = await screen.composer.messageBox();
+        expect(line.y + line.height, 'the usage line sits above the message box').toBeLessThanOrEqual(box.y + 0.5);
+        const draft = 'Our operations lead, with help from Sam';
+        await screen.composer.fill(draft);
+        await screen.limits.openFromLine();
+        const panel = await screen.limits.box();
+        if (viewport === 'phone') {
+          await eventually(
+            'Reply limits is full screen on a phone',
+            () => screen.limits.box(),
+            (box) => box.width >= screen.width - 1 && box.height >= screen.height - 1,
+          );
+        } else {
+          const chat = await screen.conversationBox();
+          expect(panel.x, 'Reply limits sits beside the chat on desktop').toBeGreaterThanOrEqual(chat.x + chat.width - 1);
+        }
+        const values = await screen.limits.text();
+        for (const part of [TEXT.limitsHeadline(3), 'Free today', '3 of 10', 'Fuel', 'Resets']) {
+          expect(values, `Reply limits shows ${part}`).toContain(part);
+        }
+        expect(await screen.usage.barCount(), 'Reply limits shows the usage bar').toBe(1);
+        expect(await screen.usage.freeShare(), 'with 3 of 10 free replies left the free part is three tenths full').toBeCloseTo(0.3, 1);
+        await screen.limits.back();
+        expect(await screen.composer.value(), 'Back to chat keeps the draft').toBe(draft);
+        await screen.account.open();
+        expect(await screen.account.limitsText()).toBe(TEXT.accountLimits(3));
+        await screen.account.openLimits();
+        expect(await screen.limits.text()).toContain(TEXT.limitsHeadline(3));
+        await screen.limits.back();
+        expect(await screen.composer.value(), 'Back to chat from the Account menu keeps the draft').toBe(draft);
+        if (viewport === 'desktop') {
+          await screen.account.openHeader();
+          expect(await screen.account.limitsText(), 'the header avatar menu offers Reply limits too').toBe(TEXT.accountLimits(3));
+          await screen.account.openLimits();
+          const beside = await screen.limits.box();
+          const chat = await screen.conversationBox();
+          expect(beside.x, 'Reply limits from the avatar menu sits beside the chat').toBeGreaterThanOrEqual(chat.x + chat.width - 1);
+          await screen.limits.back();
+        }
+        await screen.review.open();
+        await screen.account.open();
+        expect(await screen.account.limitsText(), 'the review Account menu offers Reply limits').toBe(TEXT.accountLimits(3));
+        await screen.account.openLimits();
+        const fromReview = await screen.limits.text();
+        expect(fromReview, 'Reply limits from the review opens with the free count').toContain(TEXT.limitsHeadline(3));
+        expect(fromReview, 'Reply limits from the review leads back to the review').toContain(SCREEN.backToReview.name);
+        if (viewport === 'desktop') {
+          const beside = await screen.limits.box();
+          const need = await screen.review.sectionBox(TEXT.review.need);
+          expect(beside.x, 'Reply limits sits beside the review on desktop').toBeGreaterThanOrEqual(need.x + need.width - 1);
+        }
+        await screen.limits.back();
+        expect(await screen.review.readyVisible(), 'Back from Reply limits returns to the review').toBe(true);
+        await screen.review.back();
+        expect(await screen.composer.value(), 'the chat keeps the draft after Reply limits from the review').toBe(draft);
+      });
+      await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
+        expect(await screen.usage.line(), 'with no free replies left the line says so').toContain('No free replies left today');
+        expect(await screen.usage.inChat()).toBe(0);
+        const mid = GIVEN['mid-interview'];
+        const held = screen.chat.question(mid.open[0].question);
+        await held.pick(mid.open[0].suggested);
+        expect(await screen.composer.sendDisabled(), 'with no free replies and no fuel an answer cannot be sent').toBe(true);
+        await screen.chat.question(mid.open[1].question).pick(NAME.notSure);
+        expect(await screen.composer.sendDisabled(), 'keeping a question open is free, even beside an answer that must wait').toBe(false);
+        if (viewport === 'desktop') {
+          expect(await screen.composer.sendNote(), 'the reply box says only the kept-open answer goes').toBe(TEXT.keptOpenOnly(1));
+        } else {
+          expect(await screen.composer.sendNote(), 'the phone box sends only the kept-open answer it shows, so it needs no note').toBe('');
+        }
+        await screen.composer.press();
+        const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+        expect(kept, 'the answer that must wait is not sent').not.toContain(mid.open[0].suggested);
+        await eventually('the reply finishes', () => held.isAsked(), (asked) => asked);
+        expect(await held.isPressed(mid.open[0].suggested), 'the answer that must wait stays as a draft').toBe(true);
+        expect(await screen.composer.sendDisabled(), 'the waiting answer still cannot be sent').toBe(true);
+      });
+      if (viewport === 'phone') {
+        await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
+          const mid = GIVEN['mid-interview'];
+          const draft = 'Our operations lead, with help from Sam';
+          await screen.composer.fill(draft);
+          await screen.chat.question(mid.open[1].question).pick(NAME.notSure);
+          await screen.composer.press();
+          await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          await eventually('the typed draft returns to the message box', () => screen.composer.value(), (value) => value === draft);
+          expect(await screen.composer.answering(), 'the draft still answers its question').toBe(TEXT.answering(mid.open[0].question));
+        });
+      }
+      if (viewport === 'phone') {
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+          const before = await screen.usage.line();
+          const fuel = before.split(' ')[0];
+          const [owner, info] = GIVEN['mid-interview-paid'].open;
+          await screen.chat.question(owner.question).pick(owner.other);
+          expect(await screen.composer.sendText(), 'an answer in the box is a paid reply').toBe(TEXT.sendPaid);
+          await screen.chat.question(info.question).pick(NAME.notSure);
+          expect(await screen.composer.sendText(), 'the charge follows only the kept-open answer in the box').toBe(TEXT.send);
+          expect(await screen.usage.line(), 'on a fresh load the line follows the kept-open send').toBe(TEXT.usageLine.paidFree(fuel));
+          await screen.composer.press();
+          const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          expect(kept, 'the answer held on its card is not sent').not.toContain(owner.other);
+          await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+          expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+          expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(owner.other);
+          expect(await screen.composer.sendText(), 'the held answer is a paid reply when it is sent').toBe(TEXT.sendPaid);
+        });
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
+          const [owner] = GIVEN['mid-interview-paid'].open;
+          const keptOpen = async () => Number(/(\d+) kept open/.exec(await screen.progress.text())?.[1] ?? 0);
+          const keptBefore = await keptOpen();
+          await screen.chat.question(owner.question).pick(NAME.notSure);
+          await screen.composer.press();
+          await screen.usage.buyFuel();
+          await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
+          await screen.fuel.back();
+          expect(await screen.composer.value(), 'an answer sent before Buy fuel does not come back as a draft').toBe('');
+          await eventually('the sent answer keeps its question open', keptOpen, (count) => count === keptBefore + 1);
+          await screen.reload();
+          await eventually('the kept-open answer is in the chat', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          expect(await screen.composer.value(), 'after a reload the sent answer is still not a draft').toBe('');
+        });
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
+          const [owner] = GIVEN['mid-interview-paid'].open;
+          const dollars = (text: string, pattern = /\$(\d+\.\d\d)/) => Number(pattern.exec(text)?.[1]);
+          const before = dollars(await screen.usage.line());
+          await screen.chat.question(owner.question).pick(owner.other);
+          await screen.composer.press();
+          await screen.limits.openFromLine();
+          const during = await screen.limits.text();
+          const hold = dollars(during, /\$(\d+\.\d\d) hold per reply/);
+          expect(hold, 'Reply limits names the hold').toBeGreaterThan(0);
+          expect(dollars(during), 'while a paid reply is in flight the shown fuel excludes its hold').toBeCloseTo(before - hold, 2);
+        });
+      }
+      await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        const [owner, info] = GIVEN['mid-interview-paid'].open;
+        const infoCard = screen.chat.question(info.question);
+        await screen.chat.question(owner.question).pick(owner.other);
+        await screen.composer.send();
+        await infoCard.pick(info.suggested);
+        await screen.composer.send();
+        await screen.brief.open();
+        await screen.brief.edit(owner.title);
+        const ownerCard = screen.chat.question(owner.question);
+        await ownerCard.pick(owner.suggested);
+        await ownerCard.saveChange();
+        const card = await eventually('the dependent answer needs review', () => infoCard.text(), (text) => text.includes(BRIEF_STATUS.needsReview));
+        expect(card, 'the card says which change it depends on').toContain(TEXT.review.reopenedBy(owner.title));
+        const fuel = (await screen.usage.line()).split(' ')[0];
+        const calls = await screen.modelCalls();
+        await infoCard.pick(info.suggested);
+        expect(await screen.composer.sendText(), 'keeping the same answer is not a paid reply').toBe(TEXT.send);
+        expect(await screen.usage.line(), 'the line says keeping the answer costs nothing').toBe(TEXT.usageLine.paidFree(fuel));
+        await screen.composer.press();
+        await eventually('the kept answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptAnswer(info.title, info.suggested)));
+        await eventually('the reviewed answer leaves the chat', () => infoCard.isAsked(), (asked) => !asked);
+        expect(await screen.modelCalls(), 'keeping the answer makes no model call').toEqual(calls);
+        expect(await screen.usage.line(), 'keeping the answer spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+      });
+      await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        const line = await screen.usage.line();
+        expect(line, 'in paid mode the line shows the fuel left').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);
+        expect(await screen.usage.inChat()).toBe(0);
+        await screen.limits.openFromLine();
+        const values = await screen.limits.text();
+        expect(values, 'Reply limits shows the fuel').toContain('Fuel');
+        expect(values, 'Reply limits offers Buy fuel').toContain('Buy fuel');
+        await screen.limits.back();
+        const mid = GIVEN['mid-interview-paid'];
+        await screen.chat.question(mid.open[0].question).pick(NAME.notSure);
+        expect(await screen.composer.sendText(), 'an unchanged not-sure send is free, so Send does not say paid').toBe(TEXT.send);
+        expect(await screen.usage.line(), 'the line follows the free send').toMatch(/^\$\d+\.\d{2} fuel left · no charge$/);
+        await screen.chat.question(mid.open[1].question).pick(mid.open[1].suggested);
+        expect(await screen.composer.sendText(), 'with an answer in it the send is a paid reply').toBe(TEXT.sendPaid);
+        expect(await screen.usage.line(), 'the line follows the paid send').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);
+        const draft = 'Name and phone, and an emergency contact';
+        await screen.composer.fill(draft);
+        await screen.usage.buyFuel();
+        await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
+        await screen.fuel.back();
+        expect(await screen.composer.value(), 'Return to your project keeps the draft').toBe(draft);
+      });
+    }
+  },
+});
+
+atTest('AT-004.78', 'the phone review shows the brief first and keeps the status', { surface: 'ui', timeoutMs: { loop: 180_000 } }, {
+  default: pendingUntilWired('AT-004.78'),
+  loop: async (ctx) => {
+    const given = GIVEN['finish-open'];
+    const [rules, measure] = given.open;
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      for (const open of GIVEN['mid-interview'].open) {
+        await screen.chat.question(open.question).pick(open.suggested);
+        await screen.composer.send();
+      }
+      await screen.review.open();
+      const text = await screen.review.text();
+      expect(text, 'the contact details answer asks for the data acknowledgment').toContain(TEXT.ack.data);
+      await screen.review.tick(TEXT.ack.reviewed(revisionOf(text)));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      expect(await screen.review.finishDisabled(), 'Finish chat waits for the data acknowledgment').toBe(true);
+      await screen.review.tick(TEXT.ack.data);
+      expect(await screen.review.finishDisabled(), 'the data acknowledgment completes the review').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      expect(await screen.review.title(), 'before finishing the title asks for a review').toBe(TEXT.review.heading.open);
+      const need = await screen.review.sectionBox('The need');
+      expect(need.y, 'the brief comes before the open questions').toBeLessThan((await screen.review.openBox()).y);
+      for (const title of ['The need', ...given.agreed.map((item) => item.title)]) {
+        expect(await screen.review.hasEdit(title), `${title} has Edit`).toBe(true);
+      }
+      expect(await screen.phoneReview.jumpText()).toBe(TEXT.review.openJump(2));
+      await screen.phoneReview.jump();
+      await eventually(
+        'the jump shows the open questions with their heading',
+        () => screen.phoneReview.openHeadingBox(),
+        (box) => inView(box, screen.height),
+      );
+      for (const [item, importance] of [[rules, IMPORTANCE.needed], [measure, IMPORTANCE.suggested]] as const) {
+        const row = await screen.review.openItem(item.title);
+        expect(row, `${item.title} says Still to decide`).toContain(TEXT.review.stillToDecide);
+        expect(row, `${item.title} shows its importance`).toContain(importance);
+        expect(row, `${item.title} shows why it matters`).toContain(item.why);
+        expect(row, `${item.title} shows its suggestion`).toContain(`Suggested: ${item.suggested}`);
+      }
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.useSuggestion(measure.title);
+      expect(
+        await eventually('Use the suggestion confirms it', () => screen.phoneReview.toastText(), (text) => text.length > 0),
+      ).toBe(TEXT.review.added(measure.title));
+      for (const ack of [TEXT.ack.reviewed(given.revision + 1), TEXT.ack.gaps(1), TEXT.ack.data]) {
+        expect(await screen.review.ticked(ack), `Use the suggestion clears: ${ack}`).toBe(false);
+      }
+      await screen.review.tick(TEXT.ack.reviewed(given.revision + 1));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.phoneReview.undo();
+      await eventually('Undo returns the question to the open list', () => screen.review.openItem(measure.title), (row) => row.includes(TEXT.review.stillToDecide));
+      expect(await screen.phoneReview.toastText(), 'Undo removes the confirmation').toBe('');
+      const undone = revisionOf(await screen.review.text());
+      expect(undone, 'Undo makes a new revision and reuses no number').toBeGreaterThan(given.revision + 1);
+      for (const ack of [TEXT.ack.reviewed(undone), TEXT.ack.gaps(2), TEXT.ack.data]) {
+        expect(await screen.review.ticked(ack), `Undo back to the content reviewed before the suggestion keeps: ${ack}`).toBe(true);
+      }
+      expect(await screen.modelCalls(), 'the review makes no model call').toEqual([]);
+      await screen.review.answerInChat(rules.title);
+      const question = screen.chat.question(rules.question);
+      await eventually('Answer in chat opens the chat on that question', () => question.isAsked(), (asked) => asked);
+      await eventually('Answer in chat focuses the question', () => question.hasFocus(), (focused) => focused);
+      expect(await screen.composer.answering(), 'the message box answers the question from the review').toBe(TEXT.answering(rules.question));
+      await screen.review.open();
+      const revision = revisionOf(await screen.review.text());
+      await screen.review.tick(TEXT.ack.reviewed(revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      expect(await screen.status.text()).toContain(TEXT.review.statusSaved);
+      expect(await screen.review.title(), 'after finishing the title says the brief is saved').toMatch(
+        new RegExp(`^${TEXT.review.heading.saved} · Revision \\d+$`),
+      );
+      expect(await screen.review.landmark(), 'the page is named for its state').toBe(TEXT.review.heading.saved);
+      expect(await screen.status.has('see-brief'), 'the status screen offers See your brief').toBe(true);
+      await screen.status.seeBrief();
+      expect(await screen.status.bannerText(), 'the reopened brief keeps its saved status').toContain(TEXT.review.savedBanner);
+      await screen.review.edit(TEXT.review.need);
+      await screen.review.fill(TEXT.review.need, `${given.need} Some volunteers need a printed rota.`);
+      await screen.review.save(TEXT.review.need);
+      const edited = await eventually('the edit makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > revision);
+      const retick = TEXT.review.changeNote(edited, TEXT.review.need, [TEXT.review.boxes.reviewed]);
+      expect(await screen.review.text(), 'a change after finishing asks for a new tick').toContain(retick);
+      await screen.review.goToFinish();
+      await screen.review.tick(TEXT.ack.reviewed(edited));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('finishing again shows the status screen', () => screen.status.visible(), (visible) => visible);
+      expect(await screen.status.text(), 'finishing again says the brief is saved').toContain(TEXT.review.statusSaved);
+      await expectPublish(screen, given);
+      await screen.status.seeBrief();
+      expect(await screen.status.bannerText(), 'the reopened brief keeps its published status').toContain(TEXT.review.publishedBanner);
+      expect(await screen.review.title(), 'after publishing the title says the brief is published').toBe(TEXT.review.heading.published);
+      expect(await screen.review.text(), 'the confirmed brief asks for no new tick').not.toContain(retick);
+      await screen.status.backToStatus();
+      expect(await screen.status.text(), 'the status stays published').toContain(TEXT.review.statusPublished);
+      await screen.status.seeBrief();
+      await screen.review.edit(TEXT.review.need);
+      await screen.review.fill(TEXT.review.need, `${given.need} Two kitchens open on Sundays.`);
+      await screen.review.save(TEXT.review.need);
+      const changed = await eventually('an edit after publishing makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > edited);
+      expect(await screen.review.title(), 'an edit after publishing keeps the published status').toBe(TEXT.review.heading.published);
+      expect(await screen.review.text(), 'the review says the change goes live when it is confirmed').toContain(TEXT.review.publishedChange(SCREEN.finish.name));
+      if (!screen.backend) {
+        await screen.match.open();
+        const live = await screen.match.text();
+        expect(live, 'Volunteer match shows the brief volunteers see').toContain(TEXT.review.statusPublishedChip);
+        expect(live, 'volunteers still see the confirmed wording').toContain(`${given.need} Some volunteers need a printed rota.`);
+        expect(live, 'an unconfirmed edit is not live for volunteers').not.toContain('Two kitchens open on Sundays.');
+        for (const file of given.files) {
+          expect(live, `Volunteer match lists ${file.name}, as the preview did`).toContain(file.name);
+          for (const fact of file.facts) expect(live, `Volunteer match shows what the AI took from ${file.name}`).toContain(fact);
+        }
+        await screen.match.viewBrief();
+      }
+      await screen.review.tick(TEXT.ack.reviewed(changed));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('confirming the change shows the status screen', () => screen.status.visible(), (visible) => visible);
+      expect(await screen.status.text(), 'after confirming the change the project stays published').toContain(TEXT.review.statusPublished);
+      if (!screen.backend) {
+        await screen.match.open();
+        expect(await screen.match.text(), 'a confirmed change goes live for volunteers').toContain(`${given.need} Two kitchens open on Sundays.`);
+      }
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await screen.status.seeBrief();
+      expect(await screen.review.buttonCount(TEXT.review.removeLabel(given.label)), 'a saved brief offers no label removal it would refuse').toBe(0);
+      await screen.review.useSuggestion(measure.title);
+      await eventually(
+        'Use the suggestion on a saved brief saves it as an edit',
+        () => screen.review.sectionText(measure.title),
+        (text) => text.includes(measure.suggested),
+      );
+      expect(await screen.review.text(), 'the saved brief takes the suggestion without a refusal').not.toContain(TEXT.finishedClosed);
+      expect(await screen.review.title(), 'the edit reopens the brief for a new confirmation').toBe(TEXT.review.heading.open);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      const owner = given.agreed[2];
+      const info = given.agreed[3];
+      await screen.review.useSuggestion(measure.title);
+      await eventually('Use the suggestion offers Undo', () => screen.phoneReview.undoVisible(), (visible) => visible);
+      await screen.review.removeLabel(given.label);
+      await eventually('a later change hides the Undo it can no longer apply', () => screen.phoneReview.undoVisible(), (visible) => !visible);
+      const ticked = revisionOf(await screen.review.text());
+      await screen.review.tick(TEXT.ack.reviewed(ticked));
+      await screen.review.tick(TEXT.ack.gaps(1));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.edit(owner.title);
+      await screen.review.fill(owner.title, `${owner.answer}, with Sam as backup`);
+      await screen.review.save(owner.title);
+      const row = await eventually(
+        'the change reopens the dependent topic',
+        () => screen.review.openItem(info.title),
+        (text) => text.includes(TEXT.review.neededToFinish),
+      );
+      expect(row, 'the reopened topic says which change reopened it').toContain(TEXT.review.reopenedBy(owner.title));
+      expect(row, 'the reopened topic shows its current answer').toContain(info.answer);
+      const boxes = TEXT.review.boxes;
+      expect(await screen.review.text(), 'the note names every box the change cleared').toContain(
+        TEXT.review.changeNote(revisionOf(await screen.review.text()), owner.title, [boxes.reviewed, boxes.gaps, boxes.data]),
+      );
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.answerInChat(measure.title);
+      const question = screen.chat.question(measure.question);
+      await eventually('Answer in chat opens the chat on that question', () => question.isAsked(), (asked) => asked);
+      await question.pick('Two hours a week');
+      await screen.composer.send();
+      await screen.review.open();
+      expect(
+        await screen.review.sectionText(measure.title),
+        'an answer from the chat names the round it was given in, after round 5 of the brief',
+      ).toContain(TEXT.source.chat(6));
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      await addRota(screen);
+      await screen.review.open();
+      const reading = revisionOf(await screen.review.text());
+      await screen.review.tick(TEXT.ack.reviewed(reading));
+      const landed = await eventually(
+        'the facts from the file make a new revision',
+        async () => revisionOf(await screen.review.text()),
+        (next) => next > reading,
+        8_000,
+      );
+      expect(await screen.review.ticked(TEXT.ack.reviewed(landed)), 'facts from a file clear the review tick').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      await screen.status.findVolunteer();
+      await screen.status.publish();
+      await screen.review.back();
+      expect(await screen.composer.messageCount(), 'the finished chat has no message box').toBe(0);
+      expect(await screen.card.count(), 'the finished chat shows no question to answer').toBe(0);
+      expect(await screen.chatText(), 'the finished chat says it takes no replies and where to answer').toContain(TEXT.chatClosed(true));
+    });
+    const confirmed = GIVEN['confirmed-tier-1'];
+    await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
+      await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      await expectPublish(screen, { open: confirmed.open, agreed: confirmed.agreed });
+      await screen.review.back();
+      expect(await screen.chatText(), 'the chat says the project is published').toContain(TEXT.review.statusPublishedChip);
+    });
+  },
+});
+
+async function expectPublish(
+  screen: DiscoveryPage,
+  given: { open: readonly { title: string }[]; agreed: readonly { title: string }[] },
+): Promise<void> {
+  expect(await screen.status.has('published'), 'nothing is published yet').toBe(false);
+  await screen.status.findVolunteer();
+  const preview = await screen.status.previewText();
+  for (const item of given.agreed) expect(preview, `the preview shows ${item.title}`).toContain(item.title);
+  for (const item of given.open) expect(preview, `the preview shows ${item.title}`).toContain(item.title);
+  expect(preview.split(TEXT.review.stillToDecide).length - 1, 'each open question is marked Still to decide').toBe(given.open.length);
+  expect(await screen.status.text(), 'the preview gives the number still open').toContain(TEXT.review.publishNote(given.open.length));
+  expect(await screen.modelCalls(), 'Find a volunteer publishes nothing by itself').toEqual([]);
+  await screen.status.publishBack();
+  expect(await screen.status.has('published'), 'Not yet returns unpublished').toBe(false);
+  expect(await screen.status.text()).toContain(TEXT.review.statusSaved);
+  await screen.status.findVolunteer();
+  await screen.status.publish();
+  const status = await screen.status.text();
+  expect(status, 'Publish brief publishes').toContain(TEXT.review.statusPublished);
+  expect(status).toContain(TEXT.review.statusPublishedChip);
+}
+
+atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', { surface: 'ui', timeoutMs: { loop: 180_000 } }, {
+  default: pendingUntilWired('AT-004.79'),
+  loop: async (ctx) => {
+    const small: string[] = [];
+    const scan = async (screen: DiscoveryPage, where: string, root: LocatorStep[]) => {
+      for (const found of await screen.smallControls(root)) small.push(`${where}: ${found}`);
+    };
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      await scan(screen, 'the chat', [screen.chatRoot()]);
+      await screen.account.open();
+      const account = await screen.account.text();
+      for (const part of [SAMPLE_ACCOUNT.name, SAMPLE_ACCOUNT.email, SAMPLE_PROJECT.organizationName]) {
+        expect(account, `Account shows ${part}`).toContain(part);
+      }
+      expect(await screen.header.visible('sign-out'), 'Account offers Sign out').toBe(true);
+      await scan(screen, 'Account', [{ role: 'dialog', name: 'Account' }]);
+      await screen.account.close();
+      await screen.limits.openFromLine();
+      await scan(screen, 'Reply limits', [{ role: 'dialog', name: TEXT.replyLimits }]);
+      await screen.limits.back();
+      await screen.brief.open();
+      await scan(screen, 'the brief', [{ role: 'dialog', name: 'Your live brief' }]);
+      await screen.brief.back();
+      await screen.questions.row(GIVEN['mid-interview'].open[0].question);
+      await scan(screen, 'Questions', [{ role: 'dialog', name: 'Questions' }]);
+      await screen.questions.close();
+      await screen.account.open();
+      await screen.account.signOut();
+      await eventually('Sign out returns to the sign-in screen', () => screen.signIn.visible(), (visible) => visible);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await scan(screen, 'the review', [{ role: 'main', name: TEXT.review.heading.open }]);
+    });
+    await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'phone' }, async (screen) => {
+      await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      await scan(screen, 'the status screen', [{ role: 'main', name: TEXT.review.heading.saved }]);
+      await screen.status.findVolunteer();
+      await scan(screen, 'the publish preview', [{ role: 'main', name: TEXT.review.heading.saved }]);
+    });
+    expect(small, 'every control on the phone screens is at least 44 px high').toEqual([]);
+  },
+});
 atTest('AT-004.80', 'an I am not sure reply uses no free turn and no fuel', pendingUntilBuilt('AT-004.80'));
 atTest('AT-004.81', 'finish is refused until the key topics have agreed answers', pendingUntilBuilt('AT-004.81'));

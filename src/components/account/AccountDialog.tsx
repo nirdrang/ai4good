@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import type { ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,9 +11,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { Viewer } from "./port";
-import { testIds } from "./testids";
-import { BUTTON, OUTLINE } from "./ui";
+
+export type AccountViewer = { name: string; email: string; orgName: string };
+
+const BUTTON = "h-auto min-h-11 whitespace-normal rounded-[10px] px-4 py-2 text-[15px] font-semibold";
+const OUTLINE = "border-muted-foreground bg-background shadow-none";
 
 export function AccountDialog({
   viewer,
@@ -20,26 +23,32 @@ export function AccountDialog({
   disabled,
   onOpenChange,
   onSignOut,
+  trigger,
+  children,
 }: {
-  viewer: Viewer;
+  viewer: AccountViewer;
   open: boolean;
   disabled: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
+  trigger?: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          data-testid={testIds.accountButton}
-          disabled={disabled}
-          className={cn(BUTTON, OUTLINE, "shrink-0 gap-1.5 px-3 text-sm [&_svg]:size-[18px]")}
-        >
-          <UserRound aria-hidden="true" />
-          Account
-        </Button>
+        {trigger ?? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="account-button"
+            disabled={disabled}
+            className={cn(BUTTON, OUTLINE, "shrink-0 gap-1.5 px-3 text-sm [&_svg]:size-[18px]")}
+          >
+            <UserRound aria-hidden="true" />
+            Account
+          </Button>
+        )}
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay className="bg-foreground/30" />
@@ -53,10 +62,11 @@ export function AccountDialog({
             <span className="text-sm text-muted-foreground wrap-anywhere">{viewer.email}</span>
             <span className="text-sm text-muted-foreground">{viewer.orgName} · Admin</span>
           </div>
+          {children}
           <Button
             type="button"
             variant="outline"
-            data-testid={testIds.signOut}
+            data-testid="sign-out"
             onClick={onSignOut}
             className={cn(BUTTON, OUTLINE)}
           >
@@ -66,7 +76,7 @@ export function AccountDialog({
             <Button
               type="button"
               variant="outline"
-              data-testid={testIds.accountClose}
+              data-testid="account-close"
               className={cn(BUTTON, OUTLINE, "font-normal")}
             >
               Close

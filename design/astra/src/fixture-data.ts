@@ -10,25 +10,24 @@ import type {
   Importance,
   SuggestedAnswer,
 } from "../../../src/lib/discovery-stream";
-import { GIVEN, type ScreenScenario } from "./givens";
+import { GIVEN, SAMPLE_ACCOUNT, type ScreenScenario } from "./givens";
 
 const NEED =
   "We coordinate 45 volunteers across three community kitchens using spreadsheets and messages. Filling shifts takes four hours every week, and last-minute gaps are easy to miss.";
 
 const THANKS =
-  "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start. I will ask the questions that do not depend on each other together.";
+  "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start.";
 
 const FILE_KINDS = GIVEN["first-reply"].fileKinds;
-const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help this need. Add a file in Your files, as a PDF or a picture. Attaching is free, and you can also add files later.`;
+const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files. It is free.`;
 
-const QUESTIONS_INTRO = "Here are the first two questions. Each has my suggestion, but you decide.";
+const QUESTIONS_INTRO = "Each question has my suggestion, but you decide.";
 
 export type FileScript = {
   id: string;
   name: string;
   size: string;
-  facts: number;
-  fact: string;
+  facts: string[];
   report: string;
 };
 
@@ -42,24 +41,36 @@ const FILE_SCRIPTS: readonly FileScript[] = [
     id: "volunteer-rota",
     name: "volunteer-rota.pdf",
     size: "48 KB",
-    facts: 4,
-    fact: ROTA_FACT,
+    facts: [
+      "Last month 38 of your 45 volunteers booked at least one shift.",
+      "The same 20 people filled most shifts.",
+      "Shifts are 4 hours long.",
+      "Each kitchen needs three volunteers per shift.",
+    ],
     report: `I finished reading volunteer-rota.pdf, and it shows that ${ROTA_FACT}.`,
   },
   {
     id: "sunday-gaps",
     name: "sunday-gaps.pdf",
     size: "6 KB",
-    facts: 3,
-    fact: SUNDAY_FACT,
+    facts: [
+      "There were 14 empty Sunday shifts this year.",
+      "Most of them were in August.",
+      "Most of them were at the harbor kitchen.",
+    ],
     report: `I finished reading sunday-gaps.pdf, and it shows that ${SUNDAY_FACT}.`,
   },
   {
     id: "kitchen-rules",
     name: "kitchen-rules.pdf",
     size: "31 KB",
-    facts: 5,
-    fact: KITCHEN_FACT,
+    facts: [
+      "Volunteers must be 16 or older.",
+      "Volunteers finish a hygiene course before their first shift.",
+      "Each shift has one shift lead.",
+      "Volunteers sign in when they arrive.",
+      "Volunteers cancel at least a day ahead.",
+    ],
     report: `I finished reading kitchen-rules.pdf, and it shows that ${KITCHEN_FACT}.`,
   },
 ];
@@ -81,22 +92,24 @@ export function nextFileId(name: string, taken: readonly string[]): string {
 export function scriptForName(name: string): FileScript {
   const found = FILE_SCRIPTS.find((item) => item.name === name);
   if (found) return found;
-  const fact = `I found three facts in ${name} that matter for your need.`;
   return {
     id: "",
     name,
     size: "1 KB",
-    facts: 3,
-    fact,
-    report: `I finished reading ${name}, and it shows that ${fact}`,
+    facts: [
+      "Shifts are listed by kitchen and by day.",
+      "Most shifts need three volunteers.",
+      "Sunday evening shifts have the most gaps.",
+    ],
+    report: `I finished reading ${name}, and it shows that shifts are listed by kitchen and by day.`,
   };
 }
 
 export function replyKind(
-  usage: Pick<DiscoveryUsage, "dailyLeft" | "availableMicros" | "reservedMicros" | "holdMicros">,
+  usage: Pick<DiscoveryUsage, "dailyLeft" | "availableMicros" | "holdMicros">,
 ): DiscoveryUsage["nextReply"] {
   if (usage.dailyLeft > 0) return "free";
-  if (usage.availableMicros - usage.reservedMicros >= usage.holdMicros) return "paid";
+  if (usage.availableMicros >= usage.holdMicros) return "paid";
   return "unavailable";
 }
 
@@ -121,6 +134,8 @@ function option(id: string, label: string): SuggestedAnswer {
   return { id, label, answer: label };
 }
 
+const KEY_TOPICS = new Set(["priority", "info", "owner"]);
+
 function topic(input: {
   id: string;
   title: string;
@@ -132,6 +147,7 @@ function topic(input: {
     id: input.id,
     title: input.title,
     required: true,
+    key: KEY_TOPICS.has(input.id),
     importance: "needed",
     why: input.why,
     suggestion: input.suggestion,
@@ -179,7 +195,7 @@ function questionBank(topic: BriefTopic): {
     case "priority":
       return {
         text: topic.plannedQuestion,
-        options: [option("time", suggestion), option("coverage", "Fewer unfilled shifts")],
+        options: [option("time", suggestion), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
         suggestedId: "time",
         recommendation: "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
         uncertaintyHelp: "To find out: ask your coordinators which problem causes the most work.",
@@ -258,7 +274,7 @@ export function nextOpenQuestions(brief: BriefSnapshot, round: number): BriefQue
     if (added.length >= 2) break;
     const topic = brief.topics.find((item) => item.id === id);
     if (!topic || topic.state.kind !== "open" || askedTopics.has(topic.id)) continue;
-    if (topic.id === "rules" && booking?.state.kind === "open") continue;
+    if (topic.id === "rules" && booking?.state.kind !== "agreed") continue;
     added.push(questionForTopic(topic, round));
   }
   return added;
@@ -284,8 +300,8 @@ function discoveryFiles(): DiscoveryFile[] {
       id: script.id,
       name: script.name,
       sizeBytes: kilobytes(script.size),
-      status: { kind: "ready", facts: script.facts },
-      tookFromIt: null,
+      status: { kind: "ready", facts: script.facts.length },
+      tookFromIt: script.facts.join(" "),
     };
   });
 }
@@ -307,7 +323,7 @@ function usage(): DiscoveryUsage {
 }
 
 function brief(): BriefSnapshot {
-  const priorityOptions = [option("time", GIVEN["first-reply"].suggested), option("coverage", "Fewer unfilled shifts")];
+  const priorityOptions = [option("time", GIVEN["first-reply"].suggested), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")];
   const bookingOptions = [option("self", "Volunteers book themselves"), option("coordinators", "Coordinators book shifts")];
   const topics: BriefTopic[] = [
     topic({
@@ -349,7 +365,7 @@ function brief(): BriefSnapshot {
       id: "rules",
       title: "Booking rules",
       plannedQuestion: "Which booking rules should the tool enforce?",
-      why: "You said volunteers book themselves, so the tool needs limits.",
+      why: "Rules such as a weekly shift limit keep the rota fair, whoever books the shifts.",
       suggestion: "Weekly shift limit",
     }),
   ];
@@ -438,6 +454,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "priority",
       title: priority.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "A clear priority keeps the first version small and useful.",
       suggestion: priority.answer,
@@ -453,6 +470,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "booking",
       title: booking.title,
       required: true,
+      key: false,
       importance: "needed",
       why: "This decides who needs access and which rules we ask about next.",
       suggestion: booking.answer,
@@ -468,6 +486,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "measure",
       title: measure.title,
       required: true,
+      key: false,
       importance: "suggested",
       why: "You can use this target to check whether the first version helps.",
       suggestion: "Two hours a week, down from four",
@@ -478,6 +497,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "owner",
       title: owner.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "Someone must manage access and small changes after handoff.",
       suggestion: owner.suggested,
@@ -488,6 +508,7 @@ function midState(paid: boolean): DiscoveryState {
       id: "info",
       title: info.title,
       required: true,
+      key: true,
       importance: "later",
       why: "Less personal information means less risk and simpler rules.",
       suggestion: info.suggested,
@@ -498,7 +519,8 @@ function midState(paid: boolean): DiscoveryState {
       id: "rules",
       title: rules.title,
       required: true,
-      importance: "suggested",
+      key: false,
+      importance: "later",
       why: "The tool needs limits once volunteers book themselves.",
       suggestion: "Weekly shift limit",
       plannedQuestion: rules.question,
@@ -510,7 +532,7 @@ function midState(paid: boolean): DiscoveryState {
       "priority",
       priority.question,
       "A clear priority keeps the first version small and useful.",
-      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts")],
+      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
       "time",
       "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
       "To find out: ask your coordinators which problem causes the most work.",
@@ -586,8 +608,8 @@ function midState(paid: boolean): DiscoveryState {
       message(
         "a4",
         "assistant",
-        "Two questions are still open. Answer either one when you are ready.",
-        [FREE_CHARGE],
+        "I kept the success measure open in your brief. Below are three questions: the success measure, in case you want to answer it now, and two new ones. Answer any of them when you are ready.",
+        [FREE_CHARGE, ...questions.filter((question) => ["measure", "owner", "info"].includes(question.id)).map(questionPart)],
       ),
     ],
     brief: snapshot,
@@ -597,14 +619,14 @@ function midState(paid: boolean): DiscoveryState {
   };
 }
 
-function tookFile(name: string, took: string): DiscoveryFile {
+function tookFile(name: string, facts: readonly string[]): DiscoveryFile {
   const script = scriptForName(name);
   return {
     id: script.id,
     name,
     sizeBytes: kilobytes(script.size),
-    status: { kind: "ready", facts: script.facts },
-    tookFromIt: took,
+    status: { kind: "ready", facts: facts.length },
+    tookFromIt: facts.join(" "),
   };
 }
 
@@ -612,16 +634,17 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
   const given = GIVEN["finish-open"];
   const priority = given.agreed[0];
   const booking = given.agreed[1];
-  const owner = given.open[0];
+  const owner = given.agreed[2];
+  const info = given.agreed[3];
+  const rules = given.open[0];
   const measure = given.open[1];
-  const rules = given.open[2];
-  const info = given.open[3];
   const measureHelp = "To find out: ask the people who schedule shifts how long last week took.";
   const topics: BriefTopic[] = [
     {
       id: "priority",
       title: priority.title,
       required: true,
+      key: true,
       importance: "needed",
       why: "A clear priority keeps the first version small and useful.",
       suggestion: priority.answer,
@@ -632,6 +655,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "booking",
       title: booking.title,
       required: true,
+      key: false,
       importance: "needed",
       why: "This decides who needs access and which rules we ask about next.",
       suggestion: booking.answer,
@@ -642,6 +666,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "measure",
       title: measure.title,
       required: true,
+      key: false,
       importance: "suggested",
       why: measure.why,
       suggestion: measure.suggested,
@@ -652,27 +677,30 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       id: "owner",
       title: owner.title,
       required: true,
+      key: true,
       importance: "needed",
-      why: owner.why,
-      suggestion: owner.suggested,
-      plannedQuestion: owner.question,
-      state: { kind: "open" },
+      why: "Someone must manage access and small changes after handoff.",
+      suggestion: owner.answer,
+      plannedQuestion: "Who will look after the tool?",
+      state: { kind: "agreed", answer: owner.answer, source: { kind: "chat", round: 4 }, answerMessageId: "u-owner" },
     },
     {
       id: "info",
       title: info.title,
       required: true,
-      importance: "later",
-      why: info.why,
-      suggestion: info.suggested,
-      plannedQuestion: info.question,
-      state: { kind: "open" },
+      key: true,
+      importance: "needed",
+      why: "Less personal information means less risk and simpler rules.",
+      suggestion: info.answer,
+      plannedQuestion: "What volunteer information will the tool keep?",
+      state: { kind: "agreed", answer: info.answer, source: { kind: "chat", round: 5 }, answerMessageId: "u-info" },
     },
     {
       id: "rules",
       title: rules.title,
       required: true,
-      importance: "suggested",
+      key: false,
+      importance: "needed",
       why: rules.why,
       suggestion: rules.suggested,
       plannedQuestion: rules.question,
@@ -684,7 +712,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       "priority",
       "What should improve first?",
       "A clear priority keeps the first version small and useful.",
-      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts")],
+      [option("time", priority.answer), option("coverage", "Fewer unfilled shifts"), option("swaps", "Easier shift swaps")],
       "time",
       "Suggested: less coordination time. Your intake says scheduling takes four hours each week.",
       "To find out: ask your coordinators which problem causes the most work.",
@@ -715,9 +743,9 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
     ),
     asked(
       "owner",
-      owner.question,
-      owner.why,
-      [option("lead", owner.suggested), option("coordinators", "Our coordinators")],
+      "Who will look after the tool?",
+      "Someone must manage access and small changes after handoff.",
+      [option("lead", owner.answer), option("coordinators", "Our coordinators")],
       "lead",
       "Suggested: your operations lead already handles access.",
       "To find out: ask who fixes a problem when a coordinator is away.",
@@ -726,21 +754,35 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
     ),
     asked(
       "info",
-      info.question,
-      info.why,
-      [option("phone", info.suggested), option("email", "Name, phone and email")],
+      "What volunteer information will the tool keep?",
+      "Less personal information means less risk and simpler rules.",
+      [option("phone", info.answer), option("email", "Name, phone and email")],
       "phone",
       "Suggested: name and phone are enough to fill a shift.",
       "To find out: list the fields your rota uses today.",
-      "later",
-      4,
+      "needed",
+      5,
+    ),
+    asked(
+      "rules",
+      rules.question,
+      rules.why,
+      [option("weekly", rules.suggested), option("none", "No limit")],
+      "weekly",
+      "Suggested: a weekly shift limit keeps the rota fair.",
+      "To find out: ask your coordinators how often one volunteer takes many shifts.",
+      "needed",
+      5,
     ),
   ];
   return {
     project: { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen", funded: false },
     transcript: [
       message("intake", "user", `${TEXT.source.intake}\n\n${given.need}`),
-      message("a4", "assistant", "Two questions are still open. Answer either one when you are ready.", [FREE_CHARGE]),
+      message("a4", "assistant", "Two questions are still open. Answer either one when you are ready.", [
+        FREE_CHARGE,
+        ...questions.filter((question) => question.id === "measure" || question.id === "rules").map(questionPart),
+      ]),
     ],
     brief: {
       revision: given.revision,
@@ -759,7 +801,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       fit: null,
       causeLabels: [given.label],
     },
-    files: given.files.map((file) => tookFile(file.name, file.took)),
+    files: given.files.map((file) => tookFile(file.name, file.facts)),
     usage: midUsage(false),
     confirmation: null,
   };
@@ -774,6 +816,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: index === 0 ? "priority" : index === 1 ? "booking" : "owner",
       title: item.title,
       required: true,
+      key: index !== 1,
       importance: "needed" as const,
       why: "This answer is already in the brief.",
       suggestion: item.answer,
@@ -789,6 +832,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: "info",
       title: info.title,
       required: true,
+      key: true,
       importance: info.importance,
       why: info.why,
       suggestion: null,
@@ -799,6 +843,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       id: "rules",
       title: rules.title,
       required: true,
+      key: false,
       importance: rules.importance,
       why: rules.why,
       suggestion: null,
@@ -832,11 +877,11 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       fit: { verdict: "fits", reason: "A staff member can keep this tool going by chat." },
       causeLabels: [...given.labels],
     },
-    files: given.files.map((file) => tookFile(file.name, file.took)),
+    files: given.files.map((file) => tookFile(file.name, file.facts)),
     usage: midUsage(false),
     confirmation: {
       revision: given.revision,
-      approver: "Sam Taylor",
+      approver: SAMPLE_ACCOUNT.name,
       at: "2026-09-29T12:00:00.000Z",
       acceptedGaps: [
         { topicId: "info", title: info.title, importance: info.importance, reason: info.why },

@@ -70,20 +70,10 @@ const FINISH_OPEN = {
   agreed: [
     { title: "Main priority", answer: "Less coordination time" },
     { title: "Who books shifts", answer: "Volunteers book themselves" },
+    { title: "Maintenance owner", answer: "Our operations lead" },
+    { title: "Information handled", answer: "Name and phone only" },
   ],
   open: [
-    {
-      title: "Maintenance owner",
-      question: "Who will look after the tool?",
-      why: "Someone must manage access and small changes after handoff.",
-      suggested: "Our operations lead",
-    },
-    {
-      title: "Success measure",
-      question: "What weekly scheduling time would count as success?",
-      why: "You can use this target to check whether the first version helps.",
-      suggested: "Two hours a week, down from four",
-    },
     {
       title: "Booking rules",
       question: "Which booking rules should the tool enforce?",
@@ -91,15 +81,15 @@ const FINISH_OPEN = {
       suggested: "Weekly shift limit",
     },
     {
-      title: "Information handled",
-      question: "What volunteer information will the tool keep?",
-      why: "Less personal information means less risk and simpler rules.",
-      suggested: "Name and phone only",
+      title: "Success measure",
+      question: "What weekly scheduling time would count as success?",
+      why: "You can use this target to check whether the first version helps.",
+      suggested: "Two hours a week",
     },
   ],
   label: "food security",
   files: [
-    { name: "volunteer-rota.pdf", took: "38 volunteers booked at least one shift, and shifts are 4 hours" },
+    { name: "volunteer-rota.pdf", facts: ["38 volunteers booked at least one shift.", "Shifts are 4 hours long."] },
   ],
 } as const;
 
@@ -128,7 +118,7 @@ const CONFIRMED = {
     },
   ],
   files: [
-    { name: "volunteer-rota.pdf", took: "38 volunteers booked at least one shift, and shifts are 4 hours" },
+    { name: "volunteer-rota.pdf", facts: ["38 volunteers booked at least one shift.", "Shifts are 4 hours long."] },
   ],
 } as const;
 
@@ -172,6 +162,10 @@ export const GIVEN = {
     labels: [] as const,
   },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
+
+export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;
+
+export const SAMPLE_ACCOUNT = { name: "Dana Okonkwo (sample account)", email: "dana@harborkitchen.org" } as const;
 
 /** The fixture calls this, when it exists, once per model call it stands in for.
  * The screen test installs it with exposeFunction. Nothing in src/ calls it. */

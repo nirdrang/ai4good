@@ -1,6 +1,6 @@
 import type { BriefSnapshot, DiscoveryFile } from "@/lib/discovery-stream";
-import { IMPORTANCE, SCREEN, TEXT } from "./a11y";
-import { fileTookLine, openForReview, reviewSections } from "./model";
+import { SCREEN, TEXT } from "./a11y";
+import { fileTookLine, importanceText, openForReview, reviewSections } from "./model";
 
 export function DiscoveryDocument({
   projectTitle,
@@ -25,24 +25,28 @@ export function DiscoveryDocument({
           <p className="text-sm text-muted-foreground">{section.source}</p>
         </div>
       ))}
-      <div className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-base font-semibold">{TEXT.review.openQuestions}</h2>
-        <ul className="flex flex-col gap-2">
-          {open.map((item) => (
-            <li key={item.topicId} className="break-words text-sm">
-              {item.topicTitle}. {IMPORTANCE[item.importance]}. {item.why}
-            </li>
+      {open.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-base font-semibold">{TEXT.review.openQuestions}</h2>
+          <ul className="flex flex-col gap-2">
+            {open.map((item) => (
+              <li key={item.topicId} className="break-words text-sm">
+                {item.topicTitle}. {importanceText(item.key, item.importance)}. {item.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {files.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-base font-semibold">Your files</h2>
+          {files.map((file) => (
+            <p key={file.id} className="break-words text-sm">
+              {fileTookLine(file)}
+            </p>
           ))}
-        </ul>
-      </div>
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-base font-semibold">Your files</h2>
-        {files.map((file) => (
-          <p key={file.id} className="break-words text-sm">
-            {fileTookLine(file)}
-          </p>
-        ))}
-      </div>
+        </div>
+      ) : null}
       {brief.dataTier ? <p className="text-sm">{TEXT.dataTier[brief.dataTier.tier]}</p> : null}
       {brief.fit ? <p className="text-sm">{TEXT.fit[brief.fit.verdict]}</p> : null}
       <div className="flex min-w-0 flex-col gap-1">

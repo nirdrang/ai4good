@@ -33,6 +33,7 @@ type QuestionGroupObject = {
   isPressed(label: string): Promise<boolean>;
   suggestedCount(): Promise<number>;
   text(): Promise<string>;
+  headingBox(): Promise<Box>;
   tag(): Promise<string | null>;
   hasFocus(): Promise<boolean>;
   saveChange(): Promise<void>;
@@ -80,6 +81,7 @@ function questionGroup(page: ScreenPage, text: string): QuestionGroupObject {
     },
     suggestedCount: () => page.count([...root, { text: TEXT.suggested }]),
     text: () => page.text(root),
+    headingBox: () => waitBox(page, [...root, { role: 'heading', position: 0 }], `the heading of ${text}`),
     async tag() {
       const body = await page.text(root);
       if (body.includes(TEXT.changing)) return TEXT.changing;
@@ -138,6 +140,11 @@ export class DiscoveryPage {
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
         landmark('button', TEXT.nextQuestion),
       ]),
+    previousQuestion: (): Promise<void> =>
+      this.page.click([
+        landmark(SCREEN.conversation.role, SCREEN.conversation.name),
+        landmark('button', TEXT.previousQuestion),
+      ]),
     scrollToTop: (): Promise<void> =>
       this.page.scroll([landmark(SCREEN.conversation.role, SCREEN.conversation.name)], 0),
     scrollToEnd: (): Promise<void> =>
@@ -180,6 +187,7 @@ export class DiscoveryPage {
       }
       return eventually('the next AI reply', () => readText(this.page, article), (text) => text.trim().length > 0 && text !== before, 5_000);
     },
+    press: (): Promise<void> => this.page.click([{ testId: 'send' }]),
     formText: (): Promise<string> => this.page.text([landmark(SCREEN.composer.role, SCREEN.composer.name)]),
     fill: (text: string): Promise<void> =>
       this.page.fill(
@@ -200,6 +208,14 @@ export class DiscoveryPage {
     formCount: (): Promise<number> => this.page.count([landmark(SCREEN.composer.role, SCREEN.composer.name)]),
     messageCount: (): Promise<number> => this.page.count([landmark(SCREEN.messageBox.role, SCREEN.messageBox.name)]),
     sendCount: (): Promise<number> => this.page.count([landmark('button', TEXT.send)]),
+    sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
+    sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
+    answering: (): Promise<string> => readText(this.page, [{ testId: 'answering' }]),
+    focused: (): Promise<boolean> =>
+      this.page.focused([
+        landmark(SCREEN.composer.role, SCREEN.composer.name),
+        landmark(SCREEN.messageBox.role, SCREEN.messageBox.name),
+      ]),
     sendDisabled: async (): Promise<boolean> =>
       (await this.page.attribute(
         [landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)],
@@ -228,6 +244,13 @@ export class DiscoveryPage {
     text: (): Promise<string> => this.page.text([this.filesRoot()]),
     addDisabled: (): Promise<string | null> =>
       this.page.attribute([landmark('button', SCREEN.addFile.name)], 'aria-disabled'),
+    attachDisabled: (): Promise<string | null> => this.page.attribute([{ testId: 'attach' }], 'aria-disabled'),
+    attachDescription: async (): Promise<string> => {
+      const describedBy = await this.page.attribute([{ testId: 'attach' }], 'aria-describedby');
+      if (describedBy === null || (await this.page.count([{ testId: 'attach-limit' }])) === 0) return '';
+      if ((await this.page.attribute([{ testId: 'attach-limit' }], 'id')) !== describedBy) return '';
+      return this.page.text([{ testId: 'attach-limit' }]);
+    },
     addBox: (): Promise<Box> => waitBox(this.page, [landmark('button', SCREEN.addFile.name)], SCREEN.addFile.name),
     openAdd: async (): Promise<void> => {
       await this.page.click([landmark('button', SCREEN.addFile.name)]);
@@ -252,24 +275,188 @@ export class DiscoveryPage {
       await this.page.click([this.chooserRoot(), landmark('button', SCREEN.cancelAdding.name)]);
       await eventually('Cancel closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);
     },
+    escape: async (): Promise<void> => {
+      await this.page.press([landmark('button', SCREEN.addFile.name)], 'Escape');
+      await eventually('Escape closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);
+    },
     buttonBox: (name: string): Promise<Box> =>
       waitBox(this.page, [this.chooserRoot(), landmark('button', name)], name),
     textBox: (phrase: string): Promise<Box> => waitBox(this.page, [this.chooserRoot(), { text: phrase }], phrase),
   };
 
   readonly usage = {
-    barCount: (): Promise<number> => this.page.count([this.usageRoot(), { role: 'img' }]),
-    barLabel: async (): Promise<string> => (await this.page.attribute([this.usageRoot(), { role: 'img' }], 'aria-label')) ?? '',
-    text: (): Promise<string> => this.page.text([this.usageRoot()]),
-    visible: (): Promise<boolean> => this.page.visible([this.usageRoot()]),
-    barBox: (): Promise<Box> => waitBox(this.page, [this.usageRoot(), { role: 'img' }], 'the usage bar'),
-    box: (): Promise<Box> => waitBox(this.page, [this.usageRoot()], 'the usage card'),
+    barCount: (): Promise<number> => this.withLimits(() => this.page.count([this.usageRoot(), { role: 'img' }])),
+    barLabel: (): Promise<string> =>
+      this.withLimits(async () => (await this.page.attribute([this.usageRoot(), { role: 'img' }], 'aria-label')) ?? ''),
+    text: (): Promise<string> => this.withLimits(() => this.page.text([this.usageRoot()])),
     labelBox: (label: string): Promise<Box> => waitBox(this.page, [this.usageRoot(), { text: label }], label),
-    buyFuel: (): Promise<void> => this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]),
+    freeShare: async (): Promise<number> => {
+      const track = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-free' }], 'the free part of the bar');
+      const fill = await this.page.box([this.usageRoot(), { testId: 'bar-free-fill' }]);
+      return (fill?.width ?? 0) / track.width;
+    },
+    partsGap: async (): Promise<number> => {
+      const free = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-free' }], 'the free part of the bar');
+      const fuel = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-fuel' }], 'the fuel part of the bar');
+      return fuel.x - (free.x + free.width);
+    },
+    buyFuel: async (): Promise<void> => {
+      await this.limits.open();
+      await this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]);
+    },
+    inChat: (): Promise<number> => this.page.count([this.chatRoot(), this.usageRoot()]),
+    line: (): Promise<string> => readText(this.page, [{ testId: 'usage-line' }]),
+    lineCount: (): Promise<number> => this.page.count([{ testId: 'usage-line' }]),
+    lineBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'usage-line' }], 'the usage line'),
+    limitsLinkBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'open-limits' }], 'Reply limits'),
   };
+
+  readonly limits = {
+    open: async (): Promise<void> => {
+      await this.account.open();
+      await this.account.openLimits();
+    },
+    openFromLine: async (): Promise<void> => {
+      await this.page.click([{ testId: 'open-limits' }]);
+      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+    },
+    visible: (): Promise<boolean> => this.page.visible([this.limitsRoot()]),
+    box: (): Promise<Box> => waitBox(this.page, [this.limitsRoot()], 'Reply limits'),
+    text: (): Promise<string> => this.page.text([this.limitsRoot()]),
+    back: async (): Promise<void> => {
+      await this.page.click([this.limitsRoot(), { testId: 'limits-back' }]);
+      await eventually('Reply limits closes', () => this.page.visible([this.limitsRoot()]), (open) => open === false);
+    },
+  };
+
+  readonly account = {
+    open: async (): Promise<void> => {
+      const root = (await this.page.visible([this.chatRoot()])) ? this.chatRoot() : this.reviewRoot();
+      await this.page.click([root, { testId: 'account-button' }]);
+      await eventually('the account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
+    },
+    openHeader: async (): Promise<void> => {
+      await this.page.click([{ testId: 'header-account' }]);
+      await eventually('the header account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
+    },
+    text: (): Promise<string> => this.page.text([landmark('dialog', 'Account')]),
+    close: async (): Promise<void> => {
+      await this.page.click([{ testId: 'account-close' }]);
+      await eventually('the account menu closes', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open === false);
+    },
+    openLimits: async (): Promise<void> => {
+      await this.page.click([{ testId: 'account-limits' }]);
+      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
+    },
+    limitsText: (): Promise<string> => this.page.text([{ testId: 'account-limits' }]),
+    signOut: (): Promise<void> => this.page.click([{ testId: 'sign-out' }]),
+  };
+
+  readonly header = {
+    visible: (testId: string): Promise<boolean> => this.page.visible([{ testId }]),
+    box: (testId: string): Promise<Box> => waitBox(this.page, [{ testId }], testId),
+    text: (testId: string): Promise<string> => this.page.text([{ testId }]),
+    style: (testId: string, cssName: string): Promise<string> => this.page.style([{ testId }], cssName),
+  };
+
+  readonly card = {
+    count: (): Promise<number> => this.page.count([{ testId: 'answer-card' }]),
+    text: (): Promise<string> => this.page.text([this.firstCard()]),
+    choiceBox: (testId: string): Promise<Box> => waitBox(this.page, [this.firstCard(), { testId }], testId),
+    tap: (testId: string): Promise<void> => this.page.click([this.firstCard(), { testId }]),
+  };
+
+  readonly thinking = {
+    visible: (): Promise<boolean> => this.page.visible([{ testId: 'thinking' }]),
+    text: (): Promise<string> => readText(this.page, [{ testId: 'thinking' }]),
+  };
+
+  readonly status = {
+    visible: (): Promise<boolean> => this.page.visible([this.statusRoot()]),
+    text: (): Promise<string> => this.page.text([this.statusRoot()]),
+    findVolunteer: async (): Promise<void> => {
+      await this.page.click([{ testId: 'find-volunteer' }]);
+      await eventually('the publish preview opens', () => this.page.visible([{ testId: 'publish-preview' }]), (open) => open);
+    },
+    previewText: (): Promise<string> => this.page.text([{ testId: 'publish-preview' }]),
+    has: (testId: string): Promise<boolean> => this.page.visible([{ testId }]),
+    publishBack: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-back' }]);
+      await eventually('Not yet closes the preview', () => this.page.visible([{ testId: 'publish-preview' }]), (open) => open === false);
+    },
+    publish: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-confirm' }]);
+      await eventually('Publish brief publishes', () => this.page.visible([{ testId: 'published' }]), (open) => open);
+    },
+    seeBrief: async (): Promise<void> => {
+      await this.page.click([{ testId: 'see-brief' }]);
+      await eventually('See your brief reopens the brief', () => this.page.visible([{ testId: 'saved-banner' }]), (open) => open);
+    },
+    bannerText: (): Promise<string> => this.page.text([{ testId: 'saved-banner' }]),
+    backToStatus: async (): Promise<void> => {
+      await this.page.click([{ testId: 'back-to-status' }]);
+      await eventually('Back to project status returns', () => this.page.visible([this.statusRoot()]), (open) => open);
+    },
+  };
+
+  readonly match = {
+    open: async (): Promise<void> => {
+      if (!(await this.page.visible([{ testId: 'nav-publish' }]))) await this.page.click([{ testId: 'toggle-navigation' }]);
+      await this.page.click([{ testId: 'nav-publish' }]);
+      await eventually('Volunteer match opens', () => this.page.visible([{ testId: 'publish-view-scope' }]), (open) => open);
+    },
+    text: (): Promise<string> => this.page.text([{ role: 'main' }]),
+    viewBrief: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-view-scope' }]);
+      await eventually('View your brief opens the review', () => this.page.visible([this.reviewRoot()]), (open) => open);
+    },
+  };
+
+  readonly phoneReview = {
+    jumpText: (): Promise<string> => this.page.text([{ testId: 'open-jump' }]),
+    jump: (): Promise<void> => this.page.click([{ testId: 'open-jump' }]),
+    openHeadingBox: (): Promise<Box> => waitBox(this.page, [this.openRoot(), { role: 'heading', position: 0 }], 'the open questions heading'),
+    toastText: (): Promise<string> => readText(this.page, [{ text: TEXT.review.added(''), exact: false }]),
+    undo: (): Promise<void> => this.page.click([landmark('button', TEXT.review.undo)]),
+    undoVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.undo)]),
+  };
+
+  readonly signIn = {
+    visible: (): Promise<boolean> => this.page.visible([{ testId: 'signin-form' }]),
+  };
+
+  async smallControls(root: LocatorStep[]): Promise<string[]> {
+    let last = '';
+    let same = 0;
+    await eventually('the screen settles', async () => {
+      const box = JSON.stringify(await this.page.box(root));
+      same = box === last ? same + 1 : 0;
+      last = box;
+      return same;
+    }, (count) => count >= 3);
+    const small: string[] = [];
+    for (const role of ['button', 'link', 'textbox', 'combobox', 'checkbox']) {
+      const count = await this.page.count([...root, { role }]);
+      for (let index = 0; index < count; index += 1) {
+        const chain = [...root, { role, position: index }];
+        const box = await this.page.box(chain);
+        if (box === null || box.width <= 1) continue;
+        if (box.height < 44 - 0.5) small.push(`${role} "${(await readText(this.page, chain)).trim() || (await this.page.attribute(chain, 'aria-label'))}" is ${box.height} px`);
+      }
+    }
+    return small;
+  }
 
   readonly fuel = {
     visible: (): Promise<boolean> => this.page.visible([landmark('heading', 'Fuel for your project')]),
+    back: async (): Promise<void> => {
+      await this.page.click([{ testId: 'fuel-return-to-project' }]);
+      await eventually(
+        'Return to your project shows the chat',
+        () => this.page.visible([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
+        (open) => open,
+      );
+    },
   };
 
   readonly steps = {
@@ -304,7 +491,7 @@ export class DiscoveryPage {
 
   readonly brief = {
     open: async (): Promise<void> => {
-      await this.page.click([landmark('button', SCREEN.openBrief.name)]);
+      await this.page.click([this.briefOpener()]);
       const root = this.briefRoot();
       await eventually('the live brief opens', () => this.page.visible([root]), (open) => open);
     },
@@ -313,13 +500,15 @@ export class DiscoveryPage {
       this.page.visible([this.briefRoot(), landmark('button', NAME.editSection(title))]),
     edit: (title: string): Promise<void> =>
       this.page.click([this.briefRoot(), landmark('button', NAME.editSection(title))]),
+    fill: (title: string, text: string): Promise<void> => this.page.fill([this.briefRoot(), landmark('textbox', title)], text),
+    save: (): Promise<void> => this.page.click([this.briefRoot(), landmark('button', TEXT.review.save)]),
     back: async (): Promise<void> => {
       await this.page.click([this.briefRoot(), landmark('button', SCREEN.backToChat.name)]);
       await eventually('the live brief closes', () => this.page.visible([this.briefRoot()]), (open) => open === false);
     },
     box: (): Promise<Box> => waitBox(this.page, [this.briefRoot()], 'the live brief'),
     openVisible: (): Promise<boolean> => this.page.visible([this.briefRoot()]),
-    openerFocused: (): Promise<boolean> => this.page.focused([landmark('button', SCREEN.openBrief.name)]),
+    openerFocused: (): Promise<boolean> => this.page.focused([this.briefOpener()]),
   };
 
   readonly ready = {
@@ -329,7 +518,7 @@ export class DiscoveryPage {
   };
 
   readonly progress = {
-    finishBox: (): Promise<Box> => waitBox(this.page, [landmark('button', SCREEN.finish.name)], SCREEN.finish.name),
+    finishBox: (): Promise<Box> => waitBox(this.page, [this.reviewOpener()], SCREEN.finish.name),
     text: (): Promise<string> => this.page.text([landmark(SCREEN.progress.role, SCREEN.progress.name)]),
   };
 
@@ -337,7 +526,10 @@ export class DiscoveryPage {
     readyVisible: (): Promise<boolean> => this.page.visible([this.reviewRoot()]),
     ready: (): Promise<boolean> =>
       eventually('the review page is open', () => this.page.visible([this.reviewRoot()]), (open) => open),
+    tapOpener: (): Promise<void> => this.page.click([this.reviewOpener()]),
     text: (): Promise<string> => this.page.text([this.reviewRoot()]),
+    title: (): Promise<string> => this.page.text([this.reviewRoot(), { testId: 'review-title' }]),
+    landmark: (): Promise<string | null> => this.page.attribute([this.reviewRoot()], 'aria-label'),
     openText: (): Promise<string> => readText(this.page, [this.openRoot()]),
     openItem: (title: string): Promise<string> => readText(this.page, [this.openRoot(), landmark('listitem', title)]),
     sectionText: (title: string): Promise<string> => readText(this.page, [this.sectionRoot(title)]),
@@ -347,6 +539,7 @@ export class DiscoveryPage {
     sectionBox: (title: string): Promise<Box> => waitBox(this.page, [this.sectionRoot(title)], title),
     useSuggestion: (title: string): Promise<void> =>
       this.page.click([this.openRoot(), landmark('listitem', title), landmark('button', NAME.useSuggestion)]),
+    removeLabel: (label: string): Promise<void> => this.page.click([landmark('button', TEXT.review.removeLabel(label))]),
     answerInChat: (title: string): Promise<void> =>
       this.page.click([this.openRoot(), landmark('listitem', title), landmark('button', NAME.answerInChat)]),
     edit: async (title: string): Promise<void> => {
@@ -387,7 +580,7 @@ export class DiscoveryPage {
       );
     },
     open: async (): Promise<void> => {
-      await this.page.click([landmark('button', SCREEN.finish.name)]);
+      await this.page.click([this.reviewOpener()]);
       await eventually('Finish Discovery opens the review', () => this.page.visible([this.reviewRoot()]), (open) => open);
     },
     jumpVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.goToFinish)]),
@@ -454,7 +647,31 @@ export class DiscoveryPage {
         await this.page.click(button(TEXT.closeFile));
         await eventually('the file panel closes', () => this.page.visible([root]), (open) => open === false);
       },
+      escape: async (): Promise<void> => {
+        await this.page.press(button(TEXT.closeFile), 'Escape');
+        await eventually('Escape closes the file panel', () => this.page.visible([root]), (open) => open === false);
+      },
     };
+  }
+
+  firstReplyBox(): Promise<Box> {
+    return waitBox(
+      this.page,
+      [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.aiReply, 0)],
+      'the first AI message',
+    );
+  }
+
+  introBox(): Promise<Box> {
+    return waitBox(
+      this.page,
+      [landmark(SCREEN.conversation.role, SCREEN.conversation.name), { testId: 'intro' }],
+      'the intro line',
+    );
+  }
+
+  chatText(): Promise<string> {
+    return this.page.text([this.chatRoot()]);
   }
 
   conversationBox(): Promise<Box> {
@@ -463,6 +680,42 @@ export class DiscoveryPage {
       [landmark(SCREEN.conversation.role, SCREEN.conversation.name)],
       SCREEN.conversation.name,
     );
+  }
+
+  private async withLimits<T>(read: () => Promise<T>): Promise<T> {
+    if (await this.page.visible([this.usageRoot()])) return read();
+    await this.limits.open();
+    try {
+      return await read();
+    } finally {
+      await this.limits.back();
+    }
+  }
+
+  private firstCard(): LocatorStep {
+    return { testId: 'answer-card', position: 0 };
+  }
+
+  private statusRoot(): LocatorStep {
+    return landmark(SCREEN.status.role, SCREEN.status.name);
+  }
+
+  chatRoot(): LocatorStep {
+    return landmark(SCREEN.chat.role, SCREEN.chat.name);
+  }
+
+  private limitsRoot(): LocatorStep {
+    return this.viewport === 'desktop'
+      ? landmark(SCREEN.limits.role, SCREEN.limits.name)
+      : landmark(SCREEN.limitsFull.role, SCREEN.limitsFull.name);
+  }
+
+  private briefOpener(): LocatorStep {
+    return this.viewport === 'desktop' ? landmark('button', SCREEN.openBrief.name) : { testId: 'open-brief' };
+  }
+
+  private reviewOpener(): LocatorStep {
+    return this.viewport === 'desktop' ? landmark('button', SCREEN.finish.name) : { testId: 'header-review' };
   }
 
   private filesRoot(): LocatorStep {
@@ -493,7 +746,7 @@ export class DiscoveryPage {
   }
 
   private reviewRoot(): LocatorStep {
-    return landmark(SCREEN.review.role, SCREEN.review.name);
+    return { testId: 'review' };
   }
 
   private openRoot(): LocatorStep {

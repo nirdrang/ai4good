@@ -19,7 +19,8 @@ import manifest from "../screens.json";
 import designPreviewUrl from "../design-review-preview.html?url";
 import { Badge, Button, PageTitle, routeSchema, type Route, type ScreenProps } from "./components";
 import { initialState, readState, refreshDay, storageKey, type MockState } from "./model";
-import { DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
+import { AccountDialog } from "@/components/account/AccountDialog";
+import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import { fixturePort, fixtureSelection } from "./fixture-port";
@@ -37,6 +38,7 @@ import { IntakeShell } from "./IntakeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
+import { SAMPLE_ACCOUNT } from "./givens";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -207,13 +209,19 @@ function Review({ state, setState, navigate, notify }: ScreenProps) {
 function DiscoveryRoutes({
   route,
   port,
+  draftKey,
   navigate,
   onBuyFuel,
+  showLimits,
+  showPreview,
 }: {
   route: Route;
   port: DiscoveryPort;
+  draftKey: string;
   navigate: (next: Route) => void;
   onBuyFuel: () => void;
+  showLimits: { route: Route; nonce: number } | null;
+  showPreview: boolean;
 }) {
   const [returnFocus, setReturnFocus] = useState<{ questionId: string; nonce: number } | null>(null);
   const nonce = useRef(0);
@@ -223,8 +231,11 @@ function DiscoveryRoutes({
       <div hidden={!showChat} className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden">
         <DiscoveryScreen
           port={port}
+          account={SIGNED_IN}
           active={showChat}
           returnFocus={returnFocus}
+          showLimits={showLimits?.route === "discovery" ? showLimits.nonce : null}
+          draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
           onBuyFuel={onBuyFuel}
         />
@@ -232,16 +243,26 @@ function DiscoveryRoutes({
       {route === "discovery-review" ? (
         <DiscoveryReview
           port={port}
+          account={SIGNED_IN}
           onBackToChat={(questionId) => {
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
-          onFindVolunteer={() => navigate("publish")}
+          onBuyFuel={onBuyFuel}
+          showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
+          showPreview={showPreview}
         />
       ) : null}
     </>
   );
 }
+
+const SIGNED_IN = {
+  ...SAMPLE_ACCOUNT,
+  onSignOut: () => {
+    location.hash = "auth/sign-in";
+  },
+};
 
 function isAuthHash(): boolean {
   return location.hash.startsWith("#auth/");
@@ -264,6 +285,10 @@ function Workspace() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const navToggleRef = useRef<HTMLButtonElement>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [limitsRequest, setLimitsRequest] = useState<{ route: Route; nonce: number } | null>(null);
+  const [previewRequest, setPreviewRequest] = useState(false);
   const [dark, setDark] = useState(() => {
     let stored: string | null = null;
     try {
@@ -309,6 +334,16 @@ function Workspace() {
     const timeout = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(timeout);
   }, [notice]);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMobileNav(false);
+      navToggleRef.current?.focus();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileNav]);
   function navigate(next: Route) {
     if (location.hash === `#${next}`) {
       setMobileNav(false);
@@ -333,7 +368,15 @@ function Workspace() {
   }, [world]);
   useEffect(() => {
     if (route === "discovery" || route === "discovery-review") cameFrom.current = route;
+    setLimitsRequest((current) => (current?.route === route ? current : null));
+    if (route !== "discovery-review") setPreviewRequest(false);
   }, [route]);
+  function openLimits() {
+    setAccountOpen(false);
+    const target = route === "discovery-review" ? route : "discovery";
+    setLimitsRequest({ route: target, nonce: Date.now() });
+    navigate(target);
+  }
   const [prdSelection] = useState(() => prdShellSelection());
   const [prdViewer, setPrdViewer] = useState(prdSelection.viewer);
   const prdWorld = useMemo(
@@ -413,11 +456,27 @@ function Workspace() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <span className="avatar" aria-label="Sam Taylor">
-            ST
-          </span>
+          <AccountDialog
+            viewer={{ ...SAMPLE_ACCOUNT, orgName: discoveryState.project.organizationName }}
+            open={accountOpen}
+            disabled={false}
+            onOpenChange={setAccountOpen}
+            onSignOut={SIGNED_IN.onSignOut}
+            trigger={
+              <button type="button" className="avatar" data-testid="header-account" aria-label="Account">
+                {SAMPLE_ACCOUNT.name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join("")}
+              </button>
+            }
+          >
+            <AccountLimits left={discoveryState.usage.dailyLeft} onOpen={openLimits} />
+          </AccountDialog>
           <button
             type="button"
+            ref={navToggleRef}
             className="icon-button mobile-menu"
             data-testid="toggle-navigation"
             aria-label={mobileNav ? "Close navigation" : "Open navigation"}
@@ -507,8 +566,10 @@ function Workspace() {
             </p>
           </div>
         </aside>
+        {mobileNav ? <div className="nav-backdrop" aria-hidden="true" onClick={() => setMobileNav(false)} /> : null}
         <main
           id="main-content"
+          inert={mobileNav}
           className={`main-content ${route === "discovery" || route === "discovery-review" || route === "prd-workspace" ? "discovery-content" : ""} ${route === "build" ? "build-content" : ""}`}
           tabIndex={-1}
         >
@@ -525,8 +586,11 @@ function Workspace() {
               key={`${selection.scenario}:${selection.pace}`}
               route={route}
               port={discoveryPort}
+              draftKey={`discovery-draft:${selection.scenario}`}
               navigate={navigate}
               onBuyFuel={() => navigate("funding")}
+              showLimits={limitsRequest}
+              showPreview={previewRequest}
             />
           )}
           {route === "prd-workspace" && prdPort && (
@@ -541,7 +605,16 @@ function Workspace() {
               )}
             </PrdShell>
           )}
-          {route === "publish" && <Publish {...props} port={discoveryPort} />}
+          {route === "publish" && (
+            <Publish
+              {...props}
+              port={discoveryPort}
+              onFindVolunteer={() => {
+                setPreviewRequest(true);
+                navigate("discovery-review");
+              }}
+            />
+          )}
           {route === "funding" && (
             <Funding
               usage={discoveryState.usage}

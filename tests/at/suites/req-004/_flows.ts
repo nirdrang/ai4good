@@ -144,33 +144,38 @@ async function expectFullyVisible(
 
 export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   await expectFramePins(screen);
-  expect(await screen.usage.barCount(), 'the usage card has one bar').toBe(1);
+  expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);
+  const line = await screen.usage.line();
+  const usage = await screen.usage.text();
+  if (usage.includes('Next reply is paid')) {
+    expect(line, 'in paid mode the usage line shows the fuel left').toMatch(/\$\d+\.\d{2} fuel left/);
+    expect(line, 'in paid mode the usage line says paid reply').toContain('paid reply');
+  } else {
+    expect(line, 'near the limit the usage line counts the free replies left').toMatch(/Only \d free repl(?:y|ies) left today/);
+    expect(line, 'near the limit the usage line says no charge').toContain('no charge');
+  }
+  expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
   const freeAt = label.indexOf('free replies');
   const paidAt = label.indexOf('paid fuel');
   expect(freeAt, 'the bar names free replies').toBeGreaterThanOrEqual(0);
   expect(paidAt, 'the bar names paid fuel after free replies').toBeGreaterThan(freeAt);
-  const values = await screen.usage.text();
-  expect(values, 'the values line names Free today').toContain('Free today');
-  expect(values, 'the values line names Fuel').toContain('Fuel');
+  expect(usage, 'the values line names Free today').toContain('Free today');
+  expect(usage, 'the values line names Fuel').toContain('Fuel');
   const form = await screen.composer.formText();
   expect(form, 'no dollar amount sits beside Send').not.toContain('$');
   expect(form, 'no reply count sits beside Send').not.toContain('left today');
   expect(form.toLowerCase(), 'no free-reply text sits beside Send').not.toContain('free');
-  if (screen.viewport !== 'desktop') {
-    const card = await screen.usage.box();
-    const message = await screen.composer.messageBox();
-    expect(card.y + card.height, 'the usage card sits above the message box').toBeLessThanOrEqual(message.y + 1);
-    expect(message.y - (card.y + card.height), 'the usage card sits within 16 px of the message box').toBeLessThanOrEqual(16);
-  }
+  const lineBox = await screen.usage.lineBox();
+  const message = await screen.composer.messageBox();
+  expect(lineBox.y + lineBox.height, 'the usage line sits above the message box').toBeLessThanOrEqual(message.y + 1);
   const before = await screen.composer.messageBox();
   const lineLimit = await screen.composer.oneLineLimit();
   expect(before.height, 'the message box starts at one line').toBeLessThan(lineLimit);
   await screen.composer.fill('One\nTwo\nThree\nFour');
   await eventually('the message box grows with the text', () => screen.composer.messageBox(), (box) => box.height > before.height * 2);
   await screen.brief.open();
-  expect(await screen.usage.visible(), 'the usage card stays visible while the brief is open').toBe(true);
-  expect(await screen.usage.barCount(), 'one bar remains while the brief is open').toBe(1);
+  expect(await screen.usage.inChat(), 'no usage card appears while the brief is open').toBe(0);
 }
 
 async function expectFramePins(screen: DiscoveryPage): Promise<void> {
@@ -183,12 +188,12 @@ async function expectInViewport(screen: DiscoveryPage, when: string): Promise<vo
   const finish = await screen.progress.finishBox();
   const send = await screen.sendBox();
   const message = await screen.composer.messageBox();
-  const usage = await screen.usage.box();
+  const line = await screen.usage.lineBox();
   for (const [what, box] of [
     ['Finish Discovery', finish],
     ['Send', send],
     ['the message box', message],
-    ['the usage card', usage],
+    ['the usage line', line],
   ] as const) {
     expect(box.width, `${what} has width ${when}`).toBeGreaterThan(0);
     expect(box.height, `${what} has height ${when}`).toBeGreaterThan(0);
@@ -203,12 +208,17 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
   const finish = await screen.progress.finishBox();
   const send = await screen.sendBox();
   const message = await screen.composer.messageBox();
+  const line = await screen.usage.lineBox();
+  const link = await screen.usage.limitsLinkBox();
+  await screen.limits.openFromLine();
   const free = await screen.usage.labelBox('Free today');
   const fuel = await screen.usage.labelBox('Fuel');
   for (const [what, box] of [
     ['Finish Discovery', finish],
     ['Send', send],
     ['the message box', message],
+    ['the usage line', line],
+    ['Reply limits', link],
     ['Free today', free],
     ['Fuel', fuel],
   ] as const) {
@@ -217,9 +227,10 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
     expect(box.x, `${what} starts inside the 320 px screen`).toBeGreaterThanOrEqual(-1);
     expect(box.x + box.width, `${what} ends inside the 320 px screen`).toBeLessThanOrEqual(screen.width + 1);
   }
+  await screen.limits.back();
 }
 
-const OPEN_IMPORTANCE = ['Needed before build', 'A suggestion exists', 'A suggestion exists', 'Can wait'] as const;
+const OPEN_IMPORTANCE = ['Needed before build', 'A suggestion exists'] as const;
 
 export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIVEN)['finish-open']): Promise<void> {
   await screen.review.ready();
@@ -227,11 +238,13 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   const pageText = await screen.review.text();
   const needAt = pageText.indexOf('The need');
   expect(needAt, 'the brief is on the review page').toBeGreaterThanOrEqual(0);
-  expect(pageText.indexOf(given.open[0].title), 'open questions come before the brief').toBeGreaterThanOrEqual(0);
-  expect(pageText.indexOf(given.open[0].title), 'open questions come before The need').toBeLessThan(needAt);
+  expect(pageText.indexOf(given.open[0].title), 'the open questions are on the review page').toBeGreaterThanOrEqual(0);
   const openBox = await screen.review.openBox();
   const needBox = await screen.review.sectionBox('The need');
-  expect(openBox.y, 'the open questions sit above the brief').toBeLessThan(needBox.y);
+  if (screen.viewport === 'desktop') {
+    expect(pageText.indexOf(given.open[0].title), 'open questions come before The need').toBeLessThan(needAt);
+    expect(openBox.y, 'the open questions sit above the brief').toBeLessThan(needBox.y);
+  } else expect(needBox.y, 'on a phone the brief comes before the open questions').toBeLessThan(openBox.y);
   let previous = -1;
   const openText = await screen.review.openText();
   for (let index = 0; index < given.open.length; index += 1) {
@@ -244,7 +257,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     expect(row, `${item.title} shows why it matters`).toContain(item.why);
     expect(row, `${item.title} shows its suggestion`).toContain(`Suggested: ${item.suggested}`);
   }
-  const rules = given.open[2];
+  const rules = given.open[1];
   await screen.review.useSuggestion(rules.title);
   const section = await eventually(
     'the accepted suggestion becomes a section',
@@ -252,12 +265,12 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     (text) => text.includes('Suggestion you accepted') && text.includes(rules.suggested),
   );
   expect(section, 'the source is Suggestion you accepted').toContain('Suggestion you accepted');
-  expect(section, 'the accepted words stay Weekly shift limit').toContain(rules.suggested);
+  expect(section, 'the accepted words stay the suggestion').toContain(rules.suggested);
   expect(await screen.review.hasEdit(rules.title), 'the accepted section has Edit').toBe(true);
   expect(await screen.modelCalls(), 'Use the suggestion makes no model call').toEqual([]);
   const accepted = await screen.review.text();
   expect(accepted, 'accepting creates the next revision').toContain(`Revision ${given.revision + 1}`);
-  expect(accepted, 'accepting lowers the open count').toContain('3 questions are still open');
+  expect(accepted, 'accepting lowers the open count').toContain('1 question is still open');
   const line = TEXT.usedSuggestion(rules.title, rules.suggested);
   await screen.review.back();
   await eventually('Use the suggestion adds your line', () => screen.chat.yourText(), (text) => text.includes(line));
@@ -308,12 +321,17 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     await screen.review.tick(TEXT.ack.reviewed(current.brief.revision));
     await screen.review.tick(TEXT.ack.gaps(given.open.length - 1));
     await screen.review.tick(TEXT.ack.data);
-  } else await eventually(
-    'the read is ready and the hint is gone',
-    () => screen.review.text(),
-    (text) => text.includes('I found three facts in shift-notes.pdf') && !text.includes(TEXT.fileStillReading),
-    8_000,
-  );
+  } else {
+    await eventually(
+      'the read is ready and the hint is gone',
+      () => screen.review.text(),
+      (text) => text.includes('Shifts are listed by kitchen and by day.') && !text.includes(TEXT.fileStillReading),
+      8_000,
+    );
+    const landed = TEXT.ack.reviewed(given.revision + 2);
+    expect(await screen.review.ticked(landed), 'the facts from the file make a new revision to review').toBe(false);
+    await screen.review.tick(landed);
+  }
   expect(await screen.review.finishDisabled(), 'Finish Discovery is available when the read is ready').toBe(false);
   const callsAfter = await screen.modelCalls();
   expect(callsAfter, 'the read is one file-read').toEqual([...callsBefore, 'file-read']);
@@ -432,12 +450,11 @@ export async function expectDocument(
   expect(text, 'the document holds how the NGO will know it works').toContain('How you will know it works');
   expect(text, 'the success measure stays in the NGO words').toContain(given.success);
   expect(text, 'the success measure shows From the chat, round 4').toContain('From the chat, round 4');
-  const openImportance = ['Needed before build', 'A suggestion exists'] as const;
+  const openImportance = [TEXT.review.neededToFinish, 'A suggestion exists'] as const;
   for (let index = 0; index < given.open.length; index += 1) {
     const item = given.open[index];
     expect(text, `${item.title} stays in the document`).toContain(item.title);
-    expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(openImportance[index]);
-    expect(text, `${item.title} keeps why it matters`).toContain(item.why);
+    expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(`${item.title}. ${openImportance[index]}. ${item.why}`);
   }
   for (const file of given.files) {
     expect(text, `${file.name} is in the document`).toContain(file.name);
@@ -447,7 +464,7 @@ export async function expectDocument(
       expect(text).toContain(saved!.tookFromIt);
     } else {
       expect(text, `${file.name} says what the AI took`).toContain('The AI took from it:');
-      expect(text, `${file.name} keeps what the AI took`).toContain(file.took);
+      for (const fact of file.facts) expect(text, `${file.name} keeps what the AI took`).toContain(fact);
     }
   }
   expect(text, `the document explains Tier ${given.tier}`).toContain(`Tier ${given.tier}`);
