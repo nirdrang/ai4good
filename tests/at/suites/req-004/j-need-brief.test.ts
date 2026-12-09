@@ -318,7 +318,15 @@ atTest(
           await screen.chooser.cancel();
           expect(await screen.files.text(), 'Cancel adds nothing: the count stays 0 of 3 added').toContain('0 of 3 added');
           expect(await screen.files.has('volunteer-rota.pdf'), 'Cancel adds nothing: volunteer-rota.pdf is not listed').toBe(false);
+          if (viewport === 'desktop') {
+            await screen.files.openAdd();
+            await screen.chooser.escape();
+          }
           await readRotaUntilReady(screen);
+          if (viewport === 'desktop') {
+            await screen.files.reopen('volunteer-rota.pdf');
+            await screen.filePanel('volunteer-rota.pdf').escape();
+          }
         });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'narrow' }, async (screen) => {

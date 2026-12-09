@@ -275,6 +275,10 @@ export class DiscoveryPage {
       await this.page.click([this.chooserRoot(), landmark('button', SCREEN.cancelAdding.name)]);
       await eventually('Cancel closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);
     },
+    escape: async (): Promise<void> => {
+      await this.page.press([landmark('button', SCREEN.addFile.name)], 'Escape');
+      await eventually('Escape closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);
+    },
     buttonBox: (name: string): Promise<Box> =>
       waitBox(this.page, [this.chooserRoot(), landmark('button', name)], name),
     textBox: (phrase: string): Promise<Box> => waitBox(this.page, [this.chooserRoot(), { text: phrase }], phrase),
@@ -636,6 +640,10 @@ export class DiscoveryPage {
       close: async (): Promise<void> => {
         await this.page.click(button(TEXT.closeFile));
         await eventually('the file panel closes', () => this.page.visible([root]), (open) => open === false);
+      },
+      escape: async (): Promise<void> => {
+        await this.page.press(button(TEXT.closeFile), 'Escape');
+        await eventually('Escape closes the file panel', () => this.page.visible([root]), (open) => open === false);
       },
     };
   }

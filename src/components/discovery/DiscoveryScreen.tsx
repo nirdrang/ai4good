@@ -140,6 +140,14 @@ function Loaded({
   useEffect(() => {
     if (active && showLimits !== null) discovery.openPanel("limits");
   }, [active, showLimits]);
+  useEffect(() => {
+    if (phone || discovery.panel === null) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) discovery.closePanel();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [phone, discovery.panel]);
   const confirmation = discovery.confirmation;
   const finished = confirmationCurrent(discovery.brief, confirmation);
   const asked = currentQuestions(discovery.brief, discovery.ask);
