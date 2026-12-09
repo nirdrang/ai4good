@@ -44,7 +44,6 @@ export type BriefTopic = {
   id: string;
   title: string;
   required: boolean;
-  /** Set in code, never by the AI. Finish needs an agreed answer on every key topic. */
   key: boolean;
   importance: Importance;
   /** Present from the start, so a review at zero coverage can show it. */
@@ -131,7 +130,6 @@ export type DiscoveryState = {
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
   published?: boolean;
-  /** The brief volunteers see while published: the revision confirmed last, not later unconfirmed edits. */
   publishedBrief?: BriefSnapshot;
 };
 
