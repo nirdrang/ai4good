@@ -71,29 +71,30 @@ export function answerText(question: BriefQuestion, draft: Draft | undefined): s
   return NAME.notSure;
 }
 
-export function currentQuestions(
-  brief: BriefSnapshot,
-  reopened: readonly string[] = [],
-): BriefQuestion[] {
-  const again = new Set(reopened);
+export type AskState = { justAsked: readonly string[]; reopened: readonly string[]; pinned: readonly string[] };
+
+export function latestAsks(messages: readonly DiscoveryUIMessage[]): string[] {
+  const reply = [...messages].reverse().find((message) => message.role === "assistant");
+  return reply?.parts.flatMap((part) => (part.type === "data-question" ? [part.data.id] : [])) ?? [];
+}
+
+export function currentQuestions(brief: BriefSnapshot, ask: AskState): BriefQuestion[] {
   return brief.questions.filter((question) => {
-    if (again.has(question.id)) return true;
+    if (ask.reopened.includes(question.id)) return true;
     const topic = brief.topics.find((item) => item.id === question.topicId);
-    return topic !== undefined && !topicSettled(topic);
+    if (!topic || topicSettled(topic)) return false;
+    if (topic.state.kind !== "not-sure" || topic.needsReview === true) return true;
+    return ask.justAsked.includes(question.id) || ask.pinned.includes(question.id);
   });
 }
 
-export function replyTarget(
-  brief: BriefSnapshot,
-  reopened: readonly string[],
-  focusedId: string | null,
-): BriefQuestion | null {
-  const questions = currentQuestions(brief, reopened);
+export function replyTarget(brief: BriefSnapshot, ask: AskState, focusedId: string | null): BriefQuestion | null {
+  const questions = currentQuestions(brief, ask);
   const focused = questions.find((question) => question.id === focusedId);
   if (focused) return focused;
-  const changing = [...reopened].reverse().find((id) => questions.some((question) => question.id === id));
+  const changing = [...ask.reopened].reverse().find((id) => questions.some((question) => question.id === id));
   if (changing) return questions.find((question) => question.id === changing) ?? null;
-  const asked = questions.filter((question) => !reopened.includes(question.id));
+  const asked = questions.filter((question) => !ask.reopened.includes(question.id));
   const latest = asked
     .filter((question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open")
     .reduce<BriefQuestion | null>((best, question) => (best && best.askedInRound >= question.askedInRound ? best : question), null);
@@ -368,13 +369,14 @@ export function questionRows(
       };
     }
     if (topic.state.kind === "not-sure") {
+      const questionId = topic.state.questionId;
       return {
         topicId: topic.id,
-        questionId: topic.state.questionId,
+        questionId,
         text: question?.text ?? topic.plannedQuestion,
         status: "notSure",
         note: topic.needsReview === true ? BRIEF_STATUS.needsReview : "Stays open in your brief",
-        canAnswer: false,
+        canAnswer: brief.questions.some((item) => item.id === questionId),
         canView: false,
       };
     }

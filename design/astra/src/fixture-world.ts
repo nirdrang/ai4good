@@ -1,5 +1,5 @@
 import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
-import { topicSettled } from "../../../src/components/discovery/model";
+import { latestAsks, quotedList, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -113,13 +113,13 @@ function infoState(brief: BriefSnapshot): string {
   return JSON.stringify(brief.topics.find((topic) => topic.id === "info")?.state ?? null);
 }
 
-function replyText(certain: string[], uncertain: boolean): string {
+function replyText(certain: string[], kept: string[]): string {
   const echoed = certain.map((text) => text.replace(/[.\s]+$/, "")).join(", ");
-  if (certain.length > 0 && uncertain) {
-    return `I added this to your brief: ${echoed}. One answer stays open. I will not invent it.`;
+  if (certain.length > 0 && kept.length > 0) {
+    return `I added this to your brief: ${echoed}. I kept ${quotedList(kept)} open. I will not invent it.`;
   }
   if (certain.length > 0) return `I added this to your brief: ${echoed}.`;
-  if (uncertain) return "That stays open in your brief. I will not invent an answer.";
+  if (kept.length > 0) return `I kept ${quotedList(kept)} open in your brief. I will not invent an answer.`;
   return "I read your note. The open questions stay in the chat.";
 }
 
@@ -257,7 +257,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
-      let uncertain = false;
+      const kept: string[] = [];
       let changed = false;
       const topics = brief.topics.map((topic) => {
         const answer = request.answers.find((item) => {
@@ -286,7 +286,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
             },
           };
         }
-        uncertain = true;
+        kept.push(topic.title);
         return {
           ...topic,
           needsReview: false,
@@ -307,7 +307,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const stillOpen = brief.topics.some((topic) => !topicSettled(topic));
       let replyBody = replyText(
         certain.map((item) => item.text),
-        uncertain,
+        kept,
       );
       if (added.length > 0) {
         replyBody = `${replyBody} ${added.map((question) => question.text).join(" ")}`;
@@ -317,6 +317,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       } else if (!stillOpen) {
         replyBody = `${replyBody} Nothing is left to ask. Open the review to finish.`;
       }
+      const askedBefore = latestAsks(state.transcript);
       const report = pendingReports(state.transcript);
       const reply = report.length > 0 ? `${report}\n\n${replyBody}` : replyBody;
       const assistantId = `reply-${state.transcript.length + 1}`;
@@ -329,7 +330,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         ...brief.questions
           .filter((question) => {
             const topic = brief.topics.find((item) => item.id === question.topicId);
-            return topic !== undefined && !topicSettled(topic);
+            if (topic === undefined || topicSettled(topic)) return false;
+            if (topic.state.kind !== "not-sure" || topic.needsReview === true) return true;
+            return askedBefore.includes(question.id) && !kept.includes(topic.title);
           })
           .map(questionPart),
       ];

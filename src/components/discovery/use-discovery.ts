@@ -21,6 +21,7 @@ import {
   draftFromReply,
   fileReadView,
   fileRows,
+  latestAsks,
   messageLead,
   newerBrief,
   missingKeyTopics,
@@ -29,6 +30,7 @@ import {
   replyTarget,
   reviewGate,
   reviewSections,
+  type AskState,
   type Draft,
   type FileReadView,
   type ReviewTicks,
@@ -55,6 +57,7 @@ export type DiscoveryController = {
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
   answering: BriefQuestion | null;
+  ask: AskState;
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
@@ -229,13 +232,8 @@ function draftWords(question: BriefQuestion, draft: Draft | undefined): string {
   return draft.kind === "own" ? draft.text : (answerText(question, draft) ?? "");
 }
 
-function aimedAt(
-  brief: BriefSnapshot,
-  reopened: readonly string[],
-  bound: string | null,
-  focusId: string | null,
-): BriefQuestion | null {
-  return brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, reopened, focusId);
+function aimedAt(brief: BriefSnapshot, ask: AskState, bound: string | null, focusId: string | null): BriefQuestion | null {
+  return brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, ask, focusId);
 }
 
 function answerTarget(
@@ -289,6 +287,7 @@ export function useDiscovery(
   const boundRef = useRef(bound);
   const focusRef = useRef(focus);
   const reopenedRef = useRef(reopened);
+  const pinnedRef = useRef(pinned);
   const filesRef = useRef(files);
   const panelRef = useRef(panel);
   const sending = useRef(false);
@@ -305,6 +304,7 @@ export function useDiscovery(
   boundRef.current = bound;
   focusRef.current = focus;
   reopenedRef.current = reopened;
+  pinnedRef.current = pinned;
   filesRef.current = files;
   panelRef.current = panel;
 
@@ -327,7 +327,7 @@ export function useDiscovery(
 
   useEffect(() => {
     if (!active || !returnFocus) return;
-    pointAt(returnFocus.questionId);
+    bringBack(returnFocus.questionId);
   }, [active, returnFocus]);
 
   useEffect(() => {
@@ -384,10 +384,11 @@ export function useDiscovery(
     return () => window.clearTimeout(timer);
   }, [highlight]);
 
-  const questions = currentQuestions(brief, reopened);
+  const assistantCount = messages.filter((message) => message.role === "assistant").length;
+  const ask: AskState = { justAsked: latestAsks(messages), reopened, pinned };
+  const questions = currentQuestions(brief, ask);
   const sendable = inReplyBox(questions, reopened, bound, oneBox);
   const confirming = sendable.filter((question) => confirmsUnchanged(brief, question, drafts[question.id]));
-  const assistantCount = messages.filter((message) => message.role === "assistant").length;
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
@@ -406,7 +407,11 @@ export function useDiscovery(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
   );
   const index = shown >= 0 ? shown : Math.max(firstOpen, 0);
-  const answering = oneBox ? aimedAt(brief, reopened, bound, focus?.id ?? null) : null;
+  const answering = oneBox ? aimedAt(brief, ask, bound, focus?.id ?? null) : null;
+
+  function askNow(): AskState {
+    return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
+  }
 
   function aim(questionId: string, text: string) {
     boundRef.current = questionId;
@@ -434,7 +439,7 @@ export function useDiscovery(
   function type(text: string) {
     setComposerText(text);
     const question = oneBox
-      ? aimedAt(briefRef.current, reopenedRef.current, boundRef.current, focusRef.current?.id ?? null)
+      ? aimedAt(briefRef.current, askNow(), boundRef.current, focusRef.current?.id ?? null)
       : briefRef.current.questions.find((item) => item.id === boundRef.current);
     if (!question) return;
     const questionId = question.id;
@@ -462,6 +467,12 @@ export function useDiscovery(
     if (!oneBox || boundRef.current === questionId) return;
     const question = briefRef.current.questions.find((item) => item.id === questionId);
     aim(questionId, question ? draftWords(question, draftsRef.current[questionId]) : "");
+  }
+
+  function bringBack(questionId: string) {
+    shownGeneration.current += 1;
+    setPinned((current) => (current.includes(questionId) ? current : [...current, questionId]));
+    pointAt(questionId);
   }
 
   async function tracked<T>(write: Promise<T>): Promise<T> {
@@ -576,7 +587,7 @@ export function useDiscovery(
     if (confirmationCurrent(briefRef.current, confirmationRef.current)) return;
     if (sending.current) return;
     if (chat.status === "submitted" || chat.status === "streaming") return;
-    const asked = currentQuestions(briefRef.current, reopenedRef.current);
+    const asked = currentQuestions(briefRef.current, askNow());
     const open = asked.filter((question) => !reopenedRef.current.includes(question.id));
     const boundAtSend = boundRef.current;
     const sentComposer = composerRef.current;
@@ -640,6 +651,7 @@ export function useDiscovery(
       });
       setReopened((current) => current.filter((id) => keptIds.has(id) || !answers.some((answer) => answer.questionId === id)));
       const sentIds = new Set(answers.map((answer) => answer.questionId));
+      setPinned((current) => current.filter((id) => !sentIds.has(id)));
       const held = oneBox
         ? open.find((question) => !sentIds.has(question.id) && draftsRef.current[question.id] !== undefined)
         : undefined;
@@ -683,6 +695,7 @@ export function useDiscovery(
     drafts,
     bound,
     answering,
+    ask,
     composerText,
     canSend,
     paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
@@ -751,11 +764,7 @@ export function useDiscovery(
       if (question) settle(question.id);
       return null;
     },
-    focusQuestion(questionId) {
-      shownGeneration.current += 1;
-      setPinned((current) => (current.includes(questionId) ? current : [...current, questionId]));
-      pointAt(questionId);
-    },
+    focusQuestion: bringBack,
     viewAnswer(questionId) {
       const opener = panelRef.current ? openerRef.current : null;
       const target = answerTarget(briefRef.current, messagesRef.current, questionId);

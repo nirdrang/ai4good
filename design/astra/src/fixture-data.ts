@@ -609,7 +609,7 @@ function midState(paid: boolean): DiscoveryState {
         "a4",
         "assistant",
         "I kept the success measure open in your brief. Below are three questions: the success measure, in case you want to answer it now, and two new ones. Answer any of them when you are ready.",
-        [FREE_CHARGE],
+        [FREE_CHARGE, ...questions.slice(2).map(questionPart)],
       ),
     ],
     brief: snapshot,
@@ -779,7 +779,10 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
     project: { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen", funded: false },
     transcript: [
       message("intake", "user", `${TEXT.source.intake}\n\n${given.need}`),
-      message("a4", "assistant", "Two questions are still open. Answer either one when you are ready.", [FREE_CHARGE]),
+      message("a4", "assistant", "Two questions are still open. Answer either one when you are ready.", [
+        FREE_CHARGE,
+        ...questions.filter((question) => question.id === "measure" || question.id === "rules").map(questionPart),
+      ]),
     ],
     brief: {
       revision: given.revision,

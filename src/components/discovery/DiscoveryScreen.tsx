@@ -142,7 +142,7 @@ function Loaded({
   }, [active, showLimits]);
   const confirmation = discovery.confirmation;
   const finished = confirmationCurrent(discovery.brief, confirmation);
-  const asked = currentQuestions(discovery.brief, discovery.reopened);
+  const asked = currentQuestions(discovery.brief, discovery.ask);
   const questions = finished
     ? asked.filter(
         (question) => discovery.reopened.includes(question.id) || discovery.pinned.includes(question.id),

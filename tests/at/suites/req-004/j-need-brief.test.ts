@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { eventually, type LocatorStep } from '../../harness/screen.ts';
-import { BRIEF_STATUS, IMPORTANCE, NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { BRIEF_STATUS, IMPORTANCE, NAME, QUESTION_STATUS, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN, SAMPLE_ACCOUNT, SAMPLE_PROJECT } from '../../../../design/astra/src/givens.ts';
 import { atTest, AtPending, CapabilityPending, TIER } from './_bind.ts';
 import { AWAITED, notYet } from './_pending.ts';
@@ -569,6 +569,14 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
           () => owner.tag(),
           (tag) => tag === TEXT.carried,
         );
+        const measure = screen.chat.question(given.notSure.question);
+        expect(await measure.isAsked(), 'a question the AI asked again stays until it is answered or kept open').toBe(true);
+        await measure.pick(NAME.notSure);
+        await screen.composer.send();
+        await eventually('keeping it open again moves the chat on', () => measure.isAsked(), (asked) => asked === false);
+        expect(await screen.questions.row(given.notSure.question), 'it stays in Questions as Not sure').toContain('Not sure');
+        await screen.questions.answer(given.notSure.question);
+        await eventually('Answer on a Not sure row brings its question back', () => measure.isAsked(), (asked) => asked);
       });
     }
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop' }, async (screen) => {
@@ -890,6 +898,15 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(NAME.notSure));
       expect(kept, 'an unchanged not-sure send says it is free').toContain(TEXT.keptOpenReceipt);
       await eventually('the reply to the kept-open answer finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      const keptTitle = GIVEN['mid-interview'].agreed[1].title;
+      expect(await screen.chat.lastAssistantText(), 'the reply names the question it kept open').toContain(`kept “${keptTitle}” open`);
+      const keptCard = screen.chat.question(given.questions.booking);
+      expect(await keptCard.isAsked(), 'the kept-open question leaves the chat, so it cannot be sent again').toBe(false);
+      expect(await screen.composer.answering(), 'the message box moves on from the kept-open question').not.toBe(TEXT.answering(given.questions.booking));
+      expect(await screen.questions.row(given.questions.booking), 'Questions lists the kept-open question as Not sure').toContain(QUESTION_STATUS.notSure);
+      await screen.questions.answer(given.questions.booking);
+      await eventually('Answer brings the kept-open question back', () => keptCard.isAsked(), (asked) => asked);
+      expect(await screen.composer.answering(), 'the message box answers the question brought back').toBe(TEXT.answering(given.questions.booking));
       await screen.review.open();
       expect(
         await screen.review.openItem(GIVEN['mid-interview'].next.title),
