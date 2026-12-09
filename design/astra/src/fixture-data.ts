@@ -106,10 +106,10 @@ export function scriptForName(name: string): FileScript {
 }
 
 export function replyKind(
-  usage: Pick<DiscoveryUsage, "dailyLeft" | "availableMicros" | "reservedMicros" | "holdMicros">,
+  usage: Pick<DiscoveryUsage, "dailyLeft" | "availableMicros" | "holdMicros">,
 ): DiscoveryUsage["nextReply"] {
   if (usage.dailyLeft > 0) return "free";
-  if (usage.availableMicros - usage.reservedMicros >= usage.holdMicros) return "paid";
+  if (usage.availableMicros >= usage.holdMicros) return "paid";
   return "unavailable";
 }
 

@@ -125,7 +125,9 @@ export class FixtureChatTransport implements ChatTransport<DiscoveryUIMessage> {
     options: Parameters<ChatTransport<DiscoveryUIMessage>["sendMessages"]>[0],
   ): Promise<ReadableStream<UIMessageChunk>> {
     const request = requestOf({ ...(options.body as object | undefined), ...this.scope });
+    const release = this.world.reserveHold(request);
     await pause(this.pace === "demo" ? 650 : 20, options.abortSignal);
+    release();
     if (options.abortSignal?.aborted) throw new DOMException("The request was stopped.", "AbortError");
     const turned = this.world.applyTurn({ messages: options.messages, request });
     if (!turned.ok) throw refusalError(turned.refusal.kind, turned.refusal.reason);

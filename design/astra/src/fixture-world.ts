@@ -30,6 +30,7 @@ export type FixtureWorld = {
   load(): Promise<Result<DiscoveryState>>;
   read(): DiscoveryState;
   subscribe(listener: (change: ServerChange) => void): () => void;
+  reserveHold(request: DiscoveryRequestBody): () => void;
   applyTurn(input: { messages: DiscoveryUIMessage[]; request: DiscoveryRequestBody }): Result<AppliedTurn>;
   saveBriefEdit(input: { sectionId: string; text: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   acceptSuggestion(input: { topicId: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
@@ -160,6 +161,20 @@ function charge(usage: DiscoveryUsage): { usage: DiscoveryUsage; charge: Discove
   return { usage: next, charge: part };
 }
 
+function keptOpenOnly(request: DiscoveryRequestBody): boolean {
+  return request.answers.length > 0 && request.answers.every((answer) => !answer.certain) && request.message.trim() === "";
+}
+
+function held(usage: DiscoveryUsage, sign: 1 | -1): DiscoveryUsage {
+  const next = {
+    ...usage,
+    availableMicros: usage.availableMicros - sign * usage.holdMicros,
+    reservedMicros: usage.reservedMicros + sign * usage.holdMicros,
+  };
+  next.nextReply = replyKind(next);
+  return next;
+}
+
 const worlds = new Map<string, FixtureWorld>();
 
 export function openFixtureWorld(scenario: ScreenScenario, pace: Pace = "test"): FixtureWorld {
@@ -228,6 +243,18 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    reserveHold(request) {
+      if (state.confirmation || request.expectedCharge !== "paid" || keptOpenOnly(request) || replyKind(state.usage) !== "paid") {
+        return () => {};
+      }
+      commit({ ...state, usage: held(state.usage, 1) });
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        commit({ ...state, usage: held(state.usage, -1) });
+      };
+    },
     applyTurn({ messages, request }) {
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
@@ -241,9 +268,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (actual !== "unavailable" && request.expectedCharge !== actual) {
         return refusal("mode-changed", TEXT.modeChanged);
       }
-      const keptOpen =
-        request.answers.length > 0 && request.answers.every((answer) => !answer.certain) && request.message.trim() === "";
-      const charged = keptOpen
+      const charged = keptOpenOnly(request)
         ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "free" as const } } }
         : charge(state.usage);
       if (!charged) {

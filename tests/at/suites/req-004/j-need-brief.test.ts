@@ -1231,6 +1231,18 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           await eventually('the kept-open answer is in the chat', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
           expect(await screen.composer.value(), 'after a reload the sent answer is still not a draft').toBe('');
         });
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
+          const [owner] = GIVEN['mid-interview-paid'].open;
+          const dollars = (text: string, pattern = /\$(\d+\.\d\d)/) => Number(pattern.exec(text)?.[1]);
+          const before = dollars(await screen.usage.line());
+          await screen.chat.question(owner.question).pick(owner.other);
+          await screen.composer.press();
+          await screen.limits.openFromLine();
+          const during = await screen.limits.text();
+          const hold = dollars(during, /\$(\d+\.\d\d) hold per reply/);
+          expect(hold, 'Reply limits names the hold').toBeGreaterThan(0);
+          expect(dollars(during), 'while a paid reply is in flight the shown fuel excludes its hold').toBeCloseTo(before - hold, 2);
+        });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const [owner, info] = GIVEN['mid-interview-paid'].open;
