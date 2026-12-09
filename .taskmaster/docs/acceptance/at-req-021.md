@@ -1,8 +1,8 @@
 # AT-REQ-021 — Lovable Integration: Durable Home + Claude-Code-Orchestrated Build
 
-Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ-005, REQ-007, REQ-008, REQ-009, REQ-010, REQ-024.
+Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ-005, REQ-007, REQ-008, RM-66, REQ-010, REQ-024.
 
-**Boundary note:** REQ-021 owns the Lovable relationship: setup flow + gate, roles + billing isolation, orchestration posture, the two purses, credit-status reading, and completion ownership. Discovery output shape is REQ-004's; the scope doc REQ-005's; repo validation REQ-008's; fuel metering REQ-009's; the page display REQ-010's — `[cross:]` here.
+**Boundary note:** REQ-021 owns the Lovable relationship: setup flow + gate, roles + billing isolation, orchestration posture, the two purses, credit-status reading, and completion ownership. Discovery output shape is REQ-004's; the scope doc REQ-005's; repo validation REQ-008's; fuel metering RM-66's; the page display REQ-010's — `[cross:]` here.
 
 ## A. Discovery & fit
 
@@ -31,12 +31,12 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 ## D. Roles & billing isolation
 
 - **AT-021.13 (P0)** — Given the volunteer's build-only membership, When they build, publish, and connect GitHub, Then all succeed; and When they probe the workspace subscription, top-up, and payment-method surfaces (UI and API), Then every one is inaccessible — billing is owner-gated and never visible to the volunteer.
-- **AT-021.14 (P0)** — Given the NGO sets a native Lovable credit cap for the volunteer, When the volunteer's consumption reaches it, Then further spend is bounded through BOTH paths — Claude Code orchestration AND the volunteer's in-browser Lovable session — by that same native cap; no platform-side cap exists (config probe). [cx r2: in-browser path added — the cap governs the volunteer's consumption, not just orchestrated calls] [cross: REQ-009.17 pattern]
+- **AT-021.14 (P0)** — Given the NGO sets a native Lovable credit cap for the volunteer, When the volunteer's consumption reaches it, Then further spend is bounded through BOTH paths — Claude Code orchestration AND the volunteer's in-browser Lovable session — by that same native cap; no platform-side cap exists (config probe). [cx r2: in-browser path added — the cap governs the volunteer's consumption, not just orchestrated calls] [cross: RM-66.17 pattern]
 - **AT-021.15 (P0)** — Given ai4good's read-only monitoring account, When it reads credit consumption and workspace state, Then both succeed; and When it attempts ANY write (project edit, member change, billing action, plan change), Then every attempt is rejected — observe-only, no billing or admin access.
 
 ## E. Two purses
 
-- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are fuel-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero fuel. A direct Claude Code backend task moves fuel with zero Lovable credits. The purses never cross — but orchestration itself is never fuel-free. [cx: corrected — the original demanded ZERO fuel on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: REQ-009/034]
+- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are fuel-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero fuel. A direct Claude Code backend task moves fuel with zero Lovable credits. The purses never cross — but orchestration itself is never fuel-free. [cx: corrected — the original demanded ZERO fuel on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: RM-66/034]
 - **AT-021.17 (P0)** — Given the money ledger after Lovable activity, When scanned, Then no Lovable cost appears in any fuel/ledger row — Lovable cost is never debited from fuel; asserted fully locally. [cx: wrong REQ-006.25 delegation dropped — that test proves row completeness, not Lovable exclusion]
 
 ## F. Orchestration posture
@@ -63,7 +63,7 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 - **AT-021.28 (P0)** — Given repo-creation permission, When its grant time is audited, Then it was granted at volunteer onboarding (first consent), not per project. [cross: AT-007.19]
 - **AT-021.31 (P0)** — Given a project approaching kickoff, When the pre-kickoff reminder fires, Then it reaches the NGO BEFORE kickoff and names both workspace setup and the required invitations. [cx: added — the reminder clause had no test] [cross: REQ-016]
 - **AT-021.32 (P0)** — Given the NGO runs the account/billing setup, When it creates the workspace, funds it, sets the credit cap, and sends both invites, Then all succeed with ZERO platform-admin actions and NO NGO GitHub account or credential anywhere in the flow; and the two invitation events carry timestamps INSIDE the kickoff-setup window, before the membership gate releases the volunteer — invitation timing asserted, not assumed. [cx: added] [cx r2: kickoff-timing timestamps added — no test observed WHEN the invites happen]
-- **AT-021.33 (P0)** — Given Claude Code task fixtures for backend, logic, tests, and docs work (four), When each completes, Then each burns fuel and lands as commits in the shared repo — Claude Code handles all four categories; the enforced project-scope rule on those requests is owned by AT-009.10/11. [cx: added — logic/tests/docs were uncovered; scope enforcement cross-delegated]
+- **AT-021.33 (P0)** — Given Claude Code task fixtures for backend, logic, tests, and docs work (four), When each completes, Then each burns fuel and lands as commits in the shared repo — Claude Code handles all four categories; the enforced project-scope rule on those requests is owned by RM-66. [cx: added — logic/tests/docs were uncovered; scope enforcement cross-delegated]
 - **AT-021.34 (P0)** — Given workspace creation at kickoff, When ownership is probed then and at every later lifecycle point (build, completion), Then the NGO is the workspace owner throughout and no transfer event ever occurs — day-one ownership, not completion-day ownership. [cx: added — ownership was only tested post-completion]
 
 ## J. Non-goals (absences)
@@ -87,7 +87,7 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 | AC6: build-only role; billing never accessible; native credit cap (only bound) | 13, 14 |
 | Monitoring account read-only (observe-only, no billing/admin) | 15 |
 | Two purses: Lovable action→credits, orchestrating Claude Code requests→fuel (never fuel-free), in-browser→credits only; Lovable never debited from fuel | 16, 17 |
-| Claude Code handles backend/logic/tests/docs (fuel + commits); scope enforcement → AT-009.10/11 | 33 [cx] |
+| Claude Code handles backend/logic/tests/docs (fuel + commits); scope enforcement → RM-66 | 33 [cx] |
 | Orchestrated calls bill NGO workspace, audit-logged, attributed; own account | 18 |
 | Degradation path (in-browser, same repo, never dead) | 19 |
 | No ai4good connector; Lovable never calls ai4good | 20 |

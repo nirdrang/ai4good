@@ -1,8 +1,8 @@
 # AT-REQ-014 — Volunteer Dashboard + Completion Credit (v1 minimal)
 
-Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, REQ-006, REQ-009, REQ-012, REQ-021, REQ-024.
+Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, REQ-006, RM-66, REQ-012, REQ-021, REQ-024.
 
-**Boundary note:** REQ-014 owns the volunteer dashboard's content, the completion-credit event semantics, and the no-public-reputation posture. The key reveal's mechanics are REQ-009's; completion firing REQ-005.5/012's; blocker data REQ-024's — `[cross:]` here.
+**Boundary note:** REQ-014 owns the volunteer dashboard's content, the completion-credit event semantics, and the no-public-reputation posture. The key reveal's mechanics are RM-66's; completion firing REQ-005.5/012's; blocker data REQ-024's — `[cross:]` here.
 
 ## A. Dashboard
 

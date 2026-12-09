@@ -62,7 +62,7 @@ Source: prd-mvp.md REQ-001 (+ Promise §9 acknowledgment cadence; NFR Security/a
 ## G. Lifecycle state gates writes
 
 - **AT-001.29 (P0)** — Given an enumerated inventory of write endpoints, each with an *active* otherwise-authorized control account of the matching type that succeeds, When a *deactivated* account of that type attempts the same writes, Then every one is rejected — proving the rejection comes from deactivation, not an ordinary role/lifecycle precondition. Covers all global types (NGO, volunteer, platform admin). [cx r2: enumerated surface + active control; dropped the unstated "state visible" claim]
-- **AT-001.30 (P0)** — Given a volunteer deactivated under AUP [cross: REQ-007], When deactivation lands, Then platform writes are rejected immediately and the project's virtual keys are revoked [cross: REQ-009].
+- **AT-001.30 (P0)** — Given a volunteer deactivated under AUP [cross: REQ-007], When deactivation lands, Then platform writes are rejected immediately and the project's virtual keys are revoked [cross: RM-66].
 - **AT-001.31 (P0)** — Given a deactivated account, When a platform admin re-enables it, Then otherwise-authorized writes in valid lifecycle states work again (keys re-issued per the documented recovery [cross: REQ-030]); independent gates (terminal project states, vetting, role checks) remain enforced. [cx]
 - **AT-001.32 (P0)** — Given a project with an assigned volunteer, When any path attempts to attach a second volunteer to the project, Then it is rejected — single-dev invariant (no collaborator seats).
 

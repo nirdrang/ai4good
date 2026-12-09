@@ -9,7 +9,7 @@ Adds a release + rematch edge (in_progress → open) plus a partial-fuel rule.
 Names the operating model. (The audited-reversal requirement is removed — undoing enforcement is an ordinary admin ability.)
 - An on-call and escalation model is named (the founder in the pilot, with a documented tree); incidents are first-class ops items.
 - The one v1 dashboard is the money dashboard (funding, consumption, platform share, reconciliation, chargebacks), founder-read daily (→ RM-34).
-- No general monitoring framework in v1 — no job heartbeats, invariant pagers, or operator paging (→ RM-63); detection is the daily dashboard read, error-spike alerts (NFR), and automatic reconciliation, plus one named fail-closed interlock: the REQ-009 gateway watchdog, whose failed-closed event notifies the platform admin through REQ-016 — no paging integration exists. Risk accepted at pilot scale: a silently-failed job or money-path bug is caught by the daily read or a user report.
+- No general monitoring framework in v1 — no job heartbeats, invariant pagers, or operator paging (→ RM-63); detection is the daily dashboard read, error-spike alerts (NFR), and automatic reconciliation, plus one named fail-closed interlock: the RM-66 gateway watchdog, whose failed-closed event notifies the platform admin through REQ-016 — no paging integration exists. Risk accepted at pilot scale: a silently-failed job or money-path bug is caught by the daily read or a user report.
 - **Runbooks (v1 = three):** backup restore within the 4-hour objective; gateway real-key rotation plus mass virtual-key revocation; and Lovable outage fallback. One-page cards cover credential-compromise break-glass, PM-tool outage degraded mode, and chargeback spike. The credential-compromise card must freeze reference-file access, start the breach clock (discovery time, with counsel/statutory assessment if PII may be exposed), and reconcile Stripe against the fuel ledger for the window before unfreezing money movement. (→ RM-35)
 - **Money corrections are fully automatic — no correction UI, no human step.** Reconciliation auto-conforms the ledger to provider truth (Stripe wins money-in including top-ups and chargebacks; Anthropic wins AI spend; pairing arithmetic resolves internal gaps), and every correction is balanced and traceable to its authoritative source, posting only through the one guarded, idempotent, audited function, with direct ledger writes revoked from every role. The founder gets visibility, never approval: corrections show on the money dashboard, and large drift additionally notifies the platform admin (REQ-016). **Refusal-to-guess backstop:** undecidable drift (provider data missing or self-contradictory) is never auto-resolved — the books are untouched, it surfaces on the money dashboard, and the platform admin is notified (REQ-016).
 - Account deactivation (v1 AUP): a documented recovery — manually re-enable and re-issue keys (→ RM-14).
@@ -58,7 +58,7 @@ One NGO-wide view supporting the stepwise-funding moments (Promise §6).
 
 #### REQ-014: Volunteer Dashboard + Completion Credit (v1 minimal)
 A dashboard plus completion-credit-only public reputation: no public star or numerical ratings.
-- v1 dashboard: current projects (status, the fuel balance and the Lovable credit status, in-progress tasks, unresolved blockers/clarifications) and the key reveal (REQ-009) (→ RM-22).
+- v1 dashboard: current projects (status, the fuel balance and the Lovable credit status, in-progress tasks, unresolved blockers/clarifications) and the key reveal (RM-66) (→ RM-22).
 - **No public profile page or badge display in v1** (→ RM-3). Completion credit is captured from day one as durable, append-only per-project events (non-overwritable, non-deletable, tamper-evident: volunteer, project, completion timestamp, first-tool eligibility), with a private "credit earned" confirmation at completion. The framing is "credit recorded from day one" — every repo is public MIT, so the portfolio already exists on GitHub.
 - No satisfaction modal at completion and no admin aggregate; the volunteer never sees their own satisfaction scores (→ RM-24).
 - (→ RM-3)
@@ -128,7 +128,7 @@ The ai4good backend enforces actor authority and routes agent work through an AP
 
 The existing PRD-gate acceptance suite predates these Design criteria. Register the additional cases before closing the production implementation.
 
-**Dependencies:** REQ-004, REQ-008, REQ-024, REQ-026, REQ-034, REQ-009.
+**Dependencies:** REQ-004, REQ-008, REQ-024, REQ-026, REQ-034.
 
 #### REQ-015: Per-Project Comment Thread (full Slack-style channel deferred to v1.5)
 A project-page comment thread replaces the v1 real-time channel (NGO admins, the assigned volunteer, and the platform admin only when escalated); the concierge pilot coordinates via blockers, comments, notifications, and email (→ RM-43). Only current thread participants may READ its history or post — the project's NGO account, the currently assigned volunteer, and the platform admin only while escalated; role changes update access automatically, and after completion or cancellation authorized readers retain history access while posting is disabled.
@@ -145,7 +145,7 @@ v1 taxonomy (event → recipients, delivery), condensed:
 - Abandonment (REQ-027): 14d reminder → volunteer + NGO; released → NGO + ex-volunteer; rematch available → NGO.
 - Money: pre-deadline reminder → NGO; deadline expired → NGO + matched volunteer; payment succeeded → both; payment failed → NGO; fuel 20% → NGO; 5% and depleted → both (sessions warned/cut; depleted adds admin escalation); leftover released to general balance → NGO (no donation event); chargeback opened → NGO + admin + ops item.
 - Access: virtual key issued (instant at kickoff) / revoked (replacement on dashboard) → volunteer (email + in-app).
-- Fail-closed interlock: gateway watchdog failed closed (REQ-009) → platform admin (email + in-app).
+- Fail-closed interlock: gateway watchdog failed closed (RM-66) → platform admin (email + in-app).
 - PRD gate (REQ-036): below-threshold gap report → volunteer (email + in-app); backlog live → NGO (email + in-app).
 - Money corrections (REQ-030): large reconciliation drift → platform admin (email + in-app); undecidable drift surfaced → platform admin (email + in-app).
 - Work signals (PM-TREE events only — dev-tree events never notify the NGO): PM-item status changed → NGO (in-app, low-tone); PM item completed → NGO (email + in-app); requirement-anchored comment → volunteer (in-app); thread comment → the other party (in-app default, with an anti-spam guard); blockers raised/resolved/48h/7d → NGO email + in-app, volunteer on resolution, admin at 7d; PM status auto-reverted → volunteer (in-app, low-tone, instructive not punitive).

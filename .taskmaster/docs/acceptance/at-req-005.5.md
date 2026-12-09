@@ -1,6 +1,6 @@
 # AT-REQ-005.5 — Project Lifecycle State-Transition Table
 
-Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at boundaries: REQ-004 (Discovery), REQ-005 (publish/unpublish), REQ-006 (funding), REQ-007 (matching), REQ-008 (repo), REQ-009 (keys/workspaces), REQ-012 (completion), REQ-016 (notifications), REQ-024 (blockers), REQ-026 (Linear), REQ-027 (abandonment), REQ-036 (PRD gate).
+Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at boundaries: REQ-004 (Discovery), REQ-005 (publish/unpublish), REQ-006 (funding), REQ-007 (matching), REQ-008 (repo), RM-66 (keys/workspaces), REQ-012 (completion), REQ-016 (notifications), REQ-024 (blockers), REQ-026 (Linear), REQ-027 (abandonment), REQ-036 (PRD gate).
 
 **Boundary note:** REQ-005.5 owns the state machine — the closed set of eight states [d96: `triage` removed], every transition's source→target, actor, preconditions, and the observable *firing* of its side effects. The internal mechanics of each side effect (payment flow, match-log detail, key minting, notification copy, Linear seeding, abandonment detection) are tested in their owning suites; here each is asserted as an observable firing and marked `[cross:]`.
 
@@ -58,7 +58,7 @@ Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at bounda
 - **AT-005.5.58 (P0)** — Given the same all-P0-plus-repo project, When completion evaluates, Then it completes with NO separate NGO approval, checklist, sign-off, acceptance step, or handoff artifact anywhere in the path — no formal handoff ceremony exists. [cx r2: added — the no-ceremony clause was implied, never asserted]
 - **AT-005.5.26 (P0)** — Given all P0 requirements done but NO recorded repo URL, When completion evaluates, Then the project stays `in_progress` — the repo is a hard precondition. [cross: REQ-008]
 - **AT-005.5.27 (P0)** — Given a recorded repo URL but at least one P0 requirement not done, When completion evaluates, Then the project stays `in_progress`.
-- **AT-005.5.28 (P0)** — Given the volunteer's FIRST-ever completion, When the transition fires, Then the side effects are observable: leftover fuel released to general-balance credit [cross: REQ-006], keys revoked and the provider workspace archived [cross: REQ-009], Linear membership removed with the final task history preserved [cross: REQ-026], and the completion credit + first-tool badge recorded. [cx: fixture pinned to first completion — the badge is first-only]
+- **AT-005.5.28 (P0)** — Given the volunteer's FIRST-ever completion, When the transition fires, Then the side effects are observable: leftover fuel released to general-balance credit [cross: REQ-006], keys revoked and the provider workspace archived [cross: RM-66], Linear membership removed with the final task history preserved [cross: REQ-026], and the completion credit + first-tool badge recorded. [cx: fixture pinned to first completion — the badge is first-only]
 - **AT-005.5.51 (P0)** — Given a volunteer with an existing first-tool badge, When a LATER project of theirs completes, Then a completion credit is recorded and NO second first-tool badge is. [cx: added]
 - **AT-005.5.52 (P0)** — Given the whole project lifecycle, When ownership and offboarding are probed at completion, Then the NGO has owned the live app and repo throughout (no transfer step exists at completion); and When the NGO EXERCISES the self-serve offboarding, Then both the volunteer's and ai4good's monitoring-account memberships are actually removed with no platform-admin intervention — exposure alone is not enough. [cx: added] [cx r2: offboarding exercised to removal, not just exposed] [cross: AT-008.26/REQ-012/021]
 - **AT-005.5.29 (P0)** — Given a completing project, When completion lands, Then no tip surface exists (UI absent; API rejects) — no tip in v1.
@@ -96,7 +96,7 @@ Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at bounda
 
 ## M. Kickoff sequence (side effects on funding)
 
-- **AT-005.5.41 (P0)** — Given funding lands, When kickoff fires, Then a provider workspace and its virtual key are provisioned for the project and no ops task is created for that provisioning. [cross: REQ-009]
+- **AT-005.5.41 (P0)** — Given funding lands, When kickoff fires, Then a provider workspace and its virtual key are provisioned for the project and no ops task is created for that provisioning. [cross: RM-66]
 - **AT-005.5.42 (P0)** — Given the Linear pool has no available workspace (sentinel), When kickoff fires, Then an urgent ops task and a blocker are raised while the project still enters `in_progress`. [cross: REQ-026]
 - **AT-005.5.43 (P0)** — Given kickoff completes, When the Linear workspace is seeded, Then it contains exactly ONE task — author the project PRD from the Discovery scope — and no build-backlog tasks exist before the completion gate passes. [cross: REQ-036/026]
 - **AT-005.5.44 (P0)** — Given kickoff fires, When its notifications land, Then the funded/kickoff status is announced, the comment thread opens, and the volunteer is notified with setup instructions — all three observable. [cross: REQ-016]

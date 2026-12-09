@@ -478,7 +478,7 @@ Free turn quotas do not convert into paid dollars when a gate closes. Remaining 
 
 This decision supersedes three earlier Discovery proposals: dollar-valued free credits, the $2 subsidy with 150 free credits, and paid-only routing for funded projects.
 The canonical PRD now records these Discovery pilot rules in REQ-002 and REQ-004. Implementation and acceptance verification remain open.
-REQ-006, REQ-009, and REQ-034 now record the paid Discovery metering exception. Gateway attribution remains separate from billing.
+REQ-006, RM-66, and REQ-034 now record the paid Discovery metering exception. Gateway attribution remains separate from billing.
 These changes apply to platform-owned Discovery calls. They do not change the build gateway's accounting rules.
 
 ### Build reservation and settlement

@@ -2,7 +2,7 @@
 
 Source: requirements/req-007.md (prd-mvp.md REQ-007 + Promise §9 disclaimer re-acceptance). Dependencies: REQ-001, REQ-005, REQ-008.
 
-**Boundary note:** REQ-007 owns the volunteer profile, candidacy, the concierge match log and its consent gates, GitHub-org membership timing, and org removal by cause. The signup-time GitHub-link *gate* is owned by REQ-001 (AT-001.04/05); lifecycle state changes by REQ-005.5; the NGO funding-time acknowledgment by REQ-006; key revocation mechanics by REQ-009 — `[cross:]` here.
+**Boundary note:** REQ-007 owns the volunteer profile, candidacy, the concierge match log and its consent gates, GitHub-org membership timing, and org removal by cause. The signup-time GitHub-link *gate* is owned by REQ-001 (AT-001.04/05); lifecycle state changes by REQ-005.5; the NGO funding-time acknowledgment by REQ-006; key revocation mechanics by RM-66 — `[cross:]` here.
 
 ## A. Profile & dashboard
 
@@ -46,7 +46,7 @@ Source: requirements/req-007.md (prd-mvp.md REQ-007 + Promise §9 disclaimer re-
 
 - **AT-007.21 (P0)** — Given a volunteer with an active project, When they voluntarily deactivate, Then their platform-org membership is removed while their per-project access on the active project persists.
 - **AT-007.22 (P0)** — Given an AUP enforcement, When the admin deactivates the account, Then platform writes are rejected immediately and the project's virtual keys are revoked immediately; residual repo, Linear, and org access are removed within 15 minutes (PROVISIONAL AT-defined bound — REQ-007 says only "promptly"; escalated for a founder-pinned number, see open items) with an audit record for each removal; and the NGO receives the prompt to remove the volunteer's Lovable workspace access. [cx: "promptly" pinned to a judgeable bound] [cross: REQ-001/009]
-- **AT-007.23 (P0)** — Given a volunteer deactivated through AUP ENFORCEMENT specifically, When the admin re-enables the account and re-issues keys (the manual reversal), Then otherwise-authorized platform writes resume and the newly issued virtual key authenticates — restoration of removed repo/Linear/org/Lovable memberships is NOT asserted (the requirement defines reversal as re-enable + key re-issue only). [cx: narrowed] [cx r2: precondition pinned to the AUP path — the reversal clause belongs to (b), not to voluntary/inactivity deactivation] [cross: REQ-001.31/REQ-009]
+- **AT-007.23 (P0)** — Given a volunteer deactivated through AUP ENFORCEMENT specifically, When the admin re-enables the account and re-issues keys (the manual reversal), Then otherwise-authorized platform writes resume and the newly issued virtual key authenticates — restoration of removed repo/Linear/org/Lovable memberships is NOT asserted (the requirement defines reversal as re-enable + key re-issue only). [cx: narrowed] [cx r2: precondition pinned to the AUP path — the reversal clause belongs to (b), not to voluntary/inactivity deactivation] [cross: REQ-001.31/RM-66]
 - **AT-007.24 (P0)** — Given a volunteer with an active project, inactive just short of 24 months (controlled clock), When the inactivity check runs, Then org membership remains; at the 24-month threshold, Then it is removed via the same path as voluntary deactivation — no immediate account-write or key revocation fires, AND their per-project access on the active project still succeeds when probed, exactly as in the voluntary case. [cx: boundary + path behavior] [cx r2: the "as (a)" persisted-access probe added]
 
 ## G. Public listing (read-only v1)

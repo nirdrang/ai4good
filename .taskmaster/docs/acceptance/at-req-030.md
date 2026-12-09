@@ -1,6 +1,6 @@
 # AT-REQ-030 — Operations, Incident Response & Admin Correction Tooling
 
-Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, REQ-009, REQ-016, REQ-023, REQ-032.
+Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, RM-66, REQ-016, REQ-023, REQ-032.
 
 **Boundary note:** REQ-030 owns the ops model: on-call/escalation, the money dashboard, the no-monitoring posture, the runbooks/cards, automatic money corrections, and AUP-recovery documentation. The ledger's arithmetic invariants are REQ-006's; notification delivery REQ-016's; reference-file access REQ-032's; the daily founder READ is a human procedure (documented, not machine-asserted) — `[cross:]` here. The removed audited-reversal requirement needs no test: undoing enforcement is an ordinary admin ability, asserted nowhere as a special ceremony.
 
@@ -8,7 +8,7 @@ Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, REQ
 
 - **AT-030.01 (P0)** — Given the pilot operating model, When its documentation is inspected, Then the on-call owner (the founder) and a documented escalation tree exist; and Given an incident is opened, Then it exists as a first-class ops work item (queryable, with state), not a chat message or email.
 - **AT-030.02 (P0)** — Given seeded money fixtures (a funding event, metered consumption, the platform share, a reconciliation run, and a chargeback), When the one v1 dashboard renders, Then it is the money dashboard and each of the five areas displays its fixture value; no second operational dashboard exists (absence probe); and the ops documentation names the founder's DAILY money-dashboard review — owner and daily cadence explicit. [cx: the founder-read-daily clause had no assertion — documented-procedure check added]
-- **AT-030.03 (P0)** — Given the v1 monitoring posture, When probed, Then NO job-heartbeat surface, NO invariant pager, and NO operator-paging integration exists (three absence probes); and the stated detection paths exist: the money dashboard is readable, an induced error-rate spike raises the error-spike alert, reconciliation runs without being manually invoked (controlled trigger), and the ops documentation names USER REPORTS as a recognized detection input routed into the first-class incident workflow (no automated intake required). [cx r2: the user-report detection half was uncovered] **[Resolved — d78 T4, codex-amended, editorial]:** REQ-030 bans the GENERAL monitoring framework; the REQ-009 gateway watchdog is a named fail-closed interlock whose failed-closed event notifies the platform admin through REQ-016 (email + in-app, added to the static taxonomy) — no paging integration exists anywhere. The three absence probes here stand; the watchdog notification is a permitted REQ-016 event, not a pager.
+- **AT-030.03 (P0)** — Given the v1 monitoring posture, When probed, Then NO job-heartbeat surface, NO invariant pager, and NO operator-paging integration exists (three absence probes); and the stated detection paths exist: the money dashboard is readable, an induced error-rate spike raises the error-spike alert, reconciliation runs without being manually invoked (controlled trigger), and the ops documentation names USER REPORTS as a recognized detection input routed into the first-class incident workflow (no automated intake required). [cx r2: the user-report detection half was uncovered] **[Resolved — d78 T4, codex-amended, editorial]:** REQ-030 bans the GENERAL monitoring framework; the RM-66 gateway watchdog is a named fail-closed interlock whose failed-closed event notifies the platform admin through REQ-016 (email + in-app, added to the static taxonomy) — no paging integration exists anywhere. The three absence probes here stand; the watchdog notification is a permitted REQ-016 event, not a pager.
 
 ## B. Runbooks & cards
 
@@ -33,7 +33,7 @@ Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, REQ
 |---|---|
 | On-call + escalation tree named; incidents first-class ops items | 01 |
 | One v1 dashboard = money dashboard (funding/consumption/share/reconciliation/chargebacks); founder daily review documented (owner + cadence) | 02 [cx] |
-| No GENERAL monitoring framework (heartbeats/pagers/paging absent); detection = dashboard + error-spike alert + automatic reconciliation + USER REPORTS (documented input); REQ-009 watchdog = permitted REQ-016 interlock event (resolved d78) | 03 [d78, cx r2] |
+| No GENERAL monitoring framework (heartbeats/pagers/paging absent); detection = dashboard + error-spike alert + automatic reconciliation + USER REPORTS (documented input); RM-66 watchdog = permitted REQ-016 interlock event (resolved d78) | 03 [d78, cx r2] |
 | Three runbooks + three one-page cards; backup restore DRILLED within 4h | 04 [cx r2] |
 | Credential-compromise card: freeze reference files → breach clock (discovery time; counsel/statutory if PII) → reconcile window before unfreezing money | 05 |
 | Corrections fully automatic: no human step; NO correction UI anywhere (app-wide probe); balanced + traceable; dashboard-visible | 06 [cx] |

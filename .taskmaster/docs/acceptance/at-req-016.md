@@ -1,6 +1,6 @@
 # AT-REQ-016 — Notifications (Email + In-App)
 
-Source: requirements/req-016.md (prd-mvp.md REQ-016, incl. d78 watchdog row). Dependencies: REQ-005.5, REQ-006, REQ-009, REQ-015, REQ-023, REQ-024, REQ-027.
+Source: requirements/req-016.md (prd-mvp.md REQ-016, incl. d78 watchdog row). Dependencies: REQ-005.5, REQ-006, RM-66, REQ-015, REQ-023, REQ-024, REQ-027.
 
 **Boundary note:** REQ-016 owns the emitter, the static taxonomy (event → recipients → delivery), the defaults, and the critical-event reliability guard. The EVENTS themselves fire from their owning requirements (blockers REQ-024, money REQ-006, abandonment REQ-027, background review REQ-023…) — those suites assert THAT the event fires; this suite asserts WHO is notified, HOW, and the delivery semantics — `[cross:]` throughout.
 

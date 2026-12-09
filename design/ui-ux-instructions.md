@@ -67,7 +67,7 @@ NGO owns and keeps evolving itself via chat**. ai4good is a *coordination layer*
   understand. Reduce dread: clear next actions, no jargon, visible safety rails.
 - **Instructive, never accusatory.** Rejection/failure copy (key 401s, fuel exhaustion, setup
   failures) tells the user what happened and what to do next — first-week errors are
-  onboarding UX, not abuse (REQ-009).
+  onboarding UX, not abuse (RM-66).
 - **Declines are plain and kind.** Discovery declines a bad-fit need (needs ongoing developer
   maintenance, or a confidential codebase) with plain messaging explaining the limitation —
   no euphemism, no dead-end shame (REQ-004).
@@ -224,7 +224,7 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
    authority attestation on NGO money/consent gates (REQ-001).
 9. **Virtual-key reveal card** — shows the volunteer's per-project gateway key **once** (copy
    button + "I've stored it" confirm) with the env-var setup snippet; live key-state chip;
-   instant-replacement flow on revocation (REQ-009).
+   instant-replacement flow on revocation (RM-66).
 10. **Comment thread** — chronological plain-text stream, auto-linked URLs, **no markdown, no
     attachments, no @-mentions, no threading** (REQ-015). **Participants-only, read AND post
     (d80):** the project's NGO account, the currently assigned volunteer, and the platform

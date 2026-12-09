@@ -2,7 +2,7 @@
 
 ### Open Questions
 
-**Resolved / superseded (trail only):** Q1+Q8: moot — volunteer AI access is platform-managed, attributed per volunteer, and instantly revocable, with no external-provisioning dependency (REQ-009). Q2: resolved; no product impact. Q5: the v1 reward is completion credit plus the "Shipped first tool" badge only (REQ-014); NGO tips at completion → v1.5; honoraria revisited only if Goal 2 underperforms. Q6: the pilot uses 10 free turns per enrolled project per UTC day, or 30 when vetted, across at most 20 NGOs with one sponsored project each. Free turns precede paid USD fuel, including on funded projects (REQ-002/004/006). Vetting raises the daily grant from 10 to 30.
+**Resolved / superseded (trail only):** Q1+Q8: moot — volunteer AI access is platform-managed, attributed per volunteer, and instantly revocable, with no external-provisioning dependency (RM-66). Q2: resolved; no product impact. Q5: the v1 reward is completion credit plus the "Shipped first tool" badge only (REQ-014); NGO tips at completion → v1.5; honoraria revisited only if Goal 2 underperforms. Q6: the pilot uses 10 free turns per enrolled project per UTC day, or 30 when vetted, across at most 20 NGOs with one sponsored project each. Free turns precede paid USD fuel, including on funded projects (REQ-002/004/006). Vetting raises the daily grant from 10 to 30.
 
 **Still open:**
 
@@ -14,9 +14,9 @@
 
 - OD-1: reviewer identity + merge authority per project (coordinator / peer / agent-assisted human click; governance, not plumbing) → REQ-026 merge flow + reviewer role
 - OD-2: NGO Status-Panel scope + workspace onboarding → REQ-010/013 panel
-- OD-4: misuse-detection enforcement sensitivity → REQ-009
+- OD-4: misuse-detection enforcement sensitivity → RM-66
 - OD-5: deferred second spend-verification layer scope → v1.5
-- OD-6: usage-metering operational home (deferred) → REQ-009
+- OD-6: usage-metering operational home (deferred) → RM-66
 - OD-7: PRD completion-gate threshold + scorer configuration (pilot-tuned) → REQ-036
 - OD-8: retired — v1 background review has no autonomous screener (every project is founder-read once when it goes public, REQ-023); the threshold/model questions move to RM-64's activation gate
 
