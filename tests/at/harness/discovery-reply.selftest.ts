@@ -10,7 +10,7 @@ function askedBrief() {
   const opened = testOpening('Track grants.');
   const planned = planReplyTurn({
     current: opened, need: 'Track grants.', answers: [], userMessageId: 'open-1', round: 1,
-    plan: null, topicIds: TOPICS, opening: false, discoveryFileCount: 3,
+    plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 3,
     toolInput: {
       text: 'What should improve first?',
       questions: [{ topicId: 'priority', suggestion: 'Less coordination time', suggested: 'o1', importance: 'needed', reason: 'A clear priority keeps the first version small.' }],
@@ -39,7 +39,7 @@ it('parses a reply and rejects an unknown topic, a missing field and an extra fi
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {
   const current = askedBrief();
   const planned = planReplyTurn({
-    current, need: 'Track grants.', userMessageId: 'user-1', round: 2, plan: null, topicIds: TOPICS, opening: false, discoveryFileCount: 0,
+    current, need: 'Track grants.', userMessageId: 'user-1', round: 2, plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0,
     answers: [{ questionId: 'priority', choice: 'o1', text: 'Less coordination time', certain: true }],
     toolInput: {
       text: 'I recorded a different priority.',
@@ -55,7 +55,7 @@ it('applies the answer before the model update and ignores a repeated agreed top
   expect(planned.filed).toEqual([{ id: 'priority', title: 'Main priority' }]);
   const repeated = planReplyTurn({
     current: planned.brief, need: 'Track grants.', answers: [], userMessageId: 'user-2', round: 3,
-    plan: null, topicIds: TOPICS, opening: false, discoveryFileCount: 0,
+    plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0,
     toolInput: {
       text: 'Still the same priority.',
       questions: [],
@@ -73,7 +73,7 @@ it('releases the credit when the tool input is invalid', () => {
   const current = testOpening('Track grants.');
   expect(planReplyTurn({
     current, need: 'Track grants.', answers: [], userMessageId: 'user-3', round: 1,
-    plan: null, topicIds: TOPICS, opening: false, discoveryFileCount: 0, toolInput: { text: 'No update.' },
+    plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0, toolInput: { text: 'No update.' },
   })).toEqual({ ok: false, release: true });
 });
 
@@ -89,12 +89,12 @@ it('a later reply cannot restore a label the NGO removed', () => {
   const current = testOpening('Food bank shelf list.');
   current.document.removedCauseLabels = ['food security'];
   const plan = planReplyTurn({ current, need: current.document.need.text, answers: [], userMessageId: 'turn', round: 2,
-    plan: null, topicIds: TOPICS, opening: false, discoveryFileCount: 0,
+    plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0,
     toolInput: { text: 'Recorded.', questions: [], agreed: [], openQuestions: [], causeLabels: ['food security'] } });
   expect(plan.ok && plan.brief.document.causeLabels).toEqual([]);
 });
 
-const OPENING_TURN = { current: null, need: 'Track donors.', answers: [], userMessageId: 'open', round: 1, opening: true, discoveryFileCount: 0 };
+const OPENING_TURN = { current: null, need: 'Track donors.', answers: [], userMessageId: 'open', round: 1, openingTitle: 'Donor tracking', discoveryFileCount: 0 };
 const OPENING_REPLY = {
   text: 'Let us start with your main priority.',
   questions: [{ topicId: 'donors', suggestion: 'A shared donor list', suggested: 'A shared donor list', importance: 'needed', reason: 'The list decides what the tool keeps.' }],

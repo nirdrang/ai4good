@@ -8,7 +8,7 @@ import { CardEdit } from "./CardEdit";
 import { CardPreview } from "./CardPreview";
 import { DiscoveryStart } from "./DiscoveryStart";
 import { IntakeForm } from "./IntakeForm";
-import type { IntakePort } from "./port";
+import type { IntakePort, ProjectId } from "./port";
 import { ProjectsHome } from "./ProjectsHome";
 import { PublicList } from "./PublicList";
 import { SignedOut } from "./SignedOut";
@@ -20,7 +20,7 @@ export type IntakeScreenProps = {
   port: IntakePort;
   start?: StartView;
   onSignIn: () => void;
-  discoveryChat?: ReactNode;
+  discoveryChat?: (projectId: ProjectId) => ReactNode;
 };
 
 const FOCUS_SELECTOR: Record<Exclude<FocusTarget, "heading">, string> = {

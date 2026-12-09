@@ -1,0 +1,91 @@
+[
+  {
+    "step": "draft saved",
+    "needs": [
+      {
+        "id": "8055901b-052a-4f49-b645-61f873b084a5",
+        "name": "Shift sign-up",
+        "deleted": false,
+        "stage": "draft",
+        "urgency": null
+      }
+    ]
+  },
+  {
+    "step": "draft discarded",
+    "needs": []
+  },
+  {
+    "step": "posted",
+    "needs": [
+      {
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+        "name": "Weekly food parcels",
+        "deleted": false,
+        "stage": "discovery_in_progress",
+        "urgency": "soon"
+      }
+    ],
+    "auditRows": 1,
+    "firstCard": {
+      "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+      "title": "Weekly food parcels",
+      "description": "We pack 120 parcels on paper lists every Friday and lose track of who collected.",
+      "urgency": "soon",
+      "orgName": "Intake drive 1796761981379",
+      "state": "intake",
+      "postedAt": "2026-12-08T20:33:11.055Z",
+      "mine": false
+    }
+  },
+  {
+    "step": "server refuses contact details on a public card",
+    "needs": [
+      {
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+        "name": "Weekly food parcels",
+        "deleted": false,
+        "stage": "discovery_in_progress",
+        "urgency": "soon"
+      }
+    ],
+    "status": 400,
+    "kind": "personal-details"
+  },
+  {
+    "step": "card edited",
+    "needs": [
+      {
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+        "name": "Food parcel tracking",
+        "deleted": false,
+        "stage": "discovery_in_progress",
+        "urgency": "soon"
+      }
+    ],
+    "firstCard": {
+      "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+      "title": "Food parcel tracking",
+      "description": "We pack 120 parcels on paper lists every Friday and lose track of who collected.",
+      "urgency": "soon",
+      "orgName": "Intake drive 1796761981379",
+      "state": "intake",
+      "postedAt": "2026-12-08T20:33:11.055Z",
+      "mine": false
+    }
+  },
+  {
+    "step": "deleted",
+    "needs": [
+      {
+        "id": "59b88a2c-a2ef-42ef-b243-e1ea6463888c",
+        "name": "Food parcel tracking",
+        "deleted": true,
+        "stage": "discovery_in_progress",
+        "urgency": "soon"
+      }
+    ],
+    "publicCards": 98,
+    "conversationStatus": 404
+  }
+]

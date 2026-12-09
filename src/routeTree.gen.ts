@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProjectsOrganizationIdRouteImport } from './routes/projects/$organizationId'
 import { Route as DiscoveryOrganizationIdProjectIdRouteImport } from './routes/discovery/$organizationId.$projectId'
 import { Route as PrdOrganizationIdProjectIdRouteImport } from './routes/prd/$organizationId.$projectId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsOrganizationIdRoute = ProjectsOrganizationIdRouteImport.update({
+  id: '/projects/$organizationId',
+  path: '/projects/$organizationId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoveryOrganizationIdProjectIdRoute =
@@ -33,17 +39,20 @@ const PrdOrganizationIdProjectIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
 }
@@ -51,22 +60,26 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
   id:
     | '__root__'
     | '/'
+    | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ProjectsOrganizationIdRoute: typeof ProjectsOrganizationIdRoute
   DiscoveryOrganizationIdProjectIdRoute: typeof DiscoveryOrganizationIdProjectIdRoute
   PrdOrganizationIdProjectIdRoute: typeof PrdOrganizationIdProjectIdRoute
 }
@@ -78,6 +91,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$organizationId': {
+      id: '/projects/$organizationId'
+      path: '/projects/$organizationId'
+      fullPath: '/projects/$organizationId'
+      preLoaderRoute: typeof ProjectsOrganizationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discovery/$organizationId/$projectId': {
@@ -99,6 +119,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ProjectsOrganizationIdRoute: ProjectsOrganizationIdRoute,
   DiscoveryOrganizationIdProjectIdRoute: DiscoveryOrganizationIdProjectIdRoute,
   PrdOrganizationIdProjectIdRoute: PrdOrganizationIdProjectIdRoute,
 }

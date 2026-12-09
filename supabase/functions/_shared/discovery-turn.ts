@@ -329,7 +329,7 @@ export function replyStreamHead(value: unknown, args: DiscoveryReserveArgs): {
   const opening = billing === 'opening' || prepared?.reply?.opening === true;
   return {
     messageId, textId: 'reply', replay: null,
-    prefix: replyPrefix(opening, prepared?.reply?.discoveryFileCount ?? 0) + (prepared?.reply?.fileReports ? `${prepared.reply.fileReports}\n\n` : ''),
+    prefix: replyPrefix(opening ? reservation.need.title : null, prepared?.reply?.discoveryFileCount ?? 0) + (prepared?.reply?.fileReports ? `${prepared.reply.fileReports}\n\n` : ''),
   };
 }
 
@@ -377,7 +377,7 @@ async function actReply(
   const planWith = (toolInput: unknown) => planReplyTurn({
     current, need: reservation.need.description ?? reservation.need.title,
     answers: reply.answers, userMessageId: reply.userMessageId, round: reservation.turn.seq,
-    toolInput, plan: topicPlan, topicIds: reply.topicIds, opening: reply.opening, discoveryFileCount: reply.discoveryFileCount,
+    toolInput, plan: topicPlan, topicIds: reply.topicIds, openingTitle: reply.opening ? reservation.need.title : null, discoveryFileCount: reply.discoveryFileCount,
   });
   const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
   let plan = planWith(toolInput);

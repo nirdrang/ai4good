@@ -7,8 +7,8 @@ describe('raw intake audit snapshots', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-snapshot'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
-      description: 'We need a shared rota for our teams.', urgency: 'this_quarter',
+      organizationId: ngo.organizationId, title: 'Shift rota',
+      description: 'We need a shared rota for our teams.', urgency: 'soon',
     });
     expect(started.ok).toBe(true);
     if (!started.ok) return;
@@ -34,8 +34,8 @@ describe('raw intake audit snapshots', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-snapshot-edits'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
-      description: 'We need a shared rota for our teams.', urgency: 'this_quarter',
+      organizationId: ngo.organizationId, title: 'Shift rota',
+      description: 'We need a shared rota for our teams.', urgency: 'soon',
     });
     expect(started.ok).toBe(true);
     if (!started.ok) return;
@@ -44,7 +44,7 @@ describe('raw intake audit snapshots', () => {
     const snapshots = await sut.intakeSnapshots(request.projectId);
     expect(snapshots).toHaveLength(1);
     expect(await sut.saveNeed(ngo.session, {
-      ...request, patch: { description: 'The rota also needs team contact details.', urgency: 'soon' },
+      ...request, patch: { description: 'The rota also needs team contact details.', urgency: 'urgent' },
     })).toMatchObject({ ok: true, changed: true });
     const repeated = await sut.submitNeed(ngo.session, request);
     expect(repeated).toMatchObject({ ok: true, changed: false });
@@ -54,7 +54,7 @@ describe('raw intake audit snapshots', () => {
     expect(repeated.need.urgency).not.toBe(snapshots[0].detail.urgency);
     const second = await sut.startNeed(ngo.session, {
       organizationId: ngo.organizationId, title: 'Grant tracker',
-      description: 'We need a shared record of reporting deadlines.', urgency: 'no_deadline',
+      description: 'We need a shared record of reporting deadlines.', urgency: 'flexible',
     });
     expect(second.ok).toBe(true);
     if (!second.ok) return;

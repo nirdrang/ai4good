@@ -191,6 +191,14 @@ export function readPrdSnapshot(
   });
 }
 
+export function readIntakeHome(accountId: string, organizationId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('intake_home', { p_account_id: accountId, p_organization_id: organizationId });
+}
+
+export function readPublicCards(accountId: string | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('public_project_cards', { p_account_id: accountId });
+}
+
 const PROJECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The repository id is GitHub's. The bound project, if any, is a service-role lookup. */

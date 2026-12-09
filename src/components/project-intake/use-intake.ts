@@ -389,12 +389,18 @@ export function useIntake(port: IntakePort, start: StartView) {
       fix: (field: "title" | "description") => dispatch({ type: "fix", field }),
       askDiscard: () => dispatch({ type: "ask-discard" }),
       keepDraft: () => dispatch({ type: "keep-draft" }),
-      discard: () => {
+      discard: async () => {
         clearTimeout(saveTimer.current);
+        const pending = savePending.current;
         savePending.current = false;
         saveRevision.current += 1;
-        dispatch({ type: "discard" });
-        void enqueue(() => port.discardDraft());
+        const result = await enqueue(() => port.discardDraft());
+        if (result.ok) {
+          dispatch({ type: "discard" });
+          return;
+        }
+        dispatch({ type: "keep-draft" });
+        if (pending) edit({});
       },
       ack: (checked: boolean) => dispatch({ type: "ack", checked }),
       post: async () => {

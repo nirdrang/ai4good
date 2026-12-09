@@ -12,12 +12,12 @@ export function IntakeShell() {
         key={signIns}
         port={fixture.port}
         start={signIns === 0 ? fixture.start : "home"}
-        discoveryChat={
+        discoveryChat={() => (
           <p className="m-0 border-t border-border pt-2.5 text-sm text-muted-foreground">
             This sample ends after the first message. The planning chat continues on its own
             screen.
           </p>
-        }
+        )}
         onSignIn={() => {
           fixture.signIn();
           setSignIns((count) => count + 1);
