@@ -578,9 +578,11 @@ function OpenItem({
             >
               {item.key ? TEXT.review.neededToFinish : TEXT.review.stillToDecide}
             </span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${importanceClass(item.importance)}`}>
-              {IMPORTANCE[item.importance]}
-            </span>
+            {item.key ? null : (
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${importanceClass(item.importance)}`}>
+                {IMPORTANCE[item.importance]}
+              </span>
+            )}
           </div>
           {item.reopenedBy ? <p className="break-words text-sm font-semibold">{item.reopenedBy}</p> : null}
           <p className="break-words text-sm text-muted-foreground">{item.why}</p>

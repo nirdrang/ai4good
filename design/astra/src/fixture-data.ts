@@ -520,7 +520,7 @@ function midState(paid: boolean): DiscoveryState {
       title: rules.title,
       required: true,
       key: false,
-      importance: "suggested",
+      importance: "later",
       why: "The tool needs limits once volunteers book themselves.",
       suggestion: "Weekly shift limit",
       plannedQuestion: rules.question,

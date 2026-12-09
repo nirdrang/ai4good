@@ -1,6 +1,6 @@
 import type { BriefSnapshot, DiscoveryFile } from "@/lib/discovery-stream";
-import { IMPORTANCE, SCREEN, TEXT } from "./a11y";
-import { fileTookLine, openForReview, reviewSections } from "./model";
+import { SCREEN, TEXT } from "./a11y";
+import { fileTookLine, importanceText, openForReview, reviewSections } from "./model";
 
 export function DiscoveryDocument({
   projectTitle,
@@ -31,7 +31,7 @@ export function DiscoveryDocument({
           <ul className="flex flex-col gap-2">
             {open.map((item) => (
               <li key={item.topicId} className="break-words text-sm">
-                {item.topicTitle}. {IMPORTANCE[item.importance]}. {item.why}
+                {item.topicTitle}. {importanceText(item.key, item.importance)}. {item.why}
               </li>
             ))}
           </ul>

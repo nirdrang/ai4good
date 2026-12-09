@@ -12,6 +12,7 @@ import {
   confirmationCurrent,
   currentQuestions,
   fileRows,
+  importanceText,
   progressOf,
   questionRows,
   resetClock,
@@ -174,6 +175,12 @@ function Loaded({
       reviewReason(discovery.brief, discovery.brief.topics.find((topic) => topic.id === question.topicId)),
     ]),
   );
+  const importances = Object.fromEntries(
+    visible.map((question) => {
+      const topic = discovery.brief.topics.find((item) => item.id === question.topicId);
+      return [question.id, importanceText(topic?.key === true, question.importance)];
+    }),
+  );
   const readiness = reviewReadiness(discovery.brief);
   const lastMessage = discovery.messages[discovery.messages.length - 1];
   const thinking =
@@ -240,6 +247,7 @@ function Loaded({
       focusNonce={discovery.focus?.nonce ?? 0}
       tags={tags}
       reasons={reasons}
+      importances={importances}
       oneAtATime={discovery.oneAtATime}
       canToggle={!phone && (discovery.oneAtATime || questions.length > 1)}
       compact={phone}

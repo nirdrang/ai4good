@@ -2,11 +2,12 @@ import { useEffect, useId, useRef } from "react";
 import type { BriefQuestion } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { BRIEF_STATUS, IMPORTANCE, NAME, TEXT } from "./a11y";
+import { BRIEF_STATUS, NAME, TEXT } from "./a11y";
 import { answerText, type Draft } from "./model";
 
 export function QuestionGroup({
   question,
+  importance,
   draft,
   inReplyBox,
   replyBox,
@@ -22,6 +23,7 @@ export function QuestionGroup({
   canSave,
 }: {
   question: BriefQuestion;
+  importance: string;
   draft: Draft | undefined;
   inReplyBox: boolean;
   replyBox: boolean;
@@ -48,7 +50,7 @@ export function QuestionGroup({
   const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
   const about = (
     <>
-      <p className="text-sm">{IMPORTANCE[question.importance]}</p>
+      <p className="text-sm">{importance}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
     </>
   );

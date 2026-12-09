@@ -24,6 +24,10 @@ export function topicSettled(topic: BriefTopic): boolean {
   return topic.state.kind === "agreed" && topic.needsReview !== true;
 }
 
+export function importanceText(key: boolean, importance: Importance): string {
+  return key ? TEXT.review.neededToFinish : IMPORTANCE[importance];
+}
+
 export function confirmationCurrent(brief: BriefSnapshot, confirmation: Confirmation | null): boolean {
   return confirmation !== null && confirmation.revision === brief.revision;
 }
@@ -449,7 +453,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
   }
   for (const topic of brief.topics) {
     const question = brief.questions.find((item) => item.topicId === topic.id) ?? null;
-    const importance = IMPORTANCE[topic.importance];
+    const importance = importanceText(topic.key, topic.importance);
     const questionLine = `Question: ${question?.text ?? topic.plannedQuestion}`;
     if (topic.needsReview === true) {
       const text =

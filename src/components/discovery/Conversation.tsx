@@ -31,6 +31,7 @@ export function Conversation({
   focusNonce,
   tags,
   reasons,
+  importances,
   oneAtATime,
   canToggle,
   canAdvance,
@@ -60,6 +61,7 @@ export function Conversation({
   focusNonce: number;
   tags: Readonly<Record<string, "carried" | "changing" | "review" | null>>;
   reasons: Readonly<Record<string, string | null>>;
+  importances: Readonly<Record<string, string>>;
   oneAtATime: boolean;
   canToggle: boolean;
   canAdvance: boolean;
@@ -214,6 +216,7 @@ export function Conversation({
         <QuestionGroup
           key={question.id}
           question={question}
+          importance={importances[question.id] ?? ""}
           draft={drafts[question.id]}
           inReplyBox={bound === question.id}
           replyBox={replyBox}

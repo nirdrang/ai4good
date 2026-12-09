@@ -34,6 +34,16 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop' }, async (screen) => {
       const before = await screen.modelCalls();
       const info = screen.chat.question(given.open[1].question);
+      if (!screen.backend) {
+        const card = await info.text();
+        expect(card, 'a key question shows Needed to finish in the chat').toContain(TEXT.review.neededToFinish);
+        expect(card, 'a key question never shows Can wait').not.toContain(IMPORTANCE.later);
+        await screen.brief.open();
+        const keyBrief = await screen.brief.text();
+        const infoAt = keyBrief.indexOf(given.open[1].title);
+        expect(keyBrief.slice(infoAt, keyBrief.indexOf('Question:', infoAt)), 'the brief shows Needed to finish for the key topic').toContain(TEXT.review.neededToFinish);
+        await screen.brief.back();
+      }
       await info.pick(given.open[1].suggested);
       await screen.composer.send();
       const calls = await screen.modelCalls();
@@ -61,12 +71,17 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
       expect(await owner.suggestedCount(), 'the owner question has one Suggested option').toBe(1);
       expect(await measure.suggestedCount(), 'the measure question has one Suggested option').toBe(1);
       if (!screen.backend) {
-        expect(await owner.text(), 'the owner question shows Needed before build').toContain('Needed before build');
+        expect(await owner.text(), 'the key owner question shows Needed to finish').toContain(TEXT.review.neededToFinish);
         expect(await measure.text(), 'the measure question shows A suggestion exists').toContain('A suggestion exists');
       }
       expect(await screen.modelCalls(), 'opening the brief makes no model call').toEqual(calls);
       await screen.review.open();
       expect(await screen.modelCalls(), 'opening Finish makes no model call').toEqual(calls);
+      if (!screen.backend) {
+        const row = await screen.review.openItem(given.open[0].title);
+        expect(row, 'the review shows the key topic as Needed to finish').toContain(TEXT.review.neededToFinish);
+        expect(row, 'the review shows one importance for a key topic').not.toContain(IMPORTANCE.needed);
+      }
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'desktop' }, async (screen) => {
       const first = GIVEN['first-reply'];
