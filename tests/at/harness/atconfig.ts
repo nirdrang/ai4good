@@ -106,7 +106,7 @@ export const AT_CONFIG = {
     value: FILE_MAX_BYTES / (1024 * 1024),
     unit: 'mb',
     source:
-      'FILE_MAX_BYTES in supabase/functions/_shared/discovery-files.ts, 10 MB since the file types and size caps work merged on 2026-10-25. It replaced the 25 MB set by the founder on 2026-08-07, because a larger upload runs near the edge function memory limit.',
+      'FILE_MAX_BYTES in supabase/functions/_shared/discovery-files.ts, 10 MB since the file types and size caps work merged on 2026-10-25. It replaced the 25 MB set by the founder on 2026-08-07.',
   },
   filePerProjectSizeCapMb: {
     name: 'total uploaded file size per project',
