@@ -1392,12 +1392,24 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       const changed = await eventually('an edit after publishing makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > edited);
       expect(await screen.review.title(), 'an edit after publishing keeps the published status').toBe(TEXT.review.heading.published);
       expect(await screen.review.text(), 'the review says the change goes live when it is confirmed').toContain(TEXT.review.publishedChange(SCREEN.finish.name));
+      if (!screen.backend) {
+        await screen.match.open();
+        const live = await screen.match.text();
+        expect(live, 'Volunteer match shows the brief volunteers see').toContain(TEXT.review.statusPublishedChip);
+        expect(live, 'volunteers still see the confirmed wording').toContain(`${given.need} Some volunteers need a printed rota.`);
+        expect(live, 'an unconfirmed edit is not live for volunteers').not.toContain('Two kitchens open on Sundays.');
+        await screen.match.viewBrief();
+      }
       await screen.review.tick(TEXT.ack.reviewed(changed));
       await screen.review.tick(TEXT.ack.gaps(2));
       await screen.review.tick(TEXT.ack.data);
       await screen.review.finish();
       await eventually('confirming the change shows the status screen', () => screen.status.visible(), (visible) => visible);
       expect(await screen.status.text(), 'after confirming the change the project stays published').toContain(TEXT.review.statusPublished);
+      if (!screen.backend) {
+        await screen.match.open();
+        expect(await screen.match.text(), 'a confirmed change goes live for volunteers').toContain(`${given.need} Two kitchens open on Sundays.`);
+      }
     });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();

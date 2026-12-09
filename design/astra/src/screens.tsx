@@ -12,7 +12,7 @@ import {
 import type { DiscoveryPort } from "@/components/discovery";
 import { SCREEN, TEXT } from "@/components/discovery/a11y";
 import { confirmationCurrent, topicSettled } from "@/components/discovery/model";
-import type { DiscoveryState, DiscoveryUsage } from "@/lib/discovery-stream";
+import type { BriefSnapshot, DiscoveryState, DiscoveryUsage } from "@/lib/discovery-stream";
 import {
   Badge,
   Button,
@@ -391,8 +391,7 @@ export function Intake({ state, setState, navigate, notify }: ScreenProps) {
   );
 }
 
-function briefLines(discovery: DiscoveryState): string[] {
-  const brief = discovery.brief;
+function briefLines(brief: BriefSnapshot): string[] {
   const lines = [brief.need.text];
   if (brief.usersToday) lines.push(brief.usersToday.text);
   for (const topic of brief.topics) {
@@ -430,6 +429,7 @@ export function Publish({
   }, [port]);
   const confirmed = discovery !== null && confirmationCurrent(discovery.brief, discovery.confirmation);
   const published = discovery?.published === true;
+  const shown = published ? discovery?.publishedBrief : discovery?.brief;
   return (
     <>
       <PageTitle
@@ -454,8 +454,8 @@ export function Publish({
                   : "Planning chat not finished"}
           </Badge>
           <h2>{discovery ? discovery.project.title : state.intake.title || "Your project"}</h2>
-          {discovery && (confirmed || published) ? (
-            briefLines(discovery).map((line, index) => (
+          {shown && (confirmed || published) ? (
+            briefLines(shown).map((line, index) => (
               <p key={`${index}:${line}`} style={{ whiteSpace: "pre-wrap" }}>
                 {line}
               </p>
@@ -476,6 +476,7 @@ export function Publish({
               <Check size={16} />A person at ai4good reviews the project after it is published.
             </p>
           </div>
+          {published && !confirmed ? <p className="callout">{TEXT.review.publishedChange(SCREEN.finish.name)}</p> : null}
           {published ? (
             <div className="callout" data-testid="publish-status">
               <strong>{TEXT.review.publishedTitle}</strong>

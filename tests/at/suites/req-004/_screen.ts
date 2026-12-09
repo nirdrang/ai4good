@@ -405,6 +405,19 @@ export class DiscoveryPage {
     },
   };
 
+  readonly match = {
+    open: async (): Promise<void> => {
+      if (!(await this.page.visible([{ testId: 'nav-publish' }]))) await this.page.click([{ testId: 'toggle-navigation' }]);
+      await this.page.click([{ testId: 'nav-publish' }]);
+      await eventually('Volunteer match opens', () => this.page.visible([{ testId: 'publish-view-scope' }]), (open) => open);
+    },
+    text: (): Promise<string> => this.page.text([{ role: 'main' }]),
+    viewBrief: async (): Promise<void> => {
+      await this.page.click([{ testId: 'publish-view-scope' }]);
+      await eventually('View your brief opens the review', () => this.page.visible([this.reviewRoot()]), (open) => open);
+    },
+  };
+
   readonly phoneReview = {
     jumpText: (): Promise<string> => this.page.text([{ testId: 'open-jump' }]),
     jump: (): Promise<void> => this.page.click([{ testId: 'open-jump' }]),

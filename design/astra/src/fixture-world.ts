@@ -486,7 +486,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!state.confirmation || state.confirmation.revision !== input.revision || state.brief.revision !== input.revision) {
         return refusal("not-confirmed", "Finish the planning chat before you publish the brief.");
       }
-      commit({ ...state, published: true });
+      commit({ ...state, published: true, publishedBrief: structuredClone(state.brief) });
       return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {
@@ -516,7 +516,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
           reason: topic.why,
         })),
       };
-      commit({ ...state, confirmation });
+      commit({ ...state, confirmation, ...(state.published ? { publishedBrief: structuredClone(state.brief) } : {}) });
       return { ok: true, value: structuredClone(confirmation) };
     },
     fileRefusal,

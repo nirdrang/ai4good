@@ -131,6 +131,8 @@ export type DiscoveryState = {
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
   published?: boolean;
+  /** The brief volunteers see while published: the revision confirmed last, not later unconfirmed edits. */
+  publishedBrief?: BriefSnapshot;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */
