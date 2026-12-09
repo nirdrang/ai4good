@@ -25,6 +25,8 @@ export function Conversation({
   questions,
   drafts,
   bound,
+  target = null,
+  settled = true,
   replyBox,
   highlight,
   focusId,
@@ -55,6 +57,8 @@ export function Conversation({
   questions: readonly BriefQuestion[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
+  target?: string | null;
+  settled?: boolean;
   replyBox: boolean;
   highlight: { messageId: string; text: string } | null;
   focusId: string | null;
@@ -94,6 +98,7 @@ export function Conversation({
   const intentRef = useRef(true);
   const adjustingRef = useRef(false);
   const openedAt = useRef(lastAssistantId);
+  const showTarget = useRef(true);
   intentRef.current = followRef.current;
   const presented = presentMessages(messages);
   const introAt = presented.findIndex((message) => message.role === "assistant");
@@ -110,11 +115,25 @@ export function Conversation({
     const atLoad = lastAssistantId === openedAt.current;
     const count = node.querySelectorAll(`article[aria-label="${NAME.aiReply}"]`).length;
     const pinTop = atLoad ? count <= 1 || reply.offsetHeight > node.clientHeight : intentRef.current;
+    showTarget.current = true;
     if (!atLoad && !pinTop) return;
     adjustingRef.current = true;
     node.scrollTop = pinTop ? topIn(node, anchorOf(node, reply)) : node.scrollHeight;
     adjustingRef.current = false;
   }, [lastAssistantId]);
+  const shownIds = (thinking ? [] : questions).map((question) => question.id);
+  const targetAt = target === null ? -1 : shownIds.indexOf(target);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node || !settled || !showTarget.current) return;
+    showTarget.current = false;
+    if (node.querySelectorAll(`article[aria-label="${NAME.aiReply}"]`).length <= 1) return;
+    const card = node.querySelectorAll('[data-testid="answer-card"]').item(targetAt);
+    if (!(card instanceof HTMLElement)) return;
+    adjustingRef.current = true;
+    node.scrollTop = topIn(node, card);
+    adjustingRef.current = false;
+  }, [lastAssistantId, settled, targetAt]);
   function onLogScroll() {
     if (adjustingRef.current) return;
     const node = scroller.current;

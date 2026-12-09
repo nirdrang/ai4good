@@ -847,6 +847,18 @@ function revisionOf(text: string): number {
   return Number(match[1]);
 }
 
+async function expectQuestionShown(screen: DiscoveryPage, question: string, what: string): Promise<void> {
+  await eventually(
+    what,
+    async () => {
+      const log = await screen.conversationBox();
+      const heading = await screen.chat.question(question).headingBox();
+      return heading.y >= log.y - 0.5 && heading.y + heading.height <= log.y + log.height + 0.5;
+    },
+    (shown) => shown,
+  );
+}
+
 atTest('AT-004.76', 'the phone chat shows the first question and one message box', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
   default: pendingUntilWired('AT-004.76'),
   loop: async (ctx) => {
@@ -935,6 +947,12 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await priority.isAsked(), 'the question the box no longer names stays open').toBe(true);
     });
     const mid = GIVEN['mid-interview'];
+    for (const scenario of ['mid-interview', 'mid-interview-paid', 'daily-empty'] as const) {
+      await withDiscovery(ctx, { scenario, viewport: 'phone' }, async (screen) => {
+        expect(await screen.composer.answering(), `${scenario}: the message box names the question it answers`).toBe(TEXT.answering(mid.open[0].question));
+        await expectQuestionShown(screen, mid.open[0].question, `${scenario}: the chat opens on the question the message box answers`);
+      });
+    }
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const typed = 'Our operations lead, with help from Sam';
       expect(await screen.composer.answering(), 'the message box names the question it answers').toBe(TEXT.answering(mid.open[0].question));
@@ -945,6 +963,10 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         () => screen.header.text('progress-label'),
         (label) => label === TEXT.topicsAnswered(3, 6),
       );
+      const answering = await eventually('the message box moves to the next question', () => screen.composer.answering(), (text) => text !== TEXT.answering(mid.open[0].question));
+      const next = [mid.open[1].question, mid.next.question].find((question) => TEXT.answering(question) === answering);
+      expect(next, 'the message box answers a question the AI asked').toBeDefined();
+      await expectQuestionShown(screen, next!, 'after a reply the chat shows the question the message box answers');
       expect(await screen.chat.question(mid.open[0].question).isAsked(), 'the answered question leaves the chat').toBe(false);
       await screen.brief.open();
       expect(await screen.brief.text(), 'the typed answer is in the brief').toContain(typed);

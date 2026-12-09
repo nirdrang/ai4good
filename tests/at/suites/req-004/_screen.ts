@@ -33,6 +33,7 @@ type QuestionGroupObject = {
   isPressed(label: string): Promise<boolean>;
   suggestedCount(): Promise<number>;
   text(): Promise<string>;
+  headingBox(): Promise<Box>;
   tag(): Promise<string | null>;
   hasFocus(): Promise<boolean>;
   saveChange(): Promise<void>;
@@ -80,6 +81,7 @@ function questionGroup(page: ScreenPage, text: string): QuestionGroupObject {
     },
     suggestedCount: () => page.count([...root, { text: TEXT.suggested }]),
     text: () => page.text(root),
+    headingBox: () => waitBox(page, [...root, { role: 'heading', position: 0 }], `the heading of ${text}`),
     async tag() {
       const body = await page.text(root);
       if (body.includes(TEXT.changing)) return TEXT.changing;

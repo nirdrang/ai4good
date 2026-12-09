@@ -241,6 +241,8 @@ function Loaded({
       questions={visible}
       drafts={discovery.drafts}
       bound={discovery.bound}
+      target={discovery.answering?.id ?? null}
+      settled={!discovery.replying}
       replyBox={phone && !finished}
       highlight={discovery.highlight}
       focusId={discovery.focus?.id ?? null}
