@@ -33,6 +33,8 @@ export function QuestionGroup({
   canSave?: boolean;
 }) {
   const headingId = useId();
+  const card = useRef<HTMLDivElement>(null);
+  const touched = useRef(false);
   const firstOption = useRef<HTMLButtonElement>(null);
   const ownField = useRef<HTMLTextAreaElement>(null);
   const focusOwn = useRef(false);
@@ -43,7 +45,9 @@ export function QuestionGroup({
     if (!focused) return;
     const node = firstOption.current;
     if (!node) return;
+    touched.current = false;
     const timer = window.setTimeout(() => {
+      if (touched.current || card.current?.contains(document.activeElement)) return;
       node.scrollIntoView({ block: "center" });
       node.focus();
     }, 300);
@@ -56,8 +60,12 @@ export function QuestionGroup({
   }, [writing]);
   return (
     <div
+      ref={card}
       role="group"
       aria-labelledby={headingId}
+      onPointerDown={() => {
+        touched.current = true;
+      }}
       data-testid="answer-card"
       className={`flex flex-col rounded-lg border border-border ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}
     >
