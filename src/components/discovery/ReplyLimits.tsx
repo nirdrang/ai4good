@@ -76,10 +76,12 @@ function LimitsBody({ usage, onBuyFuel }: { usage: DiscoveryUsage; onBuyFuel?: (
 
 export function LimitsSide({
   usage,
+  back,
   onBuyFuel,
   onClose,
 }: {
   usage: DiscoveryUsage;
+  back: string;
   onBuyFuel?: () => void;
   onClose(): void;
 }) {
@@ -91,8 +93,8 @@ export function LimitsSide({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{TEXT.replyLimits}</h2>
-        <Button type="button" variant="outline" data-testid="back-to-chat" className="h-auto min-h-11" onClick={onClose}>
-          {SCREEN.backToChat.name}
+        <Button type="button" variant="outline" data-testid="limits-back" className="h-auto min-h-11" onClick={onClose}>
+          {back}
         </Button>
       </div>
       <LimitsBody usage={usage} onBuyFuel={onBuyFuel} />
@@ -102,10 +104,12 @@ export function LimitsSide({
 
 export function LimitsDialog({
   usage,
+  back,
   onBuyFuel,
   onClose,
 }: {
   usage: DiscoveryUsage;
+  back: string;
   onBuyFuel?: () => void;
   onClose(): void;
 }) {
@@ -117,8 +121,8 @@ export function LimitsDialog({
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b p-3">
-          <Button type="button" variant="outline" data-testid="back-to-chat" className="h-auto min-h-11" onClick={onClose}>
-            {SCREEN.backToChat.name}
+          <Button type="button" variant="outline" data-testid="limits-back" className="h-auto min-h-11" onClick={onClose}>
+            {back}
           </Button>
           <DialogTitle className="text-base">{SCREEN.limitsFull.name}</DialogTitle>
         </div>

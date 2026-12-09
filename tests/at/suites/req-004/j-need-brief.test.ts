@@ -1024,9 +1024,18 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         await screen.account.open();
         expect(await screen.account.limitsText(), 'the review Account menu offers Reply limits').toBe(TEXT.accountLimits(3));
         await screen.account.openLimits();
-        expect(await screen.limits.text(), 'Reply limits from the review opens with the free count').toContain(TEXT.limitsHeadline(3));
+        const fromReview = await screen.limits.text();
+        expect(fromReview, 'Reply limits from the review opens with the free count').toContain(TEXT.limitsHeadline(3));
+        expect(fromReview, 'Reply limits from the review leads back to the review').toContain(SCREEN.backToReview.name);
+        if (viewport === 'desktop') {
+          const beside = await screen.limits.box();
+          const need = await screen.review.sectionBox(TEXT.review.need);
+          expect(beside.x, 'Reply limits sits beside the review on desktop').toBeGreaterThanOrEqual(need.x + need.width - 1);
+        }
         await screen.limits.back();
-        expect(await screen.composer.value(), 'Reply limits from the review returns to the chat with the draft').toBe(draft);
+        expect(await screen.review.readyVisible(), 'Back from Reply limits returns to the review').toBe(true);
+        await screen.review.back();
+        expect(await screen.composer.value(), 'the chat keeps the draft after Reply limits from the review').toBe(draft);
       });
       await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
         expect(await screen.usage.line(), 'with no free replies left the line says so').toContain('No free replies left today');

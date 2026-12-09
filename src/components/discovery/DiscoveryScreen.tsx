@@ -328,7 +328,7 @@ function Loaded({
             {showFile ? (
               fileOverlay
             ) : discovery.panel?.kind === "limits" ? (
-              <LimitsSide usage={discovery.usage} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -366,7 +366,7 @@ function Loaded({
         />
       ) : null}
       {phone && discovery.panel?.kind === "limits" ? (
-        <LimitsDialog usage={discovery.usage} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog

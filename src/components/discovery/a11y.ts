@@ -31,6 +31,7 @@ export const SCREEN = {
   briefSide: { role: "complementary", name: "Your live brief" },
   briefFull: { role: "dialog", name: "Your live brief" },
   backToChat: { role: "button", name: "Back to chat" },
+  backToReview: { role: "button", name: "Back to review" },
   files: { role: "region", name: "Your files" },
   addFile: { role: "button", name: "Add a file" },
   chooser: { role: "dialog", name: "Add a file" },

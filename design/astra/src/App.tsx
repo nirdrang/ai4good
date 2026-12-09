@@ -211,15 +211,13 @@ function DiscoveryRoutes({
   navigate,
   onBuyFuel,
   showLimits,
-  onOpenLimits,
 }: {
   route: Route;
   port: DiscoveryPort;
   draftKey: string;
   navigate: (next: Route) => void;
   onBuyFuel: () => void;
-  showLimits: number | null;
-  onOpenLimits: () => void;
+  showLimits: { route: Route; nonce: number } | null;
 }) {
   const [returnFocus, setReturnFocus] = useState<{ questionId: string; nonce: number } | null>(null);
   const nonce = useRef(0);
@@ -232,7 +230,7 @@ function DiscoveryRoutes({
           account={SIGNED_IN}
           active={showChat}
           returnFocus={returnFocus}
-          showLimits={showLimits}
+          showLimits={showLimits?.route === "discovery" ? showLimits.nonce : null}
           draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
           onBuyFuel={onBuyFuel}
@@ -246,7 +244,8 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
-          onOpenLimits={onOpenLimits}
+          onBuyFuel={onBuyFuel}
+          showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
         />
       ) : null}
     </>
@@ -282,7 +281,7 @@ function Workspace() {
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [limitsRequest, setLimitsRequest] = useState<number | null>(null);
+  const [limitsRequest, setLimitsRequest] = useState<{ route: Route; nonce: number } | null>(null);
   const [dark, setDark] = useState(() => {
     let stored: string | null = null;
     try {
@@ -352,12 +351,13 @@ function Workspace() {
   }, [world]);
   useEffect(() => {
     if (route === "discovery" || route === "discovery-review") cameFrom.current = route;
-    if (route !== "discovery") setLimitsRequest(null);
+    setLimitsRequest((current) => (current?.route === route ? current : null));
   }, [route]);
   function openLimits() {
     setAccountOpen(false);
-    setLimitsRequest(Date.now());
-    navigate("discovery");
+    const target = route === "discovery-review" ? route : "discovery";
+    setLimitsRequest({ route: target, nonce: Date.now() });
+    navigate(target);
   }
   const [prdSelection] = useState(() => prdShellSelection());
   const [prdViewer, setPrdViewer] = useState(prdSelection.viewer);
@@ -559,7 +559,6 @@ function Workspace() {
               navigate={navigate}
               onBuyFuel={() => navigate("funding")}
               showLimits={limitsRequest}
-              onOpenLimits={openLimits}
             />
           )}
           {route === "prd-workspace" && prdPort && (

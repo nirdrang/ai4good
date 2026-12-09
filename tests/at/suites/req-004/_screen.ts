@@ -318,7 +318,7 @@ export class DiscoveryPage {
     box: (): Promise<Box> => waitBox(this.page, [this.limitsRoot()], 'Reply limits'),
     text: (): Promise<string> => this.page.text([this.limitsRoot()]),
     back: async (): Promise<void> => {
-      await this.page.click([this.limitsRoot(), { testId: 'back-to-chat' }]);
+      await this.page.click([this.limitsRoot(), { testId: 'limits-back' }]);
       await eventually('Reply limits closes', () => this.page.visible([this.limitsRoot()]), (open) => open === false);
     },
   };

@@ -16,7 +16,7 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
-import { AccountLimits } from "./ReplyLimits";
+import { AccountLimits, LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useIsPhone } from "./use-is-phone";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
@@ -25,13 +25,15 @@ export function DiscoveryReview({
   port,
   account,
   onBackToChat,
-  onOpenLimits,
+  onBuyFuel,
+  showLimits = null,
   draftKey = null,
 }: {
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
-  onOpenLimits(): void;
+  onBuyFuel?: () => void;
+  showLimits?: number | null;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -61,7 +63,8 @@ export function DiscoveryReview({
       account={account}
       initial={loaded}
       onBackToChat={onBackToChat}
-      onOpenLimits={onOpenLimits}
+      onBuyFuel={onBuyFuel}
+      showLimits={showLimits}
       draftKey={draftKey}
     />
   );
@@ -72,41 +75,61 @@ function Loaded({
   account,
   initial,
   onBackToChat,
-  onOpenLimits,
+  onBuyFuel,
+  showLimits,
   draftKey,
 }: {
   port: DiscoveryPort;
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
-  onOpenLimits(): void;
+  onBuyFuel?: () => void;
+  showLimits: number | null;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
   const review = useDiscoveryReview(port, initial, draftKey);
   const [seenRevision, setSeenRevision] = useState<number | null>(null);
+  const [limitsOpen, setLimitsOpen] = useState(false);
+  useEffect(() => {
+    if (showLimits !== null) setLimitsOpen(true);
+  }, [showLimits]);
   const finished = confirmationCurrent(review.brief, review.confirmation);
   const accountMenu = (
     <AccountMenu
       account={account}
       organizationName={review.project.organizationName}
       freeLeft={review.usage.dailyLeft}
-      onOpenLimits={onOpenLimits}
+      onOpenLimits={() => setLimitsOpen(true)}
     />
   );
-  if (finished && seenRevision !== review.confirmation?.revision) {
-    return (
-      <Finished
-        review={review}
-        account={accountMenu}
-        onBackToChat={onBackToChat}
-        onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
-      />
-    );
-  }
+  const status = finished && seenRevision !== review.confirmation?.revision;
+  const limitsProps = {
+    usage: review.usage,
+    back: SCREEN.backToReview.name,
+    onBuyFuel,
+    onClose: () => setLimitsOpen(false),
+  };
+  const limitsSide = limitsOpen && !phone && !status ? <LimitsSide {...limitsProps} /> : null;
+  const limitsDialog = limitsOpen && !limitsSide ? <LimitsDialog {...limitsProps} /> : null;
   const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeenRevision(null)} /> : null;
-  if (phone) return <PhoneReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />;
-  return <DesktopReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />;
+  return (
+    <>
+      {status ? (
+        <Finished
+          review={review}
+          account={accountMenu}
+          onBackToChat={onBackToChat}
+          onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
+        />
+      ) : phone ? (
+        <PhoneReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />
+      ) : (
+        <DesktopReview review={review} account={accountMenu} banner={banner} side={limitsSide} onBackToChat={onBackToChat} />
+      )}
+      {limitsDialog}
+    </>
+  );
 }
 
 function AccountMenu({
@@ -166,11 +189,13 @@ function DesktopReview({
   review,
   account,
   banner,
+  side,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
   account: ReactNode;
   banner: ReactNode;
+  side: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
   return (
@@ -187,12 +212,16 @@ function DesktopReview({
           <ReviewBody review={review} phone={false} onBackToChat={onBackToChat} />
         </article>
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
-          {banner ? null : <ConfirmCard review={review} />}
-          <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
-            <h2 className="text-sm font-semibold">{TEXT.review.nextTitle}</h2>
-            <p className="text-sm">{TEXT.review.nextBody}</p>
-            <BackButton onBackToChat={onBackToChat} />
-          </div>
+          {side ?? (
+            <>
+              {banner ? null : <ConfirmCard review={review} />}
+              <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
+                <h2 className="text-sm font-semibold">{TEXT.review.nextTitle}</h2>
+                <p className="text-sm">{TEXT.review.nextBody}</p>
+                <BackButton onBackToChat={onBackToChat} />
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </div>
