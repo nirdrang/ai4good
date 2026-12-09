@@ -1071,6 +1071,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
     const [rules, measure] = given.open;
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
+      expect(await screen.review.title(), 'before finishing the title asks for a review').toBe(TEXT.review.heading.open);
       const need = await screen.review.sectionBox('The need');
       expect(need.y, 'the brief comes before the open questions').toBeLessThan((await screen.review.openBox()).y);
       for (const title of ['The need', ...given.agreed.map((item) => item.title)]) {
@@ -1123,6 +1124,10 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await screen.review.finish();
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
       expect(await screen.status.text()).toContain(TEXT.review.statusSaved);
+      expect(await screen.review.title(), 'after finishing the title says the brief is saved').toMatch(
+        new RegExp(`^${TEXT.review.heading.saved} · Revision \\d+$`),
+      );
+      expect(await screen.review.landmark(), 'the page is named for its state').toBe(TEXT.review.heading.saved);
       expect(await screen.status.has('see-brief'), 'the status screen offers See your brief').toBe(true);
       await screen.status.seeBrief();
       expect(await screen.status.bannerText(), 'the reopened brief keeps its saved status').toContain(TEXT.review.savedBanner);
@@ -1141,6 +1146,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await expectPublish(screen, given);
       await screen.status.seeBrief();
       expect(await screen.status.bannerText(), 'the reopened brief keeps its published status').toContain(TEXT.review.publishedBanner);
+      expect(await screen.review.title(), 'after publishing the title says the brief is published').toBe(TEXT.review.heading.published);
       expect(await screen.review.text(), 'the confirmed brief asks for no new tick').not.toContain(retick);
       await screen.status.backToStatus();
       expect(await screen.status.text(), 'the status stays published').toContain(TEXT.review.statusPublished);
@@ -1224,13 +1230,13 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
     });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
-      await scan(screen, 'the review', [{ role: 'main', name: 'Review before you finish' }]);
+      await scan(screen, 'the review', [{ role: 'main', name: TEXT.review.heading.open }]);
     });
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'phone' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
-      await scan(screen, 'the status screen', [{ role: 'main', name: 'Review before you finish' }]);
+      await scan(screen, 'the status screen', [{ role: 'main', name: TEXT.review.heading.saved }]);
       await screen.status.findVolunteer();
-      await scan(screen, 'the publish preview', [{ role: 'main', name: 'Review before you finish' }]);
+      await scan(screen, 'the publish preview', [{ role: 'main', name: TEXT.review.heading.saved }]);
     });
     expect(small, 'every control on the phone screens is at least 44 px high').toEqual([]);
   },

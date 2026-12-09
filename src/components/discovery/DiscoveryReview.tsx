@@ -140,6 +140,11 @@ function AccountMenu({
   );
 }
 
+function headingOf(review: DiscoveryReviewController): string {
+  if (!confirmationCurrent(review.brief, review.confirmation)) return TEXT.review.heading.open;
+  return review.published ? TEXT.review.heading.published : TEXT.review.heading.saved;
+}
+
 function SavedBanner({ published, onBack }: { published: boolean; onBack(): void }) {
   return (
     <div data-testid="saved-banner" className="flex flex-col gap-2 rounded-lg bg-usage-ok/15 p-3">
@@ -169,7 +174,12 @@ function DesktopReview({
   onBackToChat(questionId: string | null): void;
 }) {
   return (
-    <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div
+      role="main"
+      aria-label={headingOf(review)}
+      data-testid="review"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+    >
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4">
         <article className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden rounded-xl border border-border p-4">
           {banner}
@@ -205,7 +215,12 @@ function PhoneReview({
   const openRef = useRef<HTMLElement>(null);
   const inView = useConfirmInView(scroller, card);
   return (
-    <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div
+      role="main"
+      aria-label={headingOf(review)}
+      data-testid="review"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+    >
       <header className="flex shrink-0 flex-col gap-2 border-b border-border pb-2">
         <div className="flex items-center justify-between gap-2">
           <Button
@@ -220,9 +235,11 @@ function PhoneReview({
           {account}
         </div>
         <div className="flex min-w-0 flex-col">
-          <h1 className="m-0 break-words text-[17px] font-bold leading-6">{SCREEN.review.name}</h1>
+          <h1 data-testid="review-title" className="m-0 break-words text-[17px] font-bold leading-6">
+            {headingOf(review)}
+          </h1>
           <span className="break-words text-[13px] text-muted-foreground">
-            {review.project.title} · {TEXT.revision(review.brief.revision)}
+            {review.project.title} · <span className="whitespace-nowrap">{TEXT.revision(review.brief.revision)}</span>
           </span>
         </div>
       </header>
@@ -279,13 +296,18 @@ function Finished({
   const open = confirmation.acceptedGaps.length;
   const published = review.published;
   return (
-    <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div
+      role="main"
+      aria-label={headingOf(review)}
+      data-testid="review"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+    >
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="flex min-w-0 flex-col gap-4 pb-4">
           <header className="flex flex-col gap-2">
             <div className="flex items-start gap-2">
-              <p className="min-w-0 flex-1 text-sm font-semibold">
-                {SCREEN.review.name} · {TEXT.revision(review.brief.revision)}
+              <p data-testid="review-title" className="min-w-0 flex-1 text-sm font-semibold">
+                {headingOf(review)} · <span className="whitespace-nowrap">{TEXT.revision(review.brief.revision)}</span>
               </p>
               {account}
             </div>
@@ -420,7 +442,7 @@ function PublishPreview({ review }: { review: DiscoveryReviewController }) {
 function DocumentHead({ review, account }: { review: DiscoveryReviewController; account: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 pb-4">
-      <p className="text-xs text-muted-foreground">{TEXT.review.crumb}</p>
+      <p data-testid="review-title" className="text-xs text-muted-foreground">{TEXT.review.crumb(headingOf(review))}</p>
       <div className="flex flex-wrap items-baseline gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-semibold">{TEXT.review.title(review.project.title)}</h1>
         <span className="text-xs">{TEXT.revision(review.brief.revision)}</span>

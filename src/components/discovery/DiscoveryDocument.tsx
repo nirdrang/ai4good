@@ -25,16 +25,18 @@ export function DiscoveryDocument({
           <p className="text-sm text-muted-foreground">{section.source}</p>
         </div>
       ))}
-      <div className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-base font-semibold">{TEXT.review.openQuestions}</h2>
-        <ul className="flex flex-col gap-2">
-          {open.map((item) => (
-            <li key={item.topicId} className="break-words text-sm">
-              {item.topicTitle}. {IMPORTANCE[item.importance]}. {item.why}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {open.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-base font-semibold">{TEXT.review.openQuestions}</h2>
+          <ul className="flex flex-col gap-2">
+            {open.map((item) => (
+              <li key={item.topicId} className="break-words text-sm">
+                {item.topicTitle}. {IMPORTANCE[item.importance]}. {item.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="text-base font-semibold">Your files</h2>
         {files.map((file) => (

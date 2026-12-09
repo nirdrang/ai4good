@@ -513,6 +513,8 @@ export class DiscoveryPage {
     ready: (): Promise<boolean> =>
       eventually('the review page is open', () => this.page.visible([this.reviewRoot()]), (open) => open),
     text: (): Promise<string> => this.page.text([this.reviewRoot()]),
+    title: (): Promise<string> => this.page.text([this.reviewRoot(), { testId: 'review-title' }]),
+    landmark: (): Promise<string | null> => this.page.attribute([this.reviewRoot()], 'aria-label'),
     openText: (): Promise<string> => readText(this.page, [this.openRoot()]),
     openItem: (title: string): Promise<string> => readText(this.page, [this.openRoot(), landmark('listitem', title)]),
     sectionText: (title: string): Promise<string> => readText(this.page, [this.sectionRoot(title)]),
@@ -724,7 +726,7 @@ export class DiscoveryPage {
   }
 
   private reviewRoot(): LocatorStep {
-    return landmark(SCREEN.review.role, SCREEN.review.name);
+    return { testId: 'review' };
   }
 
   private openRoot(): LocatorStep {

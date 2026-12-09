@@ -203,7 +203,8 @@ export const TEXT = {
   finishedClosed: "The planning chat is finished. No further reply is charged.",
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
-    crumb: "Your project / Planning chat · review before you finish",
+    crumb: (heading: string) => `Your project / Planning chat · ${heading}`,
+    heading: { open: SCREEN.review.name, saved: "Your saved brief", published: "Your published brief" },
     title: (project: string) => `${project} · your planning document`,
     intro:
       "This is your brief as it stands, in your words. Edit any section before you finish. Nothing here is rewritten by the AI.",
