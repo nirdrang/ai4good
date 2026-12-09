@@ -6,9 +6,9 @@
 
 > **[d82 AMENDED — two-tree model + requirement-level granularity, 2026-07-19]:** this suite now tests attribution at the PM-TREE REQUIREMENT level (REQ-026): bindings target pulled requirement items, never dev-tree items; burn and baselines are per-requirement; the recorded granularity IS the NGO-displayed granularity. Task-level assertions were retargeted; the per-volunteer-per-task coordinator detail was retired with the granularity.
 
-Source: requirements/req-034.md (prd-mvp.md REQ-034, incl. d77 layered-Skill ceiling). Dependencies: REQ-004, REQ-006, RM-66, REQ-013, REQ-026, REQ-028, REQ-033.
+Source: requirements/req-034.md (prd-mvp.md REQ-034, incl. d77 layered-Skill ceiling). Dependencies: REQ-004, REQ-006, REQ-013, REQ-026, REQ-028, REQ-033.
 
-**Boundary note:** REQ-034 owns the telemetry classification, the binding/attribution semantics, the one usage log, the two-meter separation, the steering ceiling, and the aggregation boundary. The Skill's binding mechanics and its local pause are REQ-028's (d77); fuel money truth REQ-006/009's; the NGO dashboard surface REQ-013's — `[cross:]` here.
+**Boundary note:** REQ-034 owns the telemetry classification, the binding/attribution semantics, the one usage log, the two-meter separation, the steering ceiling, and the aggregation boundary. The Skill's binding mechanics and its local pause are REQ-028's (d77); fuel money truth REQ-006, RM-66's; the NGO dashboard surface REQ-013's — `[cross:]` here.
 
 ## A. Binding & soft degradation
 
@@ -25,7 +25,7 @@ Source: requirements/req-034.md (prd-mvp.md REQ-034, incl. d77 layered-Skill cei
 
 ## C. Two meters, never mixed
 
-- **AT-034.08 (P0)** — Given seeded ATTRIBUTION-LOG rows while both provider snapshots — Anthropic billed cost AND usage reporting — are held constant (controlled fixtures), When the fuel meter renders, Then it is UNCHANGED — fuel is never derived from attribution-log rows or per-request attribution token math (the PRD-required pricing of the provider's own usage REPORT at official rates, REQ-006/009, is a different, permitted path); the positive mapping — provider truth moves the meter — is owned by the fuel suites [cross: AT-010.14/AT-006.48]; the Lovable credit status likewise does not move on attribution-row writes, its positive mapping owned by AT-021; and the attribution views display tokens with NO money figure anywhere. [cx] [cx r2: "never from token math" scoped to attribution rows — RM-66's provisional gauge prices the provider report; positive mappings delegated to their owning P0 tests]
+- **AT-034.08 (P0)** — Given seeded ATTRIBUTION-LOG rows while both provider snapshots — Anthropic billed cost AND usage reporting — are held constant (controlled fixtures), When the fuel meter renders, Then it is UNCHANGED — fuel is never derived from attribution-log rows or per-request attribution token math (the PRD-required pricing of the provider's own usage REPORT at official rates, REQ-006, RM-66, is a different, permitted path); the positive mapping — provider truth moves the meter — is owned by the fuel suites [cross: AT-010.14/AT-006.48]; the Lovable credit status likewise does not move on attribution-row writes, its positive mapping owned by AT-021; and the attribution views display tokens with NO money figure anywhere. [cx] [cx r2: "never from token math" scoped to attribution rows — RM-66's provisional gauge prices the provider report; positive mappings delegated to their owning P0 tests]
 - **AT-034.09 (P0)** — Given reconciliation, token rows reconcile with provider usage and money records with billed cost and Stripe. Only the platform-owned paid Discovery billing handler may price its response usage, under REQ-004/006. Gateway attribution rows cannot create charges. The token log keeps no money fields. [d92]
 
 ## D. Both billable surfaces & reconciliation of categories
@@ -59,7 +59,7 @@ Source: requirements/req-034.md (prd-mvp.md REQ-034, incl. d77 layered-Skill cei
 | One log, one row per metered request incl. provider non-success; in-line write + writer identity + no-second-store proven | 05 [cx r2] |
 | Metadata only — no bodies, no money fields (token-denominated) | 06 |
 | Reads-only consumers; nothing subscribes; APPEND-ONLY proven by mutation rejection | 07 [cx] |
-| Two meters never mixed; money never from ATTRIBUTION-ROW token math (provider-report pricing permitted per REQ-006/009; positive mappings → AT-010.14/006.48/021); per-requirement baselines token-based | 08 [cx r2], 15 [cx] |
+| Two meters never mixed; money never from ATTRIBUTION-ROW token math (provider-report pricing permitted per REQ-006, RM-66; positive mappings → AT-010.14/006.48/021); per-requirement baselines token-based | 08 [cx r2], 15 [cx] |
 | Same-unit reconciliation only; no cross-conversion | 09 |
 | Direct-surface project categories; never folded into build burn | 10 |
 | All categories reconcile to project total | 11 |

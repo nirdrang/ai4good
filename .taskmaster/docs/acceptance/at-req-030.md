@@ -1,6 +1,6 @@
 # AT-REQ-030 — Operations, Incident Response & Admin Correction Tooling
 
-Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, RM-66, REQ-016, REQ-023, REQ-032.
+Source: requirements/req-030.md (prd-mvp.md REQ-030). Dependencies: REQ-006, REQ-016, REQ-023, REQ-032.
 
 **Boundary note:** REQ-030 owns the ops model: on-call/escalation, the money dashboard, the no-monitoring posture, the runbooks/cards, automatic money corrections, and AUP-recovery documentation. The ledger's arithmetic invariants are REQ-006's; notification delivery REQ-016's; reference-file access REQ-032's; the daily founder READ is a human procedure (documented, not machine-asserted) — `[cross:]` here. The removed audited-reversal requirement needs no test: undoing enforcement is an ordinary admin ability, asserted nowhere as a special ceremony.
 

@@ -1,6 +1,6 @@
 # AT-REQ-010 — Project Page (single view) & Cadence Stats
 
-Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Dependencies: REQ-008, RM-66.
+Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Dependencies: REQ-008.
 
 **Boundary note:** REQ-010 owns the project page's content, visibility rules, and cadence presentation. The assistant's behavior is REQ-033's; reference-file storage/ACL mechanics REQ-032's; blocker/Q&A mechanics REQ-024's; fuel-truth plumbing RM-66/006's; Lovable credit reading REQ-021's — each appears here only as what the PAGE must show, marked `[cross:]`.
 

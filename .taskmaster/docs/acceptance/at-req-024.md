@@ -1,6 +1,6 @@
 # AT-REQ-024 — Project Blockers (operational health, independent of lifecycle)
 
-Source: requirements/req-024.md (prd-mvp.md REQ-024, incl. d67/d69/d71 amendments). Dependencies: REQ-005.5, RM-66, REQ-010, REQ-011, REQ-016, REQ-021.
+Source: requirements/req-024.md (prd-mvp.md REQ-024, incl. d67/d69/d71 amendments). Dependencies: REQ-005.5, REQ-010, REQ-011, REQ-016, REQ-021.
 
 **Boundary note:** REQ-024 owns blocker types, their raise/resolve/aging mechanics, and what each surface must show. Lifecycle independence is asserted state-side in AT-005.5.38; the showcase chip's card placement in AT-011.08; the page Q&A log display in AT-010.12/13; fuel-threshold detection in RM-66 — `[cross:]` here.
 

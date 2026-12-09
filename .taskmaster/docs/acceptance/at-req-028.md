@@ -2,7 +2,7 @@
 
 > **[d82 AMENDED — two-tree model, 2026-07-19]:** the Skill's pull-then-complete now brackets PM-TREE REQUIREMENT items (REQ-026): pulling a requirement binds it per worktree (dev-tree items are never bound — requirement-level attribution); the complete flow verifies the requirement's completion evidence and flips the PM item; dev-tree leaves flip on merge via the vendor integration with no Skill act. Helper verbs retargeted accordingly.
 
-Source: requirements/req-028.md (prd-mvp.md REQ-028). Dependencies: RM-66, REQ-021, REQ-024, REQ-026, REQ-032, REQ-034.
+Source: requirements/req-028.md (prd-mvp.md REQ-028). Dependencies: REQ-021, REQ-024, REQ-026, REQ-032, REQ-034.
 
 **Boundary note:** REQ-028 owns the Skill: install, bootstrap, binding + pull-then-complete, helpers, conventions, degradation, and the volunteer-driven Lovable posture. Linear's rules are REQ-026's; the gateway RM-66's; attribution rows REQ-034's; Lovable roles/caps REQ-021's — `[cross:]` here.
 

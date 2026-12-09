@@ -1,6 +1,6 @@
 # AT-REQ-012 — Project Completion
 
-Source: requirements/req-012.md (prd-mvp.md REQ-012 + Promise §10). Dependencies: REQ-006, RM-66, REQ-021, REQ-026.
+Source: requirements/req-012.md (prd-mvp.md REQ-012 + Promise §10). Dependencies: REQ-006, REQ-021, REQ-026.
 
 **Boundary note:** REQ-012 is a thin owner by design (d45 dropped the handoff ceremony): the state transition and its side-effect FIRING are owned by REQ-005.5 (AT-005.5.25–29/51/52/58); repo/Lovable access mechanics by REQ-008/021; key/workspace mechanics by RM-66; task-history mechanics by REQ-026; fuel release by REQ-006. This suite owns what REMAINS specific to REQ-012: the volunteer's mark-done action, issues-never-block, the private completion-credit confirmation, the live-URL metadata capture, and the deferred-ceremony absences.
 

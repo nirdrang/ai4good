@@ -1,6 +1,6 @@
 # AT-REQ-027 — Abandonment / Rematch (volunteer ghosts mid-project)
 
-Source: requirements/req-027.md (prd-mvp.md REQ-027). Dependencies: REQ-005.5, REQ-007, RM-66, REQ-016, REQ-024, REQ-026.
+Source: requirements/req-027.md (prd-mvp.md REQ-027). Dependencies: REQ-005.5, REQ-007, REQ-016, REQ-024, REQ-026.
 
 **Boundary note:** the state edge (`in_progress` → `open`), the auto-revocation firing, fuel-stays, tasks-to-backlog, and the ghosted/for-cause flags are asserted state-side in AT-005.5.30–33/53. REQ-027 owns the trigger definitions (14d reminder, 21d release, AND-inactivity, in_progress-only clock), the either-party manual release, revocation independence, the reputation semantics of the two flavors, and the rematch/notification set — `[cross:]` here.
 

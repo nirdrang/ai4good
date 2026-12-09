@@ -1,12 +1,12 @@
 # AT-REQ-014 — Volunteer Dashboard + Completion Credit (v1 minimal)
 
-Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, REQ-006, RM-66, REQ-012, REQ-021, REQ-024.
+Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, REQ-006, REQ-012, REQ-021, REQ-024.
 
 **Boundary note:** REQ-014 owns the volunteer dashboard's content, the completion-credit event semantics, and the no-public-reputation posture. The key reveal's mechanics are RM-66's; completion firing REQ-005.5/012's; blocker data REQ-024's — `[cross:]` here.
 
 ## A. Dashboard
 
-- **AT-014.01 (P0)** — Given a volunteer with MIXED fixtures — TWO current projects AND three decoys (a completed, a cancelled, and a formerly-assigned/released project); in-progress AND queued/done tasks; unresolved AND resolved blockers/clarifications — When their dashboard renders, Then the current-projects section equals EXACTLY the two current projects (set equality) and each shows its exact fixture status, fuel balance, Lovable credit status, in-progress-task set, and unresolved-blocker/clarification set; none of the three decoys appears; the tasks and blockers sections carry ONLY the in-progress/unresolved items; and the key reveal is reachable from the dashboard. [cx: negative halves] [cx r2: cancelled + released decoys (completed-only filtering would have passed); two-project set equality + full per-project oracles restored] [cross: AT-009 owns reveal mechanics]
+- **AT-014.01 (P0)** — Given a volunteer with MIXED fixtures — TWO current projects AND three decoys (a completed, a cancelled, and a formerly-assigned/released project); in-progress AND queued/done tasks; unresolved AND resolved blockers/clarifications — When their dashboard renders, Then the current-projects section equals EXACTLY the two current projects (set equality) and each shows its exact fixture status, fuel balance, Lovable credit status, in-progress-task set, and unresolved-blocker/clarification set; none of the three decoys appears; the tasks and blockers sections carry ONLY the in-progress/unresolved items; and the key reveal is reachable from the dashboard. [cx: negative halves] [cx r2: cancelled + released decoys (completed-only filtering would have passed); two-project set equality + full per-project oracles restored] [cross: RM-66 owns reveal mechanics]
 - **AT-014.02 (P0)** — Given volunteer A and volunteer B on different projects, each seeded with sentinel tasks, blockers, clarifications, AND key-reveal controls, When A's dashboard renders, Then only A's projects appear and NONE of B's sentinels — task, blocker, clarification, or key control — appears in ANY section of A's dashboard: per-volunteer scoping covers every section, not just the project list. [cx r2: section-level cross-volunteer leakage was untested]
 
 ## B. No public reputation

@@ -1,6 +1,6 @@
 # AT-REQ-021 — Lovable Integration: Durable Home + Claude-Code-Orchestrated Build
 
-Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ-005, REQ-007, REQ-008, RM-66, REQ-010, REQ-024.
+Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ-005, REQ-007, REQ-008, REQ-010, REQ-024.
 
 **Boundary note:** REQ-021 owns the Lovable relationship: setup flow + gate, roles + billing isolation, orchestration posture, the two purses, credit-status reading, and completion ownership. Discovery output shape is REQ-004's; the scope doc REQ-005's; repo validation REQ-008's; fuel metering RM-66's; the page display REQ-010's — `[cross:]` here.
 

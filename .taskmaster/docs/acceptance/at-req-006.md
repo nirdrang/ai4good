@@ -4,7 +4,7 @@
 
 > **[d92 Discovery boundary]:** platform-owned paid Discovery prices response usage into a separate provisional money entry, then reconciles to provider billing. Free Discovery uses the platform budget and never debits NGO fuel. The token log keeps no money fields. Replaying attribution rows cannot charge fuel. Gateway and assistant accounting remain unchanged. Discovery settlement, free-first routing, and source isolation are verified by AT-004.04/05/48; this suite retains its other contracts.
 
-Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Dependencies: REQ-001, REQ-002, REQ-004, REQ-008, RM-66.
+Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Dependencies: REQ-001, REQ-002, REQ-004, REQ-008.
 
 **Boundary note:** REQ-006 owns money-in (Stripe), the ledger and its balances, the platform-share recognition rule, the acknowledgment cadence and content gates (per AT-REQ-001's boundary, identity capture on acknowledgments is owned by REQ-001), unused-fuel credit rules, and chargebacks. State transitions the money triggers are owned by REQ-005.5; provider-side spend enforcement and thresholds mechanics by RM-66; Discovery money routing by REQ-004; attribution telemetry by REQ-034 — all appear here only as `[cross:]` firings.
 
@@ -53,7 +53,7 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 - **AT-006.27 (P0)** — Given sentinel drift that provider truth cannot decide, When reconciliation runs, Then the books are untouched, no guessed correction exists, and the case is surfaced to the platform admin. [cross: REQ-030]
 - **AT-006.28 (P0)** — Given a sentinel control-total imbalance, When the control-total check runs, Then it is auto-repaired under the same provider-truth rules with an audit record.
 - **AT-006.29 (P0)** — Given a Stripe settlement event, When the ledger's money-in row is compared to it, Then the row conforms to the Stripe event — Stripe is the money-in truth.
-- **AT-006.30 (P0)** — Given gateway per-request usage rows for the project, When the money ledger is derived, Then no gateway row participates — gateway capture is attribution telemetry, never the money ledger. [cross: REQ-034/009]
+- **AT-006.30 (P0)** — Given gateway per-request usage rows for the project, When the money ledger is derived, Then no gateway row participates — gateway capture is attribution telemetry, never the money ledger. [cross: REQ-034, RM-66]
 
 ## F. Unused fuel — non-cash credit
 
