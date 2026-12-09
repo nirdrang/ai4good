@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
-  Clock3,
   FileText,
   Leaf,
   Plus,
@@ -11,7 +10,8 @@ import {
   X,
 } from "lucide-react";
 import type { DiscoveryPort } from "@/components/discovery";
-import { confirmationCurrent } from "@/components/discovery/model";
+import { SCREEN, TEXT } from "@/components/discovery/a11y";
+import { confirmationCurrent, topicSettled } from "@/components/discovery/model";
 import type { DiscoveryState, DiscoveryUsage } from "@/lib/discovery-stream";
 import {
   Badge,
@@ -391,22 +391,23 @@ export function Intake({ state, setState, navigate, notify }: ScreenProps) {
   );
 }
 
-function confirmedBriefLines(discovery: DiscoveryState): string[] {
+function briefLines(discovery: DiscoveryState): string[] {
   const brief = discovery.brief;
   const lines = [brief.need.text];
   if (brief.usersToday) lines.push(brief.usersToday.text);
   for (const topic of brief.topics) {
-    if (topic.state.kind === "agreed") lines.push(`${topic.title}: ${topic.state.answer}`);
+    lines.push(
+      topic.state.kind === "agreed" && topicSettled(topic)
+        ? `${topic.title}: ${topic.state.answer}`
+        : `${topic.title}: ${TEXT.review.stillToDecide}`,
+    );
   }
   if (brief.successMeasure) lines.push(brief.successMeasure.text);
-  for (const gap of discovery.confirmation?.acceptedGaps ?? []) lines.push(`${gap.title}: ${gap.reason}`);
   return lines;
 }
 
-export function Publish({ state, setState, navigate, notify, port }: ScreenProps & { port: DiscoveryPort }) {
-  const [agreed, setAgreed] = useState(false);
+export function Publish({ state, navigate, port }: ScreenProps & { port: DiscoveryPort }) {
   const [discovery, setDiscovery] = useState<DiscoveryState | null>(null);
-  const submitted = state.phase === "under-review";
   useEffect(() => {
     let live = true;
     port.load().then(
@@ -422,30 +423,34 @@ export function Publish({ state, setState, navigate, notify, port }: ScreenProps
       live = false;
     };
   }, [port]);
-  const confirmation =
-    discovery && confirmationCurrent(discovery.brief, discovery.confirmation) ? discovery.confirmation : null;
+  const confirmed = discovery !== null && confirmationCurrent(discovery.brief, discovery.confirmation);
+  const published = discovery?.published === true;
   return (
     <>
       <PageTitle
         eyebrow="Your project / Volunteer match"
-        title={submitted ? "Your project is with our review team." : "Find a volunteer"}
+        title={published ? TEXT.review.statusPublished : SCREEN.findVolunteer.name}
       >
-        {submitted
-          ? "A person reviews your project before it becomes public. After approval, ai4good coordinates a volunteer match."
-          : "Submit your approved scope for review. After approval, ai4good helps find a volunteer. PRD work follows volunteer consent and funding."}
+        {published ? TEXT.review.publishedBanner : TEXT.review.nextVolunteerBody}
       </PageTitle>
-      <Stages current={confirmation ? 2 : 1} />
+      <Stages current={confirmed || published ? 2 : 1} />
       <div className="review-layout">
         <section className="panel publish-card">
           <span className="large-status">
-            {submitted ? <Clock3 size={30} /> : <ShieldCheck size={30} />}
+            <ShieldCheck size={30} />
           </span>
-          <Badge tone={submitted ? "amber" : "green"}>
-            {submitted ? "Under review" : !discovery ? "Loading Discovery" : confirmation ? "Scope confirmed" : "Scope not confirmed"}
+          <Badge tone={published || confirmed ? "green" : "amber"}>
+            {!discovery
+              ? "Loading Discovery"
+              : published
+                ? TEXT.review.statusPublishedChip
+                : confirmed
+                  ? TEXT.review.statusSaved
+                  : "Planning chat not finished"}
           </Badge>
-          <h2>{confirmation && discovery ? discovery.project.title : state.intake.title || "Your project"}</h2>
-          {confirmation && discovery ? (
-            confirmedBriefLines(discovery).map((line, index) => (
+          <h2>{discovery ? discovery.project.title : state.intake.title || "Your project"}</h2>
+          {discovery && (confirmed || published) ? (
+            briefLines(discovery).map((line, index) => (
               <p key={`${index}:${line}`} style={{ whiteSpace: "pre-wrap" }}>
                 {line}
               </p>
@@ -463,58 +468,23 @@ export function Publish({ state, setState, navigate, notify, port }: ScreenProps
               The project code will be public under the MIT licence.
             </p>
             <p>
-              <Check size={16} />A person checks fit before volunteers see the project.
+              <Check size={16} />A person at ai4good reviews the project after it is published.
             </p>
           </div>
-          {submitted ? (
+          {published ? (
             <div className="callout" data-testid="publish-status">
-              <strong>Waiting for review</strong>
-              <p>
-                No further action is needed now. A reviewer can approve the project, request
-                changes, or decline it with a reason.
-              </p>
-              <p>
-                After approval, we coordinate the volunteer match. The volunteer accepts the
-                project, then your NGO funds kickoff before PRD work starts.
-              </p>
-              <p className="small muted">
-                Fixture submission only. No review request or notification was sent.
-              </p>
+              <strong>{TEXT.review.publishedTitle}</strong>
+              <p>{TEXT.review.publishedBody}</p>
             </div>
-          ) : (
-            <>
-              {discovery && !confirmation && (
-                <p className="callout warning">
-                  Confirm your Discovery brief before submitting this project.
-                </p>
-              )}
-              <label className="checkbox-field">
-                <input
-                  data-testid="publish-acknowledgment"
-                  type="checkbox"
-                  checked={agreed}
-                  disabled={!confirmation}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                />
-                <span>
-                  I understand that the code will be public and that delivery is not guaranteed.
-                </span>
-              </label>
-              <Button
-                testId="submit-for-review"
-                variant="primary"
-                disabled={!confirmation || !agreed}
-                onClick={() => {
-                  setState((current) => ({ ...current, phase: "under-review" }));
-                  notify("The sample project is now under review.");
-                }}
-              >
-                <Next>Send for review</Next>
-              </Button>
-            </>
-          )}
+          ) : confirmed ? (
+            <Button testId="publish-find-volunteer" variant="primary" onClick={() => navigate("discovery-review")}>
+              <Next>{SCREEN.findVolunteer.name}</Next>
+            </Button>
+          ) : discovery ? (
+            <p className="callout warning">Finish the planning chat before a volunteer can see your project.</p>
+          ) : null}
           <Button testId="publish-view-scope" variant="quiet" onClick={() => navigate("discovery-review")}>
-            View your scope
+            View your brief
           </Button>
         </section>
       </div>
