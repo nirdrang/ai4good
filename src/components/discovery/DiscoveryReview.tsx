@@ -113,6 +113,7 @@ function Loaded({
   const limitsSide = limitsOpen && !phone && !showStatus ? <LimitsSide {...limitsProps} /> : null;
   const limitsDialog = limitsOpen && !limitsSide ? <LimitsDialog {...limitsProps} /> : null;
   const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeenRevision(null)} /> : null;
+  const notice = !finished && review.published ? <PublishedChange /> : null;
   return (
     <>
       {showStatus ? (
@@ -123,9 +124,16 @@ function Loaded({
           onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
         />
       ) : phone ? (
-        <PhoneReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />
+        <PhoneReview review={review} account={accountMenu} banner={banner ?? notice} confirm={!banner} onBackToChat={onBackToChat} />
       ) : (
-        <DesktopReview review={review} account={accountMenu} banner={banner} side={limitsSide} onBackToChat={onBackToChat} />
+        <DesktopReview
+          review={review}
+          account={accountMenu}
+          banner={banner ?? notice}
+          confirm={!banner}
+          side={limitsSide}
+          onBackToChat={onBackToChat}
+        />
       )}
       {limitsDialog}
     </>
@@ -164,8 +172,8 @@ function AccountMenu({
 }
 
 function headingOf(review: DiscoveryReviewController): string {
-  if (!confirmationCurrent(review.brief, review.confirmation)) return TEXT.review.heading.open;
-  return review.published ? TEXT.review.heading.published : TEXT.review.heading.saved;
+  if (review.published) return TEXT.review.heading.published;
+  return confirmationCurrent(review.brief, review.confirmation) ? TEXT.review.heading.saved : TEXT.review.heading.open;
 }
 
 function SavedBanner({ published, onBack }: { published: boolean; onBack(): void }) {
@@ -185,16 +193,26 @@ function SavedBanner({ published, onBack }: { published: boolean; onBack(): void
   );
 }
 
+function PublishedChange() {
+  return (
+    <p data-testid="published-change" role="status" className="m-0 rounded-lg bg-usage-ok/15 p-3 text-sm">
+      {TEXT.review.publishedChange(SCREEN.finish.name)}
+    </p>
+  );
+}
+
 function DesktopReview({
   review,
   account,
   banner,
+  confirm,
   side,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
   account: ReactNode;
   banner: ReactNode;
+  confirm: boolean;
   side: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
@@ -214,7 +232,7 @@ function DesktopReview({
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
           {side ?? (
             <>
-              {banner ? null : <ConfirmCard review={review} />}
+              {confirm ? <ConfirmCard review={review} /> : null}
               <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
                 <h2 className="text-sm font-semibold">{TEXT.review.nextTitle}</h2>
                 <p className="text-sm">{TEXT.review.nextBody}</p>
@@ -232,11 +250,13 @@ function PhoneReview({
   review,
   account,
   banner,
+  confirm,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
   account: ReactNode;
   banner: ReactNode;
+  confirm: boolean;
   onBackToChat(questionId: string | null): void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -287,13 +307,13 @@ function PhoneReview({
           </Button>
         ) : null}
         <ReviewBody review={review} phone openRef={openRef} onBackToChat={onBackToChat} />
-        {banner ? null : (
+        {confirm ? (
           <div ref={card} className="scroll-mt-2 pt-3">
             <ConfirmCard review={review} />
           </div>
-        )}
+        ) : null}
       </div>
-      {banner || inView ? null : (
+      {!confirm || inView ? null : (
         <div className="shrink-0 border-t border-border bg-background p-3">
           <Button
             type="button"

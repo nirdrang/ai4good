@@ -224,7 +224,10 @@ export const TEXT = {
     added: (title: string) => `Added to your brief: ${title}`,
     undo: "Undo",
     savedBanner: "Brief saved, not yet published. Editing a section reopens it, and you confirm again.",
-    publishedBanner: "Published. Volunteers can see this brief. Editing a section reopens it, and you confirm again.",
+    publishedBanner:
+      "Published. Volunteers can see this brief. It stays published while you edit, and a change goes live when you confirm it again.",
+    publishedChange: (finish: string) =>
+      `Still published. Volunteers see the brief you confirmed last. Your change goes live when you tick the boxes and press ${finish} again.`,
     backToStatus: "Back to project status",
     statusSaved: "Your brief is saved",
     statusPublished: "Your project is published",

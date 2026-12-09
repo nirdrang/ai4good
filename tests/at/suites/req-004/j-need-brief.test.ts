@@ -1320,6 +1320,19 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       expect(await screen.review.text(), 'the confirmed brief asks for no new tick').not.toContain(retick);
       await screen.status.backToStatus();
       expect(await screen.status.text(), 'the status stays published').toContain(TEXT.review.statusPublished);
+      await screen.status.seeBrief();
+      await screen.review.edit(TEXT.review.need);
+      await screen.review.fill(TEXT.review.need, `${given.need} Two kitchens open on Sundays.`);
+      await screen.review.save(TEXT.review.need);
+      const changed = await eventually('an edit after publishing makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > edited);
+      expect(await screen.review.title(), 'an edit after publishing keeps the published status').toBe(TEXT.review.heading.published);
+      expect(await screen.review.text(), 'the review says the change goes live when it is confirmed').toContain(TEXT.review.publishedChange(SCREEN.finish.name));
+      await screen.review.tick(TEXT.ack.reviewed(changed));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('confirming the change shows the status screen', () => screen.status.visible(), (visible) => visible);
+      expect(await screen.status.text(), 'after confirming the change the project stays published').toContain(TEXT.review.statusPublished);
     });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
