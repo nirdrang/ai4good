@@ -211,6 +211,7 @@ function DiscoveryRoutes({
   navigate,
   onBuyFuel,
   showLimits,
+  showPreview,
 }: {
   route: Route;
   port: DiscoveryPort;
@@ -218,6 +219,7 @@ function DiscoveryRoutes({
   navigate: (next: Route) => void;
   onBuyFuel: () => void;
   showLimits: { route: Route; nonce: number } | null;
+  showPreview: boolean;
 }) {
   const [returnFocus, setReturnFocus] = useState<{ questionId: string; nonce: number } | null>(null);
   const nonce = useRef(0);
@@ -246,6 +248,7 @@ function DiscoveryRoutes({
           }}
           onBuyFuel={onBuyFuel}
           showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
+          showPreview={showPreview}
         />
       ) : null}
     </>
@@ -282,6 +285,7 @@ function Workspace() {
   const [mobileNav, setMobileNav] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [limitsRequest, setLimitsRequest] = useState<{ route: Route; nonce: number } | null>(null);
+  const [previewRequest, setPreviewRequest] = useState(false);
   const [dark, setDark] = useState(() => {
     let stored: string | null = null;
     try {
@@ -352,6 +356,7 @@ function Workspace() {
   useEffect(() => {
     if (route === "discovery" || route === "discovery-review") cameFrom.current = route;
     setLimitsRequest((current) => (current?.route === route ? current : null));
+    if (route !== "discovery-review") setPreviewRequest(false);
   }, [route]);
   function openLimits() {
     setAccountOpen(false);
@@ -559,6 +564,7 @@ function Workspace() {
               navigate={navigate}
               onBuyFuel={() => navigate("funding")}
               showLimits={limitsRequest}
+              showPreview={previewRequest}
             />
           )}
           {route === "prd-workspace" && prdPort && (
@@ -573,7 +579,16 @@ function Workspace() {
               )}
             </PrdShell>
           )}
-          {route === "publish" && <Publish {...props} port={discoveryPort} />}
+          {route === "publish" && (
+            <Publish
+              {...props}
+              port={discoveryPort}
+              onFindVolunteer={() => {
+                setPreviewRequest(true);
+                navigate("discovery-review");
+              }}
+            />
+          )}
           {route === "funding" && (
             <Funding
               usage={discoveryState.usage}

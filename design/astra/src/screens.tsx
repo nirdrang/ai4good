@@ -406,7 +406,12 @@ function briefLines(discovery: DiscoveryState): string[] {
   return lines;
 }
 
-export function Publish({ state, navigate, port }: ScreenProps & { port: DiscoveryPort }) {
+export function Publish({
+  state,
+  navigate,
+  port,
+  onFindVolunteer,
+}: ScreenProps & { port: DiscoveryPort; onFindVolunteer(): void }) {
   const [discovery, setDiscovery] = useState<DiscoveryState | null>(null);
   useEffect(() => {
     let live = true;
@@ -477,7 +482,7 @@ export function Publish({ state, navigate, port }: ScreenProps & { port: Discove
               <p>{TEXT.review.publishedBody}</p>
             </div>
           ) : confirmed ? (
-            <Button testId="publish-find-volunteer" variant="primary" onClick={() => navigate("discovery-review")}>
+            <Button testId="publish-find-volunteer" variant="primary" onClick={onFindVolunteer}>
               <Next>{SCREEN.findVolunteer.name}</Next>
             </Button>
           ) : discovery ? (

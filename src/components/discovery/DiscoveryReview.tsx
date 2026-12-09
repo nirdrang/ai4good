@@ -27,6 +27,7 @@ export function DiscoveryReview({
   onBackToChat,
   onBuyFuel,
   showLimits = null,
+  showPreview = false,
   draftKey = null,
 }: {
   port: DiscoveryPort;
@@ -34,6 +35,7 @@ export function DiscoveryReview({
   onBackToChat(questionId: string | null): void;
   onBuyFuel?: () => void;
   showLimits?: number | null;
+  showPreview?: boolean;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -65,6 +67,7 @@ export function DiscoveryReview({
       onBackToChat={onBackToChat}
       onBuyFuel={onBuyFuel}
       showLimits={showLimits}
+      showPreview={showPreview}
       draftKey={draftKey}
     />
   );
@@ -77,6 +80,7 @@ function Loaded({
   onBackToChat,
   onBuyFuel,
   showLimits,
+  showPreview,
   draftKey,
 }: {
   port: DiscoveryPort;
@@ -85,11 +89,13 @@ function Loaded({
   onBackToChat(questionId: string | null): void;
   onBuyFuel?: () => void;
   showLimits: number | null;
+  showPreview: boolean;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
   const review = useDiscoveryReview(port, initial, draftKey);
   const [seenRevision, setSeenRevision] = useState<number | null>(null);
+  const [previewing, setPreviewing] = useState(showPreview);
   const [limitsOpen, setLimitsOpen] = useState(false);
   useEffect(() => {
     if (showLimits !== null) setLimitsOpen(true);
@@ -120,6 +126,8 @@ function Loaded({
         <Finished
           review={review}
           account={accountMenu}
+          previewing={previewing}
+          onPreview={setPreviewing}
           onBackToChat={onBackToChat}
           onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
         />
@@ -331,15 +339,18 @@ function PhoneReview({
 function Finished({
   review,
   account,
+  previewing,
+  onPreview,
   onBackToChat,
   onSeeBrief,
 }: {
   review: DiscoveryReviewController;
   account: ReactNode;
+  previewing: boolean;
+  onPreview(previewing: boolean): void;
   onBackToChat(questionId: string | null): void;
   onSeeBrief(): void;
 }) {
-  const [previewing, setPreviewing] = useState(false);
   const confirmation = review.confirmation;
   if (!confirmation) return null;
   const open = confirmation.acceptedGaps.length;
@@ -393,7 +404,7 @@ function Finished({
                   type="button"
                   data-testid="find-volunteer"
                   className="h-auto min-h-12 w-full whitespace-normal"
-                  onClick={() => setPreviewing(true)}
+                  onClick={() => onPreview(true)}
                 >
                   {SCREEN.findVolunteer.name}
                 </Button>
@@ -407,7 +418,7 @@ function Finished({
                   type="button"
                   data-testid="publish-confirm"
                   className="h-auto min-h-12 w-full whitespace-normal"
-                  onClick={() => void review.publish().then((done) => { if (done) setPreviewing(false); })}
+                  onClick={() => void review.publish().then((done) => { if (done) onPreview(false); })}
                 >
                   {TEXT.review.publish}
                 </Button>
@@ -416,7 +427,7 @@ function Finished({
                   variant="outline"
                   data-testid="publish-back"
                   className="h-auto min-h-12 w-full whitespace-normal"
-                  onClick={() => setPreviewing(false)}
+                  onClick={() => onPreview(false)}
                 >
                   {TEXT.review.notYet}
                 </Button>
