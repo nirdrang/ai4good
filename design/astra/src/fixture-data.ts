@@ -608,7 +608,7 @@ function midState(paid: boolean): DiscoveryState {
       message(
         "a4",
         "assistant",
-        "Two questions are still open. Answer either one when you are ready.",
+        "I kept the success measure open in your brief. Below are three questions: the success measure, in case you want to answer it now, and two new ones. Answer any of them when you are ready.",
         [FREE_CHARGE],
       ),
     ],
