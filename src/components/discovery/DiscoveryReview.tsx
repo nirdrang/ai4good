@@ -16,6 +16,7 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
+import { AccountLimits } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useIsPhone } from "./use-is-phone";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
@@ -24,11 +25,13 @@ export function DiscoveryReview({
   port,
   account,
   onBackToChat,
+  onOpenLimits,
   draftKey = null,
 }: {
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
+  onOpenLimits(): void;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -52,7 +55,16 @@ export function DiscoveryReview({
   }, [port]);
   if (failure) return <Refused />;
   if (!loaded) return <p>Loading the planning chat.</p>;
-  return <Loaded port={port} account={account} initial={loaded} onBackToChat={onBackToChat} draftKey={draftKey} />;
+  return (
+    <Loaded
+      port={port}
+      account={account}
+      initial={loaded}
+      onBackToChat={onBackToChat}
+      onOpenLimits={onOpenLimits}
+      draftKey={draftKey}
+    />
+  );
 }
 
 function Loaded({
@@ -60,19 +72,28 @@ function Loaded({
   account,
   initial,
   onBackToChat,
+  onOpenLimits,
   draftKey,
 }: {
   port: DiscoveryPort;
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
+  onOpenLimits(): void;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
   const review = useDiscoveryReview(port, initial, draftKey);
   const [seenRevision, setSeenRevision] = useState<number | null>(null);
   const finished = confirmationCurrent(review.brief, review.confirmation);
-  const accountMenu = <AccountMenu account={account} organizationName={review.project.organizationName} />;
+  const accountMenu = (
+    <AccountMenu
+      account={account}
+      organizationName={review.project.organizationName}
+      freeLeft={review.usage.dailyLeft}
+      onOpenLimits={onOpenLimits}
+    />
+  );
   if (finished && seenRevision !== review.confirmation?.revision) {
     return (
       <Finished
@@ -88,7 +109,17 @@ function Loaded({
   return <DesktopReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />;
 }
 
-function AccountMenu({ account, organizationName }: { account: DiscoveryAccount; organizationName: string }) {
+function AccountMenu({
+  account,
+  organizationName,
+  freeLeft,
+  onOpenLimits,
+}: {
+  account: DiscoveryAccount;
+  organizationName: string;
+  freeLeft: number;
+  onOpenLimits(): void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <AccountDialog
@@ -97,7 +128,15 @@ function AccountMenu({ account, organizationName }: { account: DiscoveryAccount;
       disabled={false}
       onOpenChange={setOpen}
       onSignOut={account.onSignOut}
-    />
+    >
+      <AccountLimits
+        left={freeLeft}
+        onOpen={() => {
+          setOpen(false);
+          onOpenLimits();
+        }}
+      />
+    </AccountDialog>
   );
 }
 

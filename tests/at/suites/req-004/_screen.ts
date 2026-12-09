@@ -320,8 +320,13 @@ export class DiscoveryPage {
 
   readonly account = {
     open: async (): Promise<void> => {
-      await this.page.click([{ testId: 'account-button' }]);
+      const root = (await this.page.visible([this.chatRoot()])) ? this.chatRoot() : this.reviewRoot();
+      await this.page.click([root, { testId: 'account-button' }]);
       await eventually('the account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
+    },
+    openHeader: async (): Promise<void> => {
+      await this.page.click([{ testId: 'header-account' }]);
+      await eventually('the header account menu opens', () => this.page.visible([landmark('dialog', 'Account')]), (open) => open);
     },
     text: (): Promise<string> => this.page.text([landmark('dialog', 'Account')]),
     close: async (): Promise<void> => {

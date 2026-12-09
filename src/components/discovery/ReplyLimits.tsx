@@ -46,6 +46,20 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
   );
 }
 
+export function AccountLimits({ left, onOpen }: { left: number; onOpen(): void }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      data-testid="account-limits"
+      className="h-auto min-h-11 whitespace-normal"
+      onClick={onOpen}
+    >
+      {TEXT.accountLimits(left)}
+    </Button>
+  );
+}
+
 function LimitsBody({ usage, onBuyFuel }: { usage: DiscoveryUsage; onBuyFuel?: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">

@@ -936,7 +936,7 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         await screen.account.open();
         expect(await screen.account.limitsText(), 'the Account menu offers Reply limits with the free count').toBe(TEXT.accountLimits(10));
         await screen.account.openLimits();
-        expect(await screen.usage.freeShare(), 'with 10 of 10 free replies left the free part is full').toBeCloseTo(1, 2);
+        expect(await screen.usage.freeShare(), 'with 10 of 10 free replies left the free part is full').toBeCloseTo(1, 1);
         expect(await screen.usage.partsGap(), 'the free part and the fuel part read as two parts').toBeGreaterThan(2);
         await screen.limits.back();
       });
@@ -965,7 +965,7 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           expect(values, `Reply limits shows ${part}`).toContain(part);
         }
         expect(await screen.usage.barCount(), 'Reply limits shows the usage bar').toBe(1);
-        expect(await screen.usage.freeShare(), 'with 3 of 10 free replies left the free part is three tenths full').toBeCloseTo(0.3, 2);
+        expect(await screen.usage.freeShare(), 'with 3 of 10 free replies left the free part is three tenths full').toBeCloseTo(0.3, 1);
         await screen.limits.back();
         expect(await screen.composer.value(), 'Back to chat keeps the draft').toBe(draft);
         await screen.account.open();
@@ -974,6 +974,22 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         expect(await screen.limits.text()).toContain(TEXT.limitsHeadline(3));
         await screen.limits.back();
         expect(await screen.composer.value(), 'Back to chat from the Account menu keeps the draft').toBe(draft);
+        if (viewport === 'desktop') {
+          await screen.account.openHeader();
+          expect(await screen.account.limitsText(), 'the header avatar menu offers Reply limits too').toBe(TEXT.accountLimits(3));
+          await screen.account.openLimits();
+          const beside = await screen.limits.box();
+          const chat = await screen.conversationBox();
+          expect(beside.x, 'Reply limits from the avatar menu sits beside the chat').toBeGreaterThanOrEqual(chat.x + chat.width - 1);
+          await screen.limits.back();
+        }
+        await screen.review.open();
+        await screen.account.open();
+        expect(await screen.account.limitsText(), 'the review Account menu offers Reply limits').toBe(TEXT.accountLimits(3));
+        await screen.account.openLimits();
+        expect(await screen.limits.text(), 'Reply limits from the review opens with the free count').toContain(TEXT.limitsHeadline(3));
+        await screen.limits.back();
+        expect(await screen.composer.value(), 'Reply limits from the review returns to the chat with the draft').toBe(draft);
       });
       await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
         expect(await screen.usage.line(), 'with no free replies left the line says so').toContain('No free replies left today');

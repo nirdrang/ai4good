@@ -17,6 +17,7 @@ function DiscoveryPage() {
   const [person, setPerson] = useState({ name: "", email: "" });
   const [review, setReview] = useState(() => location.hash === "#review");
   const [returnFocus, setReturnFocus] = useState<{ questionId: string; nonce: number } | null>(null);
+  const [showLimits, setShowLimits] = useState<number | null>(null);
   const nonce = useRef(0);
   const port = useMemo(() => discoveryPort({ organizationId, projectId }), [organizationId, projectId]);
 
@@ -31,7 +32,11 @@ function DiscoveryPage() {
   }, []);
 
   useEffect(() => {
-    const update = () => setReview(location.hash === "#review");
+    const update = () => {
+      const next = location.hash === "#review";
+      setReview(next);
+      if (next) setShowLimits(null);
+    };
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
   }, []);
@@ -42,11 +47,14 @@ function DiscoveryPage() {
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <DiscoveryScreen port={port} account={account} active={!review} returnFocus={returnFocus} draftKey={`discovery-draft:${projectId}`} onOpenReview={() => { location.hash = "review"; }} />
+        <DiscoveryScreen port={port} account={account} active={!review} returnFocus={returnFocus} showLimits={showLimits} draftKey={`discovery-draft:${projectId}`} onOpenReview={() => { location.hash = "review"; }} />
       </div>
       {review ? (
         <DiscoveryReview port={port} account={account} draftKey={`discovery-review-draft:${projectId}`} onBackToChat={(questionId) => {
           setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
+          location.hash = "";
+        }} onOpenLimits={() => {
+          setShowLimits(++nonce.current);
           location.hash = "";
         }} />
       ) : null}

@@ -20,7 +20,7 @@ import designPreviewUrl from "../design-review-preview.html?url";
 import { Badge, Button, PageTitle, routeSchema, type Route, type ScreenProps } from "./components";
 import { initialState, readState, refreshDay, storageKey, type MockState } from "./model";
 import { AccountDialog } from "@/components/account/AccountDialog";
-import { DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
+import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import { fixturePort, fixtureSelection } from "./fixture-port";
@@ -210,12 +210,16 @@ function DiscoveryRoutes({
   draftKey,
   navigate,
   onBuyFuel,
+  showLimits,
+  onOpenLimits,
 }: {
   route: Route;
   port: DiscoveryPort;
   draftKey: string;
   navigate: (next: Route) => void;
   onBuyFuel: () => void;
+  showLimits: number | null;
+  onOpenLimits: () => void;
 }) {
   const [returnFocus, setReturnFocus] = useState<{ questionId: string; nonce: number } | null>(null);
   const nonce = useRef(0);
@@ -228,6 +232,7 @@ function DiscoveryRoutes({
           account={SIGNED_IN}
           active={showChat}
           returnFocus={returnFocus}
+          showLimits={showLimits}
           draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
           onBuyFuel={onBuyFuel}
@@ -241,6 +246,7 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
+          onOpenLimits={onOpenLimits}
         />
       ) : null}
     </>
@@ -276,6 +282,7 @@ function Workspace() {
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [limitsRequest, setLimitsRequest] = useState<number | null>(null);
   const [dark, setDark] = useState(() => {
     let stored: string | null = null;
     try {
@@ -345,7 +352,13 @@ function Workspace() {
   }, [world]);
   useEffect(() => {
     if (route === "discovery" || route === "discovery-review") cameFrom.current = route;
+    if (route !== "discovery") setLimitsRequest(null);
   }, [route]);
+  function openLimits() {
+    setAccountOpen(false);
+    setLimitsRequest(Date.now());
+    navigate("discovery");
+  }
   const [prdSelection] = useState(() => prdShellSelection());
   const [prdViewer, setPrdViewer] = useState(prdSelection.viewer);
   const prdWorld = useMemo(
@@ -430,7 +443,9 @@ function Workspace() {
                   .join("")}
               </button>
             }
-          />
+          >
+            <AccountLimits left={discoveryState.usage.dailyLeft} onOpen={openLimits} />
+          </AccountDialog>
           <button
             type="button"
             className="icon-button mobile-menu"
@@ -543,6 +558,8 @@ function Workspace() {
               draftKey={`discovery-draft:${selection.scenario}`}
               navigate={navigate}
               onBuyFuel={() => navigate("funding")}
+              showLimits={limitsRequest}
+              onOpenLimits={openLimits}
             />
           )}
           {route === "prd-workspace" && prdPort && (

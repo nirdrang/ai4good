@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
-import { Button } from "@/components/ui/button";
 import { SCREEN, TEXT } from "./a11y";
 import { BriefCard, BriefDialog, BriefSide } from "./BriefPanel";
 import { Composer } from "./Composer";
@@ -23,7 +22,7 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { AccountLimits, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 
@@ -36,6 +35,7 @@ export function DiscoveryScreen({
   onBuyFuel,
   active = true,
   returnFocus = null,
+  showLimits = null,
   draftKey = null,
 }: {
   port: DiscoveryPort;
@@ -44,6 +44,7 @@ export function DiscoveryScreen({
   onBuyFuel?: () => void;
   active?: boolean;
   returnFocus?: { questionId: string; nonce: number } | null;
+  showLimits?: number | null;
   draftKey?: string | null;
 }) {
   const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
@@ -76,6 +77,7 @@ export function DiscoveryScreen({
       onBuyFuel={onBuyFuel}
       active={active}
       returnFocus={returnFocus}
+      showLimits={showLimits}
       draftKey={draftKey}
     />
   );
@@ -100,6 +102,7 @@ function Loaded({
   onBuyFuel,
   active,
   returnFocus,
+  showLimits,
   draftKey,
 }: {
   port: DiscoveryPort;
@@ -109,6 +112,7 @@ function Loaded({
   onBuyFuel?: () => void;
   active: boolean;
   returnFocus: { questionId: string; nonce: number } | null;
+  showLimits: number | null;
   draftKey: string | null;
 }) {
   const phone = useIsPhone();
@@ -131,6 +135,10 @@ function Loaded({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [discovery.restore]);
+  const { openPanel } = discovery;
+  useEffect(() => {
+    if (active && showLimits !== null) openPanel("limits");
+  }, [active, showLimits]);
   const confirmation = discovery.confirmation;
   const finished = confirmationCurrent(discovery.brief, confirmation);
   const asked = currentQuestions(discovery.brief, discovery.reopened);
@@ -184,15 +192,7 @@ function Loaded({
       onOpenChange={setAccountOpen}
       onSignOut={account.onSignOut}
     >
-      <Button
-        type="button"
-        variant="outline"
-        data-testid="account-limits"
-        className="h-auto min-h-11 whitespace-normal"
-        onClick={openLimits}
-      >
-        {TEXT.accountLimits(discovery.usage.dailyLeft)}
-      </Button>
+      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
     </AccountDialog>
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
