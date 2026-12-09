@@ -449,7 +449,7 @@ let adminAccountId = '';
 {
   transcript.push({
     step: 'operator-setup-public-project-note',
-    note: 'A project with no need row is operator setup over DB_URL: every product-created project starts with a draft need, and projectIsPublic (public-project.ts) requires need_stage null, so no product path reaches a 200 public page today.',
+    note: 'A project with no need row is operator setup over DB_URL: every product-created project starts with a draft need, which projectIsPublic (public-project.ts) keeps private until it is submitted.',
   });
   const inserted = await readRows(sql, 'projects (public fixture insert)', sql`insert into public.projects (org_id, name) values (${aOrgId}::uuid, ${orgNames.publicFixture}) returning id, org_id, name`);
   publicProjectId = String(inserted[0]?.id ?? '');

@@ -49,7 +49,7 @@ describe('AT-REQ-002 E — what vetting gates, and what it never gates', () => {
 
   atTest(
     'AT-002.28',
-    'when concierge onboarding of an admitted pilot NGO completes, the audited vet action has run and the NGO is founder-vetted on the vetted-tier grant',
+    'when concierge onboarding of an admitted pilot NGO completes, the audited vet action has run and the NGO is vetted by ai4good on the vetted-tier grant',
     async ({ open }) => {
       expect(
         vettingRouteProblems(),
@@ -72,7 +72,7 @@ describe('AT-REQ-002 E — what vetting gates, and what it never gates', () => {
 
       expect(
         await sut.vettingRecord(ngo.organizationId),
-        'signup left the organisation founder-vetted without an operator vet',
+        'signup left the organisation vetted by ai4good without an operator vet',
       ).toBeNull();
 
       const outcome = await sut.setVetting(admin, {
@@ -91,7 +91,7 @@ describe('AT-REQ-002 E — what vetting gates, and what it never gates', () => {
       const record = await sut.vettingRecord(ngo.organizationId);
       expect(record, 'the vet wrote no aggregate row').not.toBeNull();
       if (record === null) return;
-      expect(record.vetted, 'concierge onboarding did not leave the organisation founder-vetted').toBe(true);
+      expect(record.vetted, 'concierge onboarding did not leave the organisation vetted by ai4good').toBe(true);
       expect(record, 'the vetting record does not carry the evidence the operator gave').toMatchObject(EVIDENCE);
 
       const audits = await sut.vettingAuditEvents(ngo.organizationId);

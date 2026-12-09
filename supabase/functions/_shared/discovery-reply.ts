@@ -54,18 +54,20 @@ export const DISCOVERY_READY_SENTENCE = 'Discovery is ready for review. I have s
 
 export const DISCOVERY_FILE_LIMIT = 3;
 
-export function replyPrefix(opening: boolean, discoveryFileCount: number): string {
-  return opening && discoveryFileCount < DISCOVERY_FILE_LIMIT ? `${DISCOVERY_FILE_REQUEST}\n\n` : '';
+export function replyPrefix(openingTitle: string | null, discoveryFileCount: number): string {
+  if (openingTitle === null) return '';
+  const greeting = `I have read your request about “${openingTitle}”.\n\n`;
+  return discoveryFileCount < DISCOVERY_FILE_LIMIT ? `${greeting}${DISCOVERY_FILE_REQUEST}\n\n` : greeting;
 }
 
 export function composeReplyText(modelText: string, input: {
-  opening: boolean; discoveryFileCount: number; ready: boolean; tier: Tier | null; decline: DeclinedFit | null;
+  openingTitle: string | null; discoveryFileCount: number; ready: boolean; tier: Tier | null; decline: DeclinedFit | null;
   fileExamples: readonly string[];
 }): {
   text: string; prefix: string; suffix: string;
 } {
-  const prefix = replyPrefix(input.opening, input.discoveryFileCount);
-  const examples = prefix === '' ? '' : fileExamplesSentence(input.fileExamples);
+  const prefix = replyPrefix(input.openingTitle, input.discoveryFileCount);
+  const examples = input.openingTitle === null || input.discoveryFileCount >= DISCOVERY_FILE_LIMIT ? '' : fileExamplesSentence(input.fileExamples);
   const files = examples === '' ? '' : `\n\n${examples}`;
   const tier = input.tier === null ? '' : `\n\n${SCOPE_COPY.dataTier[`tier${input.tier}`]}`;
   const suffix = input.decline === null
@@ -425,7 +427,7 @@ export function planReplyTurn(input: {
   toolInput: unknown;
   plan: TopicPlan | null;
   topicIds: readonly string[];
-  opening: boolean;
+  openingTitle: string | null;
   discoveryFileCount: number;
 }): ReplyTurnPlan {
   const update = parseReplyInput(input.toolInput, input.topicIds);
@@ -449,7 +451,7 @@ export function planReplyTurn(input: {
   const fit = brief.document.fit;
   const decline = fit?.verdict === 'declined' && base.document.fit?.verdict !== 'declined' ? fit : null;
   const composed = composeReplyText(update.text, {
-    opening: input.opening, discoveryFileCount: input.discoveryFileCount, ready: agreement.ready,
+    openingTitle: input.openingTitle, discoveryFileCount: input.discoveryFileCount, ready: agreement.ready,
     tier: tier === (base.document.dataTier?.tier ?? null) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
@@ -531,6 +533,7 @@ export function replyTail(input: {
         id: question.id, topicId: question.topicId, text: question.text, reason: question.reason,
         suggestions: question.options, suggestedId: question.suggestedId, importance: question.importance,
         recommendation: question.recommendation, uncertaintyHelp: question.uncertaintyHelp,
+        files: question.files,
       },
     });
   }

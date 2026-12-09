@@ -7,6 +7,8 @@ description: Drive the real ai4good surface on the local Supabase stack (auth, e
 
 The real Discovery route `/discovery/:organizationId/:projectId` mounts the shared Discovery screen and review behind an edge-function port. Its live recipe is [features/discovery-screen.md](features/discovery-screen.md), driven by `scripts/drive-discovery-screen.ts` on desktop and phone. Setup uses email signup and confirmation, NGO completion, then project need start and submit. The screen calls conversation, message, brief, file and allowance functions; it never accesses the database directly. The retained scope entry belongs to the PRD step and requires a confirmed Discovery revision.
 
+The real intake route `/projects/:organizationId` mounts the intake screen ("New request") behind an edge-function port. Its recipe is [features/intake-screen.md](features/intake-screen.md); `scripts/prepare-intake-page.ts` prepares a signed-up NGO admin for it.
+
 The real PRD route `/prd/:organizationId/:projectId` mounts the PRD workspace behind an edge-function port. The assigned volunteer, the Dev, writes. The NGO administrator reads along and answers questions in side chats. Its live recipe is [features/prd-screen.md](features/prd-screen.md), driven by `scripts/drive-prd-screen.ts` on desktop and phone.
 
 All model calls go through `discoveryModelPort()`, except file reads, which always use OpenAI Responses through `fileReadModelPort()` with `OPENAI_API_KEY` and `FILE_READ_MODEL`. `DISCOVERY_PROVIDER` selects Anthropic, OpenAI-compatible Chat Completions, or OpenAI Responses. The chosen adapter reads its model and credential settings from `supabase/functions/.env`. Never print or commit those settings. The write-route registry remains the authority for admission. Acceptance execution and the live screen drive are separate checks.
@@ -93,6 +95,7 @@ bun .claude/skills/verify-ai4good/scripts/drive-need-intake.ts [outDir]      # n
 bun .claude/skills/verify-ai4good/scripts/drive-access-and-admin.ts [outDir] # volunteer gate, organisations, tenant reads, admin operations
 bun .claude/skills/verify-ai4good/scripts/drive-discovery-refusals.ts [outDir] # Discovery read, refusals, scope refusals, the switch; no provider key
 bun .claude/skills/verify-ai4good/scripts/drive-discovery-screen.ts [outDir] # wired screen, desktop and phone
+bun .claude/skills/verify-ai4good/scripts/drive-intake-screen.ts [outDir]    # wired intake screen: draft, post, edit, delete; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
 ```

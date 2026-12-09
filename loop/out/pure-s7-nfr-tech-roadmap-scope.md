@@ -52,7 +52,7 @@
 5. **Multi-volunteer teams per project** — one volunteer per project in v1 (→ RM-13).
 6. **Embedded IDE / web-based code editor** — volunteers bring their own Claude Code / Lovable.
 7. **NGO-to-NGO tool sharing marketplace** — repos are public; no curated fork experience.
-8. **Anonymous / unvetted NGOs publishing** — founder-vetting is required in v1 (→ RM-6).
+8. **Anonymous / unvetted NGOs publishing** — vetting by the ai4good team is required in v1 (→ RM-6).
 9. **Automated NGO verification** — manual admin review in v1.
 10. **Hosted production environment for built tools** — the volunteer/NGO choose deployment.
 11. **Public star ratings for volunteers** — reputation is completion credit plus badges; NGO satisfaction stays private, never displayed (→ RM-24).

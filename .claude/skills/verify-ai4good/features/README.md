@@ -11,7 +11,7 @@ convenient entry point is incomplete when the map lists others. Keep it honest w
 Every write route (a row of `WRITE_ROUTES` in `supabase/functions/_shared/write-routes.ts`,
 fifteen today) runs the same pipeline (`writeRoute` in `supabase/functions/_shared/edge.ts`),
 in this order. The reads (`organization-dashboard`, `project-workspace`, `public-project`,
-`need-intake`, `discovery-conversation`) do not run it. 405 for a method other than POST. 401
+`need-intake`, `discovery-conversation`, `project-intake`, `public-projects`) do not run it. 405 for a method other than POST. 401
 when no `Authorization` header reaches the function. 400 for a body that is not a JSON object.
 400 `invalid-request` for an organization, account or from id that is not a uuid. Then one
 `write_standing` read. Then the gate. The gate answers 502 `refused` when the standing is
@@ -58,6 +58,9 @@ project is still operator SQL (see `project-workspace.md`).
 | Set organization Discovery (admin per-NGO switch, audited) | [set-organization-discovery.md](set-organization-discovery.md) |
 | PRD technical scope (confirmed Discovery source) | [discovery-scope.md](discovery-scope.md) |
 | Wired Discovery screen (desktop and phone) | [discovery-screen.md](discovery-screen.md) |
+| Wired intake screen (New request, desktop and phone) | [intake-screen.md](intake-screen.md) |
+| Project intake read (viewer, draft and posted projects) | [project-intake.md](project-intake.md) |
+| Public project list (token-free card list) | [public-projects.md](public-projects.md) |
 | Wired PRD workspace (desktop and phone) | [prd-screen.md](prd-screen.md) |
 | Open the PRD | [prd-open.md](prd-open.md) |
 | Read the PRD snapshot | [prd-snapshot.md](prd-snapshot.md) |

@@ -20,10 +20,10 @@ function FileRow({ row, onOpen }: { row: FileRowView; onOpen(fileId: string): vo
             className="h-auto min-h-11 min-w-0 flex-1 justify-start whitespace-normal px-1 text-left"
             onClick={() => onOpen(row.id)}
           >
-            <span id={nameId}>{row.name}</span>
+            <span id={nameId} className="[overflow-wrap:anywhere]">{row.name}</span>
           </Button>
         ) : (
-          <span id={nameId} className="min-w-0 flex-1 py-2 text-sm">
+          <span id={nameId} className="min-w-0 flex-1 py-2 text-sm [overflow-wrap:anywhere]">
             {row.name}
           </span>
         )}

@@ -9,7 +9,7 @@ export const PROJECT_NOT_PUBLIC = {
 } as const;
 
 export function projectIsPublic(source: PublicProjectSource): boolean {
-  return source.need_stage === null;
+  return source.need_stage !== 'draft';
 }
 
 export function publicProjectView(source: PublicProjectSource): PublicProjectView {

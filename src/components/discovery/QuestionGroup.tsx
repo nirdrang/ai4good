@@ -41,6 +41,7 @@ export function QuestionGroup({
   const headingId = useId();
   const card = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
+  const filesId = useId();
   const firstOption = useRef<HTMLButtonElement>(null);
   const ownField = useRef<HTMLTextAreaElement>(null);
   const focusOwn = useRef(false);
@@ -53,6 +54,18 @@ export function QuestionGroup({
     <>
       <p className="text-sm">{importance}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
+      {question.files && question.files.length > 0 ? (
+        <div className="text-sm text-muted-foreground">
+          <p id={filesId}>{TEXT.fromFiles(question.files.length)}</p>
+          <ul aria-labelledby={filesId} className="list-disc pl-5">
+            {question.files.map((file) => (
+              <li key={file.fileId} className="[overflow-wrap:anywhere]">
+                {file.fileName}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </>
   );
   useEffect(() => {

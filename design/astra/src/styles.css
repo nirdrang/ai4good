@@ -1735,6 +1735,18 @@ body:has(.discovery-content) {
     scroll-behavior: auto !important;
   }
 }
+.org-home-shell :is(h1, h2, h3, p, a, button, :focus-visible) {
+  margin: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  letter-spacing: revert-layer;
+  line-height: revert-layer;
+  color: revert-layer;
+  text-decoration: revert-layer;
+  opacity: revert-layer;
+  outline: revert-layer;
+  outline-offset: revert-layer;
+}
 
 .auth-shell :is(p, h1, h2, a, button, summary) {
   all: revert-layer;

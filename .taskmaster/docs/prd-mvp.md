@@ -30,7 +30,7 @@ No project is guaranteed to reach completion: volunteers may ghost (inactivity �
 - Bounded financial risk: NGO-chosen per-project fuel budgets; nothing charged beyond commitment.
 - A transparent volunteer track record: completion credit from day one (→ RM-3), never stars; every repo is MIT from setup validation onward and normally public, so the portfolio is normally visible on GitHub throughout the build — an active REQ-031 hide may interrupt canonical visibility, never MIT licensing or already-distributed copies.
 - Open-source IP norms: MIT rights are never revoked — copies and forks already made persist; no lock-in.
-- NGO-side vetting (REQ-002, founder-vetted in v1) that gates against fraudulent and abusive demand.
+- NGO-side vetting (REQ-002, "Vetted by ai4good" in v1) that gates against fraudulent and abusive demand.
 - Escalation paths on stalls: messaging (REQ-015) and notifications (REQ-016); post-completion issue surfacing (→ RM-4; in v1, re-engage via a new project).
 - A genuine attempt to ship: motivated volunteers, AI leverage, real NGO problems.
 
@@ -148,19 +148,19 @@ Dependencies: none.
 
 #### REQ-002: NGO Organization Profile & Founder Vetting
 
-NGOs sign up (email-verified) and complete an org profile. v1 trust is a founder-vetted flag applied during concierge onboarding; the verification machinery is deferred (→ RM-6). Two tiers:
+NGOs sign up (email-verified) and complete an org profile. v1 trust is a vetted flag, shown as "Vetted by ai4good": during concierge onboarding the ai4good team checks the organisation's registration details, not by a call, and records the result with the audited vet action. The automated verification machinery is deferred (→ RM-6). Two tiers:
 
 1. **Unverified** — email-verified, the Discovery access floor. May draft projects and use an enrolled project's daily allowance or paid fuel. Cannot publish.
-2. **Vetted** — one audited admin action at concierge onboarding. May publish and fund. The default for admitted pilot NGOs. Vetting raises the daily Discovery grant from 10 to 30 free turns.
+2. **Vetted** — one audited admin action at concierge onboarding, after the ai4good team checks the organisation's registration details. In v1 that check is manual: the vet action records the evidence type, and there is no automated KYC workflow. May publish and fund. The default for admitted pilot NGOs. Vetting raises the daily Discovery grant from 10 to 30 free turns.
 
-- Sign-up creates the NGO account and the organisation with its name (REQ-001). The NGO admin then finishes the profile: the mission and the country are required, the website and the logo are optional. The name has at most 120 characters and the mission at most 600. The logo is a PNG, JPEG or WebP image of at most 2 MB; without one the organisation's initials show. The admin edits all five fields later.
+- Sign-up creates the NGO account and the organisation with its name (REQ-001). The NGO admin then finishes the profile: the mission and the country are required, the website and the logo are optional. The name has at most 120 characters and the mission at most 600. The logo is a PNG, JPEG or WebP image of any size; before it is saved, the browser shrinks it to at most 512 px on its longest side and stores it as a PNG or WebP image under 2 MB. Without a logo the organisation's initials show. The admin edits all five fields later.
 - The organisation's name, mission, country, website and logo show beside each project the NGO posts. The admin's own name and email stay private.
 - After sign-in, an NGO admin whose profile is not finished opens the profile page. Otherwise the admin opens Your projects: the organisation, its vetting state, and its projects, each with its stage (draft, Discovery chat in progress, brief ready, or not a fit) and the next action (screen design 2026-11-28). The pilot NGO is the single admin account; members come after the pilot (founder 2026-11-28).
 - The profile's mission text is one input the Discovery pass reads to generate cause labels (REQ-004); there is no separate cause-category field or admin taxonomy surface here.
 - Email verification precedes any Discovery message; vetting gates publishing, never Discovery.
 - **The vetting action is audited:** it records who vetted and when, the NGO legal/display name, a public reference link, the contact's name + title + authority attestation, the evidence type, and a note; unvet/revoke exists; vet/unvet emits the verification-outcome notification through the normal event path (REQ-016).
 - **Evidence rule (PII-minimizing):** public evidence is preferred (registry, website, EIN); emailed registration documents have only their metadata recorded and the copy deleted after vetting; no sensitive personal identity documents in v1; nothing may imply a document review that did not occur.
-- **No public "verified" claim in v1** — the flag may show only as "founder-vetted" (→ RM-6).
+- **No public "verified" claim in v1** — the flag may show only as "Vetted by ai4good" (→ RM-6).
 - **Pilot enrollment:** the initial cohort contains at most 20 NGOs, with one sponsored project per NGO. Each enrolled project receives 10 free turns per UTC day, or 30 when its NGO is vetted. There is no lifetime turn cap. Enrollment records the NGO and project. Additional projects receive no new grant. Vetting raises the daily grant from 10 to 30 without resetting consumed turns. Re-vetting, project recreation, or reopening Discovery never resets consumed turns or creates another sponsorship.
 - Only vetted NGOs publish; an unvetted NGO may reach `scoped` with publishing disabled.
 - The daily allowance resets at 00:00 UTC without rollover to 10 free turns, or 30 when the NGO is vetted. Free capacity is the daily grant minus turns used today. Existing v1 membership remains single-seat; future members share the sponsored project's daily allowance.
@@ -770,7 +770,7 @@ Delivery defaults: email for critical events (money, deadlines, blockers, comple
 5. **Multi-volunteer teams per project** — one volunteer per project in v1 (→ RM-13).
 6. **Embedded IDE / web-based code editor** — volunteers bring their own Claude Code / Lovable.
 7. **NGO-to-NGO tool sharing marketplace** — repos are public; no curated fork experience.
-8. **Anonymous / unvetted NGOs publishing** — founder-vetting is required in v1 (→ RM-6).
+8. **Anonymous / unvetted NGOs publishing** — vetting by the ai4good team is required in v1 (→ RM-6).
 9. **Automated NGO verification** — manual admin review in v1.
 10. **Hosted production environment for built tools** — the volunteer/NGO choose deployment.
 11. **Public star ratings for volunteers** — reputation is completion credit plus badges; NGO satisfaction stays private, never displayed (→ RM-24).
@@ -803,7 +803,7 @@ Authoritative reference: Out of Scope = never built; this section = when feature
 
 **Foundation:**
 - REQ-001 — Auth: email + GitHub + Google.
-- REQ-002 minimal — NGO trust via the audited founder-vetted action (→RM-6).
+- REQ-002 minimal — NGO trust via the audited vet action, shown as "Vetted by ai4good" (→RM-6).
 - REQ-003 — Project Need intake.
 - REQ-007 — Volunteer profile + concierge matching (enforce-match, one-action consent, match log).
 - REQ-011 minimal — Public read-only newest-first listings (→RM-8, RM-21).
@@ -875,7 +875,7 @@ Decisions/policies needing external (legal, accounting, business) input — not 
 
 **Still open:**
 
-- **Q3, NGO verification:** v1 is a founder-vetted flag. The v1.5 bar: `verified` needs a registration document, a public reference link, and manual admin review; `kyc_verified` adds tax-exempt documentation and an NGO-admin identity check (provider selected). Open: which jurisdictions' tax-exempt documents v1 accepts (US 501(c)(3), UK Charity Commission, EU equivalents).
+- **Q3, NGO verification:** v1 is a vetted flag, shown as "Vetted by ai4good" and set after a manual check of the organisation's registration details. The v1.5 bar: `verified` needs a registration document, a public reference link, and manual admin review; `kyc_verified` adds tax-exempt documentation and an NGO-admin identity check (provider selected). Open: which jurisdictions' tax-exempt documents v1 accepts (US 501(c)(3), UK Charity Commission, EU equivalents).
 - **Q4, skim rate:** flat 15% vs NGO-size-tiered vs sub-$200 waivers. Owner: business; due pre-public-launch; affects the revenue model.
 - **Q7, platform-level Lovable usage visibility — resolved in v1; one vendor ask open:** the platform reads each workspace's credit status through its own read-only monitoring account (REQ-021), so visibility no longer depends on the volunteer's session. Still open with Lovable: a durable service-account / API-key and a member-management API — today the platform's read depends on an interactive sign-in and all workspace invites/removals are manual dashboard actions.
 

@@ -64,7 +64,7 @@ export const AT_CONFIG = {
     source: 'prd-mvp.md REQ-002 — "within 10 credits/day"',
   },
   discoveryDailyCreditsVetted: {
-    name: 'daily Discovery credit grant, founder-vetted NGO',
+    name: 'daily Discovery credit grant, NGO vetted by ai4good',
     value: 30,
     unit: 'credits/day',
     source: 'prd-mvp.md REQ-002 — "Allowance 30/day"',

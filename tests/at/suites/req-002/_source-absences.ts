@@ -18,10 +18,11 @@ const EMAIL_OR_AUTH_FIELD = /\bemail\b|\bjwt\b|\btoken\b|\bdomain\b|\bwebhook\b|
 const ORG_SUBJECT = /\b(?:organisation|organization|ngo)\b/i;
 const VERIFIED_WORD = /\bverified\b/i;
 const WRONG_ORG_TRUST_PREDICATE =
-  /\b(?:organisation|organization)\s+is\s+(?:not\s+|no longer\s+)?(?!founder-vetted)(?:verified|vetted)\b/i;
+  /\b(?:organisation|organization)\s+is\s+(?:not\s+|no longer\s+)?(?!vetted by ai4good\b)(?:verified|vetted)\b/i;
 const FOUNDER_VERIFIED_BLEND = /\bfounder-verified\b/i;
 const BARE_VERIFIED_LABEL = /^(?:verified|Verified|VERIFIED)$/;
-const WRONG_TRUST_SPELLING = /^(?:founder vetted|founder_vetted|founder-verified)$/i;
+const WRONG_TRUST_SPELLING = /^(?:founder vetted|founder_vetted|founder-verified|verified by ai4good|ai4good[- ]verified)$/i;
+const OLD_TRUST_LABEL_IN_COPY = /\bfounder[- _]vetted\b/i;
 const BARE_VETTED_UI_LABEL = /^(?:vetted|Vetted|VETTED)$/;
 const VERIFIED_FIELD = /\bverified\s*\??\s*:/g;
 
@@ -66,7 +67,11 @@ export function scanTrustWording(files: readonly SourceFile[]): string[] {
       const shown = JSON.stringify(piece.value);
 
       if (WRONG_ORG_TRUST_PREDICATE.test(piece.value) || FOUNDER_VERIFIED_BLEND.test(piece.value)) {
-        problems.push(`${loc} names organisation trust as something other than founder-vetted: ${shown}`);
+        problems.push(`${loc} names organisation trust as something other than Vetted by ai4good: ${shown}`);
+        continue;
+      }
+      if (OLD_TRUST_LABEL_IN_COPY.test(piece.value) && /\s/.test(piece.value)) {
+        problems.push(`${loc} uses the retired trust label founder-vetted; the label is Vetted by ai4good: ${shown}`);
         continue;
       }
       if (VERIFIED_WORD.test(piece.value) && !EMAIL_OR_AUTH_VERIFICATION.test(piece.value) && ORG_SUBJECT.test(piece.value)) {
@@ -74,16 +79,16 @@ export function scanTrustWording(files: readonly SourceFile[]): string[] {
         continue;
       }
       if (WRONG_TRUST_SPELLING.test(piece.value)) {
-        problems.push(`${loc} uses ${shown} as a trust label; the label is founder-vetted`);
+        problems.push(`${loc} uses ${shown} as a trust label; the label is Vetted by ai4good`);
         continue;
       }
       const isEmailDecisionValue = piece.value === 'verified' && !isPersonFacingSurface(file.path);
       if (BARE_VERIFIED_LABEL.test(piece.value) && !isEmailDecisionValue) {
-        problems.push(`${loc} uses ${shown} as a trust label; the label is founder-vetted`);
+        problems.push(`${loc} uses ${shown} as a trust label; the label is Vetted by ai4good`);
         continue;
       }
       if (file.path.startsWith('src/') && BARE_VETTED_UI_LABEL.test(piece.value)) {
-        problems.push(`${loc} uses ${shown} as a trust label; the label is founder-vetted`);
+        problems.push(`${loc} uses ${shown} as a trust label; the label is Vetted by ai4good`);
       }
     }
 

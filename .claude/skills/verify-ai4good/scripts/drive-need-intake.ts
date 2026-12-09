@@ -395,7 +395,7 @@ let submittedAt = '';
 
   const pub = await functionPostRaw(stack, 'public-project', { projectId }, null);
   recordHttp('public-project-after-submit', 'POST', pub.url, pub.status, pub.text);
-  record('n12-public', 'public-project still answers 404 after submission', pub.status === 404, `status ${pub.status}`);
+  record('n12-public', 'public-project answers 200 after submission', pub.status === 200, `status ${pub.status}`);
 }
 
 /* ---------------------------------------------------------------------------- refusals */

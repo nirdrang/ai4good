@@ -64,8 +64,8 @@ const NAMED: Readonly<Record<string, (payload: Record<string, unknown>) => Copy>
   'vetting.outcome': (payload) => ({
     subject:
       text(payload, 'outcome') === 'vetted'
-        ? 'Your organisation is founder-vetted'
-        : 'Your organisation is no longer founder-vetted',
+        ? 'Your organisation is vetted by ai4good'
+        : 'Your organisation is no longer vetted by ai4good',
     body:
       text(payload, 'outcome') === 'vetted'
         ? 'A platform administrator vetted your organisation. Your daily Discovery allowance is now the vetted grant.'

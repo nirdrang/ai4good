@@ -6,7 +6,7 @@ describe('need draft cause labels', () => {
     const { w, sut } = await open();
     const ngo = await sut.provisionNgo(w.email('ngo-draft-labels'), { emailVerified: true });
     const started = await sut.startNeed(ngo.session, {
-      organizationId: ngo.organizationId, title: 'Volunteer rota',
+      organizationId: ngo.organizationId, title: 'Shift rota',
       description: 'Coordinate volunteers across our weekly shifts.',
     });
     expect(started).toMatchObject({ ok: true, need: { stage: 'draft' } });
