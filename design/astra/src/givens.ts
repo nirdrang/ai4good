@@ -89,7 +89,7 @@ const FINISH_OPEN = {
   ],
   label: "food security",
   files: [
-    { name: "volunteer-rota.pdf", took: "38 volunteers booked at least one shift, and shifts are 4 hours" },
+    { name: "volunteer-rota.pdf", facts: ["38 volunteers booked at least one shift.", "Shifts are 4 hours long."] },
   ],
 } as const;
 
@@ -118,7 +118,7 @@ const CONFIRMED = {
     },
   ],
   files: [
-    { name: "volunteer-rota.pdf", took: "38 volunteers booked at least one shift, and shifts are 4 hours" },
+    { name: "volunteer-rota.pdf", facts: ["38 volunteers booked at least one shift.", "Shifts are 4 hours long."] },
   ],
 } as const;
 

@@ -301,7 +301,7 @@ function discoveryFiles(): DiscoveryFile[] {
       name: script.name,
       sizeBytes: kilobytes(script.size),
       status: { kind: "ready", facts: script.facts.length },
-      tookFromIt: null,
+      tookFromIt: script.facts.join(" "),
     };
   });
 }
@@ -619,14 +619,14 @@ function midState(paid: boolean): DiscoveryState {
   };
 }
 
-function tookFile(name: string, took: string): DiscoveryFile {
+function tookFile(name: string, facts: readonly string[]): DiscoveryFile {
   const script = scriptForName(name);
   return {
     id: script.id,
     name,
     sizeBytes: kilobytes(script.size),
-    status: { kind: "ready", facts: script.facts.length },
-    tookFromIt: took,
+    status: { kind: "ready", facts: facts.length },
+    tookFromIt: facts.join(" "),
   };
 }
 
@@ -798,7 +798,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       fit: null,
       causeLabels: [given.label],
     },
-    files: given.files.map((file) => tookFile(file.name, file.took)),
+    files: given.files.map((file) => tookFile(file.name, file.facts)),
     usage: midUsage(false),
     confirmation: null,
   };
@@ -874,7 +874,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       fit: { verdict: "fits", reason: "A staff member can keep this tool going by chat." },
       causeLabels: [...given.labels],
     },
-    files: given.files.map((file) => tookFile(file.name, file.took)),
+    files: given.files.map((file) => tookFile(file.name, file.facts)),
     usage: midUsage(false),
     confirmation: {
       revision: given.revision,

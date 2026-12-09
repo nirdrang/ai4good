@@ -460,7 +460,7 @@ export async function expectDocument(
       expect(text).toContain(saved!.tookFromIt);
     } else {
       expect(text, `${file.name} says what the AI took`).toContain('The AI took from it:');
-      expect(text, `${file.name} keeps what the AI took`).toContain(file.took);
+      for (const fact of file.facts) expect(text, `${file.name} keeps what the AI took`).toContain(fact);
     }
   }
   expect(text, `the document explains Tier ${given.tier}`).toContain(`Tier ${given.tier}`);
