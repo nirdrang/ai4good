@@ -59,8 +59,7 @@ button,
 a {
   transition:
     background-color 0.14s,
-    border-color 0.14s,
-    color 0.14s;
+    border-color 0.14s;
 }
 :focus-visible {
   outline: 3px solid var(--ring);

@@ -37,7 +37,7 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
         type="button"
         variant="link"
         data-testid="open-limits"
-        className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold text-foreground underline"
+        className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold text-foreground underline transition-none"
         onClick={onOpen}
       >
         {TEXT.replyLimits}
