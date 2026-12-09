@@ -268,6 +268,7 @@ function Loaded({
       canGoBack={discovery.oneAtATime && discovery.questionIndex > 0}
       tail={phone ? files : null}
       intro={intro}
+      closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
       onPick={discovery.pick}
       onWriteOwn={

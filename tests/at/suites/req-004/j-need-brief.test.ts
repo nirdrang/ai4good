@@ -1444,6 +1444,20 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       );
       expect(await screen.review.ticked(TEXT.ack.reviewed(landed)), 'facts from a file clear the review tick').toBe(false);
     });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      await screen.status.findVolunteer();
+      await screen.status.publish();
+      await screen.review.back();
+      expect(await screen.composer.messageCount(), 'the finished chat has no message box').toBe(0);
+      expect(await screen.card.count(), 'the finished chat shows no question to answer').toBe(0);
+      expect(await screen.chatText(), 'the finished chat says it takes no replies and where to answer').toContain(TEXT.chatClosed(true));
+    });
     const confirmed = GIVEN['confirmed-tier-1'];
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);

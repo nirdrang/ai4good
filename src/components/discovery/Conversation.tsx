@@ -41,6 +41,7 @@ export function Conversation({
   compact = false,
   tail,
   intro,
+  closing,
   thinking,
   onPick,
   onWriteOwn,
@@ -73,6 +74,7 @@ export function Conversation({
   compact?: boolean;
   tail?: ReactNode;
   intro?: string | null;
+  closing?: string | null;
   thinking?: string | null;
   onPick(questionId: string, draft: Draft | null): void;
   onWriteOwn?(questionId: string): void;
@@ -212,6 +214,11 @@ export function Conversation({
           </Fragment>
         );
       })}
+      {closing ? (
+        <p data-testid="chat-closed" className="m-0 text-sm text-muted-foreground">
+          {closing}
+        </p>
+      ) : null}
       {thinking ? (
         <div
           data-testid="thinking"

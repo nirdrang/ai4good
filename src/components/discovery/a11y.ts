@@ -203,6 +203,10 @@ export const TEXT = {
   finished: "Planning chat finished",
   finishedOpen: "Planning chat finished with open questions",
   finishedClosed: "The planning chat is finished. No further reply is charged.",
+  chatClosed: (open: boolean) =>
+    open
+      ? "You finished the planning chat, so it takes no new replies. The open questions stay in your brief as still to decide. To answer one now, open Questions and select Answer."
+      : "You finished the planning chat, so it takes no new replies. To change an answer, open Your brief.",
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
     crumb: (heading: string) => `Your project / Planning chat · ${heading}`,
