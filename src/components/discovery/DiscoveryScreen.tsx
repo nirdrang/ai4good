@@ -135,9 +135,8 @@ function Loaded({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [discovery.restore]);
-  const { openPanel } = discovery;
   useEffect(() => {
-    if (active && showLimits !== null) openPanel("limits");
+    if (active && showLimits !== null) discovery.openPanel("limits");
   }, [active, showLimits]);
   const confirmation = discovery.confirmation;
   const finished = confirmationCurrent(discovery.brief, confirmation);

@@ -122,7 +122,7 @@ export function QuestionGroup({
         >
           {NAME.writeOwn}
         </Button>
-        {writing && onWriteOwn && !inReplyBox && draft?.kind === "own" && draft.text.trim().length > 0 ? (
+        {onWriteOwn && !inReplyBox && draft?.kind === "own" && draft.text.trim().length > 0 ? (
           <p className="text-sm text-muted-foreground">{TEXT.ownDraft(draft.text.trim())}</p>
         ) : null}
         {writing && !onWriteOwn ? (
