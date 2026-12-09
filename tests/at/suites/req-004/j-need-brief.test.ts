@@ -1188,6 +1188,21 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(owner.other);
           expect(await screen.composer.sendText(), 'the held answer is a paid reply when it is sent').toBe(TEXT.sendPaid);
         });
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
+          const [owner] = GIVEN['mid-interview-paid'].open;
+          const keptOpen = async () => Number(/(\d+) kept open/.exec(await screen.progress.text())?.[1] ?? 0);
+          const keptBefore = await keptOpen();
+          await screen.chat.question(owner.question).pick(NAME.notSure);
+          await screen.composer.press();
+          await screen.usage.buyFuel();
+          await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
+          await screen.fuel.back();
+          expect(await screen.composer.value(), 'an answer sent before Buy fuel does not come back as a draft').toBe('');
+          await eventually('the sent answer keeps its question open', keptOpen, (count) => count === keptBefore + 1);
+          await screen.reload();
+          await eventually('the kept-open answer is in the chat', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          expect(await screen.composer.value(), 'after a reload the sent answer is still not a draft').toBe('');
+        });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const [owner, info] = GIVEN['mid-interview-paid'].open;

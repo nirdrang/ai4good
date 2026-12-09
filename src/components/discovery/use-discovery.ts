@@ -615,11 +615,32 @@ export function useDiscovery(
     const lastTopic = briefRef.current.topics.every(
       (topic) => topic.state.kind !== "open" || answeredTopics.has(topic.id),
     );
+    const sentDrafts = Object.fromEntries(
+      answers.flatMap((answer) => {
+        const draft = draftsRef.current[answer.questionId];
+        return draft ? [[answer.questionId, draft] as const] : [];
+      }),
+    );
+    const withoutSent = { ...draftsRef.current };
+    for (const id of Object.keys(sentDrafts)) delete withoutSent[id];
+    draftsRef.current = withoutSent;
+    setDrafts(withoutSent);
     sending.current = true;
     if (composerSent) {
       setBound(null);
       boundRef.current = null;
+      composerRef.current = "";
+      setComposerText("");
     }
+    const unsend = () => {
+      setMessages(before);
+      setDrafts((current) => ({ ...sentDrafts, ...current }));
+      if (composerSent && composerRef.current === "") {
+        boundRef.current = boundAtSend;
+        setBound(boundAtSend);
+        setComposerText(sentComposer);
+      }
+    };
     setWaiting(lastTopic ? "brief" : "next");
     try {
       await chat.sendMessage(
@@ -634,15 +655,20 @@ export function useDiscovery(
         },
       );
       if (chat.status === "error") {
-        setMessages(before);
-        setBound(boundAtSend);
+        unsend();
         const parsed = parseRefusal(chat.error);
         if (parsed.kind === "mode-changed") await refreshAfterModeChange();
         setRefusal(parsed);
         return;
       }
-      const keptOpen = answers.filter((answer) => !draftStillMatches(draftsRef.current[answer.questionId], answer));
-      const keptIds = new Set(keptOpen.map((answer) => answer.questionId));
+      const keptIds = new Set(
+        answers
+          .filter((answer) => {
+            const draft = draftsRef.current[answer.questionId];
+            return draft !== undefined && !draftStillMatches(draft, answer);
+          })
+          .map((answer) => answer.questionId),
+      );
       setDrafts((current) => {
         const next = { ...current };
         for (const answer of answers) {
@@ -658,8 +684,7 @@ export function useDiscovery(
         : undefined;
       const heldDraft = held ? draftsRef.current[held.id] : undefined;
       const heldText = held && heldDraft ? draftWords(held, heldDraft) : null;
-      const current = composerRef.current;
-      if (composerSent && (current === sentComposer || current.trim() === note)) {
+      if (composerSent && composerRef.current === "") {
         const nextBound = held && heldText ? held.id : null;
         boundRef.current = nextBound;
         setBound(nextBound);
@@ -668,8 +693,7 @@ export function useDiscovery(
       setShownId(null);
       setRefusal(null);
     } catch (error) {
-      setMessages(before);
-      setBound(boundAtSend);
+      unsend();
       const parsed = parseRefusal(error);
       if (parsed.kind === "mode-changed") await refreshAfterModeChange();
       setRefusal(parsed);
