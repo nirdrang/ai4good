@@ -109,6 +109,16 @@ function replyText(certain: string[], uncertain: boolean): string {
   return "I read your note. The open questions stay in the chat.";
 }
 
+function roundsSoFar(snapshot: DiscoveryState): number {
+  const brief = snapshot.brief;
+  return Math.max(
+    snapshot.transcript.filter((message) => message.role === "assistant").length,
+    ...brief.questions.map((question) => question.askedInRound),
+    ...brief.topics.map((topic) => (topic.state.kind === "agreed" && topic.state.source.kind === "chat" ? topic.state.source.round : 0)),
+    brief.successMeasure?.source.kind === "chat" ? brief.successMeasure.source.round : 0,
+  );
+}
+
 function userLineFrom(request: DiscoveryRequestBody, messages: DiscoveryUIMessage[]): DiscoveryUIMessage {
   const text = [...request.answers.map((answer) => answer.text), request.message]
     .filter((item) => item.length > 0)
@@ -228,7 +238,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         );
       }
       const userLine = userLineFrom(request, messages);
-      const round = state.transcript.filter((message) => message.role === "assistant").length + 1;
+      const round = roundsSoFar(state) + 1;
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
@@ -376,9 +386,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (state.brief.questions.some((question) => question.topicId === topic.id)) {
         return { ok: true, value: structuredClone(state.brief) };
       }
-      const round = state.transcript.filter((message) => message.role === "assistant").length;
       const next = structuredClone(state);
-      next.brief.questions.push(questionForTopic(topic, Math.max(round, 1)));
+      next.brief.questions.push(questionForTopic(topic, Math.max(roundsSoFar(state), 1)));
       next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(next.brief) };
@@ -392,8 +401,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("no-suggestion", "This topic has no suggestion to accept.");
       }
       if (!next.brief.questions.some((question) => question.topicId === topic.id)) {
-        const round = next.transcript.filter((message) => message.role === "assistant").length;
-        next.brief.questions.push(questionForTopic(topic, Math.max(round, 1)));
+        next.brief.questions.push(questionForTopic(topic, Math.max(roundsSoFar(state), 1)));
       }
       const revision = next.brief.revision + 1;
       accepted.set(revision, {

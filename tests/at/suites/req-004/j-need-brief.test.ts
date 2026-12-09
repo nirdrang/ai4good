@@ -1166,6 +1166,19 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       expect(row, 'the reopened topic says which change reopened it').toContain(TEXT.review.reopenedBy(owner.title));
       expect(row, 'the reopened topic shows its current answer').toContain(info.answer);
     });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.answerInChat(measure.title);
+      const question = screen.chat.question(measure.question);
+      await eventually('Answer in chat opens the chat on that question', () => question.isAsked(), (asked) => asked);
+      await question.pick('Two hours a week');
+      await screen.composer.send();
+      await screen.review.open();
+      expect(
+        await screen.review.sectionText(measure.title),
+        'an answer from the chat names the round it was given in, after round 5 of the brief',
+      ).toContain(TEXT.source.chat(6));
+    });
     const confirmed = GIVEN['confirmed-tier-1'];
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
