@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryUIMessage } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { NAME, SCREEN, TEXT } from "./a11y";
@@ -11,8 +11,13 @@ function latestReply(node: HTMLElement): HTMLElement | null {
   return last instanceof HTMLElement ? last : null;
 }
 
-function replyTop(node: HTMLElement, reply: HTMLElement): number {
-  return reply.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop;
+function anchorOf(node: HTMLElement, reply: HTMLElement): Element {
+  const first = node.querySelectorAll(`article[aria-label="${NAME.aiReply}"]`).length <= 1;
+  return (first ? node.querySelector('[data-testid="intro"]') : null) ?? reply;
+}
+
+function topIn(node: HTMLElement, item: Element): number {
+  return item.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop;
 }
 
 export function Conversation({
@@ -81,6 +86,12 @@ export function Conversation({
   const openedAt = useRef(lastAssistantId);
   intentRef.current = followRef.current;
   const presented = presentMessages(messages);
+  const introAt = presented.findIndex((message) => message.role === "assistant");
+  const introLine = intro ? (
+    <p data-testid="intro" className="m-0 text-sm text-muted-foreground">
+      {intro}
+    </p>
+  ) : null;
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node) return;
@@ -91,7 +102,7 @@ export function Conversation({
     const pinTop = atLoad ? count <= 1 || reply.offsetHeight > node.clientHeight : intentRef.current;
     if (!atLoad && !pinTop) return;
     adjustingRef.current = true;
-    node.scrollTop = pinTop ? replyTop(node, reply) : node.scrollHeight;
+    node.scrollTop = pinTop ? topIn(node, anchorOf(node, reply)) : node.scrollHeight;
     adjustingRef.current = false;
   }, [lastAssistantId]);
   function onLogScroll() {
@@ -100,7 +111,7 @@ export function Conversation({
     if (!node) return;
     const reply = latestReply(node);
     if (!reply) return;
-    followRef.current = node.scrollTop + 8 >= replyTop(node, reply);
+    followRef.current = node.scrollTop + 8 >= topIn(node, anchorOf(node, reply));
   }
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const lastUserId = lastMessage?.role === "user" ? lastMessage.id : "";
@@ -131,47 +142,45 @@ export function Conversation({
       className={`relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain ${compact ? "gap-3" : "gap-4"}`}
       onScroll={onLogScroll}
     >
-      {intro ? (
-        <p data-testid="intro" className="m-0 text-sm text-muted-foreground">
-          {intro}
-        </p>
-      ) : null}
-      {presented.map((message) => {
+      {introAt === -1 ? introLine : null}
+      {presented.map((message, position) => {
         const name = message.role === "assistant" ? NAME.aiReply : NAME.yourTurn;
         return (
-          <article
-            key={message.id}
-            aria-label={name}
-            className={
-              message.role === "assistant"
-                ? `rounded-lg border border-border bg-card ${compact ? "p-3" : "p-4"}`
-                : `rounded-lg bg-muted ${compact ? "p-3" : "p-4"}`
-            }
-          >
-            <h2 className="sr-only">{name}</h2>
-            {message.paragraphs.map((paragraph, index) => {
-              const current = highlight?.messageId === message.id && highlight.text === paragraph;
-              return (
-                <p
-                  key={`${message.id}-p-${index}`}
-                  aria-current={current ? "true" : undefined}
-                  className={
-                    current
-                      ? "mt-2 whitespace-pre-line rounded-md bg-accent px-2 py-1 outline outline-2 outline-offset-2 outline-ring first:mt-0"
-                      : "mt-2 whitespace-pre-line first:mt-0"
-                  }
-                >
-                  {paragraph}
+          <Fragment key={message.id}>
+            {position === introAt ? introLine : null}
+            <article
+              aria-label={name}
+              className={
+                message.role === "assistant"
+                  ? `rounded-lg border border-border bg-card ${compact ? "p-3" : "p-4"}`
+                  : `rounded-lg bg-muted ${compact ? "p-3" : "p-4"}`
+              }
+            >
+              <h2 className="sr-only">{name}</h2>
+              {message.paragraphs.map((paragraph, index) => {
+                const current = highlight?.messageId === message.id && highlight.text === paragraph;
+                return (
+                  <p
+                    key={`${message.id}-p-${index}`}
+                    aria-current={current ? "true" : undefined}
+                    className={
+                      current
+                        ? "mt-2 whitespace-pre-line rounded-md bg-accent px-2 py-1 outline outline-2 outline-offset-2 outline-ring first:mt-0"
+                        : "mt-2 whitespace-pre-line first:mt-0"
+                    }
+                  >
+                    {paragraph}
+                  </p>
+                );
+              })}
+              {message.filed.map((title, index) => (
+                <p key={`${message.id}-f-${index}`} className="mt-2 text-sm">
+                  {TEXT.added}: {title}
                 </p>
-              );
-            })}
-            {message.filed.map((title, index) => (
-              <p key={`${message.id}-f-${index}`} className="mt-2 text-sm">
-                {TEXT.added}: {title}
-              </p>
-            ))}
-            {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
-          </article>
+              ))}
+              {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
+            </article>
+          </Fragment>
         );
       })}
       {thinking ? (

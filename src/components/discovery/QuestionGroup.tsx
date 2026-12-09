@@ -41,6 +41,12 @@ export function QuestionGroup({
   const selected = draft?.kind === "option" ? draft.optionId : null;
   const writing = draft?.kind === "own";
   const uncertain = draft?.kind === "uncertain";
+  const about = (
+    <>
+      <p className="text-sm">{IMPORTANCE[question.importance]}</p>
+      <p className="text-sm text-muted-foreground">{question.reason}</p>
+    </>
+  );
   useEffect(() => {
     if (!focused) return;
     const node = firstOption.current;
@@ -75,8 +81,7 @@ export function QuestionGroup({
       {tag === "changing" ? <p className="text-sm">{TEXT.changing}</p> : null}
       {tag === "carried" ? <p className="text-sm">{TEXT.carried}</p> : null}
       {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
-      <p className="text-sm">{IMPORTANCE[question.importance]}</p>
-      <p className="text-sm text-muted-foreground">{question.reason}</p>
+      {compact ? null : about}
       {compact ? null : <p className="text-sm text-muted-foreground">{question.recommendation}</p>}
       <div className="flex flex-col gap-2">
         {question.options.map((option, index) => {
@@ -132,6 +137,7 @@ export function QuestionGroup({
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
       </div>
+      {compact ? about : null}
       {replyBox ? <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p> : null}
       {onSave ? (
         <div className="flex flex-wrap gap-2">
