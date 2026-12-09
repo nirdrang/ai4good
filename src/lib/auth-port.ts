@@ -1,14 +1,12 @@
 import type { AuthError, Session, SupabaseClient } from "@supabase/supabase-js";
+import type { AuthPort, AuthRefusal, Result } from "../components/sign-in/port";
 import type {
   Account,
   AccountType,
-  AuthPort,
-  AuthRefusal,
   AuthSession,
   GithubProfile,
   Provider,
-  Result,
-} from "../components/sign-in";
+} from "../components/sign-in/model";
 import { AUTHORITY_STATEMENT, RESEND_WAIT_SECONDS } from "../components/sign-in/model";
 
 export type AccountStatus = {
