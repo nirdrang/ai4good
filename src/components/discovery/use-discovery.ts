@@ -380,6 +380,10 @@ export function useDiscovery(
   }, [draftKey, drafts, composerText, bound, reopened]);
 
   useEffect(() => {
+    if (oneBox && waiting === null && boundRef.current === null && composerRef.current.length > 0) type(composerRef.current);
+  }, [waiting]);
+
+  useEffect(() => {
     if (!highlight) return;
     const timer = window.setTimeout(() => setHighlight(null), 2000);
     return () => window.clearTimeout(timer);
@@ -439,6 +443,7 @@ export function useDiscovery(
 
   function type(text: string) {
     setComposerText(text);
+    if (oneBox && sending.current && boundRef.current === null) return;
     const question = oneBox
       ? aimedAt(briefRef.current, askNow(), boundRef.current, focusRef.current?.id ?? null)
       : briefRef.current.questions.find((item) => item.id === boundRef.current);

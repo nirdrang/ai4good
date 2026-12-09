@@ -942,6 +942,20 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await screen.review.tapOpener();
       await eventually('a Review tap during the reply opens the review when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      await priority.pick(given.suggested);
+      await screen.composer.press();
+      const typed = 'We also need a Sunday rota';
+      await screen.composer.fill(typed);
+      await eventually('the answered question leaves the chat', () => priority.isAsked(), (asked) => !asked, 15_000);
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      expect(await screen.composer.value(), 'words typed during the reply stay in the box').toBe(typed);
+      expect(await screen.composer.answering(), 'they answer an open question, not the one just answered').not.toBe(
+        TEXT.answering(given.questions.priority),
+      );
+      expect(await screen.composer.sendDisabled(), 'words typed during the reply can be sent').toBe(false);
+    });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       const priority = screen.chat.question(given.questions.priority);
       const booking = screen.chat.question(given.questions.booking);
