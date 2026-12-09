@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # ai4good - cloud environment SETUP SCRIPT
 #
-# THIS FILE IS A TEMPLATE THAT IS COPIED, NEVER A SCRIPT THIS REPOSITORY RUNS. Paste its
-# contents into: claude.ai/code -> environment settings -> Setup script. It is tracked so
-# the shape is reviewable and has one history, rather than living only in a web form.
+# The cloud-runner environment's stored setup script only runs this file from the clone
+# (founder 2026-12-09), so a change here reaches the next fresh container with no paste:
 #
-# Runs ONCE per environment, before Claude Code launches. Anthropic then snapshots the
-# filesystem; every later session starts from that snapshot and SKIPS this script.
+#   if [ -f ai4good/.claude/cloud-environment-setup.sh ]; then
+#     bash ai4good/.claude/cloud-environment-setup.sh
+#   fi
+#
+# It runs in every freshly built container, after the clone and before Claude Code launches,
+# from the folder that holds the checkouts. A resumed container skips it.
 #
 # ---------------------------------------------------------------------------------------
 # TWO CONFIGURATION SURFACES, AND THEY DO NOT OVERLAP.
