@@ -9,6 +9,7 @@ export function Composer({
   canSend,
   paid,
   sendNote,
+  answering,
   placeholder,
   onText,
   onSend,
@@ -19,6 +20,7 @@ export function Composer({
   canSend: boolean;
   paid: boolean;
   sendNote: string | null;
+  answering: string | null;
   placeholder: string;
   onText(text: string): void;
   onSend(): void;
@@ -54,6 +56,11 @@ export function Composer({
       {sendNote ? (
         <p id={sendNoteId} data-testid="send-note" className="m-0 text-sm leading-[18px]">
           {sendNote}
+        </p>
+      ) : null}
+      {answering ? (
+        <p data-testid="answering" className="m-0 truncate text-sm leading-[18px] text-muted-foreground">
+          {TEXT.answering(answering)}
         </p>
       ) : null}
       <form

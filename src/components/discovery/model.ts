@@ -79,15 +79,21 @@ export function currentQuestions(
   });
 }
 
-export function replyTarget(brief: BriefSnapshot, reopened: readonly string[]): BriefQuestion | null {
+export function replyTarget(
+  brief: BriefSnapshot,
+  reopened: readonly string[],
+  focusedId: string | null,
+): BriefQuestion | null {
   const questions = currentQuestions(brief, reopened);
+  const focused = questions.find((question) => question.id === focusedId);
+  if (focused) return focused;
   const changing = [...reopened].reverse().find((id) => questions.some((question) => question.id === id));
   if (changing) return questions.find((question) => question.id === changing) ?? null;
   const asked = questions.filter((question) => !reopened.includes(question.id));
-  const open = asked.find(
-    (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
-  );
-  return open ?? asked[0] ?? null;
+  const latest = asked
+    .filter((question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open")
+    .reduce<BriefQuestion | null>((best, question) => (best && best.askedInRound >= question.askedInRound ? best : question), null);
+  return latest ?? asked[0] ?? null;
 }
 
 export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {

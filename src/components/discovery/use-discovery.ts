@@ -1,6 +1,7 @@
 import { Chat, useChat } from "@ai-sdk/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
+  BriefQuestion,
   BriefSnapshot,
   Confirmation,
   DiscoveryAnswer,
@@ -52,6 +53,7 @@ export type DiscoveryController = {
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
+  answering: BriefQuestion | null;
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
@@ -257,6 +259,7 @@ export function useDiscovery(
   const draftsRef = useRef(drafts);
   const composerRef = useRef(composerText);
   const boundRef = useRef(bound);
+  const focusRef = useRef(focus);
   const reopenedRef = useRef(reopened);
   const filesRef = useRef(files);
   const panelRef = useRef(panel);
@@ -272,6 +275,7 @@ export function useDiscovery(
   draftsRef.current = drafts;
   composerRef.current = composerText;
   boundRef.current = bound;
+  focusRef.current = focus;
   reopenedRef.current = reopened;
   filesRef.current = files;
   panelRef.current = panel;
@@ -373,6 +377,9 @@ export function useDiscovery(
     ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
     : !busy && (plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
   const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
+  const answering = oneBox
+    ? (brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, reopened, focus?.id ?? null))
+    : null;
 
   function pick(questionId: string, draft: Draft | null) {
     setDrafts((current) => {
@@ -394,7 +401,8 @@ export function useDiscovery(
   function type(text: string) {
     setComposerText(text);
     const questionId =
-      boundRef.current ?? (oneBox ? (replyTarget(briefRef.current, reopenedRef.current)?.id ?? null) : null);
+      boundRef.current ??
+      (oneBox ? (replyTarget(briefRef.current, reopenedRef.current, focusRef.current?.id ?? null)?.id ?? null) : null);
     const question = questionId ? briefRef.current.questions.find((item) => item.id === questionId) : undefined;
     if (!questionId || !question) return;
     const draft = draftFromReply(question, text);
@@ -618,6 +626,7 @@ export function useDiscovery(
     messages,
     drafts,
     bound,
+    answering,
     composerText,
     canSend,
     paidSend: usage.nextReply === "paid" && !changing && !plan.free,

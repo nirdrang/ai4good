@@ -181,6 +181,7 @@ export const TEXT = {
     "The planning chat is ready for review. The AI has stopped asking questions. Select Finish chat.",
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
+  answering: (question: string) => `Answering: ${question}`,
   usageValues: { daily: "Free today", fuel: "Fuel" },
   ack: {
     reviewed: (revision: number) =>
