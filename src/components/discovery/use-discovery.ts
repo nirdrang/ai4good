@@ -1034,6 +1034,7 @@ export function useDiscoveryReview(
         setConfirmation(result.value);
         setFinishError(null);
         setLastUse(null);
+        setChanged([]);
       } catch (error) {
         setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
       } finally {
