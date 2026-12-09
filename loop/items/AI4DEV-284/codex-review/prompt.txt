@@ -9,7 +9,7 @@ Drive the pages in a real browser: your browser tool if you have one, otherwise 
 - http://127.0.0.1:4391/?scenario=finish-open&pace=demo#discovery-review : the review before finishing, with some questions still open, phone 390 by 844
 - http://127.0.0.1:4391/?scenario=first-reply&pace=demo#discovery : the planning chat as it opens, desktop 1440 by 900
 - http://127.0.0.1:4391/?scenario=finish-open&pace=demo#discovery-review : the review before finishing, desktop 1440 by 900
-Reload a page to start it again. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
+To start a page again, open its address in a new browser context. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
 Act only through the page, the way this person would: click, type, press keys, scroll, and look. Take screenshots and look at them.
 Do not run scripts on the page to change it.
 
