@@ -279,6 +279,16 @@ export class DiscoveryPage {
       this.withLimits(async () => (await this.page.attribute([this.usageRoot(), { role: 'img' }], 'aria-label')) ?? ''),
     text: (): Promise<string> => this.withLimits(() => this.page.text([this.usageRoot()])),
     labelBox: (label: string): Promise<Box> => waitBox(this.page, [this.usageRoot(), { text: label }], label),
+    freeShare: async (): Promise<number> => {
+      const track = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-free' }], 'the free part of the bar');
+      const fill = await this.page.box([this.usageRoot(), { testId: 'bar-free-fill' }]);
+      return (fill?.width ?? 0) / track.width;
+    },
+    partsGap: async (): Promise<number> => {
+      const free = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-free' }], 'the free part of the bar');
+      const fuel = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-fuel' }], 'the fuel part of the bar');
+      return fuel.x - (free.x + free.width);
+    },
     buyFuel: async (): Promise<void> => {
       await this.limits.open();
       await this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]);

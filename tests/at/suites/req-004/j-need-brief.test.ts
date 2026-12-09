@@ -935,7 +935,10 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         expect(await screen.chatText(), 'no usage text shows in the chat').not.toContain('left today');
         await screen.account.open();
         expect(await screen.account.limitsText(), 'the Account menu offers Reply limits with the free count').toBe(TEXT.accountLimits(10));
-        await screen.account.close();
+        await screen.account.openLimits();
+        expect(await screen.usage.freeShare(), 'with 10 of 10 free replies left the free part is full').toBeCloseTo(1, 2);
+        expect(await screen.usage.partsGap(), 'the free part and the fuel part read as two parts').toBeGreaterThan(2);
+        await screen.limits.back();
       });
       await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
         expect(await screen.usage.inChat(), 'no usage card sits above the message box').toBe(0);
@@ -962,6 +965,7 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           expect(values, `Reply limits shows ${part}`).toContain(part);
         }
         expect(await screen.usage.barCount(), 'Reply limits shows the usage bar').toBe(1);
+        expect(await screen.usage.freeShare(), 'with 3 of 10 free replies left the free part is three tenths full').toBeCloseTo(0.3, 2);
         await screen.limits.back();
         expect(await screen.composer.value(), 'Back to chat keeps the draft').toBe(draft);
         await screen.account.open();
