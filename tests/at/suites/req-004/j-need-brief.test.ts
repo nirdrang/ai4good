@@ -957,6 +957,16 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await eventually('typed words answer the question the message box names', () => booking.isAsked(), (asked) => !asked);
       expect(await priority.isAsked(), 'the question the box no longer names stays open').toBe(true);
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      await priority.pick(given.suggested);
+      await screen.chat.question(given.questions.booking).pick('Coordinators book shifts');
+      await priority.pick(given.suggested);
+      await screen.composer.send();
+      await eventually('the answered question leaves the chat', () => priority.isAsked(), (asked) => !asked);
+      expect(await screen.composer.answering(), 'the message box moves to the held answer').toBe(TEXT.answering(given.questions.booking));
+      await expectQuestionShown(screen, given.questions.booking, 'after a reply the chat shows the held question the message box answers');
+    });
     const mid = GIVEN['mid-interview'];
     for (const scenario of ['mid-interview', 'mid-interview-paid', 'daily-empty'] as const) {
       await withDiscovery(ctx, { scenario, viewport: 'phone' }, async (screen) => {
