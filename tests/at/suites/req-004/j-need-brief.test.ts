@@ -1411,6 +1411,10 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
         expect(live, 'Volunteer match shows the brief volunteers see').toContain(TEXT.review.statusPublishedChip);
         expect(live, 'volunteers still see the confirmed wording').toContain(`${given.need} Some volunteers need a printed rota.`);
         expect(live, 'an unconfirmed edit is not live for volunteers').not.toContain('Two kitchens open on Sundays.');
+        for (const file of given.files) {
+          expect(live, `Volunteer match lists ${file.name}, as the preview did`).toContain(file.name);
+          for (const fact of file.facts) expect(live, `Volunteer match shows what the AI took from ${file.name}`).toContain(fact);
+        }
         await screen.match.viewBrief();
       }
       await screen.review.tick(TEXT.ack.reviewed(changed));

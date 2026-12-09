@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import type { DiscoveryPort } from "@/components/discovery";
 import { SCREEN, TEXT } from "@/components/discovery/a11y";
-import { confirmationCurrent, topicSettled } from "@/components/discovery/model";
-import type { BriefSnapshot, DiscoveryState, DiscoveryUsage } from "@/lib/discovery-stream";
+import { confirmationCurrent, fileTookLine, topicSettled } from "@/components/discovery/model";
+import type { BriefSnapshot, DiscoveryFile, DiscoveryState, DiscoveryUsage } from "@/lib/discovery-stream";
 import {
   Badge,
   Button,
@@ -391,7 +391,7 @@ export function Intake({ state, setState, navigate, notify }: ScreenProps) {
   );
 }
 
-function briefLines(brief: BriefSnapshot): string[] {
+function briefLines(brief: BriefSnapshot, files: readonly DiscoveryFile[]): string[] {
   const lines = [brief.need.text];
   if (brief.usersToday) lines.push(brief.usersToday.text);
   for (const topic of brief.topics) {
@@ -402,6 +402,7 @@ function briefLines(brief: BriefSnapshot): string[] {
     );
   }
   if (brief.successMeasure) lines.push(brief.successMeasure.text);
+  for (const file of files) lines.push(fileTookLine(file));
   return lines;
 }
 
@@ -455,7 +456,7 @@ export function Publish({
           </Badge>
           <h2>{discovery ? discovery.project.title : state.intake.title || "Your project"}</h2>
           {shown && (confirmed || published) ? (
-            briefLines(shown).map((line, index) => (
+            briefLines(shown, discovery?.files ?? []).map((line, index) => (
               <p key={`${index}:${line}`} style={{ whiteSpace: "pre-wrap" }}>
                 {line}
               </p>
