@@ -14,6 +14,7 @@ import { decideDiscoveryBrief, prepareDiscoveryBrief } from '../../../supabase/f
 import type { Caller } from '../../../supabase/functions/_shared/caller.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 import { testOpening } from './discovery-topic-plan.ts';
+import { NAME } from '../../../src/components/discovery/a11y.ts';
 
 const NEED = 'We coordinate 45 volunteers across three community kitchens.';
 
@@ -62,6 +63,13 @@ it('bumps a real edit once and writes the person line', () => {
   if (again.kind !== 'unchanged') return;
   expect(again.brief.revision).toBe(2);
   expect(again.brief.document.need.source).toEqual({ kind: 'edit', revision: 2 });
+});
+
+it('keeps a topic not sure when the screen saves its not-sure answer as an edit', () => {
+  const agreed = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'priority', text: 'Less coordination time' });
+  const kept = changedBrief(agreed, { kind: 'edit', sectionId: 'priority', text: NAME.notSure });
+  expect(kept.document.topics.priority!.state.kind).toBe('not-sure');
+  expect(evolveBrief(kept, { kind: 'edit', sectionId: 'priority', text: NAME.notSure }).kind).toBe('unchanged');
 });
 
 it('marks an answered dependent when its prerequisite suggestion is accepted', () => {
@@ -218,7 +226,7 @@ it('projects a snapshot the screen can read, and keeps a removed label off it', 
   expect(snapshot.causeLabels).toEqual(['Health']);
   expect(snapshot.topics).toHaveLength(6);
   expect(Object.keys(snapshot.topics[0] ?? {})).toEqual([
-    'id', 'title', 'required', 'importance', 'why', 'suggestion', 'plannedQuestion', 'state',
+    'id', 'title', 'required', 'key', 'importance', 'why', 'suggestion', 'plannedQuestion', 'state',
   ]);
   expect(snapshot.questions).toEqual([]);
   expect(snapshot.revision).toBe(2);

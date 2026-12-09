@@ -1,6 +1,7 @@
 import { Chat, useChat } from "@ai-sdk/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
+  BriefQuestion,
   BriefSnapshot,
   Confirmation,
   DiscoveryAnswer,
@@ -9,20 +10,28 @@ import type {
   DiscoveryUIMessage,
   DiscoveryUsage,
 } from "@/lib/discovery-stream";
-import { NAME } from "./a11y";
+import { NAME, TEXT } from "./a11y";
 import {
   answerText,
+  boxesToTick,
+  changeSavable,
   confirmationCurrent,
+  confirmsUnchanged,
   currentQuestions,
   dataTierOf,
+  draftFromReply,
   fileReadView,
   fileRows,
+  latestAsks,
   messageLead,
   newerBrief,
+  missingKeyTopics,
   openForReview,
   progressOf,
+  replyTarget,
   reviewGate,
   reviewSections,
+  type AskState,
   type Draft,
   type FileReadView,
   type ReviewTicks,
@@ -32,10 +41,11 @@ import type { DiscoveryPort } from "./port";
 export type DiscoveryPanel =
   | { kind: "brief" }
   | { kind: "questions" }
+  | { kind: "limits" }
   | { kind: "chooser" }
   | { kind: "file"; key: string };
 
-export type DiscoveryOpener = "brief" | "questions" | "add" | { kind: "file"; fileId: string };
+export type DiscoveryOpener = "brief" | "questions" | "limits" | "add" | { kind: "file"; fileId: string };
 
 export type DiscoveryController = {
   project: DiscoveryState["project"];
@@ -43,11 +53,16 @@ export type DiscoveryController = {
   files: DiscoveryState["files"];
   usage: DiscoveryState["usage"];
   confirmation: Confirmation | null;
+  published: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
+  bound: string | null;
+  answering: BriefQuestion | null;
+  ask: AskState;
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
+  heldBack: number;
   refusal: { kind: string; reason: string } | null;
   reopened: readonly string[];
   pinned: readonly string[];
@@ -60,29 +75,34 @@ export type DiscoveryController = {
   questionIndex: number;
   assistantCount: number;
   replying: boolean;
+  waiting: "next" | "brief" | null;
   saving: boolean;
   pick(questionId: string, draft: Draft | null): void;
+  writeOwn(questionId: string): void;
   setComposerText(text: string): void;
   send(): Promise<void>;
   saveChange(questionId: string): Promise<void>;
   cancelChange(questionId: string): void;
-  openPanel(panel: "brief" | "questions"): void;
+  openPanel(panel: "brief" | "questions" | "limits"): void;
   closePanel(): void;
   openChooser(): void;
   chooseFile(file: File): Promise<void>;
   removeFile(fileId: string): Promise<void>;
   openFile(fileId: string): void;
   reopen(questionId: string): void;
+  saveSection(sectionId: string, text: string): Promise<string | null>;
   focusQuestion(questionId: string): void;
   viewAnswer(questionId: string): void;
   showOne(): void;
   showTogether(): void;
   nextQuestion(): void;
+  previousQuestion(): void;
   restore: { nonce: number; opener: DiscoveryOpener } | null;
 };
 
 function parseRefusal(error: unknown): { kind: string; reason: string } {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  const fallback = { kind: "send-failed", reason: message || "The reply did not finish." };
   try {
     const parsed: unknown = JSON.parse(message);
     if (
@@ -95,9 +115,9 @@ function parseRefusal(error: unknown): { kind: string; reason: string } {
       return { kind: refusal.kind, reason: refusal.reason };
     }
   } catch {
-    /* The transport threw plain text, not the refusal JSON. */
+    return fallback;
   }
-  return { kind: "send-failed", reason: message || "The reply did not finish." };
+  return fallback;
 }
 
 function draftReady(questionId: string, options: { id: string }[], draft: Draft | undefined): boolean {
@@ -126,6 +146,25 @@ function answersFromDrafts(
   });
 }
 
+type ReplyPlan = { answers: DiscoveryAnswer[]; note: string; free: boolean; held: number };
+
+function replyPlan(answers: DiscoveryAnswer[], note: string, nextReply: DiscoveryUsage["nextReply"]): ReplyPlan {
+  const keptOpen = answers.filter((answer) => !answer.certain);
+  if (nextReply === "unavailable") {
+    return { answers: keptOpen, note: "", free: true, held: answers.length - keptOpen.length + (note.length > 0 ? 1 : 0) };
+  }
+  return { answers, note, free: note.length === 0 && answers.length > 0 && keptOpen.length === answers.length, held: 0 };
+}
+
+function inReplyBox(
+  questions: readonly BriefQuestion[],
+  reopened: readonly string[],
+  bound: string | null,
+  oneBox: boolean,
+): BriefQuestion[] {
+  return questions.filter((question) => !reopened.includes(question.id) && (!oneBox || question.id === bound));
+}
+
 function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): boolean {
   if (!draft) return false;
   if (!answer.certain) return draft.kind === "uncertain";
@@ -133,18 +172,19 @@ function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): b
   return draft.kind === "option" && draft.optionId === answer.choice;
 }
 
-type SavedDraft = { drafts: Record<string, Draft>; composerText: string; reopened: string[] };
+type SavedDraft = { drafts: Record<string, Draft>; composerText: string; bound: string | null; reopened: string[] };
 
 function readDraft(key: string | null): SavedDraft {
-  const empty: SavedDraft = { drafts: {}, composerText: "", reopened: [] };
+  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [] };
   if (!key) return empty;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved === null || typeof saved !== "object") return empty;
-    const { drafts, composerText, reopened } = saved as Partial<SavedDraft>;
+    const { drafts, composerText, bound, reopened } = saved as Partial<SavedDraft>;
     return {
       drafts: drafts !== null && typeof drafts === "object" ? drafts : {},
       composerText: typeof composerText === "string" ? composerText : "",
+      bound: typeof bound === "string" ? bound : null,
       reopened: Array.isArray(reopened) ? reopened.filter((id): id is string => typeof id === "string") : [],
     };
   } catch {
@@ -188,6 +228,15 @@ function writeReviewEdit(key: string | null, edit: SavedReviewEdit) {
   }
 }
 
+function draftWords(question: BriefQuestion, draft: Draft | undefined): string {
+  if (!draft) return "";
+  return draft.kind === "own" ? draft.text : (answerText(question, draft) ?? "");
+}
+
+function aimedAt(brief: BriefSnapshot, ask: AskState, bound: string | null, focusId: string | null): BriefQuestion | null {
+  return brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, ask, focusId);
+}
+
 function answerTarget(
   brief: BriefSnapshot,
   messages: readonly DiscoveryUIMessage[],
@@ -209,14 +258,18 @@ export function useDiscovery(
   active = true,
   returnFocus: { questionId: string; nonce: number } | null = null,
   draftKey: string | null = null,
+  oneBox = false,
 ): DiscoveryController {
   const [saved] = useState(() => readDraft(draftKey));
   const [brief, setBrief] = useState(initial.brief);
   const [files, setFiles] = useState(initial.files);
   const [usage, setUsage] = useState(initial.usage);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
+  const [published, setPublished] = useState(initial.published === true);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
+  const [bound, setBound] = useState<string | null>(saved.bound);
+  const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
   const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
   const [reopened, setReopened] = useState<string[]>(saved.reopened);
@@ -228,11 +281,14 @@ export function useDiscovery(
   const [restore, setRestore] = useState<{ nonce: number; opener: DiscoveryOpener } | null>(null);
   const openerRef = useRef<DiscoveryOpener | null>(null);
   const [oneAtATime, setOneAtATime] = useState(false);
-  const [questionIndex, setQuestionIndex] = useState(0);
+  const [shownId, setShownId] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const composerRef = useRef(composerText);
+  const boundRef = useRef(bound);
+  const focusRef = useRef(focus);
   const reopenedRef = useRef(reopened);
+  const pinnedRef = useRef(pinned);
   const filesRef = useRef(files);
   const panelRef = useRef(panel);
   const sending = useRef(false);
@@ -246,7 +302,10 @@ export function useDiscovery(
   briefRef.current = brief;
   draftsRef.current = drafts;
   composerRef.current = composerText;
+  boundRef.current = bound;
+  focusRef.current = focus;
   reopenedRef.current = reopened;
+  pinnedRef.current = pinned;
   filesRef.current = files;
   panelRef.current = panel;
 
@@ -269,9 +328,7 @@ export function useDiscovery(
 
   useEffect(() => {
     if (!active || !returnFocus) return;
-    setOneAtATime(false);
-    setPanel(null);
-    setFocus({ id: returnFocus.questionId, nonce: returnFocus.nonce });
+    bringBack(returnFocus.questionId);
   }, [active, returnFocus]);
 
   useEffect(() => {
@@ -286,6 +343,7 @@ export function useDiscovery(
         setPinned([]);
       }
       setConfirmation(incoming);
+      setPublished(result.value.published === true);
       setBrief((current) => newerBrief(current, result.value.brief));
       setUsage(result.value.usage);
       setFiles(result.value.files);
@@ -305,6 +363,7 @@ export function useDiscovery(
       if (incomingBrief) setBrief((current) => newerBrief(current, incomingBrief));
       if (change.usage) setUsage(change.usage);
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
+      if (change.published !== undefined) setPublished(change.published);
       const incomingTranscript = change.transcript;
       if (incomingTranscript) {
         setMessages((current) => {
@@ -317,8 +376,8 @@ export function useDiscovery(
   }, [port, setMessages]);
 
   useEffect(() => {
-    writeDraft(draftKey, { drafts, composerText, reopened });
-  }, [draftKey, drafts, composerText, reopened]);
+    writeDraft(draftKey, { drafts, composerText, bound, reopened });
+  }, [draftKey, drafts, composerText, bound, reopened]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -326,23 +385,48 @@ export function useDiscovery(
     return () => window.clearTimeout(timer);
   }, [highlight]);
 
-  const questions = currentQuestions(brief, reopened);
-  const sendable = questions.filter((question) => !reopened.includes(question.id));
-  const questionKey = questions.map((question) => question.id).join("\n");
-  const questionKeyRef = useRef(questionKey);
-  useLayoutEffect(() => {
-    if (questionKeyRef.current === questionKey) return;
-    questionKeyRef.current = questionKey;
-    setQuestionIndex(0);
-  }, [questionKey]);
   const assistantCount = messages.filter((message) => message.role === "assistant").length;
+  const ask: AskState = { justAsked: latestAsks(messages), reopened, pinned };
+  const questions = currentQuestions(brief, ask);
+  const sendable = inReplyBox(questions, reopened, bound, oneBox);
+  const confirming = sendable.filter((question) => confirmsUnchanged(brief, question, drafts[question.id]));
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
-  const hasDraft = sendable.some((question) => draftReady(question.id, question.options, drafts[question.id]));
-  const hasNote = composerText.trim().length > 0;
-  const canSend = !busy && usage.nextReply !== "unavailable" && (requiredDone ? hasDraft : hasDraft || hasNote);
-  const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
+  const plan = replyPlan(
+    answersFromDrafts(drafts, sendable.filter((question) => !confirming.includes(question))),
+    bound === null ? composerText.trim() : "",
+    usage.nextReply,
+  );
+  const savesOnly = confirming.length > 0 && plan.answers.length === 0 && plan.note.length === 0;
+  const changing = bound !== null && reopened.includes(bound) ? brief.questions.find((item) => item.id === bound) : undefined;
+  const canSend = changing
+    ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
+    : !busy && (savesOnly || plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
+  const shown = questions.findIndex((question) => question.id === shownId);
+  const firstOpen = questions.findIndex(
+    (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
+  );
+  const index = shown >= 0 ? shown : Math.max(firstOpen, 0);
+  const answering = oneBox ? aimedAt(brief, ask, bound, focus?.id ?? null) : null;
+  const boundSettled = bound !== null && !reopened.includes(bound) && !questions.some((question) => question.id === bound);
+
+  useEffect(() => {
+    if (!oneBox || waiting !== null) return;
+    const current = boundRef.current;
+    if (current !== null && boundSettled) settle(current);
+    else if (current === null && composerRef.current.length > 0) type(composerRef.current);
+  }, [oneBox, waiting, boundSettled]);
+
+  function askNow(): AskState {
+    return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
+  }
+
+  function aim(questionId: string, text: string) {
+    boundRef.current = questionId;
+    setBound(questionId);
+    setComposerText(text);
+  }
 
   function pick(questionId: string, draft: Draft | null) {
     setDrafts((current) => {
@@ -351,6 +435,34 @@ export function useDiscovery(
       else next[questionId] = draft;
       return next;
     });
+    const question = briefRef.current.questions.find((item) => item.id === questionId);
+    if (oneBox && draft !== null && question) {
+      aim(questionId, draftWords(question, draft));
+    } else if (boundRef.current === questionId) {
+      boundRef.current = null;
+      setBound(null);
+      setComposerText("");
+    }
+  }
+
+  function type(text: string) {
+    setComposerText(text);
+    if (oneBox && sending.current && boundRef.current === null) return;
+    const question = oneBox
+      ? aimedAt(briefRef.current, askNow(), boundRef.current, focusRef.current?.id ?? null)
+      : briefRef.current.questions.find((item) => item.id === boundRef.current);
+    if (!question) return;
+    const questionId = question.id;
+    const draft = draftFromReply(question, text);
+    setDrafts((current) => {
+      const next = { ...current };
+      if (draft === null) delete next[questionId];
+      else next[questionId] = draft;
+      return next;
+    });
+    const nextBound = draft === null && !oneBox ? null : questionId;
+    boundRef.current = nextBound;
+    setBound(nextBound);
   }
 
   function remember(opener: DiscoveryOpener) {
@@ -358,10 +470,19 @@ export function useDiscovery(
   }
 
   function pointAt(questionId: string) {
-    setOneAtATime(false);
+    setShownId(questionId);
     setPanel(null);
     setRestore(null);
     setFocus({ id: questionId, nonce: Date.now() });
+    if (!oneBox || boundRef.current === questionId) return;
+    const question = briefRef.current.questions.find((item) => item.id === questionId);
+    aim(questionId, question ? draftWords(question, draftsRef.current[questionId]) : "");
+  }
+
+  function bringBack(questionId: string) {
+    shownGeneration.current += 1;
+    setPinned((current) => (current.includes(questionId) ? current : [...current, questionId]));
+    pointAt(questionId);
   }
 
   async function tracked<T>(write: Promise<T>): Promise<T> {
@@ -425,15 +546,70 @@ export function useDiscovery(
     setFiles(loaded.value.files);
   }
 
+  async function saveChange(questionId: string) {
+    if (savingChange.current || sending.current) return;
+    const briefNow = briefRef.current;
+    const question = briefNow.questions.find((item) => item.id === questionId);
+    if (!question) return;
+    const text = answerText(question, draftsRef.current[questionId]);
+    if (!text) return;
+    savingChange.current = true;
+    try {
+      const result = await tracked(port.saveBriefEdit({
+        sectionId: question.topicId,
+        text,
+        baseRevision: briefNow.revision,
+      }));
+      if (!result.ok) {
+        setRefusal(result.refusal);
+        return;
+      }
+      briefRef.current = newerBrief(briefRef.current, result.value);
+      setBrief((current) => newerBrief(current, result.value));
+      settle(questionId);
+      setRefusal(null);
+    } finally {
+      savingChange.current = false;
+    }
+  }
+
+  function settle(questionId: string) {
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[questionId];
+      return next;
+    });
+    if (boundRef.current === questionId) {
+      boundRef.current = null;
+      setBound(null);
+      setComposerText("");
+    }
+    setReopened((current) => current.filter((id) => id !== questionId));
+    setPinned((current) => current.filter((id) => id !== questionId));
+  }
+
   async function send() {
+    const target = boundRef.current;
+    if (target !== null && reopenedRef.current.includes(target)) {
+      await saveChange(target);
+      return;
+    }
     if (confirmationCurrent(briefRef.current, confirmationRef.current)) return;
     if (sending.current) return;
     if (chat.status === "submitted" || chat.status === "streaming") return;
-    const open = currentQuestions(briefRef.current, reopenedRef.current).filter(
-      (question) => !reopenedRef.current.includes(question.id),
+    const asked = currentQuestions(briefRef.current, askNow());
+    const open = asked.filter((question) => !reopenedRef.current.includes(question.id));
+    const boundAtSend = boundRef.current;
+    const sentComposer = composerRef.current;
+    const ready = inReplyBox(asked, reopenedRef.current, boundAtSend, oneBox);
+    const confirmed = ready.filter((question) => confirmsUnchanged(briefRef.current, question, draftsRef.current[question.id]));
+    for (const question of confirmed) await saveChange(question.id);
+    const { answers, note } = replyPlan(
+      answersFromDrafts(draftsRef.current, ready.filter((question) => !confirmed.includes(question))),
+      boundAtSend === null ? sentComposer.trim() : "",
+      usageRef.current.nextReply,
     );
-    const answers = answersFromDrafts(draftsRef.current, open);
-    const note = composerRef.current.trim();
+    const composerSent = boundAtSend === null ? note.length > 0 : answers.some((answer) => answer.questionId === boundAtSend);
     const progressNow = progressOf(briefRef.current);
     if (progressNow.total > 0 && progressNow.agreed === progressNow.total && answers.length === 0) return;
     if (answers.length === 0 && note.length === 0) return;
@@ -442,7 +618,39 @@ export function useDiscovery(
       .join("\n\n");
     const expectedCharge = usageRef.current.nextReply === "paid" ? "paid" : "free";
     const before = structuredClone(messagesRef.current);
+    const answeredTopics = new Set(
+      answers.flatMap((answer) => open.filter((question) => question.id === answer.questionId).map((question) => question.topicId)),
+    );
+    const lastTopic = briefRef.current.topics.every(
+      (topic) => topic.state.kind !== "open" || answeredTopics.has(topic.id),
+    );
+    const sentDrafts = Object.fromEntries(
+      answers.flatMap((answer) => {
+        const draft = draftsRef.current[answer.questionId];
+        return draft ? [[answer.questionId, draft] as const] : [];
+      }),
+    );
+    const withoutSent = { ...draftsRef.current };
+    for (const id of Object.keys(sentDrafts)) delete withoutSent[id];
+    draftsRef.current = withoutSent;
+    setDrafts(withoutSent);
     sending.current = true;
+    if (composerSent) {
+      setBound(null);
+      boundRef.current = null;
+      composerRef.current = "";
+      setComposerText("");
+    }
+    const unsend = () => {
+      setMessages(before);
+      setDrafts((current) => ({ ...sentDrafts, ...current }));
+      if (composerSent && composerRef.current === "") {
+        boundRef.current = boundAtSend;
+        setBound(boundAtSend);
+        setComposerText(sentComposer);
+      }
+    };
+    setWaiting(lastTopic ? "brief" : "next");
     try {
       await chat.sendMessage(
         { text },
@@ -456,14 +664,20 @@ export function useDiscovery(
         },
       );
       if (chat.status === "error") {
-        setMessages(before);
+        unsend();
         const parsed = parseRefusal(chat.error);
         if (parsed.kind === "mode-changed") await refreshAfterModeChange();
         setRefusal(parsed);
         return;
       }
-      const keptOpen = answers.filter((answer) => !draftStillMatches(draftsRef.current[answer.questionId], answer));
-      const keptIds = new Set(keptOpen.map((answer) => answer.questionId));
+      const keptIds = new Set(
+        answers
+          .filter((answer) => {
+            const draft = draftsRef.current[answer.questionId];
+            return draft !== undefined && !draftStillMatches(draft, answer);
+          })
+          .map((answer) => answer.questionId),
+      );
       setDrafts((current) => {
         const next = { ...current };
         for (const answer of answers) {
@@ -472,15 +686,28 @@ export function useDiscovery(
         return next;
       });
       setReopened((current) => current.filter((id) => keptIds.has(id) || !answers.some((answer) => answer.questionId === id)));
-      setComposerText((current) => (current.trim() === note ? "" : current));
+      const sentIds = new Set(answers.map((answer) => answer.questionId));
+      setPinned((current) => current.filter((id) => !sentIds.has(id)));
+      const held = oneBox
+        ? open.find((question) => !sentIds.has(question.id) && draftsRef.current[question.id] !== undefined)
+        : undefined;
+      const heldText = held ? draftWords(held, draftsRef.current[held.id]) : "";
+      if (composerSent && composerRef.current === "") {
+        const nextBound = held && heldText ? held.id : null;
+        boundRef.current = nextBound;
+        setBound(nextBound);
+        setComposerText(heldText);
+      }
+      setShownId(null);
       setRefusal(null);
     } catch (error) {
-      setMessages(before);
+      unsend();
       const parsed = parseRefusal(error);
       if (parsed.kind === "mode-changed") await refreshAfterModeChange();
       setRefusal(parsed);
     } finally {
       sending.current = false;
+      setWaiting(null);
     }
   }
 
@@ -496,11 +723,16 @@ export function useDiscovery(
     files,
     usage,
     confirmation,
+    published,
     messages,
     drafts,
+    bound,
+    answering,
+    ask,
     composerText,
     canSend,
-    paidSend: usage.nextReply === "paid",
+    paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
+    heldBack: plan.held,
     refusal,
     reopened,
     pinned,
@@ -513,41 +745,16 @@ export function useDiscovery(
     questionIndex: index,
     assistantCount,
     replying: busy,
+    waiting,
     saving: busy || writes > 0,
     pick,
-    setComposerText,
-    send,
-    async saveChange(questionId) {
-      if (savingChange.current || sending.current) return;
-      const briefNow = briefRef.current;
-      const question = briefNow.questions.find((item) => item.id === questionId);
-      if (!question) return;
-      const text = answerText(question, draftsRef.current[questionId]);
-      if (!text) return;
-      savingChange.current = true;
-      try {
-        const result = await tracked(port.saveBriefEdit({
-          sectionId: question.topicId,
-          text,
-          baseRevision: briefNow.revision,
-        }));
-        if (!result.ok) {
-          setRefusal(result.refusal);
-          return;
-        }
-        setBrief((current) => newerBrief(current, result.value));
-        setDrafts((current) => {
-          const next = { ...current };
-          delete next[questionId];
-          return next;
-        });
-        setReopened((current) => current.filter((id) => id !== questionId));
-        setPinned((current) => current.filter((id) => id !== questionId));
-        setRefusal(null);
-      } finally {
-        savingChange.current = false;
-      }
+    writeOwn(questionId) {
+      const draft = draftsRef.current[questionId];
+      pick(questionId, { kind: "own", text: draft?.kind === "own" ? draft.text : "" });
     },
+    setComposerText: type,
+    send,
+    saveChange,
     cancelChange(questionId) {
       pick(questionId, null);
       setReopened((current) => current.filter((id) => id !== questionId));
@@ -576,14 +783,22 @@ export function useDiscovery(
     openFile,
     reopen(questionId) {
       shownGeneration.current += 1;
-      setReopened((current) => (current.includes(questionId) ? current : [...current, questionId]));
+      const question = briefRef.current.questions.find((item) => item.id === questionId);
+      const topic = briefRef.current.topics.find((item) => item.id === question?.topicId);
+      const mark = topic?.state.kind === "open" ? setPinned : setReopened;
+      mark((current) => (current.includes(questionId) ? current : [...current, questionId]));
       pointAt(questionId);
     },
-    focusQuestion(questionId) {
-      shownGeneration.current += 1;
-      setPinned((current) => (current.includes(questionId) ? current : [...current, questionId]));
-      pointAt(questionId);
+    async saveSection(sectionId, text) {
+      if (sending.current) return TEXT.editDuringReply;
+      const result = await tracked(port.saveBriefEdit({ sectionId, text, baseRevision: briefRef.current.revision }));
+      if (!result.ok) return result.refusal.reason;
+      setBrief((current) => newerBrief(current, result.value));
+      const question = briefRef.current.questions.find((item) => item.topicId === sectionId);
+      if (question) settle(question.id);
+      return null;
     },
+    focusQuestion: bringBack,
     viewAnswer(questionId) {
       const opener = panelRef.current ? openerRef.current : null;
       const target = answerTarget(briefRef.current, messagesRef.current, questionId);
@@ -592,18 +807,23 @@ export function useDiscovery(
       if (opener) setRestore({ nonce: Date.now(), opener });
     },
     showOne() {
-      setQuestionIndex(0);
+      setShownId(questions[0]?.id ?? null);
       setOneAtATime(true);
     },
     showTogether() {
       setOneAtATime(false);
     },
     nextQuestion() {
-      setQuestionIndex((current) => current + 1);
+      setShownId(questions[index + 1]?.id ?? shownId);
+    },
+    previousQuestion() {
+      setShownId(questions[index - 1]?.id ?? shownId);
     },
     restore,
   };
 }
+
+type SuggestionUse = { topicId: string; title: string; revision: number; base: number; ticks: ReviewTicks };
 
 export type DiscoveryReviewController = {
   project: DiscoveryState["project"];
@@ -621,8 +841,13 @@ export type DiscoveryReviewController = {
   acceptError: Readonly<Record<string, string>>;
   askError: Readonly<Record<string, string>>;
   labelError: Readonly<Record<string, string>>;
-  changed: readonly string[];
+  change: { revision: number; title: string } | null;
   gate: { canFinish: boolean; hint: string };
+  toTick: readonly string[];
+  missingKey: readonly string[];
+  lastUse: SuggestionUse | null;
+  published: boolean;
+  publishError: string | null;
   setReviewed(checked: boolean): void;
   setOpenGaps(checked: boolean): void;
   setData(checked: boolean): void;
@@ -634,6 +859,8 @@ export type DiscoveryReviewController = {
   askTopic(topicId: string): Promise<string | null>;
   removeLabel(label: string): Promise<void>;
   finish(): Promise<void>;
+  undoUse(): Promise<void>;
+  publish(): Promise<boolean>;
 };
 
 export function useDiscoveryReview(
@@ -657,7 +884,10 @@ export function useDiscoveryReview(
   const [acceptError, setAcceptError] = useState<Record<string, string>>({});
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
-  const [changed, setChanged] = useState<string[]>([]);
+  const [change, setChange] = useState<{ revision: number; title: string } | null>(null);
+  const [lastUse, setLastUse] = useState<SuggestionUse | null>(null);
+  const [published, setPublished] = useState(initial.published === true);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const busyRef = useRef(false);
   briefRef.current = brief;
@@ -669,6 +899,7 @@ export function useDiscoveryReview(
       if (change.files) setFiles(change.files);
       if (change.usage) setUsage(change.usage);
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
+      if (change.published !== undefined) setPublished(change.published);
     });
   }, [port]);
 
@@ -681,6 +912,7 @@ export function useDiscoveryReview(
   const ticks: ReviewTicks = { reviewedRevision, openGapsCount, data: dataAck };
   const reading = files.some((file) => file.status.kind === "reading");
   const dataRequired = dataTierOf(brief) !== 0;
+  const missingKey = missingKeyTopics(brief).map((topic) => topic.title);
   const gate = reviewGate({
     revision: brief.revision,
     openCount: open.length,
@@ -688,7 +920,16 @@ export function useDiscoveryReview(
     editing: editingId !== null,
     reading,
     dataRequired,
+    missingKey,
   });
+  const toTick = boxesToTick({ revision: brief.revision, openCount: open.length, ticks, dataRequired });
+  const use = lastUse?.revision === brief.revision ? lastUse : null;
+
+  function clearAcks() {
+    setReviewedRevision(null);
+    setOpenGapsCount(null);
+    setDataAck(false);
+  }
 
   function hold(): boolean {
     if (busyRef.current) return false;
@@ -716,8 +957,13 @@ export function useDiscoveryReview(
     acceptError,
     askError,
     labelError,
-    changed,
+    change,
     gate,
+    toTick,
+    missingKey,
+    lastUse: use,
+    published,
+    publishError,
     setReviewed(checked) {
       setReviewedRevision(checked ? briefRef.current.revision : null);
     },
@@ -754,7 +1000,11 @@ export function useDiscoveryReview(
           return;
         }
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
-        setChanged((list) => [...list, title]);
+        setChange({ revision: result.value.revision, title });
+        if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
+          clearAcks();
+          setLastUse(null);
+        }
         setEditingId(null);
         setDraft("");
         setEditError(null);
@@ -793,7 +1043,13 @@ export function useDiscoveryReview(
     async accept(topicId, title) {
       if (!hold()) return;
       try {
-        const result = await port.acceptSuggestion({ topicId, baseRevision: briefRef.current.revision });
+        const before = briefRef.current;
+        const suggestion = before.topics.find((topic) => topic.id === topicId)?.suggestion ?? null;
+        const saved = confirmationCurrent(before, confirmation);
+        const result =
+          saved && suggestion !== null
+            ? await port.saveBriefEdit({ sectionId: topicId, text: suggestion, baseRevision: before.revision })
+            : await port.acceptSuggestion({ topicId, baseRevision: before.revision });
         if (!result.ok) {
           setAcceptError((current) => ({ ...current, [topicId]: result.refusal.reason }));
           return;
@@ -804,7 +1060,9 @@ export function useDiscoveryReview(
           return next;
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
-        setChanged((list) => [...list, title]);
+        setChange({ revision: result.value.revision, title });
+        if (!saved) setLastUse({ topicId, title, revision: result.value.revision, base: before.revision, ticks });
+        clearAcks();
       } catch (error) {
         setAcceptError((current) => ({
           ...current,
@@ -828,6 +1086,7 @@ export function useDiscoveryReview(
           return next;
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
+        setChange({ revision: result.value.revision, title: TEXT.review.cause });
       } catch (error) {
         setLabelError((current) => ({
           ...current,
@@ -848,6 +1107,7 @@ export function useDiscoveryReview(
         editing: editingId !== null,
         reading: files.some((file) => file.status.kind === "reading"),
         dataRequired: tier !== 0,
+        missingKey: missingKeyTopics(latest).map((topic) => topic.title),
       });
       if (!ready.canFinish || !hold()) return;
       try {
@@ -865,8 +1125,44 @@ export function useDiscoveryReview(
         }
         setConfirmation(result.value);
         setFinishError(null);
+        setLastUse(null);
+        setChange(null);
       } catch (error) {
         setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
+      } finally {
+        release();
+      }
+    },
+    async undoUse() {
+      if (!use || !hold()) return;
+      try {
+        const result = await port.undoSuggestion({ topicId: use.topicId, revision: use.revision });
+        if (!result.ok) {
+          setAcceptError((current) => ({ ...current, [use.topicId]: result.refusal.reason }));
+          return;
+        }
+        setBrief((currentBrief) => newerBrief(currentBrief, result.value));
+        setChange(null);
+        setLastUse(null);
+        setReviewedRevision(use.ticks.reviewedRevision === use.base ? result.value.revision : null);
+        setOpenGapsCount(use.ticks.openGapsCount);
+        setDataAck(use.ticks.data);
+      } finally {
+        release();
+      }
+    },
+    async publish() {
+      const current = confirmation;
+      if (!current || !hold()) return false;
+      try {
+        const result = await port.publish({ revision: current.revision });
+        if (!result.ok) {
+          setPublishError(result.refusal.reason);
+          return false;
+        }
+        setPublished(true);
+        setPublishError(null);
+        return true;
       } finally {
         release();
       }

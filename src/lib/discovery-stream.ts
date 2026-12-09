@@ -47,6 +47,7 @@ export type BriefTopic = {
   id: string;
   title: string;
   required: boolean;
+  key: boolean;
   importance: Importance;
   /** Present from the start, so a review at zero coverage can show it. */
   why: string;
@@ -59,6 +60,7 @@ export type BriefTopic = {
     | { kind: "agreed"; answer: string; source: BriefSource; answerMessageId: string | null };
   /** An earlier answer this topic depends on changed. The old answer stays visible. */
   needsReview?: boolean;
+  reviewBecause?: string;
 };
 
 export type BriefSnapshot = {
@@ -131,6 +133,8 @@ export type DiscoveryState = {
   files: DiscoveryFile[];
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
+  published?: boolean;
+  publishedBrief?: BriefSnapshot;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */

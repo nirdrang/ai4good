@@ -20,6 +20,7 @@ export type ServerChange = {
   transcript?: DiscoveryUIMessage[];
   /** The confirmation after the change. Null when Discovery is open. */
   confirmation?: Confirmation | null;
+  published?: boolean;
 };
 
 /** Everything the Discovery screen reads or writes. No member rewrites or regenerates. */
@@ -42,6 +43,8 @@ export interface DiscoveryPort {
     baseRevision: number;
   }): Promise<Result<BriefSnapshot>>;
   acceptSuggestion(input: { topicId: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
+  /** Return the topic to its state before the accepted suggestion that made `revision`. Refused once the brief moved past it. */
+  undoSuggestion(input: { topicId: string; revision: number }): Promise<Result<BriefSnapshot>>;
   /** Ask one open topic in the chat. No charge, and no new question when one already exists. */
   askTopic(input: { topicId: string }): Promise<Result<BriefSnapshot>>;
   removeCauseLabel(input: { label: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
@@ -49,4 +52,6 @@ export interface DiscoveryPort {
     revision: number;
     acks: { reviewed: true; openGaps: boolean; data: boolean };
   }): Promise<Result<Confirmation>>;
+  /** Publish the confirmed revision so volunteers can see it. The project stays published through later edits. */
+  publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
 }

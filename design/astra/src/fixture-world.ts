@@ -1,5 +1,5 @@
-import { NAME, TEXT } from "../../../src/components/discovery/a11y";
-import { topicSettled } from "../../../src/components/discovery/model";
+import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
+import { latestAsks, quotedList, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -12,9 +12,11 @@ import type {
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
 import { nextFileId, nextOpenQuestions, questionForTopic, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
-import type { Pace, ScreenScenario } from "./givens";
+import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
+
+const FILE_MEDIA_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp"];
 
 export type AppliedTurn = {
   assistantId: string;
@@ -28,12 +30,15 @@ export type FixtureWorld = {
   load(): Promise<Result<DiscoveryState>>;
   read(): DiscoveryState;
   subscribe(listener: (change: ServerChange) => void): () => void;
+  reserveHold(request: DiscoveryRequestBody): () => void;
   applyTurn(input: { messages: DiscoveryUIMessage[]; request: DiscoveryRequestBody }): Result<AppliedTurn>;
   saveBriefEdit(input: { sectionId: string; text: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   acceptSuggestion(input: { topicId: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
+  undoSuggestion(input: { topicId: string; revision: number }): Promise<Result<BriefSnapshot>>;
   askTopic(input: { topicId: string }): Promise<Result<BriefSnapshot>>;
   removeCauseLabel(input: { label: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   finish(input: { revision: number; acks: { reviewed: true; openGaps: boolean; data: boolean } }): Promise<Result<Confirmation>>;
+  publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
   buyFuel(amountMicros: number): DiscoveryUsage;
   fileRefusal(file: File): { kind: string; reason: string } | null;
   addFile(file: File): Result<DiscoveryFile>;
@@ -91,17 +96,42 @@ function markDependents(brief: BriefSnapshot, topicId: string) {
   if (ids.size === 0) return;
   brief.topics = brief.topics.map((topic) => {
     if (!ids.has(topic.id) || !hasAnswer(topic)) return topic;
-    return { ...topic, needsReview: true };
+    return { ...topic, needsReview: true, reviewBecause: topicId };
   });
 }
 
-function replyText(certain: string[], uncertain: boolean): string {
-  if (certain.length > 0 && uncertain) {
-    return `I added this to your brief: ${certain.join(", ")}. One answer stays open. I will not invent it.`;
+const SENSITIVE = /health|medical|immigration|abuse|financial|bank/i;
+
+function dataTierFor(brief: BriefSnapshot): BriefSnapshot["dataTier"] {
+  const info = brief.topics.find((topic) => topic.id === "info");
+  if (info?.state.kind !== "agreed") return null;
+  return SENSITIVE.test(info.state.answer)
+    ? { tier: 2, reason: "The tool keeps sensitive information." }
+    : { tier: 1, reason: "The tool keeps contact details." };
+}
+
+function infoState(brief: BriefSnapshot): string {
+  return JSON.stringify(brief.topics.find((topic) => topic.id === "info")?.state ?? null);
+}
+
+function replyText(certain: string[], kept: string[]): string {
+  const echoed = certain.map((text) => text.replace(/[.\s]+$/, "")).join(", ");
+  if (certain.length > 0 && kept.length > 0) {
+    return `I added this to your brief: ${echoed}. I kept ${quotedList(kept)} open. I will not invent it.`;
   }
-  if (certain.length > 0) return `I added this to your brief: ${certain.join(", ")}.`;
-  if (uncertain) return "That stays open in your brief. I will not invent an answer.";
+  if (certain.length > 0) return `I added this to your brief: ${echoed}.`;
+  if (kept.length > 0) return `I kept ${quotedList(kept)} open in your brief. I will not invent an answer.`;
   return "I read your note. The open questions stay in the chat.";
+}
+
+function roundsSoFar(snapshot: DiscoveryState): number {
+  const brief = snapshot.brief;
+  return Math.max(
+    snapshot.transcript.filter((message) => message.role === "assistant").length,
+    ...brief.questions.map((question) => question.askedInRound),
+    ...brief.topics.map((topic) => (topic.state.kind === "agreed" && topic.state.source.kind === "chat" ? topic.state.source.round : 0)),
+    brief.successMeasure?.source.kind === "chat" ? brief.successMeasure.source.round : 0,
+  );
 }
 
 function userLineFrom(request: DiscoveryRequestBody, messages: DiscoveryUIMessage[]): DiscoveryUIMessage {
@@ -131,6 +161,20 @@ function charge(usage: DiscoveryUsage): { usage: DiscoveryUsage; charge: Discove
   return { usage: next, charge: part };
 }
 
+function keptOpenOnly(request: DiscoveryRequestBody): boolean {
+  return request.answers.length > 0 && request.answers.every((answer) => !answer.certain) && request.message.trim() === "";
+}
+
+function held(usage: DiscoveryUsage, sign: 1 | -1): DiscoveryUsage {
+  const next = {
+    ...usage,
+    availableMicros: usage.availableMicros - sign * usage.holdMicros,
+    reservedMicros: usage.reservedMicros + sign * usage.holdMicros,
+  };
+  next.nextReply = replyKind(next);
+  return next;
+}
+
 const worlds = new Map<string, FixtureWorld>();
 
 export function openFixtureWorld(scenario: ScreenScenario, pace: Pace = "test"): FixtureWorld {
@@ -145,6 +189,7 @@ export function openFixtureWorld(scenario: ScreenScenario, pace: Pace = "test"):
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
   const listeners = new Set<(change: ServerChange) => void>();
+  const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
   function notify(change: ServerChange) {
     const snapshot = structuredClone(change);
@@ -152,6 +197,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
   }
 
   function commit(next: DiscoveryState, transcript = false) {
+    if (infoState(next.brief) !== infoState(state.brief)) next.brief.dataTier = dataTierFor(next.brief);
     state = next;
     try {
       localStorage.setItem(storageKey(scenario), JSON.stringify(state));
@@ -163,6 +209,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       brief: state.brief,
       usage: state.usage,
       confirmation: state.confirmation,
+      published: state.published === true,
       ...(transcript ? { transcript: state.transcript } : {}),
     });
   }
@@ -196,11 +243,18 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    reserveHold(request) {
+      if (state.confirmation || request.expectedCharge !== "paid" || keptOpenOnly(request) || replyKind(state.usage) !== "paid") {
+        return () => {};
+      }
+      commit({ ...state, usage: held(state.usage, 1) });
+      return () => commit({ ...state, usage: held(state.usage, -1) });
+    },
     applyTurn({ messages, request }) {
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
       if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
-        return refusal("discovery-ready", TEXT.readyInvite);
+        return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {
@@ -209,7 +263,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (actual !== "unavailable" && request.expectedCharge !== actual) {
         return refusal("mode-changed", TEXT.modeChanged);
       }
-      const charged = charge(state.usage);
+      const charged = keptOpenOnly(request)
+        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "free" as const } } }
+        : charge(state.usage);
       if (!charged) {
         return refusal(
           "daily-limit",
@@ -217,11 +273,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         );
       }
       const userLine = userLineFrom(request, messages);
-      const round = state.transcript.filter((message) => message.role === "assistant").length + 1;
+      const round = roundsSoFar(state) + 1;
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
-      let uncertain = false;
+      const kept: { id: string; title: string }[] = [];
       let changed = false;
       const topics = brief.topics.map((topic) => {
         const answer = request.answers.find((item) => {
@@ -232,12 +288,16 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         const question = brief.questions.find((entry) => entry.id === answer.questionId);
         if (!question) return topic;
         changed = true;
-        changedIds.push(topic.id);
+        const before =
+          topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
+        const after = answer.certain ? answer.text : NAME.notSure;
+        if (before !== null && before !== after) changedIds.push(topic.id);
         if (answer.certain) {
           certain.push({ id: topic.id, title: topic.title, text: answer.text });
           return {
             ...topic,
             needsReview: false,
+            reviewBecause: undefined,
             state: {
               kind: "agreed" as const,
               answer: answer.text,
@@ -246,10 +306,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
             },
           };
         }
-        uncertain = true;
+        kept.push({ id: topic.id, title: topic.title });
         return {
           ...topic,
           needsReview: false,
+          reviewBecause: undefined,
           state: { kind: "not-sure" as const, questionId: question.id, help: question.uncertaintyHelp },
         };
       });
@@ -266,7 +327,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const stillOpen = brief.topics.some((topic) => !topicSettled(topic));
       let replyBody = replyText(
         certain.map((item) => item.text),
-        uncertain,
+        kept.map((item) => item.title),
       );
       if (added.length > 0) {
         replyBody = `${replyBody} ${added.map((question) => question.text).join(" ")}`;
@@ -274,8 +335,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (allRequiredAgreed(brief)) {
         replyBody = `${replyBody} ${TEXT.readyReply}`;
       } else if (!stillOpen) {
-        replyBody = `${replyBody} Nothing is left to ask. Select Finish Discovery.`;
+        replyBody = `${replyBody} Nothing is left to ask. Open the review to finish.`;
       }
+      const askedBefore = latestAsks(state.transcript);
       const report = pendingReports(state.transcript);
       const reply = report.length > 0 ? `${report}\n\n${replyBody}` : replyBody;
       const assistantId = `reply-${state.transcript.length + 1}`;
@@ -288,7 +350,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         ...brief.questions
           .filter((question) => {
             const topic = brief.topics.find((item) => item.id === question.topicId);
-            return topic !== undefined && !topicSettled(topic);
+            if (topic === undefined || topicSettled(topic)) return false;
+            if (topic.state.kind !== "not-sure" || topic.needsReview === true) return true;
+            return askedBefore.includes(question.id) && !kept.some((item) => item.id === topic.id);
           })
           .map(questionPart),
       ];
@@ -312,11 +376,13 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       };
     },
     async saveBriefEdit(input) {
+      if (input.text.trim().length === 0) return refusal("empty-edit", TEXT.review.emptyEdit);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
       const revision = next.brief.revision + 1;
       const source = { kind: "edit" as const, revision };
       let changed = false;
+      let answerChanged = true;
       if (input.sectionId === "need") {
         changed = next.brief.need.text !== input.text;
         next.brief.need = { text: input.text, source };
@@ -329,9 +395,12 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       } else {
         const topic = next.brief.topics.find((item) => item.id === input.sectionId);
         if (!topic) return refusal("unknown-section", "That part of the brief cannot be edited.");
-        const previous = topic.state.kind === "agreed" ? topic.state.answer : null;
-        changed = previous !== input.text || topic.needsReview === true || topic.state.kind !== "agreed";
+        const previous =
+          topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
+        answerChanged = previous !== input.text;
+        changed = answerChanged || topic.needsReview === true;
         topic.needsReview = false;
+        delete topic.reviewBecause;
         if (input.text === NAME.notSure) {
           const question = next.brief.questions.find((item) => item.topicId === topic.id);
           topic.state = {
@@ -342,13 +411,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         } else {
           topic.state = { kind: "agreed", answer: input.text, source, answerMessageId: null };
         }
-        if (changed) markDependents(next.brief, topic.id);
+        if (previous !== null && answerChanged) markDependents(next.brief, topic.id);
       }
       if (!changed) return { ok: true, value: structuredClone(state.brief) };
+      const title = sectionTitle(next.brief, input.sectionId);
       const lineId = appendPersonLine(
         next,
         revision,
-        TEXT.changedAnswer(sectionTitle(next.brief, input.sectionId), input.text),
+        answerChanged ? TEXT.changedAnswer(title, input.text) : TEXT.keptAnswer(title, input.text),
       );
       const edited = next.brief.topics.find((item) => item.id === input.sectionId);
       if (edited?.state.kind === "agreed") edited.state.answerMessageId = lineId;
@@ -364,9 +434,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (state.brief.questions.some((question) => question.topicId === topic.id)) {
         return { ok: true, value: structuredClone(state.brief) };
       }
-      const round = state.transcript.filter((message) => message.role === "assistant").length;
       const next = structuredClone(state);
-      next.brief.questions.push(questionForTopic(topic, Math.max(round, 1)));
+      next.brief.questions.push(questionForTopic(topic, Math.max(roundsSoFar(state), 1)));
       next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(next.brief) };
@@ -380,20 +449,44 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("no-suggestion", "This topic has no suggestion to accept.");
       }
       if (!next.brief.questions.some((question) => question.topicId === topic.id)) {
-        const round = next.transcript.filter((message) => message.role === "assistant").length;
-        next.brief.questions.push(questionForTopic(topic, Math.max(round, 1)));
+        next.brief.questions.push(questionForTopic(topic, Math.max(roundsSoFar(state), 1)));
       }
       const revision = next.brief.revision + 1;
+      accepted.set(revision, {
+        topicId: topic.id,
+        topics: structuredClone(state.brief.topics),
+        questions: structuredClone(state.brief.questions),
+      });
       const lineId = appendPersonLine(next, revision, TEXT.usedSuggestion(topic.title, topic.suggestion));
+      const previous =
+        topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
       topic.needsReview = false;
+      delete topic.reviewBecause;
       topic.state = {
         kind: "agreed",
         answer: topic.suggestion,
         source: { kind: "accepted-suggestion" },
         answerMessageId: lineId,
       };
-      markDependents(next.brief, topic.id);
+      if (previous !== null && previous !== topic.suggestion) markDependents(next.brief, topic.id);
       next.brief.revision = revision;
+      commit(next, true);
+      return { ok: true, value: structuredClone(next.brief) };
+    },
+    async undoSuggestion(input) {
+      if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
+      const before = accepted.get(input.revision);
+      if (!before || before.topicId !== input.topicId) {
+        return refusal("no-suggestion", "There is no used suggestion to undo.");
+      }
+      if (state.brief.revision !== input.revision) return stale();
+      const next = structuredClone(state);
+      const title = next.brief.topics.find((item) => item.id === input.topicId)?.title ?? input.topicId;
+      next.brief.topics = structuredClone(before.topics);
+      next.brief.questions = structuredClone(before.questions);
+      next.brief.revision = input.revision + 1;
+      appendPersonLine(next, next.brief.revision, TEXT.undidSuggestion(title));
+      accepted.delete(input.revision);
       commit(next, true);
       return { ok: true, value: structuredClone(next.brief) };
     },
@@ -408,6 +501,13 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(next.brief) };
+    },
+    async publish(input) {
+      if (!state.confirmation || state.confirmation.revision !== input.revision || state.brief.revision !== input.revision) {
+        return refusal("not-confirmed", "Finish the planning chat before you publish the brief.");
+      }
+      commit({ ...state, published: true, publishedBrief: structuredClone(state.brief) });
+      return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {
       if (state.confirmation && state.confirmation.revision === input.revision) {
@@ -427,7 +527,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       }
       const confirmation: Confirmation = {
         revision: input.revision,
-        approver: "Sam Taylor",
+        approver: SAMPLE_ACCOUNT.name,
         at: new Date().toISOString(),
         acceptedGaps: open.map((topic) => ({
           topicId: topic.id,
@@ -436,7 +536,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
           reason: topic.why,
         })),
       };
-      commit({ ...state, confirmation });
+      commit({ ...state, confirmation, ...(state.published ? { publishedBrief: structuredClone(state.brief) } : {}) });
       return { ok: true, value: structuredClone(confirmation) };
     },
     fileRefusal,
@@ -445,7 +545,10 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const file = state.files.find((item) => item.id === fileId);
       if (!file) return refusal("no-such-file", "The file is not in this project.");
-      commit({ ...state, files: state.files.filter((item) => item.id !== fileId) });
+      const next = structuredClone(state);
+      next.files = next.files.filter((item) => item.id !== fileId);
+      if (file.tookFromIt) next.brief.revision += 1;
+      commit(next);
       return { ok: true, value: structuredClone(file) };
     },
     buyFuel(amountMicros) {
@@ -498,8 +601,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     const file = discoveryFile(next, fileId);
     if (!file || file.status.kind !== "reading") return;
     const script = scriptForName(file.name);
-    file.status = { kind: "ready", facts: script.facts };
-    if (!next.confirmation) file.tookFromIt = script.fact;
+    file.status = { kind: "ready", facts: script.facts.length };
+    if (!next.confirmation) {
+      file.tookFromIt = script.facts.join(" ");
+      next.brief.revision += 1;
+    }
     commit(next);
   }
 
@@ -533,14 +639,16 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     const lines: string[] = [];
     for (const file of state.files) {
       if (file.status.kind !== "ready" || file.tookFromIt === null) continue;
-      if (shown.includes(file.tookFromIt)) continue;
-      lines.push(scriptForName(file.name).report);
+      const report = scriptForName(file.name).report;
+      if (shown.includes(report)) continue;
+      lines.push(report);
     }
     return lines.join("\n\n");
   }
 
   function fileRefusal(file: File): { kind: string; reason: string } | null {
     if (state.confirmation) return { kind: "finished", reason: TEXT.filesFinished };
+    if (!FILE_MEDIA_TYPES.includes(file.type)) return { kind: "unsupported-file-type", reason: TEXT.fileType };
     const discoveryCount = state.files.length;
     if (!state.project.funded && discoveryCount >= 3) return { kind: "file-limit", reason: TEXT.fileLimit };
     if (state.files.some((item) => item.name === file.name)) {

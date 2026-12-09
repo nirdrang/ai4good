@@ -2,55 +2,57 @@ import { useEffect, useId, useRef } from "react";
 import type { BriefQuestion } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { BRIEF_STATUS, IMPORTANCE, NAME, TEXT } from "./a11y";
-import type { Draft } from "./model";
+import { BRIEF_STATUS, NAME, TEXT } from "./a11y";
+import { answerText, type Draft } from "./model";
 
 export function QuestionGroup({
   question,
+  importance,
   draft,
+  inReplyBox,
+  replyBox,
   tag,
+  reason,
   focused,
   focusNonce,
+  compact,
   onPick,
+  onWriteOwn,
   onSave,
   onCancel,
   canSave,
 }: {
   question: BriefQuestion;
+  importance: string;
   draft: Draft | undefined;
+  inReplyBox: boolean;
+  replyBox: boolean;
   tag: "carried" | "changing" | "review" | null;
+  reason: string | null;
   focused: boolean;
   focusNonce: number;
+  compact: boolean;
   onPick(questionId: string, draft: Draft | null): void;
+  onWriteOwn?(): void;
   onSave?(): void;
   onCancel?(): void;
   canSave?: boolean;
 }) {
   const headingId = useId();
+  const card = useRef<HTMLDivElement>(null);
+  const touched = useRef(false);
   const filesId = useId();
   const firstOption = useRef<HTMLButtonElement>(null);
-  const selected = draft?.kind === "option" ? draft.optionId : null;
-  const writing = draft?.kind === "own";
-  const uncertain = draft?.kind === "uncertain";
-  useEffect(() => {
-    if (!focused) return;
-    const node = firstOption.current;
-    if (!node) return;
-    const timer = window.setTimeout(() => {
-      node.scrollIntoView({ block: "center" });
-      node.focus();
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [focused, focusNonce]);
-  return (
-    <div role="group" aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <h3 id={headingId} className="text-base font-semibold">
-        {question.text}
-      </h3>
-      {tag === "changing" ? <p className="text-sm">{TEXT.changing}</p> : null}
-      {tag === "carried" ? <p className="text-sm">{TEXT.carried}</p> : null}
-      {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
-      <p className="text-sm">{IMPORTANCE[question.importance]}</p>
+  const ownField = useRef<HTMLTextAreaElement>(null);
+  const focusOwn = useRef(false);
+  const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
+  const chosen = held ? undefined : draft;
+  const selected = chosen?.kind === "option" ? chosen.optionId : null;
+  const writing = chosen?.kind === "own";
+  const uncertain = chosen?.kind === "uncertain";
+  const about = (
+    <>
+      <p className="text-sm">{importance}</p>
       <p className="text-sm text-muted-foreground">{question.reason}</p>
       {question.files && question.files.length > 0 ? (
         <div className="text-sm text-muted-foreground">
@@ -64,7 +66,45 @@ export function QuestionGroup({
           </ul>
         </div>
       ) : null}
-      <p className="text-sm text-muted-foreground">{question.recommendation}</p>
+    </>
+  );
+  useEffect(() => {
+    if (!focused) return;
+    const node = firstOption.current;
+    if (!node) return;
+    touched.current = false;
+    const timer = window.setTimeout(() => {
+      if (touched.current || card.current?.contains(document.activeElement)) return;
+      node.scrollIntoView({ block: "center" });
+      node.focus();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [focused, focusNonce]);
+  useEffect(() => {
+    if (!writing || !focusOwn.current) return;
+    focusOwn.current = false;
+    ownField.current?.focus();
+  }, [writing]);
+  return (
+    <div
+      ref={card}
+      role="group"
+      aria-labelledby={headingId}
+      onPointerDown={() => {
+        touched.current = true;
+      }}
+      data-testid="answer-card"
+      className={`flex flex-col rounded-lg border border-border ${compact ? "gap-2 p-3" : "gap-3 p-4"}`}
+    >
+      <h3 id={headingId} className="text-base font-semibold">
+        {question.text}
+      </h3>
+      {tag === "changing" ? <p className="text-sm">{TEXT.changing}</p> : null}
+      {tag === "carried" ? <p className="text-sm">{TEXT.carried}</p> : null}
+      {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
+      {tag === "review" && reason ? <p className="text-sm font-semibold">{reason}</p> : null}
+      {compact ? null : about}
+      {compact ? null : <p className="text-sm text-muted-foreground">{question.recommendation}</p>}
       <div className="flex flex-col gap-2">
         {question.options.map((option, index) => {
           const suggested = option.id === question.suggestedId;
@@ -73,6 +113,7 @@ export function QuestionGroup({
             <Button
               key={option.id}
               ref={index === 0 ? firstOption : undefined}
+              data-testid={`option-${index + 1}`}
               type="button"
               variant={pressed ? "default" : "outline"}
               aria-pressed={pressed}
@@ -90,15 +131,23 @@ export function QuestionGroup({
           variant={writing ? "default" : "outline"}
           aria-pressed={writing}
           className="h-auto min-h-11 justify-start whitespace-normal"
-          onClick={() => onPick(question.id, writing ? null : { kind: "own", text: "" })}
+          onClick={() => {
+            if (onWriteOwn) {
+              onWriteOwn();
+              return;
+            }
+            focusOwn.current = !writing;
+            onPick(question.id, writing ? null : { kind: "own", text: "" });
+          }}
         >
           {NAME.writeOwn}
         </Button>
-        {writing ? (
+        {writing && !onWriteOwn ? (
           <Textarea
+            ref={ownField}
             aria-label={NAME.ownAnswer(question.text)}
             rows={2}
-            value={draft?.kind === "own" ? draft.text : ""}
+            value={chosen?.kind === "own" ? chosen.text : ""}
             onChange={(event) => onPick(question.id, { kind: "own", text: event.target.value })}
           />
         ) : null}
@@ -106,13 +155,17 @@ export function QuestionGroup({
           type="button"
           variant={uncertain ? "default" : "outline"}
           aria-pressed={uncertain}
+          data-testid="not-sure"
           className="h-auto min-h-11 justify-start whitespace-normal"
           onClick={() => onPick(question.id, uncertain ? null : { kind: "uncertain" })}
         >
           {NAME.notSure}
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
+        {held ? <p className="text-sm text-muted-foreground">{TEXT.heldDraft(held)}</p> : null}
       </div>
+      {compact ? about : null}
+      {replyBox ? <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p> : null}
       {onSave ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!canSave} onClick={onSave}>

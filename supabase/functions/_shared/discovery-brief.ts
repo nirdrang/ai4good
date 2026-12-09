@@ -127,6 +127,7 @@ export type BriefTopic = {
   id: string;
   title: string;
   required: boolean;
+  key: boolean;
   importance: Importance;
   why: string;
   suggestion: string | null;
@@ -206,7 +207,7 @@ export type OpeningTopic = {
   dependsOn?: readonly string[];
 };
 
-const NOT_SURE = "I'm not sure";
+const NOT_SURE = "I'm not sure yet. Keep it open.";
 const SECTION_TITLE: Record<string, string> = {
   need: 'The need',
   usersToday: 'Who uses it, and what they do today',
@@ -379,6 +380,7 @@ function topicSnapshot(topic: StoredTopic): BriefTopic {
     id: topic.id,
     title: topic.title,
     required: topic.required,
+    key: isKeyTopic(topic.id),
     importance: topic.importance,
     why: topic.why,
     suggestion: topic.suggestion,

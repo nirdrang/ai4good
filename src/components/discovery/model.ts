@@ -24,6 +24,10 @@ export function topicSettled(topic: BriefTopic): boolean {
   return topic.state.kind === "agreed" && topic.needsReview !== true;
 }
 
+export function importanceText(key: boolean, importance: Importance): string {
+  return key ? TEXT.review.neededToFinish : IMPORTANCE[importance];
+}
+
 export function confirmationCurrent(brief: BriefSnapshot, confirmation: Confirmation | null): boolean {
   return confirmation !== null && confirmation.revision === brief.revision;
 }
@@ -31,6 +35,28 @@ export function confirmationCurrent(brief: BriefSnapshot, confirmation: Confirma
 export function dataTierOf(brief: BriefSnapshot): 0 | 1 | 2 {
   const tier = brief.dataTier?.tier;
   return tier === 1 || tier === 2 ? tier : 0;
+}
+
+export function draftFromReply(question: BriefQuestion, text: string): Draft | null {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return null;
+  if (trimmed === NAME.notSure) return { kind: "uncertain" };
+  const option = question.options.find((item) => item.label === trimmed);
+  return option ? { kind: "option", optionId: option.id } : { kind: "own", text };
+}
+
+function keptOpenSend(text: string): boolean {
+  return text.trim() === NAME.notSure;
+}
+
+export function missingKeyTopics(brief: BriefSnapshot): BriefTopic[] {
+  return brief.topics.filter((topic) => topic.key && !topicSettled(topic));
+}
+
+export function reviewReadiness(brief: BriefSnapshot): { ready: boolean; missingKey: BriefTopic[] } {
+  const missingKey = missingKeyTopics(brief);
+  const covered = brief.topics.every((topic) => topic.state.kind !== "open" && topic.needsReview !== true);
+  return { ready: covered && missingKey.length === 0, missingKey };
 }
 
 export function answerText(question: BriefQuestion, draft: Draft | undefined): string | null {
@@ -45,16 +71,58 @@ export function answerText(question: BriefQuestion, draft: Draft | undefined): s
   return NAME.notSure;
 }
 
-export function currentQuestions(
-  brief: BriefSnapshot,
-  reopened: readonly string[] = [],
-): BriefQuestion[] {
-  const again = new Set(reopened);
+export type AskState = { justAsked: readonly string[]; reopened: readonly string[]; pinned: readonly string[] };
+
+export function latestAsks(messages: readonly DiscoveryUIMessage[]): string[] {
+  const reply = [...messages].reverse().find((message) => message.role === "assistant");
+  return reply?.parts.flatMap((part) => (part.type === "data-question" ? [part.data.id] : [])) ?? [];
+}
+
+export function currentQuestions(brief: BriefSnapshot, ask: AskState): BriefQuestion[] {
   return brief.questions.filter((question) => {
-    if (again.has(question.id)) return true;
+    if (ask.reopened.includes(question.id)) return true;
     const topic = brief.topics.find((item) => item.id === question.topicId);
-    return topic !== undefined && !topicSettled(topic);
+    if (!topic || topicSettled(topic)) return false;
+    if (topic.state.kind !== "not-sure" || topic.needsReview === true) return true;
+    return ask.justAsked.includes(question.id) || ask.pinned.includes(question.id);
   });
+}
+
+export function replyTarget(brief: BriefSnapshot, ask: AskState, focusedId: string | null): BriefQuestion | null {
+  const questions = currentQuestions(brief, ask);
+  const focused = questions.find((question) => question.id === focusedId);
+  if (focused) return focused;
+  const changing = [...ask.reopened].reverse().find((id) => questions.some((question) => question.id === id));
+  if (changing) return questions.find((question) => question.id === changing) ?? null;
+  const asked = questions.filter((question) => !ask.reopened.includes(question.id));
+  const latest = asked
+    .filter((question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open")
+    .reduce<BriefQuestion | null>((best, question) => (best && best.askedInRound >= question.askedInRound ? best : question), null);
+  return latest ?? asked[0] ?? null;
+}
+
+export function confirmsUnchanged(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
+  const topic = brief.topics.find((item) => item.id === question.topicId);
+  if (topic?.needsReview !== true) return false;
+  const text = answerText(question, draft);
+  if (topic.state.kind === "agreed") return text === topic.state.answer;
+  return topic.state.kind === "not-sure" && text === NAME.notSure;
+}
+
+export function reviewReason(brief: BriefSnapshot, topic: BriefTopic | undefined): string | null {
+  if (topic?.needsReview !== true) return null;
+  const cause = brief.topics.find((item) => item.id === topic.reviewBecause);
+  return cause ? TEXT.review.reopenedBy(cause.title) : null;
+}
+
+export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
+  const text = answerText(question, draft);
+  if (!text) return false;
+  const topic = brief.topics.find((item) => item.id === question.topicId);
+  if (!topic || topic.needsReview === true) return true;
+  if (topic.state.kind === "agreed") return topic.state.answer !== text;
+  if (topic.state.kind === "not-sure") return text !== NAME.notSure;
+  return true;
 }
 
 export type PresentedMessage = {
@@ -88,7 +156,10 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
     const filed: string[] = [];
     let receipt: string | null = null;
     for (const part of message.parts) {
-      if (part.type === "text") paragraphs.push(...paragraphsOf(part.text));
+      if (part.type === "text") {
+        paragraphs.push(...paragraphsOf(part.text));
+        if (message.role === "user" && keptOpenSend(part.text)) receipt = TEXT.keptOpenReceipt;
+      }
       else if (part.type === "data-filed") {
         for (const topic of part.data.topics) filed.push(topic.title);
       } else if (part.type === "data-charge" && part.data.kind === "free") {
@@ -272,6 +343,7 @@ export function questionRows(
   brief: BriefSnapshot,
   drafts: Readonly<Record<string, Draft>>,
   messageIds: ReadonlySet<string>,
+  held: (questionId: string) => boolean,
 ): QuestionRow[] {
   return brief.topics.map((topic) => {
     const question = brief.questions.find((item) => item.topicId === topic.id) ?? null;
@@ -298,25 +370,27 @@ export function questionRows(
       };
     }
     if (topic.state.kind === "not-sure") {
+      const questionId = topic.state.questionId;
       return {
         topicId: topic.id,
-        questionId: topic.state.questionId,
+        questionId,
         text: question?.text ?? topic.plannedQuestion,
         status: "notSure",
         note: topic.needsReview === true ? BRIEF_STATUS.needsReview : "Stays open in your brief",
-        canAnswer: false,
+        canAnswer: brief.questions.some((item) => item.id === questionId),
         canView: false,
       };
     }
     if (question) {
       const draft = drafts[question.id];
       const ready = draftIsReady(draft);
+      const waiting = ready && held(question.id);
       return {
         topicId: topic.id,
         questionId: question.id,
         text: question.text,
-        status: ready ? "ready" : "open",
-        note: ready && draft ? draftNote(question, draft) : "Waiting for your answer",
+        status: ready && !waiting ? "ready" : "open",
+        note: ready && draft ? (waiting ? TEXT.heldDraft(draftNote(question, draft)) : draftNote(question, draft)) : "Waiting for your answer",
         canAnswer: true,
         canView: false,
       };
@@ -344,6 +418,7 @@ export type BriefSectionView = {
   text: string;
   detail: string;
   questionId: string | null;
+  editDraft: string | null;
 };
 
 export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
@@ -355,6 +430,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.need.text,
       detail: "",
       questionId: null,
+      editDraft: brief.need.text,
     },
   ];
   if (brief.usersToday) {
@@ -365,6 +441,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.usersToday.text,
       detail: "",
       questionId: null,
+      editDraft: brief.usersToday.text,
     });
   }
   if (brief.successMeasure) {
@@ -375,11 +452,12 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.successMeasure.text,
       detail: "",
       questionId: null,
+      editDraft: brief.successMeasure.text,
     });
   }
   for (const topic of brief.topics) {
     const question = brief.questions.find((item) => item.topicId === topic.id) ?? null;
-    const importance = IMPORTANCE[topic.importance];
+    const importance = importanceText(topic.key, topic.importance);
     const questionLine = `Question: ${question?.text ?? topic.plannedQuestion}`;
     if (topic.needsReview === true) {
       const text =
@@ -389,13 +467,15 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
             ? topic.state.help
             : (question?.text ?? topic.plannedQuestion);
       const source = topic.state.kind === "agreed" ? `${sourceText(topic.state.source)}. ` : "";
+      const questionId = question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null);
       sections.push({
         id: topic.id,
         title: topic.title,
         status: BRIEF_STATUS.needsReview,
         text,
         detail: `${source}${importance}. ${questionLine}`,
-        questionId: question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null),
+        questionId,
+        editDraft: questionId === null ? text : null,
       });
       continue;
     }
@@ -407,6 +487,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.answer,
         detail: `${sourceText(topic.state.source)}. ${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: question?.id ?? null,
+        editDraft: question ? null : topic.state.answer,
       });
     } else if (topic.state.kind === "not-sure") {
       sections.push({
@@ -416,6 +497,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.help,
         detail: `${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: topic.state.questionId,
+        editDraft: null,
       });
     } else {
       sections.push({
@@ -424,7 +506,8 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         status: BRIEF_STATUS.open,
         text: question?.text ?? topic.plannedQuestion,
         detail: importance,
-        questionId: question?.id ?? null,
+        questionId: null,
+        editDraft: "",
       });
     }
   }
@@ -433,10 +516,22 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
 
 export type UsageTone = "green" | "yellow" | "red";
 
-/**
- * Colour from the unrounded consumed fraction.
- * 0.8 and 0.95 stay yellow; the next fraction above 0.95 is red.
- */
+export type UsageLine =
+  | { kind: "none" }
+  | { kind: "free-low"; left: number }
+  | { kind: "free-none" }
+  | { kind: "paid"; fuelLeft: string; tone: UsageTone; charged: boolean };
+
+export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
+  if (usage.nextReply === "paid") {
+    const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
+    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed), charged };
+  }
+  if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
+  if (usage.dailyLeft <= 3) return { kind: "free-low", left: usage.dailyLeft };
+  return { kind: "none" };
+}
+
 function gaugeTone(consumed: number): UsageTone {
   if (consumed > 0.95) return "red";
   if (consumed >= 0.8) return "yellow";
@@ -526,13 +621,19 @@ export function resetClock(iso: string): string {
 
 const IMPORTANCE_RANK: Record<Importance, number> = { needed: 0, suggested: 1, later: 2 };
 
+export function quotedList(titles: readonly string[]): string {
+  return titles.map((title) => `“${title}”`).join(", ");
+}
+
 export type OpenReviewItem = {
   topicId: string;
   topicTitle: string;
+  key: boolean;
   questionId: string | null;
   importance: Importance;
   why: string;
   suggestion: string | null;
+  reopenedBy: string | null;
 };
 
 export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
@@ -545,6 +646,7 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
       {
         topicId: topic.id,
         topicTitle: topic.title,
+        key: topic.key,
         questionId,
         importance: question?.importance ?? topic.importance,
         why: [
@@ -553,10 +655,13 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
           question && question.reason !== topic.why ? question.reason : null,
         ].filter((part): part is string => part !== null).join(" "),
         suggestion: topic.suggestion,
+        reopenedBy: reviewReason(brief, topic),
       },
     ];
   });
-  return items.sort((a, b) => IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance]);
+  return items.sort(
+    (a, b) => Number(b.key) - Number(a.key) || IMPORTANCE_RANK[a.importance] - IMPORTANCE_RANK[b.importance],
+  );
 }
 
 export type ReviewSection = {
@@ -622,16 +727,23 @@ export function reviewGate(input: {
   editing: boolean;
   reading: boolean;
   dataRequired: boolean;
+  missingKey: readonly string[];
 }): { canFinish: boolean; hint: string } {
   if (input.reading) return { canFinish: false, hint: TEXT.fileStillReading };
   if (input.editing) return { canFinish: false, hint: TEXT.review.gateEditing };
-  const reviewed = input.ticks.reviewedRevision === input.revision;
-  const gapsOk = input.openCount === 0 || input.ticks.openGapsCount === input.openCount;
-  const dataOk = !input.dataRequired || input.ticks.data;
-  if (reviewed && gapsOk && dataOk) {
+  if (input.missingKey.length > 0) return { canFinish: false, hint: TEXT.review.gateKey(quotedList(input.missingKey)) };
+  if (boxesToTick(input).length === 0) {
     return { canFinish: true, hint: TEXT.review.gateReady(input.revision) };
   }
   return { canFinish: false, hint: TEXT.review.gateIdle };
+}
+
+export function boxesToTick(input: { revision: number; openCount: number; ticks: ReviewTicks; dataRequired: boolean }): string[] {
+  const boxes: string[] = [];
+  if (input.ticks.reviewedRevision !== input.revision) boxes.push(TEXT.review.boxes.reviewed);
+  if (input.openCount > 0 && input.ticks.openGapsCount !== input.openCount) boxes.push(TEXT.review.boxes.gaps);
+  if (input.dataRequired && !input.ticks.data) boxes.push(TEXT.review.boxes.data);
+  return boxes;
 }
 
 export function fileTookLine(file: DiscoveryFile): string {
