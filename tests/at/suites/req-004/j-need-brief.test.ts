@@ -1020,6 +1020,22 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         await expectQuestionShown(screen, mid.open[0].question, `${scenario}: the chat opens on the question the message box answers`);
       });
     }
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      const [rules, measure] = GIVEN['finish-open'].open;
+      await screen.review.ready();
+      await screen.review.back();
+      await screen.chat.question(rules.question).pick(rules.suggested);
+      expect(await screen.composer.answering()).toBe(TEXT.answering(rules.question));
+      await screen.review.open();
+      await screen.review.useSuggestion(rules.title);
+      await eventually('Use the suggestion settles the question', () => screen.phoneReview.toastText(), (text) => text.length > 0);
+      await screen.review.back();
+      expect(await screen.composer.answering(), 'the message box leaves a question settled in the review').toBe(TEXT.answering(measure.question));
+      await screen.composer.fill('Two hours a week');
+      expect(await screen.composer.sendDisabled(), 'an answer to the open question can be sent').toBe(false);
+      await screen.reload();
+      expect(await screen.composer.answering(), 'after a reload the message box still names the open question').toBe(TEXT.answering(measure.question));
+    });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const typed = 'Our operations lead, with help from Sam';
       expect(await screen.composer.answering(), 'the message box names the question it answers').toBe(TEXT.answering(mid.open[0].question));

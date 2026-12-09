@@ -380,10 +380,6 @@ export function useDiscovery(
   }, [draftKey, drafts, composerText, bound, reopened]);
 
   useEffect(() => {
-    if (oneBox && waiting === null && boundRef.current === null && composerRef.current.length > 0) type(composerRef.current);
-  }, [waiting]);
-
-  useEffect(() => {
     if (!highlight) return;
     const timer = window.setTimeout(() => setHighlight(null), 2000);
     return () => window.clearTimeout(timer);
@@ -413,6 +409,14 @@ export function useDiscovery(
   );
   const index = shown >= 0 ? shown : Math.max(firstOpen, 0);
   const answering = oneBox ? aimedAt(brief, ask, bound, focus?.id ?? null) : null;
+  const boundSettled = bound !== null && !reopened.includes(bound) && !questions.some((question) => question.id === bound);
+
+  useEffect(() => {
+    if (!oneBox || waiting !== null) return;
+    const current = boundRef.current;
+    if (current !== null && boundSettled) settle(current);
+    else if (current === null && composerRef.current.length > 0) type(composerRef.current);
+  }, [oneBox, waiting, boundSettled]);
 
   function askNow(): AskState {
     return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
