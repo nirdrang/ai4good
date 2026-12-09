@@ -274,7 +274,7 @@ export function nextOpenQuestions(brief: BriefSnapshot, round: number): BriefQue
     if (added.length >= 2) break;
     const topic = brief.topics.find((item) => item.id === id);
     if (!topic || topic.state.kind !== "open" || askedTopics.has(topic.id)) continue;
-    if (topic.id === "rules" && booking?.state.kind === "open") continue;
+    if (topic.id === "rules" && booking?.state.kind !== "agreed") continue;
     added.push(questionForTopic(topic, round));
   }
   return added;
@@ -365,7 +365,7 @@ function brief(): BriefSnapshot {
       id: "rules",
       title: "Booking rules",
       plannedQuestion: "Which booking rules should the tool enforce?",
-      why: "If volunteers book themselves, the tool needs limits.",
+      why: "Rules such as a weekly shift limit keep the rota fair, whoever books the shifts.",
       suggestion: "Weekly shift limit",
     }),
   ];

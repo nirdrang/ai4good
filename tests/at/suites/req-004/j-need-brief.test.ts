@@ -914,16 +914,19 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.chat.lastAssistantText(), 'the reply names the question it kept open').toContain(`kept “${keptTitle}” open`);
       const keptCard = screen.chat.question(given.questions.booking);
       expect(await keptCard.isAsked(), 'the kept-open question leaves the chat, so it cannot be sent again').toBe(false);
+      expect(
+        await screen.chat.question(GIVEN['mid-interview'].next.question).isAsked(),
+        'the booking rules question waits while who books shifts is kept open',
+      ).toBe(false);
       expect(await screen.composer.answering(), 'the message box moves on from the kept-open question').not.toBe(TEXT.answering(given.questions.booking));
       expect(await screen.questions.row(given.questions.booking), 'Questions lists the kept-open question as Not sure').toContain(QUESTION_STATUS.notSure);
       await screen.questions.answer(given.questions.booking);
       await eventually('Answer brings the kept-open question back', () => keptCard.isAsked(), (asked) => asked);
       expect(await screen.composer.answering(), 'the message box answers the question brought back').toBe(TEXT.answering(given.questions.booking));
       await screen.review.open();
-      expect(
-        await screen.review.openItem(GIVEN['mid-interview'].next.title),
-        'the review does not say the NGO answered who books shifts',
-      ).not.toContain('You said');
+      const rulesRow = await screen.review.openItem(GIVEN['mid-interview'].next.title);
+      expect(rulesRow, 'the review does not say the NGO answered who books shifts').not.toContain('You said');
+      expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       const priority = screen.chat.question(given.questions.priority);
