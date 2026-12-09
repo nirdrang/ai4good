@@ -203,6 +203,7 @@ export class DiscoveryPage {
     sendCount: (): Promise<number> => this.page.count([landmark('button', TEXT.send)]),
     sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
     sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
+    answering: (): Promise<string> => readText(this.page, [{ testId: 'answering' }]),
     sendDisabled: async (): Promise<boolean> =>
       (await this.page.attribute(
         [landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)],
@@ -411,6 +412,14 @@ export class DiscoveryPage {
 
   readonly fuel = {
     visible: (): Promise<boolean> => this.page.visible([landmark('heading', 'Fuel for your project')]),
+    back: async (): Promise<void> => {
+      await this.page.click([{ testId: 'fuel-return-to-project' }]);
+      await eventually(
+        'Return to your project shows the chat',
+        () => this.page.visible([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
+        (open) => open,
+      );
+    },
   };
 
   readonly steps = {
@@ -603,6 +612,14 @@ export class DiscoveryPage {
       this.page,
       [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.aiReply, 0)],
       'the first AI message',
+    );
+  }
+
+  introBox(): Promise<Box> {
+    return waitBox(
+      this.page,
+      [landmark(SCREEN.conversation.role, SCREEN.conversation.name), { testId: 'intro' }],
+      'the intro line',
     );
   }
 
