@@ -283,6 +283,7 @@ function Workspace() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const navToggleRef = useRef<HTMLButtonElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [limitsRequest, setLimitsRequest] = useState<{ route: Route; nonce: number } | null>(null);
   const [previewRequest, setPreviewRequest] = useState(false);
@@ -331,6 +332,16 @@ function Workspace() {
     const timeout = setTimeout(() => setNotice(""), 6000);
     return () => clearTimeout(timeout);
   }, [notice]);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMobileNav(false);
+      navToggleRef.current?.focus();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileNav]);
   function navigate(next: Route) {
     if (location.hash === `#${next}`) {
       setMobileNav(false);
@@ -453,6 +464,7 @@ function Workspace() {
           </AccountDialog>
           <button
             type="button"
+            ref={navToggleRef}
             className="icon-button mobile-menu"
             data-testid="toggle-navigation"
             aria-label={mobileNav ? "Close navigation" : "Open navigation"}
@@ -542,8 +554,10 @@ function Workspace() {
             </p>
           </div>
         </aside>
+        {mobileNav ? <div className="nav-backdrop" aria-hidden="true" onClick={() => setMobileNav(false)} /> : null}
         <main
           id="main-content"
+          inert={mobileNav}
           className={`main-content ${route === "discovery" || route === "discovery-review" || route === "prd-workspace" ? "discovery-content" : ""} ${route === "build" ? "build-content" : ""}`}
           tabIndex={-1}
         >

@@ -312,6 +312,9 @@ hr {
   line-height: 1.7;
   margin: 8px 0 0;
 }
+.nav-backdrop {
+  display: none;
+}
 .main-content {
   width: calc(100% - 230px);
   max-width: 1550px;
@@ -1531,6 +1534,13 @@ hr {
   }
   .sidebar.is-open {
     display: flex;
+  }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 58px 0 0;
+    z-index: 35;
+    background: oklch(0 0 0 / 0.3);
   }
   .main-content {
     width: 100%;
