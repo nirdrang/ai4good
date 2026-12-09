@@ -93,8 +93,8 @@ export type AcknowledgmentRow = {
   ip: string;
   textVersion: string;
   signerName: string;
-  signerTitle: string;
-  authorityAttestation: string;
+  signerTitle: string | null;
+  authorityAttestation: string | null;
 };
 
 export type VolunteerProfileRow = {

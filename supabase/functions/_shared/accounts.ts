@@ -69,9 +69,18 @@ export type ValidCompleteSignup = {
   acknowledgmentTextVersion: string;
   githubHandle: string | null;
   signerName: string;
-  signerTitle: string;
-  authorityAttestation: string;
+  signerTitle: string | null;
+  authorityAttestation: string | null;
 };
+
+function signerText(raw: unknown, reason: string): Decision<string> {
+  if (typeof raw !== 'string' || raw.trim() === '') return refuse(reason);
+  return accept(raw.trim());
+}
+
+function optionalSignerText(raw: unknown, optional: boolean, reason: string): Decision<string | null> {
+  return optional && raw == null ? accept(null) : signerText(raw, reason);
+}
 
 export function validateCompleteSignup(
   request: CompleteSignupRequest,
@@ -109,29 +118,29 @@ export function validateCompleteSignup(
     );
   }
 
-  const rawSignerName = request.signerName;
-  if (typeof rawSignerName !== 'string' || rawSignerName.trim() === '') {
-    return refuse(
-      'the signer name is required — an acknowledgment records the person who made it, and one with no name records nobody',
-    );
-  }
+  const volunteer = accountType === 'volunteer';
+  const signerName = signerText(
+    volunteer && request.signerName == null ? linkedGithubHandle : request.signerName,
+    'the signer name is required — an acknowledgment records the person who made it, and one with no name records nobody',
+  );
+  if (!signerName.ok) return refuse(signerName.reason);
 
-  const rawSignerTitle = request.signerTitle;
-  if (typeof rawSignerTitle !== 'string' || rawSignerTitle.trim() === '') {
-    return refuse(
-      'the signer title is required — an acknowledgment records the title the person held when they made it',
-    );
-  }
+  const signerTitle = optionalSignerText(
+    request.signerTitle,
+    volunteer,
+    'the signer title is required — an acknowledgment records the title the person held when they made it',
+  );
+  if (!signerTitle.ok) return refuse(signerTitle.reason);
 
-  const rawAttestation = request.authorityAttestation;
-  if (typeof rawAttestation !== 'string' || rawAttestation.trim() === '') {
-    return refuse(
-      'the authority attestation is required — an acknowledgment with none records that nobody claimed the authority to make it',
-    );
-  }
+  const attestation = optionalSignerText(
+    request.authorityAttestation,
+    volunteer,
+    'the authority attestation is required — an acknowledgment with none records that nobody claimed the authority to make it',
+  );
+  if (!attestation.ok) return refuse(attestation.reason);
 
-  const authorityAttestation = rawAttestation.trim();
-  if (authorityAttestation !== ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement) {
+  const authorityAttestation = attestation.value;
+  if (authorityAttestation !== null && authorityAttestation !== ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement) {
     return refuse(
       'the authority attestation does not match the shipped authority statement — an acknowledgment records the statement that was affirmed, and it must be affirmed as shipped, word for word',
     );
@@ -141,8 +150,8 @@ export function validateCompleteSignup(
     accountType,
     organizationName,
     acknowledgmentTextVersion: rawVersion.trim(),
-    signerName: rawSignerName.trim(),
-    signerTitle: rawSignerTitle.trim(),
+    signerName: signerName.value,
+    signerTitle: signerTitle.value,
     authorityAttestation,
     githubHandle: accountType === 'volunteer' ? linkedGithubHandle : null,
   });
@@ -175,8 +184,8 @@ export type SignupCompletionArgs = {
   readonly p_acknowledgment_text_version: string;
   readonly p_ip: string | null;
   readonly p_signer_name: string;
-  readonly p_signer_title: string;
-  readonly p_authority_attestation: string;
+  readonly p_signer_title: string | null;
+  readonly p_authority_attestation: string | null;
   readonly p_github_handle?: string;
   readonly p_github_top_languages?: GithubStats['topLanguages'];
   readonly p_github_repository_count?: number;
