@@ -755,6 +755,7 @@ function FilesBlock({ files }: { files: DiscoveryReviewController["files"] }) {
 
 function CauseBlock({ review }: { review: DiscoveryReviewController }) {
   const labels = review.brief.causeLabels;
+  const removable = !confirmationCurrent(review.brief, review.confirmation);
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <h2 className="grid text-sm font-semibold tracking-wide">
@@ -771,15 +772,17 @@ function CauseBlock({ review }: { review: DiscoveryReviewController }) {
             {labels.map((label) => (
               <li key={label} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted py-1 pl-3 pr-1 text-sm">
                 <span className="break-words">{label}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 min-w-11 px-2"
-                  aria-label={TEXT.review.removeLabel(label)}
-                  onClick={() => void review.removeLabel(label)}
-                >
-                  ×
-                </Button>
+                {removable ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 min-w-11 px-2"
+                    aria-label={TEXT.review.removeLabel(label)}
+                    onClick={() => void review.removeLabel(label)}
+                  >
+                    ×
+                  </Button>
+                ) : null}
                 {review.labelError[label] ? (
                   <p role="alert" className="text-sm">
                     {review.labelError[label]}
@@ -788,7 +791,7 @@ function CauseBlock({ review }: { review: DiscoveryReviewController }) {
               </li>
             ))}
           </ul>
-          <p className="text-sm text-muted-foreground">{TEXT.review.causeNote}</p>
+          {removable ? <p className="text-sm text-muted-foreground">{TEXT.review.causeNote}</p> : null}
         </>
       )}
     </div>

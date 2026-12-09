@@ -1040,7 +1040,12 @@ export function useDiscoveryReview(
       if (!hold()) return;
       try {
         const before = briefRef.current;
-        const result = await port.acceptSuggestion({ topicId, baseRevision: before.revision });
+        const suggestion = before.topics.find((topic) => topic.id === topicId)?.suggestion ?? null;
+        const saved = confirmationCurrent(before, confirmation);
+        const result =
+          saved && suggestion !== null
+            ? await port.saveBriefEdit({ sectionId: topicId, text: suggestion, baseRevision: before.revision })
+            : await port.acceptSuggestion({ topicId, baseRevision: before.revision });
         if (!result.ok) {
           setAcceptError((current) => ({ ...current, [topicId]: result.refusal.reason }));
           return;
@@ -1052,7 +1057,7 @@ export function useDiscoveryReview(
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
-        setLastUse({ topicId, title, revision: result.value.revision, base: before.revision, ticks });
+        if (!saved) setLastUse({ topicId, title, revision: result.value.revision, base: before.revision, ticks });
         clearAcks();
       } catch (error) {
         setAcceptError((current) => ({

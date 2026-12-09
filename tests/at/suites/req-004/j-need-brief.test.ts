@@ -1426,6 +1426,23 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
     });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
+      await screen.status.seeBrief();
+      expect(await screen.review.buttonCount(TEXT.review.removeLabel(given.label)), 'a saved brief offers no label removal it would refuse').toBe(0);
+      await screen.review.useSuggestion(measure.title);
+      await eventually(
+        'Use the suggestion on a saved brief saves it as an edit',
+        () => screen.review.sectionText(measure.title),
+        (text) => text.includes(measure.suggested),
+      );
+      expect(await screen.review.text(), 'the saved brief takes the suggestion without a refusal').not.toContain(TEXT.finishedClosed);
+      expect(await screen.review.title(), 'the edit reopens the brief for a new confirmation').toBe(TEXT.review.heading.open);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
+      await screen.review.ready();
       const owner = given.agreed[2];
       const info = given.agreed[3];
       await screen.review.useSuggestion(measure.title);
