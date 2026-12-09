@@ -607,6 +607,11 @@ atTest(
         await screen.gone(testIds.projectDeleteConfirm, 'keeping the project closes the question');
         await screen.focusOn(byId(testIds.projectDelete), 'focus returns to Delete the project');
         await screen.click(testIds.projectDelete);
+        await screen.click(testIds.accountButton);
+        const account = [{ role: 'dialog', name: 'Account' }];
+        await screen.page.press(account, 'Escape');
+        await eventually('Escape closes the Account dialog', () => screen.page.count(account), (count) => count === 0);
+        await screen.shows(testIds.projectDeleteConfirm, 'Escape in the Account dialog leaves the delete question open');
         await screen.click(testIds.projectDeleteYes);
         await screen.onView('Your projects');
         expect(await screen.text(testIds.homeNotice), 'the delete is confirmed').toContain('Project deleted');
