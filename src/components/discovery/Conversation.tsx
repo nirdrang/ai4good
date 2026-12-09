@@ -38,6 +38,7 @@ export function Conversation({
   intro,
   thinking,
   onPick,
+  onWriteOwn,
   offerSave,
   onCancel,
   onSave,
@@ -63,6 +64,7 @@ export function Conversation({
   intro?: string | null;
   thinking?: string | null;
   onPick(questionId: string, draft: Draft | null): void;
+  onWriteOwn?(questionId: string): void;
   offerSave?(questionId: string): boolean;
   onCancel?(questionId: string): void;
   onSave?(questionId: string): void;
@@ -214,6 +216,7 @@ export function Conversation({
           focusNonce={focusNonce}
           compact={compact}
           onPick={onPick}
+          onWriteOwn={onWriteOwn ? () => onWriteOwn(question.id) : undefined}
           onSave={onSave && offerSave?.(question.id) ? () => onSave(question.id) : undefined}
           onCancel={onCancel ? () => onCancel(question.id) : undefined}
           canSave={canSave?.(question.id) ?? false}

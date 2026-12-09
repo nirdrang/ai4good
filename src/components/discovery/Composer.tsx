@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useId, useLayoutEffect, useState, type ChangeEvent, type RefObject } from "react";
 import { Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +15,7 @@ export function Composer({
   onSend,
   onAttach,
   attachBlocked,
+  fieldRef,
 }: {
   text: string;
   canSend: boolean;
@@ -26,10 +27,10 @@ export function Composer({
   onSend(): void;
   onAttach?: () => void;
   attachBlocked: string | null;
+  fieldRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   const sendNoteId = useId();
   const attachNoteId = useId();
-  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
     const field = fieldRef.current;

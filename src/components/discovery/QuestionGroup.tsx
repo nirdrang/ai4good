@@ -15,6 +15,7 @@ export function QuestionGroup({
   focusNonce,
   compact,
   onPick,
+  onWriteOwn,
   onSave,
   onCancel,
   canSave,
@@ -28,6 +29,7 @@ export function QuestionGroup({
   focusNonce: number;
   compact: boolean;
   onPick(questionId: string, draft: Draft | null): void;
+  onWriteOwn?(): void;
   onSave?(): void;
   onCancel?(): void;
   canSave?: boolean;
@@ -110,13 +112,20 @@ export function QuestionGroup({
           aria-pressed={writing}
           className="h-auto min-h-11 justify-start whitespace-normal"
           onClick={() => {
+            if (onWriteOwn) {
+              onWriteOwn();
+              return;
+            }
             focusOwn.current = !writing;
             onPick(question.id, writing ? null : { kind: "own", text: "" });
           }}
         >
           {NAME.writeOwn}
         </Button>
-        {writing && !inReplyBox ? (
+        {writing && onWriteOwn && !inReplyBox && draft?.kind === "own" && draft.text.trim().length > 0 ? (
+          <p className="text-sm text-muted-foreground">{TEXT.ownDraft(draft.text.trim())}</p>
+        ) : null}
+        {writing && !onWriteOwn ? (
           <Textarea
             ref={ownField}
             aria-label={NAME.ownAnswer(question.text)}

@@ -522,7 +522,13 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
         await screen.questions.close();
         const owner = screen.chat.question(given.open[0].question);
         await owner.writeOwn();
-        expect(await owner.ownVisible(), 'Write my own opens a text box').toBe(true);
+        if (viewport === 'phone') {
+          expect(await screen.composer.answering(), 'Write my own points the message box at that question').toBe(TEXT.answering(given.open[0].question));
+          expect(await screen.composer.focused(), 'Write my own focuses the message box').toBe(true);
+          expect(await owner.ownVisible(), 'a phone has one message box, so the card opens no text box').toBe(false);
+        } else {
+          expect(await owner.ownVisible(), 'Write my own opens a text box').toBe(true);
+        }
         expect(await screen.questions.row(given.open[0].question), 'an empty own answer stays Open').toContain('Open');
         await screen.questions.answer(given.open[0].question);
         await eventually('Answer focuses the question in the chat', () => owner.hasFocus(), (focused) => focused);
@@ -832,6 +838,27 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         await screen.review.openItem(GIVEN['mid-interview'].next.title),
         'the review does not say the NGO answered who books shifts',
       ).not.toContain('You said');
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const priority = screen.chat.question(given.questions.priority);
+      const booking = screen.chat.question(given.questions.booking);
+      await screen.composer.fill('Less paperwork');
+      await screen.questions.answer(given.questions.booking);
+      expect(await screen.composer.answering(), 'Answer moves the message box to that question').toBe(TEXT.answering(given.questions.booking));
+      expect(await screen.composer.value(), 'the message box shows the draft of the question it answers').toBe('');
+      await priority.writeOwn();
+      expect(await screen.composer.answering(), 'Write my own moves the message box to its question').toBe(TEXT.answering(given.questions.priority));
+      expect(await screen.composer.value(), 'the earlier draft comes back with its question').toBe('Less paperwork');
+      expect(await screen.composer.focused(), 'Write my own focuses the message box').toBe(true);
+      expect(await priority.ownVisible(), 'the card opens no second text box').toBe(false);
+      await screen.composer.fill('');
+      await booking.writeOwn();
+      expect(await screen.composer.answering()).toBe(TEXT.answering(given.questions.booking));
+      const typed = 'Volunteers book, the coordinator approves';
+      await screen.composer.fill(typed);
+      await screen.composer.send();
+      await eventually('typed words answer the question the message box names', () => booking.isAsked(), (asked) => !asked);
+      expect(await priority.isAsked(), 'the question the box no longer names stays open').toBe(true);
     });
     const mid = GIVEN['mid-interview'];
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {

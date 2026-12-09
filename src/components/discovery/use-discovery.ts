@@ -73,6 +73,7 @@ export type DiscoveryController = {
   waiting: "next" | "brief" | null;
   saving: boolean;
   pick(questionId: string, draft: Draft | null): void;
+  writeOwn(questionId: string): void;
   setComposerText(text: string): void;
   send(): Promise<void>;
   saveChange(questionId: string): Promise<void>;
@@ -212,6 +213,20 @@ function writeReviewEdit(key: string | null, edit: SavedReviewEdit) {
   }
 }
 
+function draftWords(question: BriefQuestion, draft: Draft | undefined): string {
+  if (!draft) return "";
+  return draft.kind === "own" ? draft.text : (answerText(question, draft) ?? "");
+}
+
+function aimedAt(
+  brief: BriefSnapshot,
+  reopened: readonly string[],
+  bound: string | null,
+  focusId: string | null,
+): BriefQuestion | null {
+  return brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, reopened, focusId);
+}
+
 function answerTarget(
   brief: BriefSnapshot,
   messages: readonly DiscoveryUIMessage[],
@@ -301,9 +316,7 @@ export function useDiscovery(
 
   useEffect(() => {
     if (!active || !returnFocus) return;
-    setOneAtATime(false);
-    setPanel(null);
-    setFocus({ id: returnFocus.questionId, nonce: returnFocus.nonce });
+    pointAt(returnFocus.questionId);
   }, [active, returnFocus]);
 
   useEffect(() => {
@@ -379,9 +392,13 @@ export function useDiscovery(
     ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
     : !busy && (plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
   const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
-  const answering = oneBox
-    ? (brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, reopened, focus?.id ?? null))
-    : null;
+  const answering = oneBox ? aimedAt(brief, reopened, bound, focus?.id ?? null) : null;
+
+  function aim(questionId: string, text: string) {
+    boundRef.current = questionId;
+    setBound(questionId);
+    setComposerText(text);
+  }
 
   function pick(questionId: string, draft: Draft | null) {
     setDrafts((current) => {
@@ -391,10 +408,10 @@ export function useDiscovery(
       return next;
     });
     const question = briefRef.current.questions.find((item) => item.id === questionId);
-    if (oneBox && draft !== null && draft.kind !== "own" && question) {
-      setBound(questionId);
-      setComposerText(answerText(question, draft) ?? "");
+    if (oneBox && draft !== null && question) {
+      aim(questionId, draftWords(question, draft));
     } else if (boundRef.current === questionId) {
+      boundRef.current = null;
       setBound(null);
       setComposerText("");
     }
@@ -402,11 +419,11 @@ export function useDiscovery(
 
   function type(text: string) {
     setComposerText(text);
-    const questionId =
-      boundRef.current ??
-      (oneBox ? (replyTarget(briefRef.current, reopenedRef.current, focusRef.current?.id ?? null)?.id ?? null) : null);
-    const question = questionId ? briefRef.current.questions.find((item) => item.id === questionId) : undefined;
-    if (!questionId || !question) return;
+    const question = oneBox
+      ? aimedAt(briefRef.current, reopenedRef.current, boundRef.current, focusRef.current?.id ?? null)
+      : briefRef.current.questions.find((item) => item.id === boundRef.current);
+    if (!question) return;
+    const questionId = question.id;
     const draft = draftFromReply(question, text);
     setDrafts((current) => {
       const next = { ...current };
@@ -414,7 +431,7 @@ export function useDiscovery(
       else next[questionId] = draft;
       return next;
     });
-    const nextBound = draft === null ? null : questionId;
+    const nextBound = draft === null && !oneBox ? null : questionId;
     boundRef.current = nextBound;
     setBound(nextBound);
   }
@@ -428,6 +445,9 @@ export function useDiscovery(
     setPanel(null);
     setRestore(null);
     setFocus({ id: questionId, nonce: Date.now() });
+    if (!oneBox || boundRef.current === questionId) return;
+    const question = briefRef.current.questions.find((item) => item.id === questionId);
+    aim(questionId, question ? draftWords(question, draftsRef.current[questionId]) : "");
   }
 
   async function tracked<T>(write: Promise<T>): Promise<T> {
@@ -603,7 +623,7 @@ export function useDiscovery(
         ? open.find((question) => !sentIds.has(question.id) && draftsRef.current[question.id] !== undefined)
         : undefined;
       const heldDraft = held ? draftsRef.current[held.id] : undefined;
-      const heldText = held && heldDraft ? (heldDraft.kind === "own" ? heldDraft.text : answerText(held, heldDraft)) : null;
+      const heldText = held && heldDraft ? draftWords(held, heldDraft) : null;
       const current = composerRef.current;
       if (composerSent && (current === sentComposer || current.trim() === note)) {
         const nextBound = held && heldText ? held.id : null;
@@ -660,6 +680,10 @@ export function useDiscovery(
     waiting,
     saving: busy || writes > 0,
     pick,
+    writeOwn(questionId) {
+      const draft = draftsRef.current[questionId];
+      pick(questionId, { kind: "own", text: draft?.kind === "own" ? draft.text : "" });
+    },
     setComposerText: type,
     send,
     saveChange,

@@ -116,6 +116,7 @@ function Loaded({
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   useEffect(() => {
     const token = discovery.restore;
@@ -235,6 +236,14 @@ function Loaded({
       intro={intro}
       thinking={thinking}
       onPick={discovery.pick}
+      onWriteOwn={
+        phone && !finished
+          ? (questionId) => {
+              discovery.writeOwn(questionId);
+              replyRef.current?.focus();
+            }
+          : undefined
+      }
       offerSave={offerSave}
       onSave={(questionId) => void discovery.saveChange(questionId)}
       onCancel={discovery.cancelChange}
@@ -273,6 +282,7 @@ function Loaded({
         onSend={() => void discovery.send()}
         onAttach={phone && !finished ? discovery.openChooser : undefined}
         attachBlocked={fileLimit.canAdd ? null : fileLimit.limitText}
+        fieldRef={replyRef}
       />
     </div>
   );

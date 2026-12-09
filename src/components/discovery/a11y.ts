@@ -99,7 +99,8 @@ export const TEXT = {
   keptOpenReceipt: "Kept open · no charge",
   intro: (topics: number) =>
     `Answer ${topics} short questions. Your answers become a brief a volunteer can build from.`,
-  choiceNote: "Your choice goes into the reply box below. Change the words if you like, then press Send.",
+  choiceNote: "Your choice, or Write my own, goes to the message box below. Change the words if you like, then press Send.",
+  ownDraft: (text: string) => `Your answer so far: ${text}`,
   thinking: { next: "Preparing your next question…", brief: "Updating your brief…" },
   topicsAnswered: (agreed: number, total: number) => `${agreed} of ${total} topics answered`,
   keptOpenCount: (count: number) => `${count} kept open`,

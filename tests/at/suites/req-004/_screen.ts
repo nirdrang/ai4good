@@ -204,6 +204,11 @@ export class DiscoveryPage {
     sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
     sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
     answering: (): Promise<string> => readText(this.page, [{ testId: 'answering' }]),
+    focused: (): Promise<boolean> =>
+      this.page.focused([
+        landmark(SCREEN.composer.role, SCREEN.composer.name),
+        landmark(SCREEN.messageBox.role, SCREEN.messageBox.name),
+      ]),
     sendDisabled: async (): Promise<boolean> =>
       (await this.page.attribute(
         [landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)],
