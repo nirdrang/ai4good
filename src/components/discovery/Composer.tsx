@@ -69,7 +69,7 @@ export function Composer({
       <form
         role={SCREEN.composer.role}
         aria-label={SCREEN.composer.name}
-        className="flex w-full min-w-0 shrink-0 items-end gap-2"
+        className="mt-1.5 flex w-full min-w-0 shrink-0 items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           if (canSend) onSend();
