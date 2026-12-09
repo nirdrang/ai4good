@@ -47,7 +47,6 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const { accountOpen } = state;
   const deleteButton = useRef<HTMLButtonElement>(null);
   const keep = useCallback(() => {
     setConfirming(false);
@@ -57,11 +56,11 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
   useEffect(() => {
     if (!confirming) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy && !accountOpen) keep();
+      if (event.key === "Escape" && !event.defaultPrevented && !busy) keep();
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
-  }, [confirming, keep, busy, accountOpen]);
+  }, [confirming, keep, busy]);
 
   if (!project) return null;
   const problems = formProblems(text);
