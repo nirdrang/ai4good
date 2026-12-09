@@ -2,7 +2,7 @@
 
 Source: requirements/req-008.md (prd-mvp.md REQ-008). Dependencies: REQ-006, REQ-007, REQ-021, REQ-026.
 
-**Boundary note:** REQ-008 owns the repo's home, access model, seeding, the org's base-permission invariant, and the GitHub credential posture. The Lovable setup *flow* is owned by REQ-021; Linear task-status rules by REQ-026; completion gating by REQ-005.5; the project-binding marker's gateway check by REQ-009 — `[cross:]` here. [d102] The platform creates the repo when the developer opens the PRD; the PRD files under `prd/` and their commits are owned by REQ-036.
+**Boundary note:** REQ-008 owns the repo's home, access model, seeding, the org's base-permission invariant, and the GitHub credential posture. The Lovable setup *flow* is owned by REQ-021; Linear task-status rules by REQ-026; completion gating by REQ-005.5; the project-binding marker's gateway check by RM-66 — `[cross:]` here. [d102] The platform creates the repo when the developer opens the PRD; the PRD files under `prd/` and their commits are owned by REQ-036.
 
 ## A. Repo creation & home
 
@@ -35,9 +35,9 @@ Source: requirements/req-008.md (prd-mvp.md REQ-008). Dependencies: REQ-006, REQ
 
 ## E. Seeding
 
-- **AT-008.16 (P0)** — Given a freshly seeded project repo, When its contents are inspected, Then each seeded element is present: the project-binding marker [cross: REQ-009], the task-binding conventions [cross: REQ-034], the Linear working norms (one issue in progress, assign before starting, comment when blocked, never move status by hand), the commit conventions linking work to its task, the reviewer-agent skill, and env-file hygiene.
+- **AT-008.16 (P0)** — Given a freshly seeded project repo, When its contents are inspected, Then each seeded element is present: the project-binding marker [cross: RM-66], the task-binding conventions [cross: REQ-034], the Linear working norms (one issue in progress, assign before starting, comment when blocked, never move status by hand), the commit conventions linking work to its task, the reviewer-agent skill, and env-file hygiene.
 - **AT-008.17 (P0)** — Given the seeded README, When it renders, Then it carries the title, NGO name, plain-language summary, license, and project-page link.
-- **AT-008.18 (P0)** — Given the seeded repo and its full git history, When scanned for the platform API credential pattern (sentinel), Then no credential material is present; and When a post-seeding commit carrying the credential sentinel is pushed, Then it cannot enter repository history (blocked) and a full-history rescan stays clean — "never committed" is a lifetime invariant, not a seeding-time property. The credential is shown exactly once at issuance, and revoking it leaves the project's virtual key working (and vice versa) — separately revocable. [cx r2: lifetime half added] [cross: AT-009.29 owns the push-protection mechanism]
+- **AT-008.18 (P0)** — Given the seeded repo and its full git history, When scanned for the platform API credential pattern (sentinel), Then no credential material is present; and When a post-seeding commit carrying the credential sentinel is pushed, Then it cannot enter repository history (blocked) and a full-history rescan stays clean — "never committed" is a lifetime invariant, not a seeding-time property. The credential is shown exactly once at issuance, and revoking it leaves the project's virtual key working (and vice versa) — separately revocable. [cx r2: lifetime half added] [cross: RM-66 owns the push-protection mechanism]
 
 ## F. Platform GitHub credentials
 

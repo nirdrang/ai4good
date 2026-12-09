@@ -30,7 +30,7 @@ holds pointers and a sync-stamp per PM item; the repo is the only place meaning 
    original scratchpad script was lost — tools live in the repo, never in a session
    scratchpad):
    - `powershell -File loop/assemble-pure.ps1` — assembles `prd-mvp.md` from the pure
-     sections and runs the gate (30 REQ headings, RM bijection vs roadmap.md,
+     sections and runs the gate (29 REQ headings, RM bijection vs roadmap.md,
      0 decision-refs, 0 banned words, 0 FFFD). `-Check` mode verifies + diffs without
      writing — run it BEFORE editing to prove faithfulness.
    - `powershell -File loop/extract-isolates.ps1 -Reqs 0NN,0MM` — regenerates the touched

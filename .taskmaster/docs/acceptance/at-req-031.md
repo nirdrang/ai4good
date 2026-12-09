@@ -2,11 +2,11 @@
 
 Source: requirements/req-031.md (prd-mvp.md REQ-031, incl. d75). Dependencies: REQ-005.5, REQ-008, REQ-011, REQ-023.
 
-**Boundary note:** REQ-031 owns the org-wide scanning posture and the break-glass visibility switch. The credential-lifetime invariant on seeded repos is AT-008.18's; the push-protection mechanism AT-009.29's; the lifecycle states themselves REQ-005.5's; the erroneous-approval fixture pair AT-023.17's — `[cross:]` here.
+**Boundary note:** REQ-031 owns the org-wide scanning posture and the break-glass visibility switch. The credential-lifetime invariant on seeded repos is AT-008.18's; the push-protection mechanism RM-66's; the lifecycle states themselves REQ-005.5's; the erroneous-approval fixture pair AT-023.17's — `[cross:]` here.
 
 ## A. Secret scanning (org-wide)
 
-- **AT-031.01 (P0)** — Given a FRESHLY created project repo (no per-repo setup step), When its protection settings are read, Then secret scanning AND push protection are active — inherited org-wide, not configured per repo; and Given a push carrying a sentinel secret, Then it is blocked. [cross: AT-008.18/AT-009.29 own the credential-pattern specifics]
+- **AT-031.01 (P0)** — Given a FRESHLY created project repo (no per-repo setup step), When its protection settings are read, Then secret scanning AND push protection are active — inherited org-wide, not configured per repo; and Given a push carrying a sentinel secret, Then it is blocked. [cross: AT-008.18/RM-66 own the credential-pattern specifics]
 - **AT-031.02 (P0)** — Given EVERY bounded execution registry — routes/APIs, scheduled jobs, queue consumers, event/webhook handlers, and background workers — When each is enumerated, Then none contains an entry that can initiate a takedown or visibility change; and Given a controlled report-like event (sentinel complaint fixture), When it lands, Then NO automatic visibility change occurs on the target project — break-glass is the only EMERGENCY, non-lifecycle takedown action (the NGO's ordinary unpublish/cancel lifecycle paths, REQ-005.5, are separate and untouched). [cx: deterministic observables] [cx r2: all execution registries enumerated (a queue/webhook takedown could have passed); "only takedown mechanism" scoped to emergency non-lifecycle — it contradicted the NGO's ordinary paths]
 
 ## B. Break-glass — one action, four surfaces

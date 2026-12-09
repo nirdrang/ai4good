@@ -14,9 +14,9 @@ $parts = $secs | ForEach-Object { ([System.IO.File]::ReadAllText($_) -replace "`
 $doc = ($parts -join "`n`n") + "`n"
 
 $fail = @()
-# 1) REQ headings — exactly the canonical 30
+# 1) REQ headings — exactly the canonical 29
 $heads = [regex]::Matches($doc, '(?m)^#### REQ-[0-9.]+:').Count
-if ($heads -ne 30) { $fail += "REQ headings: $heads (expected 30)" }
+if ($heads -ne 29) { $fail += "REQ headings: $heads (expected 29)" }
 # 2) no decision-NN references
 $dec = [regex]::Matches($doc, 'decision-\d+').Count
 if ($dec -ne 0) { $fail += "decision-NN refs: $dec (expected 0)" }
@@ -36,7 +36,7 @@ $missing = $docRM | Where-Object { $roadRM -notcontains $_ }
 if ($missing) { $fail += "RM refs with no roadmap entry: RM-$($missing -join ', RM-')" }
 
 if ($fail) { $fail | ForEach-Object { Write-Output "VERIFY FAIL  $_" }; exit 1 }
-Write-Output ("VERIFY OK  30 REQ headings · 0 decision refs · 0 banned words · 0 FFFD · {0} RM refs all in roadmap" -f $docRM.Count)
+Write-Output ("VERIFY OK  29 REQ headings · 0 decision refs · 0 banned words · 0 FFFD · {0} RM refs all in roadmap" -f $docRM.Count)
 
 if ($Check) {
     $cur = [System.IO.File]::ReadAllText($out) -replace "`r`n", "`n"

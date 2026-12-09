@@ -4,9 +4,9 @@
 
 > **[d92 Discovery boundary]:** platform-owned paid Discovery prices response usage into a separate provisional money entry, then reconciles to provider billing. Free Discovery uses the platform budget and never debits NGO fuel. The token log keeps no money fields. Replaying attribution rows cannot charge fuel. Gateway and assistant accounting remain unchanged. Discovery settlement, free-first routing, and source isolation are verified by AT-004.04/05/48; this suite retains its other contracts.
 
-Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Dependencies: REQ-001, REQ-002, REQ-004, REQ-008, REQ-009.
+Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Dependencies: REQ-001, REQ-002, REQ-004, REQ-008.
 
-**Boundary note:** REQ-006 owns money-in (Stripe), the ledger and its balances, the platform-share recognition rule, the acknowledgment cadence and content gates (per AT-REQ-001's boundary, identity capture on acknowledgments is owned by REQ-001), unused-fuel credit rules, and chargebacks. State transitions the money triggers are owned by REQ-005.5; provider-side spend enforcement and thresholds mechanics by REQ-009; Discovery money routing by REQ-004; attribution telemetry by REQ-034 — all appear here only as `[cross:]` firings.
+**Boundary note:** REQ-006 owns money-in (Stripe), the ledger and its balances, the platform-share recognition rule, the acknowledgment cadence and content gates (per AT-REQ-001's boundary, identity capture on acknowledgments is owned by REQ-001), unused-fuel credit rules, and chargebacks. State transitions the money triggers are owned by REQ-005.5; provider-side spend enforcement and thresholds mechanics by RM-66; Discovery money routing by REQ-004; attribution telemetry by REQ-034 — all appear here only as `[cross:]` firings.
 
 ## A. Checkout & crediting
 
@@ -49,15 +49,15 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 ## E. Ledger & provider truth
 
 - **AT-006.25 (P0)** — Given a sequence of money movements (top-up, consumption shares, release to general balance, clawback), When balances are read, Then every movement exists as a ledger row and every displayed balance equals the value derived from the ledger rows exactly.
-- **AT-006.26 (P0)** — Given a sentinel local book that disagrees with the provider's billed cost for a workspace, When reconciliation runs, Then the books auto-conform to the provider value and an audited, visible correction row records the change. [cross: REQ-009 owns the monitor]
+- **AT-006.26 (P0)** — Given a sentinel local book that disagrees with the provider's billed cost for a workspace, When reconciliation runs, Then the books auto-conform to the provider value and an audited, visible correction row records the change. [cross: RM-66 owns the monitor]
 - **AT-006.27 (P0)** — Given sentinel drift that provider truth cannot decide, When reconciliation runs, Then the books are untouched, no guessed correction exists, and the case is surfaced to the platform admin. [cross: REQ-030]
 - **AT-006.28 (P0)** — Given a sentinel control-total imbalance, When the control-total check runs, Then it is auto-repaired under the same provider-truth rules with an audit record.
 - **AT-006.29 (P0)** — Given a Stripe settlement event, When the ledger's money-in row is compared to it, Then the row conforms to the Stripe event — Stripe is the money-in truth.
-- **AT-006.30 (P0)** — Given gateway per-request usage rows for the project, When the money ledger is derived, Then no gateway row participates — gateway capture is attribution telemetry, never the money ledger. [cross: REQ-034/009]
+- **AT-006.30 (P0)** — Given gateway per-request usage rows for the project, When the money ledger is derived, Then no gateway row participates — gateway capture is attribution telemetry, never the money ledger. [cross: REQ-034, RM-66]
 
 ## F. Unused fuel — non-cash credit
 
-- **AT-006.31 (P0)** — Given a funded `in_progress` project, When the NGO cancels, Then the project's provider workspace is archived and the unconsumed balance moves to the general balance in full — released only AFTER the provider's final cost settlement for the workspace lands (a sentinel late-billing entry arriving before settlement reduces the release; nothing is over-credited). [d69: settlement-wait added] [cross: REQ-009]
+- **AT-006.31 (P0)** — Given a funded `in_progress` project, When the NGO cancels, Then the project's provider workspace is archived and the unconsumed balance moves to the general balance in full — released only AFTER the provider's final cost settlement for the workspace lands (a sentinel late-billing entry arriving before settlement reduces the release; nothing is over-credited). [d69: settlement-wait added] [cross: RM-66]
 - **AT-006.32 (P0)** — Given a volunteer change (abandonment release), When the project re-opens, Then the project's fuel balance is unchanged and NO general-balance release row exists — leftover fuel stays on the project; release happens only at completion or cancellation. [cx: explicit no-release assertion] [cross: REQ-005.5/027]
 - **AT-006.33 (P0)** — Given a project completing with a known leftover amount, When COMPLETION fires (the event under test, not an assumed release), Then the release happens only after the provider's final cost settlement, and exactly the settled leftover is debited from the project, credited to the general balance, and represented by balanced ledger rows under control totals — a missing, early, or wrong-amount release fails. [cx r2: completion made the trigger; exact-amount both-sides assertion] [d69: settlement-wait added]
 - **AT-006.34 (P0)** — Given a general balance of exactly $30, When a $50 funding checkout COMPLETES (payment settles), Then the general balance is debited exactly $30, the card settles exactly $20, the target project is credited the full $50, and matching ledger rows exist; opening or abandoning the checkout changes nothing — no charge, no balance mutation. [cx r2: settle-time trigger; source/destination deltas asserted, not just the tender split]
@@ -68,17 +68,17 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 
 ## F2. Provider-truth isolation & scope guards [cx: added round 1]
 
-- **AT-006.46 (P0)** — Given two projects in distinct provider workspaces, When provider usage lands on workspace A and reconciliation runs, Then only project A's ledger and fuel state change — project B's are untouched — provider truth is per workspace. [cross: REQ-009]
-- **AT-006.47 (P0)** — Given a top-up settles, When the provider account is inspected, Then no prepayment or committed amount exists at Anthropic (provider spend remains actual-usage-only); and When cancellation is EXECUTED on one fixture project and a volunteer release on another, Then after each event the provider account still shows no prepaid/stranded amount and the ledger shows the unconsumed balance platform-held — nothing is ever pre-committed, proven through both events, not claimed. [cx r2: cancellation and release actually executed — the temporal claim was unjudgeable from a top-up alone] [cross: REQ-009]
-- **AT-006.48 (P0)** — Given controlled spend fixtures crossing 20%, 5%, and the stop line (provider-truth reads), When each threshold crosses, Then the gauge and threshold events update within the configured propagation bound (provisional ≤5 minutes — founder to pin the "tight cadence" number), the 20% warning and the stop blocker each expose a project-page top-up action, and with no NGO action no card is charged and no stop is lifted — only an NGO-confirmed checkout moves money or re-arms the key. v1 top-up is manual. [cx r2] [d69: spend-limit wording replaced by the key-status stop] [cross: AT-009.13/14; REQ-010 owns the gauge UI]
-- **AT-006.52 (P0)** — Given the provider reserve pool is empty or no workspace slot is free (two fixtures), When an NGO attempts to open a funding checkout, Then checkout is blocked BEFORE any payment with the capacity reason, and an admin task exists for replenishment; with a reserved pair available, the same checkout opens and binds the reservation. [d69: added — checkout inventory gate] [cross: REQ-009 owns the pool]
+- **AT-006.46 (P0)** — Given two projects in distinct provider workspaces, When provider usage lands on workspace A and reconciliation runs, Then only project A's ledger and fuel state change — project B's are untouched — provider truth is per workspace. [cross: RM-66]
+- **AT-006.47 (P0)** — Given a top-up settles, When the provider account is inspected, Then no prepayment or committed amount exists at Anthropic (provider spend remains actual-usage-only); and When cancellation is EXECUTED on one fixture project and a volunteer release on another, Then after each event the provider account still shows no prepaid/stranded amount and the ledger shows the unconsumed balance platform-held — nothing is ever pre-committed, proven through both events, not claimed. [cx r2: cancellation and release actually executed — the temporal claim was unjudgeable from a top-up alone] [cross: RM-66]
+- **AT-006.48 (P0)** — Given controlled spend fixtures crossing 20%, 5%, and the stop line (provider-truth reads), When each threshold crosses, Then the gauge and threshold events update within the configured propagation bound (provisional ≤5 minutes — founder to pin the "tight cadence" number), the 20% warning and the stop blocker each expose a project-page top-up action, and with no NGO action no card is charged and no stop is lifted — only an NGO-confirmed checkout moves money or re-arms the key. v1 top-up is manual. [cx r2] [d69: spend-limit wording replaced by the key-status stop] [cross: RM-66; REQ-010 owns the gauge UI]
+- **AT-006.52 (P0)** — Given the provider reserve pool is empty or no workspace slot is free (two fixtures), When an NGO attempts to open a funding checkout, Then checkout is blocked BEFORE any payment with the capacity reason, and an admin task exists for replenishment; with a reserved pair available, the same checkout opens and binds the reservation. [d69: added — checkout inventory gate] [cross: RM-66 owns the pool]
 - **AT-006.49 (P0)** — Given two NGOs funding with the same payment fingerprint (sentinel), When both payments settle, Then no automated linking, freeze, or rejection is triggered by the shared fingerprint alone — collusion detection is out of v1; concierge vetting, no-cash-out, and caps are the controls.
 - **AT-006.51 (P0)** — Given any pairing reaching `consented`/fundable, When its provenance is audited, Then an admin-created match record (the concierge hand-vetting evidence) exists for it — no pairing becomes fundable without the concierge control that the collusion posture leans on. [cx r2: added — the stated control had no test] [cross: REQ-007.09/28 own the enforce-match flow]
 
 ## G. Chargebacks
 
 - **AT-006.39 (P0)** — Given a Stripe dispute event on an NGO's payment, When it lands, Then the NGO is frozen: new funding attempts are rejected and new matching is blocked.
-- **AT-006.40 (P0)** — Given the same dispute, When it lands, Then the project's AI access is cut. [cross: REQ-009]
+- **AT-006.40 (P0)** — Given the same dispute, When it lands, Then the project's AI access is cut. [cross: RM-66]
 - **AT-006.41 (P0)** — Given the same dispute, When the ledger is read, Then the unconsumed balance is clawed back and the consumed portion is booked as loss — each as ledger rows.
 - **AT-006.42 (P0)** — Given the same dispute, When the platform responds, Then an admin review work item is opened and the audit-logged acknowledgment (timestamp + IP) is submitted as the Stripe dispute evidence.
 - **AT-006.43 (P0)** — Given disputed funds already released to the general balance (funded → cancelled → dispute), When the clawback runs, Then it pulls from the general balance — release respects chargeback clawback.
@@ -105,7 +105,7 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 | Ack cadence: signup gates creation; first-funding hard ack; per-match ack; never reused; top-ups passive link | 21–24 |
 | One auditable ledger; balances derive from it | 25, 33 |
 | Provider-truth per workspace (isolation proven two-workspace); auto-conform + audited corrections; undecidable drift → human, books untouched | 26, 27, 46 [cx] |
-| Zero-fuel stop executes at the provider (key inactive, d69) + gateway proxies the rejection | [cross → AT-009.13]; telemetry never money ledger: 30 |
+| Zero-fuel stop executes at the provider (key inactive, d69) + gateway proxies the rejection | [cross → RM-66]; telemetry never money ledger: 30 |
 | Checkout requires reserved provider inventory (blocked before payment) | 52 [d69] |
 | Release only after final provider cost settlement | 31, 33 [d69] |
 | Control totals reconciled/auto-repaired; Stripe = money-in truth | 28, 29 |
@@ -114,7 +114,7 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 | Release ONLY at completion/cancellation → general balance; auto-apply at checkout ($50 min with remainder on card) | 31, 32, 33–35 [cx: 32 added — the "only" negative] |
 | No decay / no expiry / dashboard shows redeployable credit | 36 |
 | No cash-out, no admin refunds; wronged NGO → credit; no donation/conversion/tax receipts | 37, 38 |
-| v1 top-up is MANUAL: monitor on a tight cadence (provisional ≤5-min bound), 20/5/0 crossings, project-page top-up CTA, never auto-charge or auto-raise | 48 [cx r2] [cross: AT-009.14 notifications; REQ-010 gauge UI] |
+| v1 top-up is MANUAL: monitor on a tight cadence (provisional ≤5-min bound), 20/5/0 crossings, project-page top-up CTA, never auto-charge or auto-raise | 48 [cx r2] [cross: RM-66 notifications; REQ-010 gauge UI] |
 | Chargebacks: freeze, cut access, clawback, loss, review, ack as evidence; release respects clawback | 39–43 |
 | Collusion / shared-fingerprint detection OUT of v1 (no automated action on fingerprint alone); concierge hand-vetting evidence per pairing | 49, 51 [cx r2] |
 | Admin work items tracked against service targets | 44 |
