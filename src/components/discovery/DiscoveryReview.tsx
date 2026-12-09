@@ -331,6 +331,16 @@ function PublishPreview({ review }: { review: DiscoveryReviewController }) {
           <span className="text-sm text-usage-warn">{TEXT.review.previewOpen}</span>
         </div>
       ))}
+      {review.files.length > 0 ? (
+        <div className="flex flex-col gap-0.5 border-t border-border pt-2">
+          <span className="text-sm font-semibold">{SCREEN.files.name}</span>
+          {review.files.map((file) => (
+            <span key={file.id} className="break-words text-sm text-muted-foreground">
+              {fileTookLine(file)}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
