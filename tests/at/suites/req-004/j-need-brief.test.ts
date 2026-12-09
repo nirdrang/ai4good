@@ -1020,6 +1020,18 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           expect(await screen.composer.answering(), 'the draft still answers its question').toBe(TEXT.answering(mid.open[0].question));
         });
       }
+      if (viewport === 'phone') {
+        await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+          const before = await screen.usage.line();
+          const fuel = before.split(' ')[0];
+          await screen.chat.question(GIVEN['mid-interview-paid'].open[1].question).pick(NAME.notSure);
+          expect(await screen.usage.line(), 'on a fresh load the line follows the kept-open send').toBe(TEXT.usageLine.paidFree(fuel));
+          await screen.composer.press();
+          await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+          expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+        });
+      }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const line = await screen.usage.line();
         expect(line, 'in paid mode the line shows the fuel left').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);
