@@ -100,10 +100,11 @@ function markDependents(brief: BriefSnapshot, topicId: string) {
 }
 
 function replyText(certain: string[], uncertain: boolean): string {
+  const echoed = certain.map((text) => text.replace(/[.\s]+$/, "")).join(", ");
   if (certain.length > 0 && uncertain) {
-    return `I added this to your brief: ${certain.join(", ")}. One answer stays open. I will not invent it.`;
+    return `I added this to your brief: ${echoed}. One answer stays open. I will not invent it.`;
   }
-  if (certain.length > 0) return `I added this to your brief: ${certain.join(", ")}.`;
+  if (certain.length > 0) return `I added this to your brief: ${echoed}.`;
   if (uncertain) return "That stays open in your brief. I will not invent an answer.";
   return "I read your note. The open questions stay in the chat.";
 }
