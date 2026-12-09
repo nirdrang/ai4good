@@ -166,8 +166,8 @@ export const TEXT = {
   stage: { open: "Planning chat in progress", finished: "Planning chat finished" },
   saveState: { saving: "Saving…", unsaved: "Changed answer not saved", saved: "All changes saved" },
   finishBlocked: {
-    edit: "Save or cancel your changed answer first, then select Finish chat.",
-    reply: "Wait for the AI reply to finish, then select Finish chat.",
+    edit: (button: string) => `Save or cancel your changed answer first, then select ${button}.`,
+    reply: (button: string) => `Wait for the AI reply to finish, then select ${button}.`,
   },
   refused: {
     title: "You can't open this planning chat",
@@ -179,8 +179,8 @@ export const TEXT = {
   usedSuggestion: (title: string, answer: string) => `You used the suggestion for ${title}: ${answer}`,
   undidSuggestion: (title: string) => `You undid the suggestion for ${title}`,
   readyReply: "The planning chat is ready for review. I have stopped asking questions.",
-  readyInvite:
-    "The planning chat is ready for review. The AI has stopped asking questions. Select Finish chat.",
+  readyInvite: (button: string) =>
+    `The planning chat is ready for review. The AI has stopped asking questions. Select ${button}.`,
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
   answering: (question: string) => `Answering: ${question}`,

@@ -1,4 +1,4 @@
-import { NAME, TEXT } from "../../../src/components/discovery/a11y";
+import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
 import { topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
@@ -206,7 +206,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
       if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
-        return refusal("discovery-ready", TEXT.readyInvite);
+        return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {

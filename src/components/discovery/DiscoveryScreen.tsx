@@ -148,7 +148,12 @@ function Loaded({
   const editPending = questions.some(
     (question) => offerSave(question.id) && changeSavable(discovery.brief, question, discovery.drafts[question.id]),
   );
-  const blocked = discovery.replying ? TEXT.finishBlocked.reply : editPending ? TEXT.finishBlocked.edit : null;
+  const reviewButton = phone ? TEXT.headerReview : SCREEN.finish.name;
+  const blocked = discovery.replying
+    ? TEXT.finishBlocked.reply(reviewButton)
+    : editPending
+      ? TEXT.finishBlocked.edit(reviewButton)
+      : null;
   const saveState = discovery.saving
     ? TEXT.saveState.saving
     : editPending
@@ -266,7 +271,7 @@ function Loaded({
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
   ) : readyToFinish ? (
     <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
-      <p className="m-0 text-sm">{TEXT.readyInvite}</p>
+      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
     </div>
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">

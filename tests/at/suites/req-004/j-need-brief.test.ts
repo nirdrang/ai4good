@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { eventually, type LocatorStep } from '../../harness/screen.ts';
-import { IMPORTANCE, NAME, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { IMPORTANCE, NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN, SAMPLE_ACCOUNT, SAMPLE_PROJECT } from '../../../../design/astra/src/givens.ts';
 import { atTest, AtPending, CapabilityPending, TIER } from './_bind.ts';
 import { AWAITED, notYet } from './_pending.ts';
@@ -89,7 +89,7 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
       }
       await eventually('the finish invitation replaces the composer', () => screen.ready.visible(), (open) => open);
       expect(await screen.chat.lastAssistantText(), 'the reply says Discovery is ready for review').toContain(TEXT.readyReply);
-      expect((await screen.ready.text()).trim(), 'the invitation points to Finish Discovery').toBe(TEXT.readyInvite);
+      expect((await screen.ready.text()).trim(), 'the invitation points to Finish Discovery').toBe(TEXT.readyInvite(SCREEN.finish.name));
       expect(await screen.composer.formCount(), 'the message form is gone').toBe(0);
       expect(await screen.composer.messageCount(), 'the message box is gone').toBe(0);
       expect(await screen.composer.sendCount(), 'Send is gone').toBe(0);
@@ -919,6 +919,8 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         (color) => color !== secondary,
       );
       expect(await screen.progress.text()).toContain(TEXT.readyToReview);
+      await eventually('the ready invitation replaces the message box', () => screen.ready.visible(), (open) => open);
+      expect((await screen.ready.text()).trim(), 'the invitation names the Review button a phone shows').toBe(TEXT.readyInvite(TEXT.headerReview));
     });
   },
 });
