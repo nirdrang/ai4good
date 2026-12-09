@@ -256,8 +256,13 @@ export const TEXT = {
     suggestedLine: (text: string) => `Suggested: ${text}`,
     saveNote: "Saving makes a new revision. Editing is free.",
     emptyEdit: "Write something before you save. A section cannot be empty.",
-    changeNote: (revision: number, changed: string) =>
-      `Revision ${revision} · you changed: ${changed}. Tick the review box again for this revision.`,
+    changeNote: (revision: number, changed: string, boxes: readonly string[]) =>
+      boxes.length === 0
+        ? `Revision ${revision} · you changed: ${changed}.`
+        : `Revision ${revision} · you changed: ${changed}. To finish, tick ${
+            boxes.length === 1 ? boxes[0] : `${boxes.slice(0, -1).join(", ")} and ${boxes[boxes.length - 1]}`
+          } for this revision.`,
+    boxes: { reviewed: "the review box", gaps: "the open questions box", data: "the data box" },
     took: (fact: string) => `The AI took from it: ${fact}`,
     tookNothing: "The AI took nothing from it yet.",
     addedInDiscovery: "added in the planning chat",

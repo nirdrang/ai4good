@@ -13,6 +13,7 @@ import type {
 import { NAME, TEXT } from "./a11y";
 import {
   answerText,
+  boxesToTick,
   changeSavable,
   confirmationCurrent,
   confirmsUnchanged,
@@ -809,6 +810,7 @@ export type DiscoveryReviewController = {
   labelError: Readonly<Record<string, string>>;
   change: { revision: number; title: string } | null;
   gate: { canFinish: boolean; hint: string };
+  toTick: readonly string[];
   missingKey: readonly string[];
   lastUse: SuggestionUse | null;
   published: boolean;
@@ -887,6 +889,8 @@ export function useDiscoveryReview(
     dataRequired,
     missingKey,
   });
+  const toTick = boxesToTick({ revision: brief.revision, openCount: open.length, ticks, dataRequired });
+  const use = lastUse?.revision === brief.revision ? lastUse : null;
 
   function clearAcks() {
     setReviewedRevision(null);
@@ -922,8 +926,9 @@ export function useDiscoveryReview(
     labelError,
     change,
     gate,
+    toTick,
     missingKey,
-    lastUse,
+    lastUse: use,
     published,
     publishError,
     setReviewed(checked) {
@@ -1091,7 +1096,6 @@ export function useDiscoveryReview(
       }
     },
     async undoUse() {
-      const use = lastUse;
       if (!use || !hold()) return;
       try {
         const result = await port.undoSuggestion({ topicId: use.topicId, revision: use.revision });

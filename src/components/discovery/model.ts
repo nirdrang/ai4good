@@ -729,13 +729,18 @@ export function reviewGate(input: {
   if (input.reading) return { canFinish: false, hint: TEXT.fileStillReading };
   if (input.editing) return { canFinish: false, hint: TEXT.review.gateEditing };
   if (input.missingKey.length > 0) return { canFinish: false, hint: TEXT.review.gateKey(quotedList(input.missingKey)) };
-  const reviewed = input.ticks.reviewedRevision === input.revision;
-  const gapsOk = input.openCount === 0 || input.ticks.openGapsCount === input.openCount;
-  const dataOk = !input.dataRequired || input.ticks.data;
-  if (reviewed && gapsOk && dataOk) {
+  if (boxesToTick(input).length === 0) {
     return { canFinish: true, hint: TEXT.review.gateReady(input.revision) };
   }
   return { canFinish: false, hint: TEXT.review.gateIdle };
+}
+
+export function boxesToTick(input: { revision: number; openCount: number; ticks: ReviewTicks; dataRequired: boolean }): string[] {
+  const boxes: string[] = [];
+  if (input.ticks.reviewedRevision !== input.revision) boxes.push(TEXT.review.boxes.reviewed);
+  if (input.openCount > 0 && input.ticks.openGapsCount !== input.openCount) boxes.push(TEXT.review.boxes.gaps);
+  if (input.dataRequired && !input.ticks.data) boxes.push(TEXT.review.boxes.data);
+  return boxes;
 }
 
 export function fileTookLine(file: DiscoveryFile): string {

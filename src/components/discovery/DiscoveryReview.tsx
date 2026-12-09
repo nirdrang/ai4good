@@ -529,7 +529,7 @@ function ReviewBody({
     <div className="flex min-w-0 flex-col gap-4">
       {review.change && review.change.revision === review.brief.revision ? (
         <p className="rounded-md bg-accent px-3 py-2 text-sm">
-          {TEXT.review.changeNote(review.change.revision, review.change.title)}
+          {TEXT.review.changeNote(review.change.revision, review.change.title, review.toTick)}
         </p>
       ) : null}
       {phone ? null : open}

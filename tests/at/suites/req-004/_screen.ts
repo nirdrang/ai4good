@@ -409,6 +409,7 @@ export class DiscoveryPage {
       waitBox(this.page, [this.sectionRoot(title), landmark('button', NAME.editSection(title))], `Edit ${title}`),
     toastText: (): Promise<string> => readText(this.page, [{ text: TEXT.review.added(''), exact: false }]),
     undo: (): Promise<void> => this.page.click([landmark('button', TEXT.review.undo)]),
+    undoVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.undo)]),
   };
 
   readonly signIn = {
@@ -528,6 +529,7 @@ export class DiscoveryPage {
     sectionBox: (title: string): Promise<Box> => waitBox(this.page, [this.sectionRoot(title)], title),
     useSuggestion: (title: string): Promise<void> =>
       this.page.click([this.openRoot(), landmark('listitem', title), landmark('button', NAME.useSuggestion)]),
+    removeLabel: (label: string): Promise<void> => this.page.click([landmark('button', TEXT.review.removeLabel(label))]),
     answerInChat: (title: string): Promise<void> =>
       this.page.click([this.openRoot(), landmark('listitem', title), landmark('button', NAME.answerInChat)]),
     edit: async (title: string): Promise<void> => {

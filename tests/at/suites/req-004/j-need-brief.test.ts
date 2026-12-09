@@ -1309,7 +1309,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await screen.review.fill(TEXT.review.need, `${given.need} Some volunteers need a printed rota.`);
       await screen.review.save(TEXT.review.need);
       const edited = await eventually('the edit makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > revision);
-      const retick = TEXT.review.changeNote(edited, TEXT.review.need);
+      const retick = TEXT.review.changeNote(edited, TEXT.review.need, [TEXT.review.boxes.reviewed]);
       expect(await screen.review.text(), 'a change after finishing asks for a new tick').toContain(retick);
       await screen.review.tick(TEXT.ack.reviewed(edited));
       await screen.review.tick(TEXT.ack.gaps(2));
@@ -1342,6 +1342,14 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await screen.review.ready();
       const owner = given.agreed[2];
       const info = given.agreed[3];
+      await screen.review.useSuggestion(measure.title);
+      await eventually('Use the suggestion offers Undo', () => screen.phoneReview.undoVisible(), (visible) => visible);
+      await screen.review.removeLabel(given.label);
+      await eventually('a later change hides the Undo it can no longer apply', () => screen.phoneReview.undoVisible(), (visible) => !visible);
+      const ticked = revisionOf(await screen.review.text());
+      await screen.review.tick(TEXT.ack.reviewed(ticked));
+      await screen.review.tick(TEXT.ack.gaps(1));
+      await screen.review.tick(TEXT.ack.data);
       await screen.review.edit(owner.title);
       await screen.review.fill(owner.title, `${owner.answer}, with Sam as backup`);
       await screen.review.save(owner.title);
@@ -1352,6 +1360,10 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       );
       expect(row, 'the reopened topic says which change reopened it').toContain(TEXT.review.reopenedBy(owner.title));
       expect(row, 'the reopened topic shows its current answer').toContain(info.answer);
+      const boxes = TEXT.review.boxes;
+      expect(await screen.review.text(), 'the note names every box the change cleared').toContain(
+        TEXT.review.changeNote(revisionOf(await screen.review.text()), owner.title, [boxes.reviewed, boxes.gaps, boxes.data]),
+      );
     });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
