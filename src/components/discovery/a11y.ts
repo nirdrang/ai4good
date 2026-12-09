@@ -209,6 +209,7 @@ export const TEXT = {
     openJump: (open: number) =>
       `${open === 1 ? "1 question is still open" : `${open} questions are still open`} · see them ↓`,
     stillToDecide: "Still to decide",
+    reopenedBy: (title: string) => `You changed ${title}, so check that this answer still fits.`,
     neededToFinish: "Needed to finish",
     notDecided: "Not decided yet.",
     keyIntro: (titles: string) =>

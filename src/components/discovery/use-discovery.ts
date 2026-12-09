@@ -723,6 +723,7 @@ export type DiscoveryReviewController = {
   askError: Readonly<Record<string, string>>;
   labelError: Readonly<Record<string, string>>;
   changed: readonly string[];
+  reopenedBy: Readonly<Record<string, string>>;
   gate: { canFinish: boolean; hint: string };
   missingKey: readonly string[];
   lastUse: { topicId: string; title: string; revision: number } | null;
@@ -765,6 +766,7 @@ export function useDiscoveryReview(
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [changed, setChanged] = useState<string[]>([]);
+  const [reopenedBy, setReopenedBy] = useState<Record<string, string>>({});
   const [lastUse, setLastUse] = useState<{ topicId: string; title: string; revision: number } | null>(null);
   const [published, setPublished] = useState(initial.published === true);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -809,6 +811,14 @@ export function useDiscoveryReview(
     setDataAck(false);
   }
 
+  function noteReopened(before: BriefSnapshot, after: BriefSnapshot, title: string) {
+    const flagged = after.topics.filter(
+      (topic) => topic.needsReview === true && before.topics.find((item) => item.id === topic.id)?.needsReview !== true,
+    );
+    if (flagged.length === 0) return;
+    setReopenedBy((current) => ({ ...current, ...Object.fromEntries(flagged.map((topic) => [topic.id, title])) }));
+  }
+
   function hold(): boolean {
     if (busyRef.current) return false;
     busyRef.current = true;
@@ -836,6 +846,7 @@ export function useDiscoveryReview(
     askError,
     labelError,
     changed,
+    reopenedBy,
     gate,
     missingKey,
     lastUse,
@@ -870,12 +881,14 @@ export function useDiscoveryReview(
           setEditError(null);
           return;
         }
+        const before = briefRef.current;
         const result = await port.saveBriefEdit({ sectionId: editingId, text: draft, baseRevision: editBase });
         if (!result.ok) {
           setEditError(result.refusal.reason);
           if (result.refusal.kind === "stale-revision") setEditBase(briefRef.current.revision);
           return;
         }
+        noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChanged((list) => [...list, title]);
         if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
@@ -920,7 +933,8 @@ export function useDiscoveryReview(
     async accept(topicId, title) {
       if (!hold()) return;
       try {
-        const result = await port.acceptSuggestion({ topicId, baseRevision: briefRef.current.revision });
+        const before = briefRef.current;
+        const result = await port.acceptSuggestion({ topicId, baseRevision: before.revision });
         if (!result.ok) {
           setAcceptError((current) => ({ ...current, [topicId]: result.refusal.reason }));
           return;
@@ -930,6 +944,7 @@ export function useDiscoveryReview(
           delete next[topicId];
           return next;
         });
+        noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChanged((list) => [...list, title]);
         setLastUse({ topicId, title, revision: result.value.revision });
