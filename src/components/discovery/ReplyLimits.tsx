@@ -17,7 +17,7 @@ function lineText(line: Line, reset: string): string {
     case "free-none":
       return TEXT.usageLine.freeNone(reset);
     case "paid":
-      return TEXT.usageLine.paid(line.fuelLeft);
+      return line.charged ? TEXT.usageLine.paid(line.fuelLeft) : TEXT.usageLine.paidFree(line.fuelLeft);
   }
 }
 

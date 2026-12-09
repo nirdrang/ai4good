@@ -116,6 +116,7 @@ export const TEXT = {
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
     paid: (fuel: string) => `${fuel} fuel left · paid reply`,
+    paidFree: (fuel: string) => `${fuel} fuel left · no charge`,
   },
   limitsHeadline: (left: number) => `${left} free ${left === 1 ? "reply" : "replies"} left today`,
   limitsRules: [

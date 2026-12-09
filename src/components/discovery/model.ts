@@ -497,12 +497,12 @@ export type UsageLine =
   | { kind: "none" }
   | { kind: "free-low"; left: number }
   | { kind: "free-none" }
-  | { kind: "paid"; fuelLeft: string; tone: UsageTone };
+  | { kind: "paid"; fuelLeft: string; tone: UsageTone; charged: boolean };
 
-export function usageLine(usage: DiscoveryUsage): UsageLine {
+export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
   if (usage.nextReply === "paid") {
     const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
-    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed) };
+    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed), charged };
   }
   if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
   if (usage.dailyLeft <= 3) return { kind: "free-low", left: usage.dailyLeft };
