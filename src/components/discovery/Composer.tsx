@@ -41,9 +41,11 @@ export function Composer({
       Number.parseFloat(style.paddingBottom) +
       Number.parseFloat(style.borderTopWidth) +
       Number.parseFloat(style.borderBottomWidth);
-    const oneLine = (Number.isFinite(line) ? line : 0) + (Number.isFinite(pad) ? pad : 0);
+    const lineHeight = Number.isFinite(line) ? line : 0;
+    const padding = Number.isFinite(pad) ? pad : 0;
+    const oneLine = lineHeight + padding;
     field.style.height = "auto";
-    const grown = Math.min(field.scrollHeight, 192);
+    const grown = Math.min(field.scrollHeight, lineHeight * 5 + padding);
     const next = text.length === 0 ? oneLine : Math.max(grown, oneLine);
     field.style.height = `${next}px`;
     setHeight(next);

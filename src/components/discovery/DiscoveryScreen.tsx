@@ -366,7 +366,7 @@ function PhoneColumn({ conversation, composer }: { conversation: ReactNode; comp
   return (
     <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-2">
       {conversation}
-      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 border-t border-border pt-1.5">{composer}</div>
+      <div className="flex w-full min-w-0 shrink-0 flex-col gap-2 border-t border-border pb-1 pt-1.5">{composer}</div>
     </div>
   );
 }
