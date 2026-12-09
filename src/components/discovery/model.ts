@@ -467,14 +467,15 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
             ? topic.state.help
             : (question?.text ?? topic.plannedQuestion);
       const source = topic.state.kind === "agreed" ? `${sourceText(topic.state.source)}. ` : "";
+      const questionId = question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null);
       sections.push({
         id: topic.id,
         title: topic.title,
         status: BRIEF_STATUS.needsReview,
         text,
         detail: `${source}${importance}. ${questionLine}`,
-        questionId: question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null),
-        editDraft: null,
+        questionId,
+        editDraft: questionId === null ? text : null,
       });
       continue;
     }
@@ -486,7 +487,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.answer,
         detail: `${sourceText(topic.state.source)}. ${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: question?.id ?? null,
-        editDraft: null,
+        editDraft: question ? null : topic.state.answer,
       });
     } else if (topic.state.kind === "not-sure") {
       sections.push({

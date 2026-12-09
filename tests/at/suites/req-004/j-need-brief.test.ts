@@ -1029,6 +1029,15 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.composer.value(), 'the message box empties after the change is saved').toBe('');
     });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const rules = mid.next.title;
+      await screen.brief.open();
+      await screen.brief.edit(rules);
+      await screen.brief.fill(rules, 'At most two shifts a week');
+      await screen.brief.save();
+      await eventually('the edit of a topic not asked yet is saved', () => screen.brief.text(), (text) => text.includes('At most two shifts a week'));
+      expect(await screen.brief.hasEdit(rules), 'the edited topic can be edited again').toBe(true);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const [owner, info] = mid.open;
       await screen.questions.answer(info.question);
       expect(await screen.composer.answering(), 'Answer points the message box at that question').toBe(TEXT.answering(info.question));
