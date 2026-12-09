@@ -13,6 +13,9 @@ async function finish(sut: DiscoverySut, session: Session, organizationId: strin
   expect(await sut.briefAction(session, { organizationId, projectId, action: 'finish', revision: brief.revision,
     acks: { reviewed: true, openGaps: true, data: true } })).toMatchObject({ ok: true });
 }
+async function rowsOf(sut: DiscoverySut, projectId: string) {
+  return (await sut.causeLabelRows()).filter((row) => row.firstProjectId === projectId);
+}
 function reply(causeLabels: string[]) {
   return { kind: 'tool' as const, name: 'reply', input: { text: 'Recorded.', questions: [], agreed: [], openQuestions: [], causeLabels },
     usage: { inputTokens: 1600, outputTokens: 80 } };
@@ -28,10 +31,12 @@ atTest('AT-004.58', 'Discovery reuses a vocabulary label in the live brief and p
     if (TIER === 'loop') h.vendors.anthropic.script([reply(['food security'])]);
     expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId, message: 'We work on food security. Please record this need.' })).toMatchObject({ ok: true });
     expect((await briefOf(sut, ngo.session, projectId)).causeLabels).toEqual(['food security']);
-    expect(await sut.causeLabelRows()).toEqual([{ label: 'food security', firstProjectId: null }]);
+    expect(await sut.causeLabelRows()).toContainEqual({ label: 'food security', firstProjectId: null });
+    expect(await rowsOf(sut, projectId)).toEqual([]);
     await finish(sut, ngo.session, ngo.organizationId, projectId);
     expect(await sut.readNeed(ngo.session, projectId)).toMatchObject({ ok: true, value: { need: { causeLabels: ['food security'] } } });
-    expect(await sut.causeLabelRows()).toEqual([{ label: 'food security', firstProjectId: null }]);
+    expect(await sut.causeLabelRows()).toContainEqual({ label: 'food security', firstProjectId: null });
+    expect(await rowsOf(sut, projectId)).toEqual([]);
     if (TIER === 'loop') expect(h.vendors.anthropic.requests()[0].system[1].text).toContain('["food security"]');
   },
 });
@@ -47,16 +52,16 @@ atTest('AT-004.59', 'Discovery grows the vocabulary for a new domain and a thin 
     const proposed = (await briefOf(sut, ngo.session, projectId)).causeLabels;
     expect(proposed.length).toBeGreaterThan(0);
     expect(proposed).not.toContain('food security');
-    expect(await sut.causeLabelRows()).toHaveLength(1);
+    const unpublished = (await sut.causeLabelRows()).map((row) => row.label);
+    for (const label of proposed) expect(unpublished).not.toContain(label);
     await finish(sut, ngo.session, ngo.organizationId, projectId);
-    for (const label of proposed) expect(await sut.causeLabelRows()).toContainEqual({ label, firstProjectId: projectId });
-    const before = await sut.causeLabelRows();
+    expect((await rowsOf(sut, projectId)).map((row) => row.label).sort()).toEqual([...proposed].sort());
     const thin = await sut.startDiscoveryNeed(ngo.session, ngo.organizationId, { title: 'Need help', description: 'We do not yet know what problem or domain this project should cover.' });
     if (TIER === 'loop') h.vendors.anthropic.script([reply([])]);
     expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId: thin.projectId, message: 'We cannot yet describe our work or cause domain.' })).toMatchObject({ ok: true });
     expect((await briefOf(sut, ngo.session, thin.projectId)).causeLabels).toEqual([]);
     await finish(sut, ngo.session, ngo.organizationId, thin.projectId);
-    expect(await sut.causeLabelRows()).toEqual(before);
+    expect(await rowsOf(sut, thin.projectId)).toEqual([]);
   },
 });
 atTest('AT-004.60', 'the NGO removes a proposed label from the brief and cannot curate the vocabulary', {
