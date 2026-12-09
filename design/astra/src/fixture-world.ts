@@ -284,7 +284,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (allRequiredAgreed(brief)) {
         replyBody = `${replyBody} ${TEXT.readyReply}`;
       } else if (!stillOpen) {
-        replyBody = `${replyBody} Nothing is left to ask. Select Finish Discovery.`;
+        replyBody = `${replyBody} Nothing is left to ask. Open the review to finish.`;
       }
       const report = pendingReports(state.transcript);
       const reply = report.length > 0 ? `${report}\n\n${replyBody}` : replyBody;
