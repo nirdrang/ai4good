@@ -1,7 +1,8 @@
-import type { Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import type { BriefSnapshot, DiscoveryFile } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { NAME, SCREEN, TEXT } from "./a11y";
 import { briefSections, progressOf } from "./model";
 
@@ -29,14 +30,73 @@ function FilesInBrief({ files }: { files: readonly DiscoveryFile[] }) {
   );
 }
 
+function TextEdit({
+  title,
+  text,
+  onSave,
+}: {
+  title: string;
+  text: string;
+  onSave(text: string): Promise<string | null>;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const editing = draft !== null;
+  useEffect(() => {
+    if (editing) fieldRef.current?.focus();
+  }, [editing]);
+  if (draft === null) {
+    return (
+      <Button type="button" variant="outline" className="mt-1 h-auto min-h-11 self-start whitespace-normal" onClick={() => setDraft(text)}>
+        {NAME.editSection(title)}
+      </Button>
+    );
+  }
+  const close = () => {
+    setDraft(null);
+    setError(null);
+  };
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      <Textarea ref={fieldRef} aria-label={title} rows={4} value={draft} onChange={(event) => setDraft(event.target.value)} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="h-auto min-h-11"
+          disabled={draft.trim().length === 0}
+          onClick={() =>
+            void onSave(draft).then((refused) => {
+              if (refused) setError(refused);
+              else close();
+            })
+          }
+        >
+          {TEXT.review.save}
+        </Button>
+        <Button type="button" variant="outline" className="h-auto min-h-11" onClick={close}>
+          {TEXT.review.cancel}
+        </Button>
+      </div>
+      {error ? (
+        <p role="alert" className="text-sm">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Sections({
   brief,
   files,
   onEdit,
+  onSaveText,
 }: {
   brief: BriefSnapshot;
   files: readonly DiscoveryFile[];
   onEdit(questionId: string): void;
+  onSaveText(sectionId: string, text: string): Promise<string | null>;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -54,6 +114,8 @@ function Sections({
               <Button type="button" variant="outline" className="mt-1 h-auto min-h-11 self-start whitespace-normal" onClick={() => onEdit(questionId)}>
                 {NAME.editSection(section.title)}
               </Button>
+            ) : section.textEdit ? (
+              <TextEdit title={section.title} text={section.text} onSave={(text) => onSaveText(section.id, text)} />
             ) : null}
           </section>
         );
@@ -93,11 +155,13 @@ export function BriefSide({
   files,
   onClose,
   onEdit,
+  onSaveText,
 }: {
   brief: BriefSnapshot;
   files: readonly DiscoveryFile[];
   onClose(): void;
   onEdit(questionId: string): void;
+  onSaveText(sectionId: string, text: string): Promise<string | null>;
 }) {
   return (
     <aside
@@ -111,7 +175,7 @@ export function BriefSide({
           {SCREEN.backToChat.name}
         </Button>
       </div>
-      <Sections brief={brief} files={files} onEdit={onEdit} />
+      <Sections brief={brief} files={files} onEdit={onEdit} onSaveText={onSaveText} />
     </aside>
   );
 }
@@ -121,11 +185,13 @@ export function BriefDialog({
   files,
   onClose,
   onEdit,
+  onSaveText,
 }: {
   brief: BriefSnapshot;
   files: readonly DiscoveryFile[];
   onClose(): void;
   onEdit(questionId: string): void;
+  onSaveText(sectionId: string, text: string): Promise<string | null>;
 }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -137,7 +203,7 @@ export function BriefDialog({
           <DialogTitle className="text-base">{SCREEN.briefFull.name}</DialogTitle>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          <Sections brief={brief} files={files} onEdit={onEdit} />
+          <Sections brief={brief} files={files} onEdit={onEdit} onSaveText={onSaveText} />
         </div>
       </DialogContent>
     </Dialog>

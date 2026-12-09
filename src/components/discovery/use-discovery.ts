@@ -84,6 +84,7 @@ export type DiscoveryController = {
   removeFile(fileId: string): Promise<void>;
   openFile(fileId: string): void;
   reopen(questionId: string): void;
+  saveSection(sectionId: string, text: string): Promise<string | null>;
   focusQuestion(questionId: string): void;
   viewAnswer(questionId: string): void;
   showOne(): void;
@@ -690,8 +691,17 @@ export function useDiscovery(
     openFile,
     reopen(questionId) {
       shownGeneration.current += 1;
-      setReopened((current) => (current.includes(questionId) ? current : [...current, questionId]));
+      const question = briefRef.current.questions.find((item) => item.id === questionId);
+      const topic = briefRef.current.topics.find((item) => item.id === question?.topicId);
+      const mark = topic?.state.kind === "open" ? setPinned : setReopened;
+      mark((current) => (current.includes(questionId) ? current : [...current, questionId]));
       pointAt(questionId);
+    },
+    async saveSection(sectionId, text) {
+      const result = await tracked(port.saveBriefEdit({ sectionId, text, baseRevision: briefRef.current.revision }));
+      if (!result.ok) return result.refusal.reason;
+      setBrief((current) => newerBrief(current, result.value));
+      return null;
     },
     focusQuestion(questionId) {
       shownGeneration.current += 1;

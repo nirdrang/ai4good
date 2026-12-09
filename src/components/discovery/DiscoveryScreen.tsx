@@ -321,6 +321,7 @@ function Loaded({
                     files={discovery.files}
                     onClose={discovery.closePanel}
                     onEdit={discovery.reopen}
+                    onSaveText={discovery.saveSection}
                   />
                 ) : (
                   <BriefCard
@@ -345,6 +346,7 @@ function Loaded({
           files={discovery.files}
           onClose={discovery.closePanel}
           onEdit={discovery.reopen}
+          onSaveText={discovery.saveSection}
         />
       ) : null}
       {phone && discovery.panel?.kind === "limits" ? (

@@ -396,6 +396,7 @@ export type BriefSectionView = {
   text: string;
   detail: string;
   questionId: string | null;
+  textEdit: boolean;
 };
 
 export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
@@ -407,6 +408,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.need.text,
       detail: "",
       questionId: null,
+      textEdit: true,
     },
   ];
   if (brief.usersToday) {
@@ -417,6 +419,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.usersToday.text,
       detail: "",
       questionId: null,
+      textEdit: true,
     });
   }
   if (brief.successMeasure) {
@@ -427,6 +430,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.successMeasure.text,
       detail: "",
       questionId: null,
+      textEdit: true,
     });
   }
   for (const topic of brief.topics) {
@@ -448,6 +452,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text,
         detail: `${source}${importance}. ${questionLine}`,
         questionId: question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null),
+        textEdit: false,
       });
       continue;
     }
@@ -459,6 +464,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.answer,
         detail: `${sourceText(topic.state.source)}. ${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: question?.id ?? null,
+        textEdit: false,
       });
     } else if (topic.state.kind === "not-sure") {
       sections.push({
@@ -468,6 +474,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.help,
         detail: `${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: topic.state.questionId,
+        textEdit: false,
       });
     } else {
       sections.push({
@@ -477,6 +484,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: question?.text ?? topic.plannedQuestion,
         detail: importance,
         questionId: question?.id ?? null,
+        textEdit: false,
       });
     }
   }
