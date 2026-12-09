@@ -24,8 +24,11 @@ export type RealAuthPort = AuthPort & { status(): Promise<AccountStatus | null> 
 
 const TERMS_VERSION = "tos-platform-promise-v1";
 const TYPE_KEY = "ai4good.sign-up-type";
+const AWAITING_KEY = "ai4good.awaiting-type";
+const RECOVERING_KEY = "ai4good.recovering";
 const UNANSWERED = "This service is not answering. Try again in a few minutes.";
 const FAILED = "That did not work. Try again in a minute.";
+const NO_SCREEN_TYPE = "This account does not sign in on this page.";
 const SIGN_IN_AGAIN = "Sign in again to finish signing up.";
 
 function ok<T>(value: T): Result<T> {
@@ -125,13 +128,43 @@ function browserStorage(): Storage | null {
   return typeof sessionStorage === "undefined" ? null : sessionStorage;
 }
 
+function awaitingTypes(): Record<string, AccountType> {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(AWAITING_KEY) ?? "{}");
+    return record(parsed) ? (parsed as Record<string, AccountType>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberAwaitingType(email: string, type: AccountType): void {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(
+    AWAITING_KEY,
+    JSON.stringify({ ...awaitingTypes(), [email.trim().toLowerCase()]: type }),
+  );
+}
+
+function awaitingType(email: string): AccountType | null {
+  return accountType(awaitingTypes()[email.trim().toLowerCase()]);
+}
+
 const redirecting = <T>(): Promise<T> => new Promise<T>(() => {});
 
 export function authPort(client: SupabaseClient, opts: { redirectTo: string }): RealAuthPort {
   const { redirectTo } = opts;
   const listeners = new Set<(session: AuthSession) => void>();
   const resets = new Map<string, number>();
-  let recovering = typeof location !== "undefined" && /type=recovery/.test(location.hash);
+  let recovering =
+    (typeof location !== "undefined" && /type=recovery/.test(location.hash)) ||
+    browserStorage()?.getItem(RECOVERING_KEY) === "1";
+  function setRecovering(value: boolean): void {
+    recovering = value;
+    if (value) browserStorage()?.setItem(RECOVERING_KEY, "1");
+    else browserStorage()?.removeItem(RECOVERING_KEY);
+  }
+  if (recovering) setRecovering(true);
   let awaiting: { email: string; type: AccountType } | null = null;
   let own = 0;
 
@@ -145,8 +178,8 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
   }
 
   client.auth.onAuthStateChange((event) => {
-    if (event === "PASSWORD_RECOVERY") recovering = true;
-    if (event === "SIGNED_OUT") recovering = false;
+    if (event === "PASSWORD_RECOVERY") setRecovering(true);
+    if (event === "SIGNED_OUT") setRecovering(false);
     if (event === "SIGNED_IN") awaiting = null;
     if (own > 0 || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") return;
     setTimeout(() => {
@@ -166,9 +199,11 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
     if (found.type !== null) return found.type;
     const storage = browserStorage();
     const stored = accountType(storage?.getItem(TYPE_KEY));
-    storage?.removeItem(TYPE_KEY);
     const type = stored ?? (signedInVia === "github" ? "volunteer" : "ngo");
-    await quietly(() => client.auth.updateUser({ data: { account_type: type } }));
+    const { error } = await quietly(() =>
+      client.auth.updateUser({ data: { account_type: type } }),
+    );
+    if (!error) storage?.removeItem(TYPE_KEY);
     return type;
   }
 
@@ -216,6 +251,7 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
       );
       if (error && error.code !== "user_already_exists") return refused(refusalOf(error));
       if (data.session) return ok(await current());
+      rememberAwaitingType(email, type);
       awaiting = { email, type };
       return ok({ kind: "awaiting-confirmation", email, type });
     },
@@ -226,7 +262,8 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
         options: { emailRedirectTo: redirectTo },
       });
       if (error) return refused(refusalOf(error));
-      const type = awaiting?.type ?? "ngo";
+      const type =
+        (awaiting?.email === email ? awaiting.type : null) ?? awaitingType(email) ?? "ngo";
       awaiting = { email, type };
       return ok({ kind: "awaiting-confirmation", email, type });
     },
@@ -234,6 +271,15 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
       const { error } = await quietly(() => client.auth.signInWithPassword({ email, password }));
       if (error) return refused(refusalOf(error, email));
       awaiting = null;
+      const found = await status();
+      if (!found) {
+        await quietly(() => client.auth.signOut());
+        return unavailable(UNANSWERED);
+      }
+      if (found.finished && found.type === null) {
+        await quietly(() => client.auth.signOut());
+        return unavailable(NO_SCREEN_TYPE);
+      }
       return ok(await current());
     },
     async continueWith(provider: Provider, type: AccountType | null) {
@@ -283,13 +329,13 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
       const { error } = await quietly(() => client.auth.updateUser({ password }));
       if (error) return refused(refusalOf(error));
       await quietly(() => client.auth.signOut());
-      recovering = false;
+      setRecovering(false);
       return ok(undefined);
     },
     async signOut() {
       await quietly(() => client.auth.signOut());
       awaiting = null;
-      recovering = false;
+      setRecovering(false);
       return ok(undefined);
     },
   };

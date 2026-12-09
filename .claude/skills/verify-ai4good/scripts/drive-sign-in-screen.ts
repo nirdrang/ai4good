@@ -122,6 +122,9 @@ try {
   const recovery = await mailLink(email, 'recovery');
   await page.goto(recovery);
   await page.locator(id('new-password-form')).waitFor();
+  await page.reload();
+  await page.locator(id('new-password-form')).waitFor();
+  check('A reload keeps the reset step', page.url().includes('step=reset'), page.url());
   await page.locator(id('new-password')).fill(pw);
   await page.locator(id('new-password-submit')).click();
   await page.locator('text=Choose a password different from your current one.').first().waitFor();

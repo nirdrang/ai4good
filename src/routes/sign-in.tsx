@@ -40,6 +40,7 @@ function SignInPage() {
     authPort(getSupabase(), { redirectTo: `${window.location.origin}/sign-in` }),
   );
   const [signedOut, setSignedOut] = useState(false);
+  const [finished, setFinished] = useState(false);
   const leaving = useRef(false);
   const { step, depth } = route;
 
@@ -68,9 +69,10 @@ function SignInPage() {
   );
 
   const onSignedIn = useCallback(
-    async (account: Account, _justFinished: boolean, opts: { replace: boolean }) => {
+    async (account: Account, justFinished: boolean, opts: { replace: boolean }) => {
       if (leaving.current) return;
       leaving.current = true;
+      setFinished(justFinished);
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
@@ -93,6 +95,7 @@ function SignInPage() {
     return (
       <SignedInHome
         port={port}
+        justFinished={finished}
         onSignOut={signOut}
         onSignedOut={() => go("sign-in", { replace: true })}
       />
@@ -111,10 +114,12 @@ function SignInPage() {
 
 function SignedInHome({
   port,
+  justFinished,
   onSignOut,
   onSignedOut,
 }: {
   port: RealAuthPort;
+  justFinished: boolean;
   onSignOut: () => Promise<void>;
   onSignedOut: () => void;
 }) {
@@ -136,6 +141,9 @@ function SignedInHome({
   return (
     <main className="min-h-dvh bg-muted/50 px-4 pt-6 pb-10 md:pt-14">
       <section data-testid="signed-in-home" className="mx-auto flex max-w-[480px] flex-col gap-5">
+        <span className="text-sm font-semibold text-green-800">
+          {justFinished ? "Sign-up complete" : "Signed in"}
+        </span>
         <h1 className="text-[26px] leading-8 font-bold">
           {session.account.type === "volunteer" ? "Your volunteer profile" : "Signed in"}
         </h1>
