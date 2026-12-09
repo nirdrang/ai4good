@@ -37,14 +37,16 @@ export function DiscoveryDocument({
           </ul>
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-base font-semibold">Your files</h2>
-        {files.map((file) => (
-          <p key={file.id} className="break-words text-sm">
-            {fileTookLine(file)}
-          </p>
-        ))}
-      </div>
+      {files.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-base font-semibold">Your files</h2>
+          {files.map((file) => (
+            <p key={file.id} className="break-words text-sm">
+              {fileTookLine(file)}
+            </p>
+          ))}
+        </div>
+      ) : null}
       {brief.dataTier ? <p className="text-sm">{TEXT.dataTier[brief.dataTier.tier]}</p> : null}
       {brief.fit ? <p className="text-sm">{TEXT.fit[brief.fit.verdict]}</p> : null}
       <div className="flex min-w-0 flex-col gap-1">

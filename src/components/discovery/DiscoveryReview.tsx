@@ -734,6 +734,7 @@ function BriefSection({
 }
 
 function FilesBlock({ files }: { files: DiscoveryReviewController["files"] }) {
+  if (files.length === 0) return null;
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <h2 className="grid text-sm font-semibold tracking-wide">

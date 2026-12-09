@@ -262,7 +262,7 @@ export const TEXT = {
     tookNothing: "The AI took nothing from it yet.",
     addedInDiscovery: "added in the planning chat",
     causeNote: "The AI chose this label. You can remove it, but not type a new one.",
-    noCause: "No cause label.",
+    noCause: "No cause label. You do not need one: ai4good matches volunteers by reading your need.",
     removeLabel: (label: string) => `Remove the label ${label}`,
     confirmLead: "You decide whether this is the right first version for your organisation.",
     dataPractice:
@@ -287,7 +287,7 @@ export const TEXT = {
     need: "The need",
     users: "Who uses it, and what they do today",
     success: "How you will know it works",
-    cause: "Cause",
+    cause: "Cause label",
     openQuestions: "Open questions",
   },
   dataTier: {
