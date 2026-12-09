@@ -81,7 +81,7 @@ try {
   await shot('d01-check-email');
   check('NGO sign-up shows Check your email', shown === email, `address shown: ${shown}`);
 
-  const [unconfirmed] = await sql`select email_confirmed_at is not null as c from auth.users where email = ${email}`;
+  const [unconfirmed] = (await sql`select email_confirmed_at is not null as c from auth.users where email = ${email}`) as { c: boolean }[];
   await signIn(page, base, email, pw);
   await page.locator(id('signin-error')).waitFor();
   const unconfirmedText = (await page.locator(id('signin-error')).textContent()) ?? '';
@@ -106,9 +106,9 @@ try {
   await page.locator(id('finish-submit')).click();
   await page.waitForURL(/\/projects\/[0-9a-f-]{36}/);
   await shot('d05-projects-landing');
-  const [ack] = await sql`select o.id, k.signer_name, k.signer_title, k.authority_attestation is not null as attested
+  const [ack] = (await sql`select o.id, k.signer_name, k.signer_title, k.authority_attestation is not null as attested
     from public.organizations o join public.org_memberships m on m.org_id = o.id
-    join public.acknowledgments k on k.account_id = m.account_id where o.name = ${orgName}`;
+    join public.acknowledgments k on k.account_id = m.account_id where o.name = ${orgName}`) as { id: string; signer_name: string; signer_title: string; attested: boolean }[];
   check('NGO finish lands on /projects/<org>', page.url().includes(`/projects/${ack?.id}`) && ack?.signer_name === 'Sign-in Verifier',
     `url ${new URL(page.url()).pathname}; signer_title=${ack?.signer_title}; attested=${ack?.attested}`);
 
@@ -161,9 +161,9 @@ try {
   await page.locator(id('finish-submit')).click();
   await page.locator(id('signed-in-home')).waitFor();
   await shot('d11-volunteer-home');
-  const [vol] = await sql`select k.signer_title, k.authority_attestation, v.github_handle
+  const [vol] = (await sql`select k.signer_title, k.authority_attestation, v.github_handle
     from public.acknowledgments k join public.volunteer_profiles v on v.account_id = k.account_id
-    join auth.users u on u.id = k.account_id where u.email = ${volEmail}`;
+    join auth.users u on u.id = k.account_id where u.email = ${volEmail}`) as { signer_title: string | null; authority_attestation: string | null; github_handle: string }[];
   check('Volunteer finishes with the operator-linked GitHub identity', vol?.github_handle === handle && vol?.signer_title === null && vol?.authority_attestation === null,
     `handle=${vol?.github_handle}; signer_title=${vol?.signer_title}; attestation=${vol?.authority_attestation}`);
 
@@ -201,7 +201,7 @@ try {
 } catch (error) {
   check('drive', false, error instanceof Error ? error.message : String(error));
 } finally {
-  app?.kill();
+  (app as ReturnType<typeof spawn> | null)?.kill();
   writeFileSync(join(outDir, 'transcript.json'), JSON.stringify(redactValue(rows), null, 2));
   process.exit(rows.every((r) => r.pass) ? 0 : 1);
 }

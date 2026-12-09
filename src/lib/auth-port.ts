@@ -179,7 +179,7 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
       return awaiting ? { kind: "awaiting-confirmation", ...awaiting } : { kind: "signed-out" };
     if (recovering) return { kind: "recovering", email: session.user.email ?? "" };
     const found = await status();
-    if (!found) return { kind: "signed-out" };
+    if (!found || (found.finished && found.type === null)) return { kind: "signed-out" };
     const signedInVia = via(session);
     const type = await chosenType(found, signedInVia);
     if (!found.emailConfirmed) return { kind: "awaiting-confirmation", email: found.email, type };
