@@ -450,12 +450,11 @@ export async function expectDocument(
   expect(text, 'the document holds how the NGO will know it works').toContain('How you will know it works');
   expect(text, 'the success measure stays in the NGO words').toContain(given.success);
   expect(text, 'the success measure shows From the chat, round 4').toContain('From the chat, round 4');
-  const openImportance = ['Needed before build', 'A suggestion exists'] as const;
+  const openImportance = [TEXT.review.neededToFinish, 'A suggestion exists'] as const;
   for (let index = 0; index < given.open.length; index += 1) {
     const item = given.open[index];
     expect(text, `${item.title} stays in the document`).toContain(item.title);
-    expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(openImportance[index]);
-    expect(text, `${item.title} keeps why it matters`).toContain(item.why);
+    expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(`${item.title}. ${openImportance[index]}. ${item.why}`);
   }
   for (const file of given.files) {
     expect(text, `${file.name} is in the document`).toContain(file.name);
