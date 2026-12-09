@@ -3,7 +3,7 @@ import type { BriefQuestion } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BRIEF_STATUS, IMPORTANCE, NAME, TEXT } from "./a11y";
-import type { Draft } from "./model";
+import { answerText, type Draft } from "./model";
 
 export function QuestionGroup({
   question,
@@ -43,6 +43,7 @@ export function QuestionGroup({
   const selected = draft?.kind === "option" ? draft.optionId : null;
   const writing = draft?.kind === "own";
   const uncertain = draft?.kind === "uncertain";
+  const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
   const about = (
     <>
       <p className="text-sm">{IMPORTANCE[question.importance]}</p>
@@ -99,7 +100,7 @@ export function QuestionGroup({
               aria-pressed={pressed}
               aria-label={NAME.option(option.label, suggested)}
               className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left"
-              onClick={() => onPick(question.id, pressed ? null : { kind: "option", optionId: option.id })}
+              onClick={() => onPick(question.id, pressed && !held ? null : { kind: "option", optionId: option.id })}
             >
               {option.label}
               {suggested ? <span className="text-xs">{TEXT.suggested}</span> : null}
@@ -122,9 +123,6 @@ export function QuestionGroup({
         >
           {NAME.writeOwn}
         </Button>
-        {onWriteOwn && !inReplyBox && draft?.kind === "own" && draft.text.trim().length > 0 ? (
-          <p className="text-sm text-muted-foreground">{TEXT.ownDraft(draft.text.trim())}</p>
-        ) : null}
         {writing && !onWriteOwn ? (
           <Textarea
             ref={ownField}
@@ -140,11 +138,12 @@ export function QuestionGroup({
           aria-pressed={uncertain}
           data-testid="not-sure"
           className="h-auto min-h-11 justify-start whitespace-normal"
-          onClick={() => onPick(question.id, uncertain ? null : { kind: "uncertain" })}
+          onClick={() => onPick(question.id, uncertain && !held ? null : { kind: "uncertain" })}
         >
           {NAME.notSure}
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
+        {held ? <p className="text-sm text-muted-foreground">{TEXT.heldDraft(held)}</p> : null}
       </div>
       {compact ? about : null}
       {replyBox ? <p className="text-sm text-muted-foreground">{TEXT.choiceNote}</p> : null}

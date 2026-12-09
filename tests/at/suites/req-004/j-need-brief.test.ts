@@ -543,6 +543,11 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
         expect(outline, 'View draws an outline on the answer').not.toBe('none');
         expect(background, 'View fills the answer').not.toBe('rgba(0, 0, 0, 0)');
         expect(background, 'View fills the answer').not.toBe('transparent');
+        if (viewport === 'phone') {
+          expect(await info.text(), 'the chosen option waits on its own card').toContain(TEXT.heldDraft(given.open[1].suggested));
+          await screen.questions.answer(given.open[1].question);
+          expect(await screen.composer.value(), 'Answer brings the waiting choice back to the message box').toBe(given.open[1].suggested);
+        }
         await screen.composer.send();
         await eventually(
           'the unanswered question is still open from last round',
@@ -941,15 +946,35 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.brief.text(), 'the typed answer is in the brief').toContain(typed);
     });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      const [owner, info] = mid.open;
+      const infoCard = screen.chat.question(info.question);
+      await infoCard.pick(NAME.notSure);
+      await screen.chat.question(owner.question).pick(owner.other);
+      expect(await screen.composer.answering(), 'the last choice moves the message box to its question').toBe(TEXT.answering(owner.question));
+      expect(await screen.composer.value(), 'the message box shows only that choice').toBe(owner.other);
+      expect(await infoCard.text(), 'the earlier choice stays on its own card').toContain(TEXT.heldDraft(NAME.notSure));
+      await screen.composer.send();
+      const sent = await screen.chat.yourText();
+      expect(sent, 'Send sends the answer the message box shows').toContain(owner.other);
+      expect(sent, 'Send sends no answer the message box did not show').not.toContain(NAME.notSure);
+      expect(await infoCard.isAsked(), 'the held question stays open').toBe(true);
+      expect(await screen.composer.answering(), 'the message box moves to the held answer').toBe(TEXT.answering(info.question));
+      expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(NAME.notSure);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const secondary = await screen.header.style('open-brief', 'background-color');
       expect(await screen.header.style('header-review', 'background-color'), 'Review is secondary while topics are open').toBe(secondary);
-      await screen.chat.question(mid.open[0].question).pick(mid.open[0].suggested);
-      await screen.chat.question(mid.open[1].question).pick(mid.open[1].suggested);
-      await screen.composer.send();
+      for (const open of mid.open) {
+        await screen.chat.question(open.question).pick(open.suggested);
+        await screen.composer.send();
+      }
       await eventually('the next question is asked', () => screen.chat.question(mid.next.question).isAsked(), (asked) => asked);
       expect(await screen.header.style('header-review', 'background-color'), 'Review stays secondary with Booking rules open').toBe(secondary);
-      await screen.card.tapEach('option-1');
-      await screen.composer.send();
+      const left = await screen.card.count();
+      for (let index = 0; index < left; index += 1) {
+        await screen.card.tap('option-1');
+        await screen.composer.send();
+      }
       await eventually(
         'Review becomes primary once every topic is answered or kept open and the key topics are agreed',
         () => screen.header.style('header-review', 'background-color'),
@@ -1046,7 +1071,11 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         expect(await screen.composer.sendDisabled(), 'with no free replies and no fuel an answer cannot be sent').toBe(true);
         await screen.chat.question(mid.open[1].question).pick(NAME.notSure);
         expect(await screen.composer.sendDisabled(), 'keeping a question open is free, even beside an answer that must wait').toBe(false);
-        expect(await screen.composer.sendNote(), 'the reply box says only the kept-open answer goes').toBe(TEXT.keptOpenOnly(1));
+        if (viewport === 'desktop') {
+          expect(await screen.composer.sendNote(), 'the reply box says only the kept-open answer goes').toBe(TEXT.keptOpenOnly(1));
+        } else {
+          expect(await screen.composer.sendNote(), 'the phone box sends only the kept-open answer it shows, so it needs no note').toBe('');
+        }
         await screen.composer.press();
         const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
         expect(kept, 'the answer that must wait is not sent').not.toContain(mid.open[0].suggested);
@@ -1070,12 +1099,19 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
         await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
           const before = await screen.usage.line();
           const fuel = before.split(' ')[0];
-          await screen.chat.question(GIVEN['mid-interview-paid'].open[1].question).pick(NAME.notSure);
+          const [owner, info] = GIVEN['mid-interview-paid'].open;
+          await screen.chat.question(owner.question).pick(owner.other);
+          expect(await screen.composer.sendText(), 'an answer in the box is a paid reply').toBe(TEXT.sendPaid);
+          await screen.chat.question(info.question).pick(NAME.notSure);
+          expect(await screen.composer.sendText(), 'the charge follows only the kept-open answer in the box').toBe(TEXT.send);
           expect(await screen.usage.line(), 'on a fresh load the line follows the kept-open send').toBe(TEXT.usageLine.paidFree(fuel));
           await screen.composer.press();
-          await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+          expect(kept, 'the answer held on its card is not sent').not.toContain(owner.other);
           await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
           expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+          expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(owner.other);
+          expect(await screen.composer.sendText(), 'the held answer is a paid reply when it is sent').toBe(TEXT.sendPaid);
         });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {

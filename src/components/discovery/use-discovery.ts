@@ -151,6 +151,15 @@ function replyPlan(answers: DiscoveryAnswer[], note: string, nextReply: Discover
   return { answers, note, free: note.length === 0 && answers.length > 0 && keptOpen.length === answers.length, held: 0 };
 }
 
+function inReplyBox(
+  questions: readonly BriefQuestion[],
+  reopened: readonly string[],
+  bound: string | null,
+  oneBox: boolean,
+): BriefQuestion[] {
+  return questions.filter((question) => !reopened.includes(question.id) && (!oneBox || question.id === bound));
+}
+
 function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): boolean {
   if (!draft) return false;
   if (!answer.certain) return draft.kind === "uncertain";
@@ -375,7 +384,7 @@ export function useDiscovery(
   }, [highlight]);
 
   const questions = currentQuestions(brief, reopened);
-  const sendable = questions.filter((question) => !reopened.includes(question.id));
+  const sendable = inReplyBox(questions, reopened, bound, oneBox);
   const assistantCount = messages.filter((message) => message.role === "assistant").length;
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
@@ -559,13 +568,12 @@ export function useDiscovery(
     if (confirmationCurrent(briefRef.current, confirmationRef.current)) return;
     if (sending.current) return;
     if (chat.status === "submitted" || chat.status === "streaming") return;
-    const open = currentQuestions(briefRef.current, reopenedRef.current).filter(
-      (question) => !reopenedRef.current.includes(question.id),
-    );
+    const asked = currentQuestions(briefRef.current, reopenedRef.current);
+    const open = asked.filter((question) => !reopenedRef.current.includes(question.id));
     const boundAtSend = boundRef.current;
     const sentComposer = composerRef.current;
     const { answers, note } = replyPlan(
-      answersFromDrafts(draftsRef.current, open),
+      answersFromDrafts(draftsRef.current, inReplyBox(asked, reopenedRef.current, boundAtSend, oneBox)),
       boundAtSend === null ? sentComposer.trim() : "",
       usageRef.current.nextReply,
     );
