@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as ProjectsOrganizationIdRouteImport } from './routes/projects/$organizationId'
 import { Route as DiscoveryOrganizationIdProjectIdRouteImport } from './routes/discovery/$organizationId.$projectId'
 import { Route as PrdOrganizationIdProjectIdRouteImport } from './routes/prd/$organizationId.$projectId'
@@ -17,6 +18,11 @@ import { Route as PrdOrganizationIdProjectIdRouteImport } from './routes/prd/$or
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsOrganizationIdRoute = ProjectsOrganizationIdRouteImport.update({
@@ -39,12 +45,14 @@ const PrdOrganizationIdProjectIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
@@ -52,6 +60,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/sign-in': typeof SignInRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
@@ -60,18 +69,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/sign-in'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/sign-in'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
   id:
     | '__root__'
     | '/'
+    | '/sign-in'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
@@ -79,6 +91,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SignInRoute: typeof SignInRoute
   ProjectsOrganizationIdRoute: typeof ProjectsOrganizationIdRoute
   DiscoveryOrganizationIdProjectIdRoute: typeof DiscoveryOrganizationIdProjectIdRoute
   PrdOrganizationIdProjectIdRoute: typeof PrdOrganizationIdProjectIdRoute
@@ -91,6 +104,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$organizationId': {
@@ -119,6 +139,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SignInRoute: SignInRoute,
   ProjectsOrganizationIdRoute: ProjectsOrganizationIdRoute,
   DiscoveryOrganizationIdProjectIdRoute: DiscoveryOrganizationIdProjectIdRoute,
   PrdOrganizationIdProjectIdRoute: PrdOrganizationIdProjectIdRoute,
