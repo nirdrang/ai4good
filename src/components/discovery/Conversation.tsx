@@ -33,6 +33,7 @@ export function Conversation({
   oneAtATime,
   canToggle,
   canAdvance,
+  canGoBack,
   compact = false,
   tail,
   intro,
@@ -46,6 +47,7 @@ export function Conversation({
   onShowOne,
   onShowTogether,
   onNext,
+  onPrevious,
 }: {
   messages: readonly DiscoveryUIMessage[];
   questions: readonly BriefQuestion[];
@@ -59,6 +61,7 @@ export function Conversation({
   oneAtATime: boolean;
   canToggle: boolean;
   canAdvance: boolean;
+  canGoBack: boolean;
   compact?: boolean;
   tail?: ReactNode;
   intro?: string | null;
@@ -72,6 +75,7 @@ export function Conversation({
   onShowOne(): void;
   onShowTogether(): void;
   onNext(): void;
+  onPrevious(): void;
 }) {
   let lastAssistantId = "";
   for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -222,10 +226,19 @@ export function Conversation({
           canSave={canSave?.(question.id) ?? false}
         />
       ))}
-      {oneAtATime && canAdvance ? (
-        <Button type="button" variant="outline" className="h-auto min-h-11 self-start" onClick={onNext}>
-          {TEXT.nextQuestion}
-        </Button>
+      {oneAtATime && (canGoBack || canAdvance) ? (
+        <div className="flex flex-wrap gap-2">
+          {canGoBack ? (
+            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onPrevious}>
+              {TEXT.previousQuestion}
+            </Button>
+          ) : null}
+          {canAdvance ? (
+            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onNext}>
+              {TEXT.nextQuestion}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {tail}
     </div>

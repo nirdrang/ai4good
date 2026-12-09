@@ -237,6 +237,7 @@ function Loaded({
       canToggle={!phone && (discovery.oneAtATime || questions.length > 1)}
       compact={phone}
       canAdvance={discovery.oneAtATime && discovery.questionIndex < questions.length - 1}
+      canGoBack={discovery.oneAtATime && discovery.questionIndex > 0}
       tail={phone ? files : null}
       intro={intro}
       thinking={thinking}
@@ -259,6 +260,7 @@ function Loaded({
       onShowOne={discovery.showOne}
       onShowTogether={discovery.showTogether}
       onNext={discovery.nextQuestion}
+      onPrevious={discovery.previousQuestion}
     />
   );
   const composer = finished && confirmation ? (

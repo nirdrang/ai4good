@@ -138,6 +138,11 @@ export class DiscoveryPage {
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
         landmark('button', TEXT.nextQuestion),
       ]),
+    previousQuestion: (): Promise<void> =>
+      this.page.click([
+        landmark(SCREEN.conversation.role, SCREEN.conversation.name),
+        landmark('button', TEXT.previousQuestion),
+      ]),
     scrollToTop: (): Promise<void> =>
       this.page.scroll([landmark(SCREEN.conversation.role, SCREEN.conversation.name)], 0),
     scrollToEnd: (): Promise<void> =>

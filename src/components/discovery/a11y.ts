@@ -155,6 +155,7 @@ export const TEXT = {
   oneAtATime: "One question at a time",
   showTogether: "Show questions together",
   nextQuestion: "Next question",
+  previousQuestion: "Previous question",
   buyFuel: "Buy fuel",
   buyFuelNote: "The minimum is $50. Fuel does not add free replies.",
   send: "Send",

@@ -584,6 +584,11 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
       await screen.chat.nextQuestion();
       await eventually('Next question shows who books shifts', () => booking.isAsked(), (asked) => asked);
       expect(await priority.isAsked(), 'Next question leaves the first question').toBe(false);
+      await screen.chat.previousQuestion();
+      await eventually('Previous question goes back to the first question', () => priority.isAsked(), (asked) => asked);
+      expect(await booking.isAsked(), 'Previous question leaves the second question').toBe(false);
+      await screen.chat.nextQuestion();
+      await eventually('Next question shows who books shifts again', () => booking.isAsked(), (asked) => asked);
       await booking.pick(mid.agreed[1].answer);
       await screen.composer.send();
       const measure = screen.chat.question(mid.notSure.question);

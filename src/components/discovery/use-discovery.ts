@@ -91,6 +91,7 @@ export type DiscoveryController = {
   showOne(): void;
   showTogether(): void;
   nextQuestion(): void;
+  previousQuestion(): void;
   restore: { nonce: number; opener: DiscoveryOpener } | null;
 };
 
@@ -748,6 +749,9 @@ export function useDiscovery(
     },
     nextQuestion() {
       setQuestionIndex((current) => current + 1);
+    },
+    previousQuestion() {
+      setQuestionIndex(Math.max(index - 1, 0));
     },
     restore,
   };
