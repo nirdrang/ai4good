@@ -1277,8 +1277,9 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await eventually('Undo returns the question to the open list', () => screen.review.openItem(measure.title), (row) => row.includes(TEXT.review.stillToDecide));
       expect(await screen.phoneReview.toastText(), 'Undo removes the confirmation').toBe('');
       const undone = revisionOf(await screen.review.text());
+      expect(undone, 'Undo makes a new revision and reuses no number').toBeGreaterThan(given.revision + 1);
       for (const ack of [TEXT.ack.reviewed(undone), TEXT.ack.gaps(2), TEXT.ack.data]) {
-        expect(await screen.review.ticked(ack), `Undo clears: ${ack}`).toBe(false);
+        expect(await screen.review.ticked(ack), `Undo back to the content reviewed before the suggestion keeps: ${ack}`).toBe(true);
       }
       expect(await screen.modelCalls(), 'the review makes no model call').toEqual([]);
       await screen.review.answerInChat(rules.title);

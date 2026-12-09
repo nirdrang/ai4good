@@ -789,6 +789,8 @@ export function useDiscovery(
   };
 }
 
+type SuggestionUse = { topicId: string; title: string; revision: number; base: number; ticks: ReviewTicks };
+
 export type DiscoveryReviewController = {
   project: DiscoveryState["project"];
   brief: BriefSnapshot;
@@ -808,7 +810,7 @@ export type DiscoveryReviewController = {
   change: { revision: number; title: string } | null;
   gate: { canFinish: boolean; hint: string };
   missingKey: readonly string[];
-  lastUse: { topicId: string; title: string; revision: number } | null;
+  lastUse: SuggestionUse | null;
   published: boolean;
   publishError: string | null;
   setReviewed(checked: boolean): void;
@@ -848,7 +850,7 @@ export function useDiscoveryReview(
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [change, setChange] = useState<{ revision: number; title: string } | null>(null);
-  const [lastUse, setLastUse] = useState<{ topicId: string; title: string; revision: number } | null>(null);
+  const [lastUse, setLastUse] = useState<SuggestionUse | null>(null);
   const [published, setPublished] = useState(initial.published === true);
   const [publishError, setPublishError] = useState<string | null>(null);
   const briefRef = useRef(brief);
@@ -1016,7 +1018,7 @@ export function useDiscoveryReview(
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
-        setLastUse({ topicId, title, revision: result.value.revision });
+        setLastUse({ topicId, title, revision: result.value.revision, base: before.revision, ticks });
         clearAcks();
       } catch (error) {
         setAcceptError((current) => ({
@@ -1100,7 +1102,9 @@ export function useDiscoveryReview(
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange(null);
         setLastUse(null);
-        clearAcks();
+        setReviewedRevision(use.ticks.reviewedRevision === use.base ? result.value.revision : null);
+        setOpenGapsCount(use.ticks.openGapsCount);
+        setDataAck(use.ticks.data);
       } finally {
         release();
       }
