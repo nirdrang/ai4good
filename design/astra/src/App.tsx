@@ -206,11 +206,13 @@ function Review({ state, setState, navigate, notify }: ScreenProps) {
 function DiscoveryRoutes({
   route,
   port,
+  draftKey,
   navigate,
   onBuyFuel,
 }: {
   route: Route;
   port: DiscoveryPort;
+  draftKey: string;
   navigate: (next: Route) => void;
   onBuyFuel: () => void;
 }) {
@@ -225,6 +227,7 @@ function DiscoveryRoutes({
           account={SIGNED_IN}
           active={showChat}
           returnFocus={returnFocus}
+          draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
           onBuyFuel={onBuyFuel}
         />
@@ -525,6 +528,7 @@ function Workspace() {
               key={`${selection.scenario}:${selection.pace}`}
               route={route}
               port={discoveryPort}
+              draftKey={`discovery-draft:${selection.scenario}`}
               navigate={navigate}
               onBuyFuel={() => navigate("funding")}
             />

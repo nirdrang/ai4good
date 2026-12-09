@@ -155,18 +155,19 @@ function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): b
   return draft.kind === "option" && draft.optionId === answer.choice;
 }
 
-type SavedDraft = { drafts: Record<string, Draft>; composerText: string; reopened: string[] };
+type SavedDraft = { drafts: Record<string, Draft>; composerText: string; bound: string | null; reopened: string[] };
 
 function readDraft(key: string | null): SavedDraft {
-  const empty: SavedDraft = { drafts: {}, composerText: "", reopened: [] };
+  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [] };
   if (!key) return empty;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved === null || typeof saved !== "object") return empty;
-    const { drafts, composerText, reopened } = saved as Partial<SavedDraft>;
+    const { drafts, composerText, bound, reopened } = saved as Partial<SavedDraft>;
     return {
       drafts: drafts !== null && typeof drafts === "object" ? drafts : {},
       composerText: typeof composerText === "string" ? composerText : "",
+      bound: typeof bound === "string" ? bound : null,
       reopened: Array.isArray(reopened) ? reopened.filter((id): id is string => typeof id === "string") : [],
     };
   } catch {
@@ -241,7 +242,7 @@ export function useDiscovery(
   const [published, setPublished] = useState(initial.published === true);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
-  const [bound, setBound] = useState<string | null>(null);
+  const [bound, setBound] = useState<string | null>(saved.bound);
   const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
   const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
@@ -349,8 +350,8 @@ export function useDiscovery(
   }, [port, setMessages]);
 
   useEffect(() => {
-    writeDraft(draftKey, { drafts, composerText, reopened });
-  }, [draftKey, drafts, composerText, reopened]);
+    writeDraft(draftKey, { drafts, composerText, bound, reopened });
+  }, [draftKey, drafts, composerText, bound, reopened]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -596,7 +597,19 @@ export function useDiscovery(
         return next;
       });
       setReopened((current) => current.filter((id) => keptIds.has(id) || !answers.some((answer) => answer.questionId === id)));
-      setComposerText((current) => (composerSent && (current === sentComposer || current.trim() === note) ? "" : current));
+      const sentIds = new Set(answers.map((answer) => answer.questionId));
+      const held = oneBox
+        ? open.find((question) => !sentIds.has(question.id) && draftsRef.current[question.id] !== undefined)
+        : undefined;
+      const heldDraft = held ? draftsRef.current[held.id] : undefined;
+      const heldText = held && heldDraft ? (heldDraft.kind === "own" ? heldDraft.text : answerText(held, heldDraft)) : null;
+      const current = composerRef.current;
+      if (composerSent && (current === sentComposer || current.trim() === note)) {
+        const nextBound = held && heldText ? held.id : null;
+        boundRef.current = nextBound;
+        setBound(nextBound);
+        setComposerText(heldText ?? "");
+      }
       setRefusal(null);
     } catch (error) {
       setMessages(before);
