@@ -531,6 +531,7 @@ export function replyTail(input: {
         id: question.id, topicId: question.topicId, text: question.text, reason: question.reason,
         suggestions: question.options, suggestedId: question.suggestedId, importance: question.importance,
         recommendation: question.recommendation, uncertaintyHelp: question.uncertaintyHelp,
+        files: question.files,
       },
     });
   }

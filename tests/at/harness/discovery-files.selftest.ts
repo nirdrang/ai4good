@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { evolveBrief } from '../../../supabase/functions/_shared/discovery-brief.ts';
+import { evolveBrief, snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening } from './discovery-topic-plan.ts';
 import { fileDigestContext, fileLimitReached, fileReport, parseFileDigest, screenFile, type FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
 import { decideDiscoveryFile } from '../../../supabase/functions/_shared/discovery-file-write.ts';
@@ -31,6 +31,29 @@ it('publishes file facts with provenance while every required topic remains open
   expect(result.brief.revision).toBe(2);
   expect(result.brief.document.usersToday).toEqual({ text: '45 volunteers across three kitchens', source: { kind: 'file', fileId: 'file', fileName: 'rota.pdf' } });
   expect(Object.values(result.brief.document.topics).every((topic) => topic.state.kind === 'open')).toBe(true);
+});
+
+it('cites on each question the files whose facts share its topic', () => {
+  let version = testOpening('Coordinate kitchens');
+  const steps = [
+    { kind: 'apply-file-facts', fileId: 'rules', fileName: 'volunteer-rules.pdf', facts: [
+      { sectionId: 'priority', text: 'At most three shifts a week' },
+      { sectionId: 'priority', text: 'Tell a coordinator a day before' },
+    ] },
+    { kind: 'apply-file-facts', fileId: 'notice', fileName: 'notice.png', facts: [{ sectionId: 'priority', text: 'Closed on Wednesdays' }] },
+    { kind: 'ask-topic', topicId: 'priority', round: 1 },
+    { kind: 'ask-topic', topicId: 'measure', round: 1 },
+  ] as const;
+  for (const command of steps) {
+    const result = evolveBrief(version, command);
+    if (result.kind !== 'changed') throw new Error(`${command.kind} did not change the brief`);
+    version = result.brief;
+  }
+  const files = Object.fromEntries(snapshotOf(version).questions.map((question) => [question.topicId, question.files]));
+  expect(files).toEqual({
+    priority: [{ fileId: 'rules', fileName: 'volunteer-rules.pdf' }, { fileId: 'notice', fileName: 'notice.png' }],
+    measure: [],
+  });
 });
 
 it('projects progress, completion and failure to the screen contract', () => {
