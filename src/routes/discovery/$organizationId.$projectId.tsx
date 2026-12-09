@@ -38,13 +38,14 @@ function DiscoveryPage() {
 
   if (session === "unknown") return null;
   if (session === "signed-out") return <SignInForm />;
+  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut(); } };
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <DiscoveryScreen port={port} account={{ ...person, onSignOut: () => { void getSupabase().auth.signOut(); } }} active={!review} returnFocus={returnFocus} draftKey={`discovery-draft:${projectId}`} onOpenReview={() => { location.hash = "review"; }} />
+        <DiscoveryScreen port={port} account={account} active={!review} returnFocus={returnFocus} draftKey={`discovery-draft:${projectId}`} onOpenReview={() => { location.hash = "review"; }} />
       </div>
       {review ? (
-        <DiscoveryReview port={port} draftKey={`discovery-review-draft:${projectId}`} onBackToChat={(questionId) => {
+        <DiscoveryReview port={port} account={account} draftKey={`discovery-review-draft:${projectId}`} onBackToChat={(questionId) => {
           setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
           location.hash = "";
         }} />

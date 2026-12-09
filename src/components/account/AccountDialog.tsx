@@ -23,6 +23,7 @@ export function AccountDialog({
   disabled,
   onOpenChange,
   onSignOut,
+  trigger,
   children,
 }: {
   viewer: AccountViewer;
@@ -30,21 +31,24 @@ export function AccountDialog({
   disabled: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
+  trigger?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="account-button"
-          disabled={disabled}
-          className={cn(BUTTON, OUTLINE, "shrink-0 gap-1.5 px-3 text-sm [&_svg]:size-[18px]")}
-        >
-          <UserRound aria-hidden="true" />
-          Account
-        </Button>
+        {trigger ?? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="account-button"
+            disabled={disabled}
+            className={cn(BUTTON, OUTLINE, "shrink-0 gap-1.5 px-3 text-sm [&_svg]:size-[18px]")}
+          >
+            <UserRound aria-hidden="true" />
+            Account
+          </Button>
+        )}
       </DialogTrigger>
       <DialogPortal>
         <DialogOverlay className="bg-foreground/30" />

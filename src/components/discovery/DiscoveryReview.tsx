@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { DiscoveryState, Importance } from "@/lib/discovery-stream";
+import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,15 +16,18 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
+import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useIsPhone } from "./use-is-phone";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
 
 export function DiscoveryReview({
   port,
+  account,
   onBackToChat,
   draftKey = null,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
   draftKey?: string | null;
 }) {
@@ -48,16 +52,18 @@ export function DiscoveryReview({
   }, [port]);
   if (failure) return <Refused />;
   if (!loaded) return <p>Loading the planning chat.</p>;
-  return <Loaded port={port} initial={loaded} onBackToChat={onBackToChat} draftKey={draftKey} />;
+  return <Loaded port={port} account={account} initial={loaded} onBackToChat={onBackToChat} draftKey={draftKey} />;
 }
 
 function Loaded({
   port,
+  account,
   initial,
   onBackToChat,
   draftKey,
 }: {
   port: DiscoveryPort;
+  account: DiscoveryAccount;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
   draftKey: string | null;
@@ -66,18 +72,33 @@ function Loaded({
   const review = useDiscoveryReview(port, initial, draftKey);
   const [seenRevision, setSeenRevision] = useState<number | null>(null);
   const finished = confirmationCurrent(review.brief, review.confirmation);
+  const accountMenu = <AccountMenu account={account} organizationName={review.project.organizationName} />;
   if (finished && seenRevision !== review.confirmation?.revision) {
     return (
       <Finished
         review={review}
+        account={accountMenu}
         onBackToChat={onBackToChat}
         onSeeBrief={() => setSeenRevision(review.confirmation?.revision ?? null)}
       />
     );
   }
   const banner = finished ? <SavedBanner published={review.published} onBack={() => setSeenRevision(null)} /> : null;
-  if (phone) return <PhoneReview review={review} banner={banner} onBackToChat={onBackToChat} />;
-  return <DesktopReview review={review} banner={banner} onBackToChat={onBackToChat} />;
+  if (phone) return <PhoneReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />;
+  return <DesktopReview review={review} account={accountMenu} banner={banner} onBackToChat={onBackToChat} />;
+}
+
+function AccountMenu({ account, organizationName }: { account: DiscoveryAccount; organizationName: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <AccountDialog
+      viewer={{ name: account.name, email: account.email, orgName: organizationName }}
+      open={open}
+      disabled={false}
+      onOpenChange={setOpen}
+      onSignOut={account.onSignOut}
+    />
+  );
 }
 
 function SavedBanner({ published, onBack }: { published: boolean; onBack(): void }) {
@@ -99,10 +120,12 @@ function SavedBanner({ published, onBack }: { published: boolean; onBack(): void
 
 function DesktopReview({
   review,
+  account,
   banner,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
+  account: ReactNode;
   banner: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
@@ -111,7 +134,7 @@ function DesktopReview({
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_22rem] gap-4">
         <article className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden rounded-xl border border-border p-4">
           {banner}
-          <DocumentHead review={review} />
+          <DocumentHead review={review} account={account} />
           <ReviewBody review={review} phone={false} onBackToChat={onBackToChat} />
         </article>
         <aside className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overflow-x-hidden">
@@ -129,10 +152,12 @@ function DesktopReview({
 
 function PhoneReview({
   review,
+  account,
   banner,
   onBackToChat,
 }: {
   review: DiscoveryReviewController;
+  account: ReactNode;
   banner: ReactNode;
   onBackToChat(questionId: string | null): void;
 }) {
@@ -152,12 +177,13 @@ function PhoneReview({
         >
           {SCREEN.reviewBack.name}
         </Button>
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="m-0 truncate text-[17px] font-bold">{SCREEN.review.name}</h1>
           <span className="truncate text-[13px] text-muted-foreground">
             {review.project.title} · {TEXT.revision(review.brief.revision)}
           </span>
         </div>
+        {account}
       </header>
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
         {banner}
@@ -197,10 +223,12 @@ function PhoneReview({
 
 function Finished({
   review,
+  account,
   onBackToChat,
   onSeeBrief,
 }: {
   review: DiscoveryReviewController;
+  account: ReactNode;
   onBackToChat(questionId: string | null): void;
   onSeeBrief(): void;
 }) {
@@ -214,9 +242,12 @@ function Finished({
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="flex min-w-0 flex-col gap-4 pb-4">
           <header className="flex flex-col gap-2">
-            <p className="text-sm font-semibold">
-              {SCREEN.review.name} · {TEXT.revision(review.brief.revision)}
-            </p>
+            <div className="flex items-start gap-2">
+              <p className="min-w-0 flex-1 text-sm font-semibold">
+                {SCREEN.review.name} · {TEXT.revision(review.brief.revision)}
+              </p>
+              {account}
+            </div>
             <BackButton onBackToChat={onBackToChat} />
           </header>
           <section
@@ -345,13 +376,14 @@ function PublishPreview({ review }: { review: DiscoveryReviewController }) {
   );
 }
 
-function DocumentHead({ review }: { review: DiscoveryReviewController }) {
+function DocumentHead({ review, account }: { review: DiscoveryReviewController; account: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 pb-4">
       <p className="text-xs text-muted-foreground">{TEXT.review.crumb}</p>
       <div className="flex flex-wrap items-baseline gap-2">
         <h1 className="min-w-0 flex-1 text-xl font-semibold">{TEXT.review.title(review.project.title)}</h1>
         <span className="text-xs">{TEXT.revision(review.brief.revision)}</span>
+        {account}
       </div>
       <p className="text-sm text-muted-foreground">{TEXT.review.intro}</p>
     </div>

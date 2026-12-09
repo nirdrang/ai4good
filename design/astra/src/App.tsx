@@ -19,6 +19,7 @@ import manifest from "../screens.json";
 import designPreviewUrl from "../design-review-preview.html?url";
 import { Badge, Button, PageTitle, routeSchema, type Route, type ScreenProps } from "./components";
 import { initialState, readState, refreshDay, storageKey, type MockState } from "./model";
+import { AccountDialog } from "@/components/account/AccountDialog";
 import { DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
 import type { DiscoveryState } from "@/lib/discovery-stream";
@@ -235,6 +236,7 @@ function DiscoveryRoutes({
       {route === "discovery-review" ? (
         <DiscoveryReview
           port={port}
+          account={SIGNED_IN}
           onBackToChat={(questionId) => {
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
@@ -273,6 +275,7 @@ function Workspace() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [notice, setNotice] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [dark, setDark] = useState(() => {
     let stored: string | null = null;
     try {
@@ -412,13 +415,22 @@ function Workspace() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <span className="avatar" aria-label={SAMPLE_ACCOUNT.name}>
-            {SAMPLE_ACCOUNT.name
-              .split(" ")
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join("")}
-          </span>
+          <AccountDialog
+            viewer={{ ...SAMPLE_ACCOUNT, orgName: discoveryState.project.organizationName }}
+            open={accountOpen}
+            disabled={false}
+            onOpenChange={setAccountOpen}
+            onSignOut={SIGNED_IN.onSignOut}
+            trigger={
+              <button type="button" className="avatar" data-testid="header-account" aria-label="Account">
+                {SAMPLE_ACCOUNT.name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join("")}
+              </button>
+            }
+          />
           <button
             type="button"
             className="icon-button mobile-menu"
