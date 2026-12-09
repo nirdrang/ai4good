@@ -167,23 +167,25 @@ function PhoneReview({
   const inView = useConfirmInView(scroller, card);
   return (
     <div role="main" aria-label={SCREEN.review.name} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-2 border-b border-border pb-2">
-        <Button
-          type="button"
-          variant="outline"
-          data-testid="review-back"
-          className="h-auto min-h-11 shrink-0 whitespace-normal"
-          onClick={() => onBackToChat(null)}
-        >
-          {SCREEN.reviewBack.name}
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h1 className="m-0 truncate text-[17px] font-bold">{SCREEN.review.name}</h1>
-          <span className="truncate text-[13px] text-muted-foreground">
+      <header className="flex shrink-0 flex-col gap-2 border-b border-border pb-2">
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="review-back"
+            className="h-auto min-h-11 shrink-0 whitespace-normal"
+            onClick={() => onBackToChat(null)}
+          >
+            {SCREEN.reviewBack.name}
+          </Button>
+          {account}
+        </div>
+        <div className="flex min-w-0 flex-col">
+          <h1 className="m-0 break-words text-[17px] font-bold leading-6">{SCREEN.review.name}</h1>
+          <span className="break-words text-[13px] text-muted-foreground">
             {review.project.title} · {TEXT.revision(review.brief.revision)}
           </span>
         </div>
-        {account}
       </header>
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
         {banner}
