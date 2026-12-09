@@ -10,7 +10,7 @@ import type {
   DiscoveryUIMessage,
   DiscoveryUsage,
 } from "@/lib/discovery-stream";
-import { NAME } from "./a11y";
+import { NAME, TEXT } from "./a11y";
 import {
   answerText,
   changeSavable,
@@ -769,7 +769,7 @@ export type DiscoveryReviewController = {
   acceptError: Readonly<Record<string, string>>;
   askError: Readonly<Record<string, string>>;
   labelError: Readonly<Record<string, string>>;
-  changed: readonly string[];
+  change: { revision: number; title: string } | null;
   reopenedBy: Readonly<Record<string, string>>;
   gate: { canFinish: boolean; hint: string };
   missingKey: readonly string[];
@@ -812,7 +812,7 @@ export function useDiscoveryReview(
   const [acceptError, setAcceptError] = useState<Record<string, string>>({});
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
-  const [changed, setChanged] = useState<string[]>([]);
+  const [change, setChange] = useState<{ revision: number; title: string } | null>(null);
   const [reopenedBy, setReopenedBy] = useState<Record<string, string>>({});
   const [lastUse, setLastUse] = useState<{ topicId: string; title: string; revision: number } | null>(null);
   const [published, setPublished] = useState(initial.published === true);
@@ -892,7 +892,7 @@ export function useDiscoveryReview(
     acceptError,
     askError,
     labelError,
-    changed,
+    change,
     reopenedBy,
     gate,
     missingKey,
@@ -937,7 +937,7 @@ export function useDiscoveryReview(
         }
         noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
-        setChanged((list) => [...list, title]);
+        setChange({ revision: result.value.revision, title });
         if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
           clearAcks();
           setLastUse(null);
@@ -993,7 +993,7 @@ export function useDiscoveryReview(
         });
         noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
-        setChanged((list) => [...list, title]);
+        setChange({ revision: result.value.revision, title });
         setLastUse({ topicId, title, revision: result.value.revision });
         clearAcks();
       } catch (error) {
@@ -1019,6 +1019,7 @@ export function useDiscoveryReview(
           return next;
         });
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
+        setChange({ revision: result.value.revision, title: TEXT.review.cause });
       } catch (error) {
         setLabelError((current) => ({
           ...current,
@@ -1058,7 +1059,7 @@ export function useDiscoveryReview(
         setConfirmation(result.value);
         setFinishError(null);
         setLastUse(null);
-        setChanged([]);
+        setChange(null);
       } catch (error) {
         setFinishError(error instanceof Error ? error.message : "The planning chat did not finish.");
       } finally {
@@ -1075,7 +1076,7 @@ export function useDiscoveryReview(
           return;
         }
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
-        setChanged((list) => list.filter((title) => title !== use.title));
+        setChange(null);
         setLastUse(null);
         clearAcks();
       } finally {

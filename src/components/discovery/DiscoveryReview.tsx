@@ -445,9 +445,9 @@ function ReviewBody({
   const open = <OpenList review={review} phone={phone} openRef={openRef} onBackToChat={onBackToChat} />;
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {review.changed.length > 0 ? (
+      {review.change && review.change.revision === review.brief.revision ? (
         <p className="rounded-md bg-accent px-3 py-2 text-sm">
-          {TEXT.review.changeNote(review.brief.revision, review.changed.join(", "))}
+          {TEXT.review.changeNote(review.change.revision, review.change.title)}
         </p>
       ) : null}
       {phone ? null : open}
