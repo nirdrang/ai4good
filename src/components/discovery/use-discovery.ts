@@ -1,5 +1,5 @@
 import { Chat, useChat } from "@ai-sdk/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   BriefQuestion,
   BriefSnapshot,
@@ -272,7 +272,7 @@ export function useDiscovery(
   const [restore, setRestore] = useState<{ nonce: number; opener: DiscoveryOpener } | null>(null);
   const openerRef = useRef<DiscoveryOpener | null>(null);
   const [oneAtATime, setOneAtATime] = useState(false);
-  const [questionIndex, setQuestionIndex] = useState(0);
+  const [shownId, setShownId] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const composerRef = useRef(composerText);
@@ -376,13 +376,6 @@ export function useDiscovery(
 
   const questions = currentQuestions(brief, reopened);
   const sendable = questions.filter((question) => !reopened.includes(question.id));
-  const questionKey = questions.map((question) => question.id).join("\n");
-  const questionKeyRef = useRef(questionKey);
-  useLayoutEffect(() => {
-    if (questionKeyRef.current === questionKey) return;
-    questionKeyRef.current = questionKey;
-    setQuestionIndex(0);
-  }, [questionKey]);
   const assistantCount = messages.filter((message) => message.role === "assistant").length;
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
@@ -392,7 +385,11 @@ export function useDiscovery(
   const canSend = changing
     ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
     : !busy && (plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
-  const index = Math.min(questionIndex, Math.max(questions.length - 1, 0));
+  const shown = questions.findIndex((question) => question.id === shownId);
+  const firstOpen = questions.findIndex(
+    (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
+  );
+  const index = shown >= 0 ? shown : Math.max(firstOpen, 0);
   const answering = oneBox ? aimedAt(brief, reopened, bound, focus?.id ?? null) : null;
 
   function aim(questionId: string, text: string) {
@@ -442,7 +439,7 @@ export function useDiscovery(
   }
 
   function pointAt(questionId: string) {
-    setOneAtATime(false);
+    setShownId(questionId);
     setPanel(null);
     setRestore(null);
     setFocus({ id: questionId, nonce: Date.now() });
@@ -636,6 +633,7 @@ export function useDiscovery(
         setBound(nextBound);
         setComposerText(heldText ?? "");
       }
+      setShownId(null);
       setRefusal(null);
     } catch (error) {
       setMessages(before);
@@ -747,17 +745,17 @@ export function useDiscovery(
       if (opener) setRestore({ nonce: Date.now(), opener });
     },
     showOne() {
-      setQuestionIndex(0);
+      setShownId(questions[0]?.id ?? null);
       setOneAtATime(true);
     },
     showTogether() {
       setOneAtATime(false);
     },
     nextQuestion() {
-      setQuestionIndex((current) => current + 1);
+      setShownId(questions[index + 1]?.id ?? shownId);
     },
     previousQuestion() {
-      setQuestionIndex(Math.max(index - 1, 0));
+      setShownId(questions[index - 1]?.id ?? shownId);
     },
     restore,
   };

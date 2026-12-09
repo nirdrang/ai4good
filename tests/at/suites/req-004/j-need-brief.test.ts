@@ -601,6 +601,18 @@ atTest('AT-004.71', 'the Questions card shows states and jumps to the chat', { s
       await screen.chat.showTogether();
       await eventually('Show questions together shows Success measure', () => measure.isAsked(), (asked) => asked);
       expect(await owner.isAsked(), 'Show questions together keeps Maintenance owner').toBe(true);
+      await screen.chat.oneAtATime();
+      await screen.questions.answer(mid.open[0].question);
+      await eventually('Answer steps to that question', () => owner.isAsked(), (asked) => asked);
+      expect(await measure.isAsked(), 'Answer shows only that question').toBe(false);
+      expect(await screen.chat.showTogetherVisible(), 'Answer keeps one question at a time').toBe(true);
+      await screen.chat.previousQuestion();
+      await eventually('Previous question shows Success measure', () => measure.isAsked(), (asked) => asked);
+      await measure.pick(NAME.notSure);
+      await screen.composer.send();
+      await eventually('after a send the card moves to the next unanswered question', () => owner.isAsked(), (asked) => asked);
+      expect(await measure.isAsked(), 'the kept-open question gives way').toBe(false);
+      expect(await screen.chat.showTogetherVisible(), 'a send keeps one question at a time').toBe(true);
     });
   },
   drill: async () => {
