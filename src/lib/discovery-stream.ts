@@ -58,7 +58,6 @@ export type BriefTopic = {
     | { kind: "agreed"; answer: string; source: BriefSource; answerMessageId: string | null };
   /** An earlier answer this topic depends on changed. The old answer stays visible. */
   needsReview?: boolean;
-  /** The topic whose answer changed and set needsReview. */
   reviewBecause?: string;
 };
 
