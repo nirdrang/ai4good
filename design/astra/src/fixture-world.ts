@@ -268,7 +268,10 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         const question = brief.questions.find((entry) => entry.id === answer.questionId);
         if (!question) return topic;
         changed = true;
-        changedIds.push(topic.id);
+        const before =
+          topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
+        const after = answer.certain ? answer.text : NAME.notSure;
+        if (before !== null && before !== after) changedIds.push(topic.id);
         if (answer.certain) {
           certain.push({ id: topic.id, title: topic.title, text: answer.text });
           return {
@@ -385,7 +388,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         } else {
           topic.state = { kind: "agreed", answer: input.text, source, answerMessageId: null };
         }
-        if (answerChanged) markDependents(next.brief, topic.id);
+        if (previous !== null && answerChanged) markDependents(next.brief, topic.id);
       }
       if (!changed) return { ok: true, value: structuredClone(state.brief) };
       const title = sectionTitle(next.brief, input.sectionId);
@@ -432,6 +435,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         questions: structuredClone(state.brief.questions),
       });
       const lineId = appendPersonLine(next, revision, TEXT.usedSuggestion(topic.title, topic.suggestion));
+      const previous =
+        topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
       topic.needsReview = false;
       delete topic.reviewBecause;
       topic.state = {
@@ -440,7 +445,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         source: { kind: "accepted-suggestion" },
         answerMessageId: lineId,
       };
-      markDependents(next.brief, topic.id);
+      if (previous !== null && previous !== topic.suggestion) markDependents(next.brief, topic.id);
       next.brief.revision = revision;
       commit(next, true);
       return { ok: true, value: structuredClone(next.brief) };

@@ -1117,10 +1117,15 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const [owner, info] = GIVEN['mid-interview-paid'].open;
         const infoCard = screen.chat.question(info.question);
-        await infoCard.pick(info.suggested);
-        await screen.composer.send();
         await screen.chat.question(owner.question).pick(owner.other);
         await screen.composer.send();
+        await infoCard.pick(info.suggested);
+        await screen.composer.send();
+        await screen.brief.open();
+        await screen.brief.edit(owner.title);
+        const ownerCard = screen.chat.question(owner.question);
+        await ownerCard.pick(owner.suggested);
+        await ownerCard.saveChange();
         const card = await eventually('the dependent answer needs review', () => infoCard.text(), (text) => text.includes(BRIEF_STATUS.needsReview));
         expect(card, 'the card says which change it depends on').toContain(TEXT.review.reopenedBy(owner.title));
         const fuel = (await screen.usage.line()).split(' ')[0];
