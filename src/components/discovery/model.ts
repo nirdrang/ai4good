@@ -343,6 +343,7 @@ export function questionRows(
   brief: BriefSnapshot,
   drafts: Readonly<Record<string, Draft>>,
   messageIds: ReadonlySet<string>,
+  held: (questionId: string) => boolean,
 ): QuestionRow[] {
   return brief.topics.map((topic) => {
     const question = brief.questions.find((item) => item.topicId === topic.id) ?? null;
@@ -383,12 +384,13 @@ export function questionRows(
     if (question) {
       const draft = drafts[question.id];
       const ready = draftIsReady(draft);
+      const waiting = ready && held(question.id);
       return {
         topicId: topic.id,
         questionId: question.id,
         text: question.text,
-        status: ready ? "ready" : "open",
-        note: ready && draft ? draftNote(question, draft) : "Waiting for your answer",
+        status: ready && !waiting ? "ready" : "open",
+        note: ready && draft ? (waiting ? TEXT.heldDraft(draftNote(question, draft)) : draftNote(question, draft)) : "Waiting for your answer",
         canAnswer: true,
         canView: false,
       };

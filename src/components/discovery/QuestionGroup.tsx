@@ -44,10 +44,11 @@ export function QuestionGroup({
   const firstOption = useRef<HTMLButtonElement>(null);
   const ownField = useRef<HTMLTextAreaElement>(null);
   const focusOwn = useRef(false);
-  const selected = draft?.kind === "option" ? draft.optionId : null;
-  const writing = draft?.kind === "own";
-  const uncertain = draft?.kind === "uncertain";
   const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
+  const chosen = held ? undefined : draft;
+  const selected = chosen?.kind === "option" ? chosen.optionId : null;
+  const writing = chosen?.kind === "own";
+  const uncertain = chosen?.kind === "uncertain";
   const about = (
     <>
       <p className="text-sm">{importance}</p>
@@ -105,7 +106,7 @@ export function QuestionGroup({
               aria-pressed={pressed}
               aria-label={NAME.option(option.label, suggested)}
               className="h-auto min-h-11 justify-start whitespace-normal py-2 text-left"
-              onClick={() => onPick(question.id, pressed && !held ? null : { kind: "option", optionId: option.id })}
+              onClick={() => onPick(question.id, pressed ? null : { kind: "option", optionId: option.id })}
             >
               {option.label}
               {suggested ? <span className="text-xs">{TEXT.suggested}</span> : null}
@@ -133,7 +134,7 @@ export function QuestionGroup({
             ref={ownField}
             aria-label={NAME.ownAnswer(question.text)}
             rows={2}
-            value={draft?.kind === "own" ? draft.text : ""}
+            value={chosen?.kind === "own" ? chosen.text : ""}
             onChange={(event) => onPick(question.id, { kind: "own", text: event.target.value })}
           />
         ) : null}
@@ -143,7 +144,7 @@ export function QuestionGroup({
           aria-pressed={uncertain}
           data-testid="not-sure"
           className="h-auto min-h-11 justify-start whitespace-normal"
-          onClick={() => onPick(question.id, uncertain && !held ? null : { kind: "uncertain" })}
+          onClick={() => onPick(question.id, uncertain ? null : { kind: "uncertain" })}
         >
           {NAME.notSure}
         </Button>

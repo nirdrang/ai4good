@@ -101,7 +101,7 @@ export const TEXT = {
   intro: (topics: number) =>
     `Answer ${topics} short questions. Your answers become a brief a volunteer can build from.`,
   choiceNote: "Your choice, or Write my own, goes to the message box below. Change the words if you like, then press Send.",
-  heldDraft: (text: string) => `Your answer so far: ${text}`,
+  heldDraft: (text: string) => `Not sent yet. It moves to the message box after you send: ${text}`,
   thinking: { next: "Preparing your next question…", brief: "Updating your brief…" },
   topicsAnswered: (agreed: number, total: number) => `${agreed} of ${total} topics answered`,
   keptOpenCount: (count: number) => `${count} kept open`,

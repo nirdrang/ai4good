@@ -1048,6 +1048,13 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.composer.answering(), 'the last choice moves the message box to its question').toBe(TEXT.answering(owner.question));
       expect(await screen.composer.value(), 'the message box shows only that choice').toBe(owner.other);
       expect(await infoCard.text(), 'the earlier choice stays on its own card').toContain(TEXT.heldDraft(NAME.notSure));
+      expect(await infoCard.isPressed(NAME.notSure), 'a held choice Send will not send does not look chosen').toBe(false);
+      expect(await screen.chat.question(owner.question).isPressed(owner.other), 'the choice in the message box looks chosen').toBe(true);
+      const heldRow = await screen.questions.row(info.question);
+      expect(heldRow, 'Questions does not call a held choice ready to send').not.toContain(QUESTION_STATUS.ready);
+      expect(heldRow, 'Questions says the held choice is not sent yet').toContain(TEXT.heldDraft(NAME.notSure));
+      expect(await screen.questions.row(owner.question), 'Questions calls the message box answer ready to send').toContain(QUESTION_STATUS.ready);
+      await screen.questions.close();
       await screen.composer.send();
       const sent = await screen.chat.yourText();
       expect(sent, 'Send sends the answer the message box shows').toContain(owner.other);
@@ -1055,6 +1062,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await infoCard.isAsked(), 'the held question stays open').toBe(true);
       expect(await screen.composer.answering(), 'the message box moves to the held answer').toBe(TEXT.answering(info.question));
       expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(NAME.notSure);
+      expect(await infoCard.isPressed(NAME.notSure), 'the answer in the message box looks chosen again').toBe(true);
     });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const secondary = await screen.header.style('open-brief', 'background-color');

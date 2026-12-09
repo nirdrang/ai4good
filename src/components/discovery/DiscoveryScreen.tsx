@@ -220,7 +220,12 @@ function Loaded({
     </AccountDialog>
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
-  const rows = questionRows(discovery.brief, discovery.drafts, messageIds);
+  const rows = questionRows(
+    discovery.brief,
+    discovery.drafts,
+    messageIds,
+    (questionId) => phone && !finished && discovery.bound !== questionId,
+  );
   const fileLimit = fileRows(discovery.files, discovery.project.funded);
   const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
   const openFileId = discovery.panel?.kind === "file" ? discovery.panel.key : null;
