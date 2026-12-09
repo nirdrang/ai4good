@@ -943,6 +943,14 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await eventually('a Review tap during the reply opens the review when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      await screen.card.tap('option-1');
+      await screen.composer.press();
+      await screen.review.tapOpener();
+      await screen.brief.open();
+      await eventually('the review opens when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
+      expect(await screen.brief.openVisible(), 'no chat panel stays open over the review').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
       const priority = screen.chat.question(given.questions.priority);
       await priority.pick(given.suggested);
       await screen.composer.press();

@@ -142,6 +142,11 @@ function Loaded({
     if (active && showLimits !== null) discovery.openPanel("limits");
   }, [active, showLimits]);
   useEffect(() => {
+    if (active) return;
+    setAccountOpen(false);
+    if (discovery.panel !== null) discovery.closePanel();
+  }, [active]);
+  useEffect(() => {
     if (phone || discovery.panel === null) return;
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) discovery.closePanel();
