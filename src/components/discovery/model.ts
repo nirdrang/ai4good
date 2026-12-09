@@ -45,7 +45,7 @@ export function draftFromReply(question: BriefQuestion, text: string): Draft | n
   return option ? { kind: "option", optionId: option.id } : { kind: "own", text };
 }
 
-export function keptOpenSend(text: string): boolean {
+function keptOpenSend(text: string): boolean {
   return text.trim() === NAME.notSure;
 }
 

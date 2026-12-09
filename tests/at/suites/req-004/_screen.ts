@@ -363,12 +363,7 @@ export class DiscoveryPage {
     count: (): Promise<number> => this.page.count([{ testId: 'answer-card' }]),
     text: (): Promise<string> => this.page.text([this.firstCard()]),
     choiceBox: (testId: string): Promise<Box> => waitBox(this.page, [this.firstCard(), { testId }], testId),
-    choiceText: (testId: string): Promise<string> => this.page.text([this.firstCard(), { testId }]),
     tap: (testId: string): Promise<void> => this.page.click([this.firstCard(), { testId }]),
-    tapEach: async (testId: string): Promise<void> => {
-      const count = await this.page.count([{ testId: 'answer-card' }]);
-      for (let index = 0; index < count; index += 1) await this.page.click([{ testId: 'answer-card', position: index }, { testId }]);
-    },
   };
 
   readonly thinking = {
@@ -384,7 +379,6 @@ export class DiscoveryPage {
       await eventually('the publish preview opens', () => this.page.visible([{ testId: 'publish-preview' }]), (open) => open);
     },
     previewText: (): Promise<string> => this.page.text([{ testId: 'publish-preview' }]),
-    previewVisible: (): Promise<boolean> => this.page.visible([{ testId: 'publish-preview' }]),
     has: (testId: string): Promise<boolean> => this.page.visible([{ testId }]),
     publishBack: async (): Promise<void> => {
       await this.page.click([{ testId: 'publish-back' }]);
@@ -422,8 +416,6 @@ export class DiscoveryPage {
     jumpText: (): Promise<string> => this.page.text([{ testId: 'open-jump' }]),
     jump: (): Promise<void> => this.page.click([{ testId: 'open-jump' }]),
     openHeadingBox: (): Promise<Box> => waitBox(this.page, [this.openRoot(), { role: 'heading', position: 0 }], 'the open questions heading'),
-    sectionEditBox: (title: string): Promise<Box> =>
-      waitBox(this.page, [this.sectionRoot(title), landmark('button', NAME.editSection(title))], `Edit ${title}`),
     toastText: (): Promise<string> => readText(this.page, [{ text: TEXT.review.added(''), exact: false }]),
     undo: (): Promise<void> => this.page.click([landmark('button', TEXT.review.undo)]),
     undoVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.undo)]),

@@ -691,13 +691,12 @@ export function useDiscovery(
       const held = oneBox
         ? open.find((question) => !sentIds.has(question.id) && draftsRef.current[question.id] !== undefined)
         : undefined;
-      const heldDraft = held ? draftsRef.current[held.id] : undefined;
-      const heldText = held && heldDraft ? draftWords(held, heldDraft) : null;
+      const heldText = held ? draftWords(held, draftsRef.current[held.id]) : "";
       if (composerSent && composerRef.current === "") {
         const nextBound = held && heldText ? held.id : null;
         boundRef.current = nextBound;
         setBound(nextBound);
-        setComposerText(heldText ?? "");
+        setComposerText(heldText);
       }
       setShownId(null);
       setRefusal(null);

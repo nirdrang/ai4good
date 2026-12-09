@@ -242,12 +242,12 @@ export function Conversation({
         <QuestionGroup
           key={question.id}
           question={question}
-          importance={importances[question.id] ?? ""}
+          importance={importances[question.id]}
           draft={drafts[question.id]}
           inReplyBox={bound === question.id}
           replyBox={replyBox}
           tag={tags[question.id] ?? null}
-          reason={reasons[question.id] ?? null}
+          reason={reasons[question.id]}
           focused={focusId === question.id}
           focusNonce={focusNonce}
           compact={compact}

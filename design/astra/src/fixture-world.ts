@@ -248,12 +248,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return () => {};
       }
       commit({ ...state, usage: held(state.usage, 1) });
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        commit({ ...state, usage: held(state.usage, -1) });
-      };
+      return () => commit({ ...state, usage: held(state.usage, -1) });
     },
     applyTurn({ messages, request }) {
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);

@@ -18,27 +18,18 @@ function fillWidth(fraction: number): string {
 
 export function UsageCard({
   usage,
-  dock = false,
-  dense = false,
   onBuyFuel,
 }: {
   usage: DiscoveryUsage;
-  dock?: boolean;
-  dense?: boolean;
   onBuyFuel?: () => void;
 }) {
   const view = usageView(usage, usage.nextResetAt ? resetClock(usage.nextResetAt) : "");
   const showBuyFuel = usage.nextReply !== "free";
-  const body = dense
-    ? "flex flex-col gap-1 p-2"
-    : dock
-      ? "flex flex-col gap-1 p-2 pb-1"
-      : "flex flex-col gap-2 p-3";
   return (
     <section role={SCREEN.usage.role} aria-label={SCREEN.usage.name} className="min-w-0 max-w-full shrink-0">
       <Card>
-        <CardContent className={body}>
-          <p className={dense ? "m-0 text-xs" : "m-0 text-sm"}>{view.headline}</p>
+        <CardContent className="flex flex-col gap-2 p-3">
+          <p className="m-0 text-sm">{view.headline}</p>
           <div role="img" aria-label={view.bar.label} className={`${PARTS} w-full`}>
             <span data-testid="bar-free" className="block h-3 overflow-hidden rounded-full bg-muted">
               <span
@@ -51,7 +42,7 @@ export function UsageCard({
               <span className={`block h-full ${toneClass(view.bar.fuelTone)}`} style={{ width: fillWidth(view.bar.fuel) }} />
             </span>
           </div>
-          <p className={`${PARTS} m-0 gap-y-1 ${dense || dock ? "text-xs" : "text-sm"}`}>
+          <p className={`${PARTS} m-0 gap-y-1 text-sm`}>
             <span className="inline-flex flex-wrap gap-x-1">
               <span>{TEXT.usageValues.daily}</span>
               <span>{view.values.daily}</span>
@@ -61,7 +52,7 @@ export function UsageCard({
               <span>{view.values.fuel}</span>
             </span>
           </p>
-          <p className={dense || dock ? "m-0 text-xs text-muted-foreground" : "m-0 text-sm text-muted-foreground"}>{view.footer}</p>
+          <p className="m-0 text-sm text-muted-foreground">{view.footer}</p>
           {showBuyFuel ? (
             <div className="flex flex-col items-start gap-1">
               <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onBuyFuel}>
