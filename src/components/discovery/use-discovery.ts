@@ -15,6 +15,7 @@ import {
   answerText,
   changeSavable,
   confirmationCurrent,
+  confirmsUnchanged,
   currentQuestions,
   dataTierOf,
   draftFromReply,
@@ -385,15 +386,21 @@ export function useDiscovery(
 
   const questions = currentQuestions(brief, reopened);
   const sendable = inReplyBox(questions, reopened, bound, oneBox);
+  const confirming = sendable.filter((question) => confirmsUnchanged(brief, question, drafts[question.id]));
   const assistantCount = messages.filter((message) => message.role === "assistant").length;
   const busy = status === "submitted" || status === "streaming";
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
-  const plan = replyPlan(answersFromDrafts(drafts, sendable), bound === null ? composerText.trim() : "", usage.nextReply);
+  const plan = replyPlan(
+    answersFromDrafts(drafts, sendable.filter((question) => !confirming.includes(question))),
+    bound === null ? composerText.trim() : "",
+    usage.nextReply,
+  );
+  const savesOnly = confirming.length > 0 && plan.answers.length === 0 && plan.note.length === 0;
   const changing = bound !== null && reopened.includes(bound) ? brief.questions.find((item) => item.id === bound) : undefined;
   const canSend = changing
     ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
-    : !busy && (plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
+    : !busy && (savesOnly || plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
   const shown = questions.findIndex((question) => question.id === shownId);
   const firstOpen = questions.findIndex(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
@@ -536,6 +543,7 @@ export function useDiscovery(
         setRefusal(result.refusal);
         return;
       }
+      briefRef.current = newerBrief(briefRef.current, result.value);
       setBrief((current) => newerBrief(current, result.value));
       settle(questionId);
       setRefusal(null);
@@ -572,8 +580,11 @@ export function useDiscovery(
     const open = asked.filter((question) => !reopenedRef.current.includes(question.id));
     const boundAtSend = boundRef.current;
     const sentComposer = composerRef.current;
+    const ready = inReplyBox(asked, reopenedRef.current, boundAtSend, oneBox);
+    const confirmed = ready.filter((question) => confirmsUnchanged(briefRef.current, question, draftsRef.current[question.id]));
+    for (const question of confirmed) await saveChange(question.id);
     const { answers, note } = replyPlan(
-      answersFromDrafts(draftsRef.current, inReplyBox(asked, reopenedRef.current, boundAtSend, oneBox)),
+      answersFromDrafts(draftsRef.current, ready.filter((question) => !confirmed.includes(question))),
       boundAtSend === null ? sentComposer.trim() : "",
       usageRef.current.nextReply,
     );
@@ -674,7 +685,7 @@ export function useDiscovery(
     answering,
     composerText,
     canSend,
-    paidSend: usage.nextReply === "paid" && !changing && !plan.free,
+    paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
     heldBack: plan.held,
     refusal,
     reopened,
@@ -786,7 +797,6 @@ export type DiscoveryReviewController = {
   askError: Readonly<Record<string, string>>;
   labelError: Readonly<Record<string, string>>;
   change: { revision: number; title: string } | null;
-  reopenedBy: Readonly<Record<string, string>>;
   gate: { canFinish: boolean; hint: string };
   missingKey: readonly string[];
   lastUse: { topicId: string; title: string; revision: number } | null;
@@ -829,7 +839,6 @@ export function useDiscoveryReview(
   const [askError, setAskError] = useState<Record<string, string>>({});
   const [labelError, setLabelError] = useState<Record<string, string>>({});
   const [change, setChange] = useState<{ revision: number; title: string } | null>(null);
-  const [reopenedBy, setReopenedBy] = useState<Record<string, string>>({});
   const [lastUse, setLastUse] = useState<{ topicId: string; title: string; revision: number } | null>(null);
   const [published, setPublished] = useState(initial.published === true);
   const [publishError, setPublishError] = useState<string | null>(null);
@@ -874,14 +883,6 @@ export function useDiscoveryReview(
     setDataAck(false);
   }
 
-  function noteReopened(before: BriefSnapshot, after: BriefSnapshot, title: string) {
-    const flagged = after.topics.filter(
-      (topic) => topic.needsReview === true && before.topics.find((item) => item.id === topic.id)?.needsReview !== true,
-    );
-    if (flagged.length === 0) return;
-    setReopenedBy((current) => ({ ...current, ...Object.fromEntries(flagged.map((topic) => [topic.id, title])) }));
-  }
-
   function hold(): boolean {
     if (busyRef.current) return false;
     busyRef.current = true;
@@ -909,7 +910,6 @@ export function useDiscoveryReview(
     askError,
     labelError,
     change,
-    reopenedBy,
     gate,
     missingKey,
     lastUse,
@@ -944,14 +944,12 @@ export function useDiscoveryReview(
           setEditError(null);
           return;
         }
-        const before = briefRef.current;
         const result = await port.saveBriefEdit({ sectionId: editingId, text: draft, baseRevision: editBase });
         if (!result.ok) {
           setEditError(result.refusal.reason);
           if (result.refusal.kind === "stale-revision") setEditBase(briefRef.current.revision);
           return;
         }
-        noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
         if (briefRef.current.topics.some((topic) => topic.id === editingId)) {
@@ -1007,7 +1005,6 @@ export function useDiscoveryReview(
           delete next[topicId];
           return next;
         });
-        noteReopened(before, result.value, title);
         setBrief((currentBrief) => newerBrief(currentBrief, result.value));
         setChange({ revision: result.value.revision, title });
         setLastUse({ topicId, title, revision: result.value.revision });

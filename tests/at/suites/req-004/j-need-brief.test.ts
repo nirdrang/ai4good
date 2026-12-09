@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { eventually, type LocatorStep } from '../../harness/screen.ts';
-import { IMPORTANCE, NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { BRIEF_STATUS, IMPORTANCE, NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN, SAMPLE_ACCOUNT, SAMPLE_PROJECT } from '../../../../design/astra/src/givens.ts';
 import { atTest, AtPending, CapabilityPending, TIER } from './_bind.ts';
 import { AWAITED, notYet } from './_pending.ts';
@@ -1114,6 +1114,26 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
           expect(await screen.composer.sendText(), 'the held answer is a paid reply when it is sent').toBe(TEXT.sendPaid);
         });
       }
+      await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        const [owner, info] = GIVEN['mid-interview-paid'].open;
+        const infoCard = screen.chat.question(info.question);
+        await infoCard.pick(info.suggested);
+        await screen.composer.send();
+        await screen.chat.question(owner.question).pick(owner.other);
+        await screen.composer.send();
+        const card = await eventually('the dependent answer needs review', () => infoCard.text(), (text) => text.includes(BRIEF_STATUS.needsReview));
+        expect(card, 'the card says which change it depends on').toContain(TEXT.review.reopenedBy(owner.title));
+        const fuel = (await screen.usage.line()).split(' ')[0];
+        const calls = await screen.modelCalls();
+        await infoCard.pick(info.suggested);
+        expect(await screen.composer.sendText(), 'keeping the same answer is not a paid reply').toBe(TEXT.send);
+        expect(await screen.usage.line(), 'the line says keeping the answer costs nothing').toBe(TEXT.usageLine.paidFree(fuel));
+        await screen.composer.press();
+        await eventually('the kept answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptAnswer(info.title, info.suggested)));
+        await eventually('the reviewed answer leaves the chat', () => infoCard.isAsked(), (asked) => !asked);
+        expect(await screen.modelCalls(), 'keeping the answer makes no model call').toEqual(calls);
+        expect(await screen.usage.line(), 'keeping the answer spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+      });
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const line = await screen.usage.line();
         expect(line, 'in paid mode the line shows the fuel left').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);

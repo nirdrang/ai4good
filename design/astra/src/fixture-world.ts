@@ -95,7 +95,7 @@ function markDependents(brief: BriefSnapshot, topicId: string) {
   if (ids.size === 0) return;
   brief.topics = brief.topics.map((topic) => {
     if (!ids.has(topic.id) || !hasAnswer(topic)) return topic;
-    return { ...topic, needsReview: true };
+    return { ...topic, needsReview: true, reviewBecause: topicId };
   });
 }
 
@@ -259,6 +259,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
           return {
             ...topic,
             needsReview: false,
+            reviewBecause: undefined,
             state: {
               kind: "agreed" as const,
               answer: answer.text,
@@ -271,6 +272,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return {
           ...topic,
           needsReview: false,
+          reviewBecause: undefined,
           state: { kind: "not-sure" as const, questionId: question.id, help: question.uncertaintyHelp },
         };
       });
@@ -339,6 +341,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const revision = next.brief.revision + 1;
       const source = { kind: "edit" as const, revision };
       let changed = false;
+      let answerChanged = true;
       if (input.sectionId === "need") {
         changed = next.brief.need.text !== input.text;
         next.brief.need = { text: input.text, source };
@@ -351,9 +354,12 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       } else {
         const topic = next.brief.topics.find((item) => item.id === input.sectionId);
         if (!topic) return refusal("unknown-section", "That part of the brief cannot be edited.");
-        const previous = topic.state.kind === "agreed" ? topic.state.answer : null;
-        changed = previous !== input.text || topic.needsReview === true || topic.state.kind !== "agreed";
+        const previous =
+          topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
+        answerChanged = previous !== input.text;
+        changed = answerChanged || topic.needsReview === true;
         topic.needsReview = false;
+        delete topic.reviewBecause;
         if (input.text === NAME.notSure) {
           const question = next.brief.questions.find((item) => item.topicId === topic.id);
           topic.state = {
@@ -364,13 +370,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         } else {
           topic.state = { kind: "agreed", answer: input.text, source, answerMessageId: null };
         }
-        if (changed) markDependents(next.brief, topic.id);
+        if (answerChanged) markDependents(next.brief, topic.id);
       }
       if (!changed) return { ok: true, value: structuredClone(state.brief) };
+      const title = sectionTitle(next.brief, input.sectionId);
       const lineId = appendPersonLine(
         next,
         revision,
-        TEXT.changedAnswer(sectionTitle(next.brief, input.sectionId), input.text),
+        answerChanged ? TEXT.changedAnswer(title, input.text) : TEXT.keptAnswer(title, input.text),
       );
       const edited = next.brief.topics.find((item) => item.id === input.sectionId);
       if (edited?.state.kind === "agreed") edited.state.answerMessageId = lineId;
@@ -411,6 +418,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       });
       const lineId = appendPersonLine(next, revision, TEXT.usedSuggestion(topic.title, topic.suggestion));
       topic.needsReview = false;
+      delete topic.reviewBecause;
       topic.state = {
         kind: "agreed",
         answer: topic.suggestion,

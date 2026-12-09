@@ -30,6 +30,7 @@ export function Conversation({
   focusId,
   focusNonce,
   tags,
+  reasons,
   oneAtATime,
   canToggle,
   canAdvance,
@@ -58,6 +59,7 @@ export function Conversation({
   focusId: string | null;
   focusNonce: number;
   tags: Readonly<Record<string, "carried" | "changing" | "review" | null>>;
+  reasons: Readonly<Record<string, string | null>>;
   oneAtATime: boolean;
   canToggle: boolean;
   canAdvance: boolean;
@@ -216,6 +218,7 @@ export function Conversation({
           inReplyBox={bound === question.id}
           replyBox={replyBox}
           tag={tags[question.id] ?? null}
+          reason={reasons[question.id] ?? null}
           focused={focusId === question.id}
           focusNonce={focusNonce}
           compact={compact}

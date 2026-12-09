@@ -16,6 +16,7 @@ import {
   questionRows,
   resetClock,
   reviewReadiness,
+  reviewReason,
   usageLine,
 } from "./model";
 import type { DiscoveryPort } from "./port";
@@ -167,6 +168,12 @@ function Loaded({
       ? TEXT.saveState.unsaved
       : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
+  const reasons = Object.fromEntries(
+    visible.map((question) => [
+      question.id,
+      reviewReason(discovery.brief, discovery.brief.topics.find((topic) => topic.id === question.topicId)),
+    ]),
+  );
   const readiness = reviewReadiness(discovery.brief);
   const lastMessage = discovery.messages[discovery.messages.length - 1];
   const thinking =
@@ -232,6 +239,7 @@ function Loaded({
       focusId={discovery.focus?.id ?? null}
       focusNonce={discovery.focus?.nonce ?? 0}
       tags={tags}
+      reasons={reasons}
       oneAtATime={discovery.oneAtATime}
       canToggle={!phone && (discovery.oneAtATime || questions.length > 1)}
       compact={phone}

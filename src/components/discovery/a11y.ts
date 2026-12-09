@@ -178,6 +178,7 @@ export const TEXT = {
     signOut: "Sign out",
   },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,
+  keptAnswer: (title: string, answer: string) => `You kept ${title}: ${answer}`,
   usedSuggestion: (title: string, answer: string) => `You used the suggestion for ${title}: ${answer}`,
   undidSuggestion: (title: string) => `You undid the suggestion for ${title}`,
   readyReply: "The planning chat is ready for review. I have stopped asking questions.",

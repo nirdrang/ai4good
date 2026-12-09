@@ -582,9 +582,7 @@ function OpenItem({
               {IMPORTANCE[item.importance]}
             </span>
           </div>
-          {review.reopenedBy[item.topicId] ? (
-            <p className="break-words text-sm font-semibold">{TEXT.review.reopenedBy(review.reopenedBy[item.topicId])}</p>
-          ) : null}
+          {item.reopenedBy ? <p className="break-words text-sm font-semibold">{item.reopenedBy}</p> : null}
           <p className="break-words text-sm text-muted-foreground">{item.why}</p>
           {item.suggestion ? <p className="break-words text-sm">{TEXT.review.suggestedLine(item.suggestion)}</p> : null}
         </div>

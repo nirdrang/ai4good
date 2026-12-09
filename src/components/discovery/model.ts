@@ -96,6 +96,20 @@ export function replyTarget(
   return latest ?? asked[0] ?? null;
 }
 
+export function confirmsUnchanged(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
+  const topic = brief.topics.find((item) => item.id === question.topicId);
+  if (topic?.needsReview !== true) return false;
+  const text = answerText(question, draft);
+  if (topic.state.kind === "agreed") return text === topic.state.answer;
+  return topic.state.kind === "not-sure" && text === NAME.notSure;
+}
+
+export function reviewReason(brief: BriefSnapshot, topic: BriefTopic | undefined): string | null {
+  if (topic?.needsReview !== true) return null;
+  const cause = brief.topics.find((item) => item.id === topic.reviewBecause);
+  return cause ? TEXT.review.reopenedBy(cause.title) : null;
+}
+
 export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
   const text = answerText(question, draft);
   if (!text) return false;
@@ -610,6 +624,7 @@ export type OpenReviewItem = {
   importance: Importance;
   why: string;
   suggestion: string | null;
+  reopenedBy: string | null;
 };
 
 export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
@@ -631,6 +646,7 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
           question && question.reason !== topic.why ? question.reason : null,
         ].filter((part): part is string => part !== null).join(" "),
         suggestion: topic.suggestion,
+        reopenedBy: reviewReason(brief, topic),
       },
     ];
   });

@@ -11,6 +11,7 @@ export function QuestionGroup({
   inReplyBox,
   replyBox,
   tag,
+  reason,
   focused,
   focusNonce,
   compact,
@@ -25,6 +26,7 @@ export function QuestionGroup({
   inReplyBox: boolean;
   replyBox: boolean;
   tag: "carried" | "changing" | "review" | null;
+  reason: string | null;
   focused: boolean;
   focusNonce: number;
   compact: boolean;
@@ -84,6 +86,7 @@ export function QuestionGroup({
       {tag === "changing" ? <p className="text-sm">{TEXT.changing}</p> : null}
       {tag === "carried" ? <p className="text-sm">{TEXT.carried}</p> : null}
       {tag === "review" ? <p className="text-sm">{BRIEF_STATUS.needsReview}</p> : null}
+      {tag === "review" && reason ? <p className="text-sm font-semibold">{reason}</p> : null}
       {compact ? null : about}
       {compact ? null : <p className="text-sm text-muted-foreground">{question.recommendation}</p>}
       <div className="flex flex-col gap-2">
