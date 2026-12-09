@@ -521,6 +521,7 @@ export class DiscoveryPage {
     readyVisible: (): Promise<boolean> => this.page.visible([this.reviewRoot()]),
     ready: (): Promise<boolean> =>
       eventually('the review page is open', () => this.page.visible([this.reviewRoot()]), (open) => open),
+    tapOpener: (): Promise<void> => this.page.click([this.reviewOpener()]),
     text: (): Promise<string> => this.page.text([this.reviewRoot()]),
     title: (): Promise<string> => this.page.text([this.reviewRoot(), { testId: 'review-title' }]),
     landmark: (): Promise<string | null> => this.page.attribute([this.reviewRoot()], 'aria-label'),

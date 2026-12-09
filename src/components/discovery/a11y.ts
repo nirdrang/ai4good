@@ -169,8 +169,8 @@ export const TEXT = {
   saveState: { saving: "Saving…", unsaved: "Changed answer not saved", saved: "All changes saved" },
   finishBlocked: {
     edit: (button: string) => `Save or cancel your changed answer first, then select ${button}.`,
-    reply: (button: string) => `Wait for the AI reply to finish, then select ${button}.`,
   },
+  reviewAfterReply: (button: string) => `${button} opens when the AI reply finishes.`,
   refused: {
     title: "You can't open this planning chat",
     body: "The planning chat is open only to the NGO that owns the project. The link may be wrong, or it may belong to another account.",

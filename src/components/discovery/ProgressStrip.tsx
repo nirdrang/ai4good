@@ -18,6 +18,7 @@ export function ProgressStrip({
   stage,
   saveState,
   blocked,
+  notice,
   ready,
   phone = false,
   account,
@@ -34,6 +35,7 @@ export function ProgressStrip({
   stage: string;
   saveState: string;
   blocked: string | null;
+  notice: string | null;
   ready: boolean;
   phone?: boolean;
   account: ReactNode;
@@ -46,9 +48,10 @@ export function ProgressStrip({
 }) {
   const [tried, setTried] = useState(false);
   const progress = progressOf(brief);
-  const hint = tried && blocked ? (
+  const message = tried && blocked ? blocked : notice;
+  const hint = message ? (
     <p role="status" className="m-0 basis-full text-sm font-semibold">
-      {blocked}
+      {message}
     </p>
   ) : null;
   const review = (label: string, testId?: string) => (

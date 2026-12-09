@@ -936,6 +936,12 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(rulesRow, 'the review does not say the NGO answered who books shifts').not.toContain('You said');
       expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      await screen.card.tap('option-1');
+      await screen.composer.press();
+      await screen.review.tapOpener();
+      await eventually('a Review tap during the reply opens the review when the reply finishes', () => screen.review.readyVisible(), (open) => open, 15_000);
+    });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       const priority = screen.chat.question(given.questions.priority);
       const booking = screen.chat.question(given.questions.booking);

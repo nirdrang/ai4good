@@ -124,6 +124,7 @@ function Loaded({
   const addOpenerRef = useRef<HTMLButtonElement>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [reviewAfterReply, setReviewAfterReply] = useState(false);
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -166,11 +167,13 @@ function Loaded({
     (question) => offerSave(question.id) && changeSavable(discovery.brief, question, discovery.drafts[question.id]),
   );
   const reviewButton = phone ? TEXT.headerReview : SCREEN.finish.name;
-  const blocked = discovery.replying
-    ? TEXT.finishBlocked.reply(reviewButton)
-    : editPending
-      ? TEXT.finishBlocked.edit(reviewButton)
-      : null;
+  const blocked = editPending ? TEXT.finishBlocked.edit(reviewButton) : null;
+  const replyDone = !discovery.replying && discovery.waiting === null;
+  useEffect(() => {
+    if (!reviewAfterReply || !replyDone) return;
+    setReviewAfterReply(false);
+    if (active && !editPending && !discovery.refusal) onOpenReview();
+  }, [reviewAfterReply, replyDone]);
   const saveState = discovery.saving
     ? TEXT.saveState.saving
     : editPending
@@ -332,6 +335,7 @@ function Loaded({
         stage={finished ? TEXT.stage.finished : TEXT.stage.open}
         saveState={saveState}
         blocked={blocked}
+        notice={reviewAfterReply ? TEXT.reviewAfterReply(reviewButton) : null}
         ready={readiness.ready}
         phone={phone}
         account={accountMenu}
@@ -340,7 +344,7 @@ function Loaded({
         questionsRef={questionsOpenerRef}
         onOpenBrief={() => discovery.openPanel("brief")}
         onOpenQuestions={() => discovery.openPanel("questions")}
-        onOpenReview={onOpenReview}
+        onOpenReview={replyDone ? onOpenReview : () => setReviewAfterReply(true)}
       />
       {phone ? (
         <PhoneColumn conversation={conversation} composer={composer} />
