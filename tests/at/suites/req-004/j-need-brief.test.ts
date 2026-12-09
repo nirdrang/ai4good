@@ -1166,6 +1166,20 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
   loop: async (ctx) => {
     const given = GIVEN['finish-open'];
     const [rules, measure] = given.open;
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+      for (const open of GIVEN['mid-interview'].open) {
+        await screen.chat.question(open.question).pick(open.suggested);
+        await screen.composer.send();
+      }
+      await screen.review.open();
+      const text = await screen.review.text();
+      expect(text, 'the contact details answer asks for the data acknowledgment').toContain(TEXT.ack.data);
+      await screen.review.tick(TEXT.ack.reviewed(revisionOf(text)));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      expect(await screen.review.finishDisabled(), 'Finish chat waits for the data acknowledgment').toBe(true);
+      await screen.review.tick(TEXT.ack.data);
+      expect(await screen.review.finishDisabled(), 'the data acknowledgment completes the review').toBe(false);
+    });
     await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'phone' }, async (screen) => {
       await screen.review.ready();
       expect(await screen.review.title(), 'before finishing the title asks for a review').toBe(TEXT.review.heading.open);

@@ -99,6 +99,20 @@ function markDependents(brief: BriefSnapshot, topicId: string) {
   });
 }
 
+const SENSITIVE = /health|medical|immigration|abuse|financial|bank/i;
+
+function dataTierFor(brief: BriefSnapshot): BriefSnapshot["dataTier"] {
+  const info = brief.topics.find((topic) => topic.id === "info");
+  if (info?.state.kind !== "agreed") return null;
+  return SENSITIVE.test(info.state.answer)
+    ? { tier: 2, reason: "The tool keeps sensitive information." }
+    : { tier: 1, reason: "The tool keeps contact details." };
+}
+
+function infoState(brief: BriefSnapshot): string {
+  return JSON.stringify(brief.topics.find((topic) => topic.id === "info")?.state ?? null);
+}
+
 function replyText(certain: string[], uncertain: boolean): string {
   const echoed = certain.map((text) => text.replace(/[.\s]+$/, "")).join(", ");
   if (certain.length > 0 && uncertain) {
@@ -168,6 +182,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
   }
 
   function commit(next: DiscoveryState, transcript = false) {
+    if (infoState(next.brief) !== infoState(state.brief)) next.brief.dataTier = dataTierFor(next.brief);
     state = next;
     try {
       localStorage.setItem(storageKey(scenario), JSON.stringify(state));
