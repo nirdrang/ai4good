@@ -321,12 +321,17 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
     await screen.review.tick(TEXT.ack.reviewed(current.brief.revision));
     await screen.review.tick(TEXT.ack.gaps(given.open.length - 1));
     await screen.review.tick(TEXT.ack.data);
-  } else await eventually(
-    'the read is ready and the hint is gone',
-    () => screen.review.text(),
-    (text) => text.includes('Shifts are listed by kitchen and by day.') && !text.includes(TEXT.fileStillReading),
-    8_000,
-  );
+  } else {
+    await eventually(
+      'the read is ready and the hint is gone',
+      () => screen.review.text(),
+      (text) => text.includes('Shifts are listed by kitchen and by day.') && !text.includes(TEXT.fileStillReading),
+      8_000,
+    );
+    const landed = TEXT.ack.reviewed(given.revision + 2);
+    expect(await screen.review.ticked(landed), 'the facts from the file make a new revision to review').toBe(false);
+    await screen.review.tick(landed);
+  }
   expect(await screen.review.finishDisabled(), 'Finish Discovery is available when the read is ready').toBe(false);
   const callsAfter = await screen.modelCalls();
   expect(callsAfter, 'the read is one file-read').toEqual([...callsBefore, 'file-read']);
