@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
+import { Check } from "lucide-react";
 import type { DiscoveryState, Importance } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORTANCE, NAME, SCREEN, TEXT } from "./a11y";
 import { DiscoveryDocument } from "./DiscoveryDocument";
@@ -840,21 +841,22 @@ function Ack({
   checked: boolean;
   onChange(checked: boolean): void;
 }) {
-  const boxId = useId();
-  const labelId = useId();
   return (
-    <div className="flex min-w-0 items-start gap-2">
-      <Checkbox
-        id={boxId}
-        className="mt-0.5"
-        aria-labelledby={labelId}
-        checked={checked}
-        onCheckedChange={(value) => onChange(value === true)}
-      />
-      <label id={labelId} htmlFor={boxId} className="min-w-0 flex-1 text-sm leading-5">
-        {sentence}
-      </label>
-    </div>
+    <CheckboxPrimitive.Root
+      checked={checked}
+      onCheckedChange={(value) => onChange(value === true)}
+      className="group flex min-h-11 w-full min-w-0 cursor-pointer items-start gap-2 rounded-md py-1 text-left text-sm leading-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      <span
+        aria-hidden="true"
+        className="mt-0.5 grid size-4 shrink-0 place-content-center rounded-sm border border-primary shadow group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"
+      >
+        <CheckboxPrimitive.Indicator>
+          <Check className="size-4" />
+        </CheckboxPrimitive.Indicator>
+      </span>
+      <span className="min-w-0 flex-1">{sentence}</span>
+    </CheckboxPrimitive.Root>
   );
 }
 

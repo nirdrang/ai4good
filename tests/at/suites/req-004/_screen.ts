@@ -443,7 +443,7 @@ export class DiscoveryPage {
       return same;
     }, (count) => count >= 3);
     const small: string[] = [];
-    for (const role of ['button', 'link', 'textbox', 'combobox']) {
+    for (const role of ['button', 'link', 'textbox', 'combobox', 'checkbox']) {
       const count = await this.page.count([...root, { role }]);
       for (let index = 0; index < count; index += 1) {
         const chain = [...root, { role, position: index }];
