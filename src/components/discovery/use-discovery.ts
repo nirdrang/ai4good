@@ -531,22 +531,26 @@ export function useDiscovery(
         return;
       }
       setBrief((current) => newerBrief(current, result.value));
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[questionId];
-        return next;
-      });
-      if (boundRef.current === questionId) {
-        boundRef.current = null;
-        setBound(null);
-        setComposerText("");
-      }
-      setReopened((current) => current.filter((id) => id !== questionId));
-      setPinned((current) => current.filter((id) => id !== questionId));
+      settle(questionId);
       setRefusal(null);
     } finally {
       savingChange.current = false;
     }
+  }
+
+  function settle(questionId: string) {
+    setDrafts((current) => {
+      const next = { ...current };
+      delete next[questionId];
+      return next;
+    });
+    if (boundRef.current === questionId) {
+      boundRef.current = null;
+      setBound(null);
+      setComposerText("");
+    }
+    setReopened((current) => current.filter((id) => id !== questionId));
+    setPinned((current) => current.filter((id) => id !== questionId));
   }
 
   async function send() {
@@ -726,6 +730,8 @@ export function useDiscovery(
       const result = await tracked(port.saveBriefEdit({ sectionId, text, baseRevision: briefRef.current.revision }));
       if (!result.ok) return result.refusal.reason;
       setBrief((current) => newerBrief(current, result.value));
+      const question = briefRef.current.questions.find((item) => item.topicId === sectionId);
+      if (question) settle(question.id);
       return null;
     },
     focusQuestion(questionId) {

@@ -396,7 +396,7 @@ export type BriefSectionView = {
   text: string;
   detail: string;
   questionId: string | null;
-  textEdit: boolean;
+  editDraft: string | null;
 };
 
 export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
@@ -408,7 +408,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.need.text,
       detail: "",
       questionId: null,
-      textEdit: true,
+      editDraft: brief.need.text,
     },
   ];
   if (brief.usersToday) {
@@ -419,7 +419,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.usersToday.text,
       detail: "",
       questionId: null,
-      textEdit: true,
+      editDraft: brief.usersToday.text,
     });
   }
   if (brief.successMeasure) {
@@ -430,7 +430,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       text: brief.successMeasure.text,
       detail: "",
       questionId: null,
-      textEdit: true,
+      editDraft: brief.successMeasure.text,
     });
   }
   for (const topic of brief.topics) {
@@ -452,7 +452,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text,
         detail: `${source}${importance}. ${questionLine}`,
         questionId: question?.id ?? (topic.state.kind === "not-sure" ? topic.state.questionId : null),
-        textEdit: false,
+        editDraft: null,
       });
       continue;
     }
@@ -464,7 +464,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.answer,
         detail: `${sourceText(topic.state.source)}. ${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: question?.id ?? null,
-        textEdit: false,
+        editDraft: null,
       });
     } else if (topic.state.kind === "not-sure") {
       sections.push({
@@ -474,7 +474,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         text: topic.state.help,
         detail: `${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: topic.state.questionId,
-        textEdit: false,
+        editDraft: null,
       });
     } else {
       sections.push({
@@ -483,8 +483,8 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
         status: BRIEF_STATUS.open,
         text: question?.text ?? topic.plannedQuestion,
         detail: importance,
-        questionId: question?.id ?? null,
-        textEdit: false,
+        questionId: null,
+        editDraft: "",
       });
     }
   }

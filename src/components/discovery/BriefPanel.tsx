@@ -103,7 +103,7 @@ function Sections({
       <p className="text-sm">{TEXT.revision(brief.revision)}</p>
       <p className="text-sm text-muted-foreground">{TEXT.editsFree}</p>
       {briefSections(brief).map((section) => {
-        const questionId = section.questionId;
+        const { questionId, editDraft } = section;
         return (
           <section key={section.id} className="flex flex-col gap-1 border-b border-border pb-3 last:border-b-0">
             <h3 className="text-sm font-semibold">{section.title}</h3>
@@ -114,8 +114,8 @@ function Sections({
               <Button type="button" variant="outline" className="mt-1 h-auto min-h-11 self-start whitespace-normal" onClick={() => onEdit(questionId)}>
                 {NAME.editSection(section.title)}
               </Button>
-            ) : section.textEdit ? (
-              <TextEdit title={section.title} text={section.text} onSave={(text) => onSaveText(section.id, text)} />
+            ) : editDraft !== null ? (
+              <TextEdit title={section.title} text={editDraft} onSave={(text) => onSaveText(section.id, text)} />
             ) : null}
           </section>
         );

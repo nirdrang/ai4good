@@ -681,7 +681,7 @@ atTest(
               expect(await screen.brief.text(), 'a section shows Agreed').toContain('Agreed');
               expect(await screen.brief.text(), 'a section shows Not sure yet').toContain('Not sure yet');
               expect(await screen.brief.text(), 'a section shows To be discussed').toContain('To be discussed');
-              for (const title of [given.agreed[0].title, given.notSure.title, given.open[0].title]) {
+              for (const title of [given.agreed[0].title, given.notSure.title, given.open[0].title, given.next.title]) {
                 expect(await screen.brief.hasEdit(title), `${title} has Edit`).toBe(true);
               }
               await screen.brief.back();
@@ -756,6 +756,26 @@ atTest(
                 (focused) => focused,
               );
               expect(await screen.composer.value(), 'Back to chat keeps the message draft').toBe(draft);
+              await screen.brief.open();
+              for (const title of [given.open[0].title, given.next.title]) {
+                expect(await screen.brief.hasEdit(title), `${title}, still open, has Edit`).toBe(true);
+              }
+              const calls = await screen.modelCalls();
+              const line = await screen.usage.line();
+              const answer = 'Our operations lead, with Sam as backup';
+              await screen.brief.edit(given.open[0].title);
+              expect(await screen.brief.openVisible(), 'Edit on an open topic edits in the brief').toBe(true);
+              await screen.brief.fill(given.open[0].title, answer);
+              await screen.brief.save();
+              const saved = await eventually(
+                'the edit makes a new revision',
+                () => screen.brief.text(),
+                (text) => text.includes(answer) && text.includes('Revision 5'),
+              );
+              expect(saved, 'the brief records your edit').toContain('Your edit');
+              expect(await screen.modelCalls(), 'an edit in the brief makes no model call').toEqual(calls);
+              await screen.brief.back();
+              expect(await screen.usage.line(), 'an edit in the brief uses no free reply').toBe(line);
             }
           });
         }

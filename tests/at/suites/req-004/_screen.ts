@@ -488,6 +488,8 @@ export class DiscoveryPage {
       this.page.visible([this.briefRoot(), landmark('button', NAME.editSection(title))]),
     edit: (title: string): Promise<void> =>
       this.page.click([this.briefRoot(), landmark('button', NAME.editSection(title))]),
+    fill: (title: string, text: string): Promise<void> => this.page.fill([this.briefRoot(), landmark('textbox', title)], text),
+    save: (): Promise<void> => this.page.click([this.briefRoot(), landmark('button', TEXT.review.save)]),
     back: async (): Promise<void> => {
       await this.page.click([this.briefRoot(), landmark('button', SCREEN.backToChat.name)]);
       await eventually('the live brief closes', () => this.page.visible([this.briefRoot()]), (open) => open === false);
