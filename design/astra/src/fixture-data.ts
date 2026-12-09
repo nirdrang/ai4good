@@ -609,7 +609,7 @@ function midState(paid: boolean): DiscoveryState {
         "a4",
         "assistant",
         "I kept the success measure open in your brief. Below are three questions: the success measure, in case you want to answer it now, and two new ones. Answer any of them when you are ready.",
-        [FREE_CHARGE, ...questions.slice(2).map(questionPart)],
+        [FREE_CHARGE, ...questions.filter((question) => ["measure", "owner", "info"].includes(question.id)).map(questionPart)],
       ),
     ],
     brief: snapshot,

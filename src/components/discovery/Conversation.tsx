@@ -25,8 +25,8 @@ export function Conversation({
   questions,
   drafts,
   bound,
-  target = null,
-  settled = true,
+  target,
+  settled,
   replyBox,
   highlight,
   focusId,
@@ -57,8 +57,8 @@ export function Conversation({
   questions: readonly BriefQuestion[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
-  target?: string | null;
-  settled?: boolean;
+  target: string | null;
+  settled: boolean;
   replyBox: boolean;
   highlight: { messageId: string; text: string } | null;
   focusId: string | null;

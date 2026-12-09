@@ -257,7 +257,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
-      const kept: string[] = [];
+      const kept: { id: string; title: string }[] = [];
       let changed = false;
       const topics = brief.topics.map((topic) => {
         const answer = request.answers.find((item) => {
@@ -286,7 +286,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
             },
           };
         }
-        kept.push(topic.title);
+        kept.push({ id: topic.id, title: topic.title });
         return {
           ...topic,
           needsReview: false,
@@ -307,7 +307,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const stillOpen = brief.topics.some((topic) => !topicSettled(topic));
       let replyBody = replyText(
         certain.map((item) => item.text),
-        kept,
+        kept.map((item) => item.title),
       );
       if (added.length > 0) {
         replyBody = `${replyBody} ${added.map((question) => question.text).join(" ")}`;
@@ -332,7 +332,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
             const topic = brief.topics.find((item) => item.id === question.topicId);
             if (topic === undefined || topicSettled(topic)) return false;
             if (topic.state.kind !== "not-sure" || topic.needsReview === true) return true;
-            return askedBefore.includes(question.id) && !kept.includes(topic.title);
+            return askedBefore.includes(question.id) && !kept.some((item) => item.id === topic.id);
           })
           .map(questionPart),
       ];
