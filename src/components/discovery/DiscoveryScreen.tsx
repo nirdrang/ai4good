@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { SCREEN, TEXT } from "./a11y";
@@ -31,7 +31,11 @@ import { useIsPhone } from "./use-is-phone";
 
 export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
 
-export function DiscoveryScreen({
+export function DiscoveryScreen(props: ComponentProps<typeof ProjectScreen>) {
+  return <ProjectScreen key={props.draftKey ?? ""} {...props} />;
+}
+
+function ProjectScreen({
   port,
   account,
   onOpenReview,
