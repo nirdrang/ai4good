@@ -574,24 +574,10 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
   let headline: string;
   if (usage.nextReply === "free") headline = `Next reply is free · ${usage.dailyLeft} left today`;
   else if (usage.nextReply === "unavailable") headline = `Not available now.${returns}`;
-  else if (!coversHold) headline = `Next reply is paid · ${fuel} left. More fuel needed to reply.${returns}`;
-  else if (fuelTone === "green") {
-    headline = `Next reply is paid · ${fuel} left. ${formatUsd(usage.holdMicros)} hold per reply.${returns}`;
-  } else {
-    headline = `Next reply is paid · ${fuel} left. Low fuel. Replies still work. ${formatUsd(usage.holdMicros)} hold per reply.${returns}`;
-  }
-  let footer: string;
-  if (usage.nextReply === "paid") {
-    const tail =
-      resetLocalTime.length > 0
-        ? ` Resets at ${resetLocalTime}.`
-        : "";
-    footer = `The shown fuel already excludes the hold. Only actual usage is charged. The hold is not an extra charge.${tail}`;
-  } else if (resetLocalTime.length > 0) {
-    footer = `Free replies are used first, then fuel. Resets at ${resetLocalTime}.`;
-  } else {
-    footer = "Free replies are used first, then fuel.";
-  }
+  else if (!coversHold) headline = `Using fuel · ${fuel} left. More fuel needed to reply.${returns}`;
+  else if (fuelTone === "green") headline = `Using fuel · ${fuel} left.`;
+  else headline = `Using fuel · ${fuel} left. Low fuel. Replies still work.`;
+  const footer = `${TEXT.limitsFuel} ${TEXT.limitsReset(resetLocalTime)}`;
   return {
     headline,
     spentToday: usage.spentTodayMicros === undefined ? null : formatUsd(usage.spentTodayMicros),

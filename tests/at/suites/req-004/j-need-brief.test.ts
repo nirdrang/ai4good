@@ -697,7 +697,8 @@ atTest(
         expect(text, 'Free today is used up').toContain('0 of 10');
         expect(text, 'no fuel is available').toContain('$0.00');
         expect(text, 'Buy fuel shows when the next reply is not free').toContain(TEXT.buyFuel);
-        expect(text, 'the note names the $50 minimum').toContain(TEXT.buyFuelNote);
+        expect(text, 'adding fuel is optional and names the smallest top-up').toContain('Add fuel (optional, from $50)');
+        expect(text, 'the note says fuel does not add free replies').toContain(TEXT.buyFuelNote);
         if (TIER === 'loop') {
           await screen.usage.buyFuel();
           await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
@@ -1193,7 +1194,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
           expect(panel.x, 'Reply limits sits beside the chat on desktop').toBeGreaterThanOrEqual(chat.x + chat.width - 1);
         }
         const values = await screen.limits.text();
-        for (const part of [TEXT.limitsHeadline(3), 'Free today', '3 of 10', 'Fuel', 'Resets']) {
+        for (const part of [TEXT.limitsHeadline(3), 'Free today', '3 of 10', 'Fuel', TEXT.limitsFuel, 'Free replies reset at midnight UTC']) {
           expect(values, `Reply limits shows ${part}`).toContain(part);
         }
         expect(await screen.usage.barCount(), 'Reply limits shows the usage bar').toBe(1);
@@ -1306,9 +1307,9 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
           await screen.composer.press();
           await screen.limits.openFromLine();
           const during = await screen.limits.text();
-          const hold = dollars(during, /\$(\d+\.\d\d) hold per reply/);
-          expect(hold, 'Reply limits names the hold').toBeGreaterThan(0);
-          expect(dollars(during), 'while a paid reply is in flight the shown fuel excludes its hold').toBeCloseTo(before - hold, 2);
+          const sampleHold = 0.25;
+          expect(during, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
+          expect(dollars(during), 'while a paid reply is in flight the shown fuel excludes its hold').toBeCloseTo(before - sampleHold, 2);
         });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
@@ -1357,7 +1358,10 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await screen.limits.openFromLine();
         const values = await screen.limits.text();
         expect(values, 'Reply limits shows the fuel').toContain('Fuel');
-        expect(values, 'Reply limits offers Buy fuel').toContain('Buy fuel');
+        expect(values, 'Reply limits offers to add fuel').toContain(TEXT.buyFuel);
+        expect(values, 'Reply limits says in plain words how fuel is used').toContain(TEXT.limitsFuel);
+        expect(values, 'Reply limits names the clock the free replies reset on').toContain(TEXT.limitsReset(''));
+        expect(values, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
         await screen.limits.back();
         const mid = GIVEN['mid-interview-paid'];
         await screen.chat.question(mid.open[0].question).pick(NAME.notSure);

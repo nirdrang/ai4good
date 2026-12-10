@@ -129,6 +129,11 @@ export const TEXT = {
     go: "Continue with fuel",
   },
   usedToday: (amount: string) => `Used today: ${amount}`,
+  limitsFuel: "After your free replies, replies use your project fuel. You pay only what the AI uses.",
+  limitsReset: (local: string) =>
+    local.length > 0
+      ? `Free replies reset at midnight UTC (${local} your time).`
+      : "Free replies reset at midnight UTC.",
   limitsHeadline: (left: number) => `${left} free ${left === 1 ? "reply" : "replies"} left today`,
   limitsRules: [
     "Each answer you send, and the AI's reply to it, uses one free reply. Keeping a question open with “I'm not sure yet” is free.",
@@ -168,8 +173,8 @@ export const TEXT = {
   showTogether: "Show questions together",
   nextQuestion: "Next question",
   previousQuestion: "Previous question",
-  buyFuel: "Buy fuel",
-  buyFuelNote: "The minimum is $50. Fuel does not add free replies.",
+  buyFuel: "Add fuel (optional, from $50)",
+  buyFuelNote: "Fuel does not add free replies.",
   send: "Send",
   keptOpenOnly: (held: number) =>
     `Send sends only “${NAME.notSure}” at no charge. ${held === 1 ? "Your other answer stays" : "Your other answers stay"} as a draft.`,

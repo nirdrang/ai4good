@@ -147,7 +147,8 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
-  if (usage.includes('Next reply is paid')) {
+  expect(usage, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
+  if (usage.includes('Using fuel')) {
     expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
     expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
