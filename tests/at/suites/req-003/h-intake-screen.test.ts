@@ -455,9 +455,12 @@ atTest(
         await screen.post();
         await screen.onView(`Planning chat · ${title}`);
 
-        await screen.click(testIds.intakeCardLink);
+        await screen.click(testIds.accountButton);
+        await screen.click(testIds.signOut);
+        await screen.onView('You are signed out');
+        await screen.click(testIds.signedOutPublicList);
         await screen.onView('Projects looking for help');
-        const card = await eventually('the new card leads the public list', () => screen.text(testIds.publicIntakeCard, undefined, 0), (text) =>
+        const card = await eventually('a signed-out reader sees the new card first on the public list', () => screen.text(testIds.publicIntakeCard, undefined, 0), (text) =>
           text.includes(title),
           TIER === 'integration' ? 60_000 : undefined,
         );

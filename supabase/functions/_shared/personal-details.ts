@@ -3,6 +3,10 @@ export type ContactKind = "an email address" | "a phone number" | "a street addr
 const ADDRESS_WORD =
   "(?:(?!(?:the|a|an|on|in|of|at|to|and|for|our|their|my|your|per|with|by|from|near|minutes?|mins?|hours?|hrs?|miles?|km|kilomet(?:re|er)s?|each|every|more|other)\\b)[\\p{L}'’.-]+\\s+)";
 
+const COUNT_WORDS = ["our", "the", "all", "their", "these", "those", "my", "your", "his", "her", "its", "some", "we", "they", "have", "has", "had", "need", "needs", "about", "only", "with"]
+  .flatMap((word) => [word, word[0].toUpperCase() + word.slice(1)])
+  .join("|");
+
 const CAPITALISED_SUFFIXES = ["Way", "Court", "Ct", "Place", "Pl", "Close", "Green", "Row", "Walk", "Hill", "Rise", "Drive", "Dr", "St", "Square", "Sq"];
 
 export function addressPatterns(global: boolean): RegExp[] {
@@ -17,7 +21,7 @@ export function addressPatterns(global: boolean): RegExp[] {
       `${flag}u`,
     ),
     new RegExp(
-      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(?<!s\\s|\\bto\\s)([Dd]rive|[Pp]lace|[Ss]quare)\\b(?!\\s+(?!(?:in|near|by|off|then|is|was|every|each|on|at|since|until|from|where|which|daily|weekly|and|or|for|with|twice|after|before|today)\\b)\\p{Ll})`,
+      `(?<!\\b(?:${COUNT_WORDS})\\s+)\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(?<!\\bto\\s+)([Dd]rive|[Pp]lace|[Ss]quare)\\b(?!\\s+(?!(?:in|near|by|off|then|is|was|every|each|on|at|since|until|from|where|which|daily|weekly|and|or|for|with|twice|after|before|today|tomorrow|tonight)\\b)\\p{Ll})`,
       `${flag}u`,
     ),
   ];
