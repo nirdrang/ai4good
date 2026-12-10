@@ -66,6 +66,7 @@ export type DiscoveryController = {
   fuelGate: FuelGate;
   chooseFuel(choice: FuelChoice): void;
   heldBack: number;
+  keptOpenFree: boolean;
   refusal: { kind: string; reason: string } | null;
   reopened: readonly string[];
   pinned: readonly string[];
@@ -787,6 +788,7 @@ export function useDiscovery(
       writeFuelPick(noticeKey, pick);
     },
     heldBack: plan.held,
+    keptOpenFree: fuelGateOf(usage, fuelPick) !== "open" && !changing && plan.answers.length > 0,
     refusal,
     reopened,
     pinned,

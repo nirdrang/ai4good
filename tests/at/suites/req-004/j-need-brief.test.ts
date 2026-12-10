@@ -1456,6 +1456,16 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
       await screen.limits.openFromLine();
       expect(await screen.limits.text(), 'a new UTC day starts with no fuel used').toContain(TEXT.usedToday('$0.00'));
     });
+    await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport: 'phone' }, async (screen) => {
+      const [owner] = GIVEN['mid-interview-paid'].open;
+      await screen.chat.question(owner.question).pick(NAME.notSure);
+      expect(await screen.fuelNotice.visible(), 'the notice is still open').toBe(true);
+      expect(await screen.composer.sendNote(), 'before sending, the kept-open answer reads as free').toContain('no charge');
+      expect(await screen.composer.sendDisabled(), 'a free answer can go while the notice is open').toBe(false);
+      await screen.composer.press();
+      await eventually('the kept-open answer is sent', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
+      expect(await screen.fuelNotice.text(), 'keeping a question open spends no fuel').toContain(TEXT.fuelSwitch.body('$1.60'));
+    });
   },
 });
 

@@ -333,7 +333,15 @@ function Loaded({
       <Composer
         text={discovery.composerText}
         canSend={discovery.canSend}
-        sendNote={discovery.heldBack > 0 && discovery.canSend ? TEXT.keptOpenOnly(discovery.heldBack) : null}
+        sendNote={
+          !discovery.canSend
+            ? null
+            : discovery.heldBack > 0
+              ? TEXT.keptOpenOnly(discovery.heldBack)
+              : discovery.keptOpenFree
+                ? TEXT.keptOpenFree
+                : null
+        }
         answering={discovery.answering?.text ?? null}
         placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
         onText={discovery.setComposerText}

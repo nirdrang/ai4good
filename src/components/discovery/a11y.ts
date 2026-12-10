@@ -182,6 +182,7 @@ export const TEXT = {
   buyFuel: "Add fuel (optional, from $50)",
   buyFuelNote: "Fuel does not add free replies.",
   send: "Send",
+  keptOpenFree: `Send sends “${NAME.notSure}” at no charge.`,
   keptOpenOnly: (held: number) =>
     `Send sends only “${NAME.notSure}” at no charge. ${held === 1 ? "Your other answer stays" : "Your other answers stay"} as a draft.`,
   saveChange: "Save change",
