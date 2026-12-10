@@ -626,6 +626,12 @@ export class DiscoveryPage {
     return this.page.reload();
   }
 
+  async nextUtcDay(): Promise<void> {
+    await this.page.installClock();
+    const now = Date.now();
+    await this.page.fastForward(Math.ceil((now + 1) / 86_400_000) * 86_400_000 - now + 60_000);
+  }
+
   readonly document = {
     text: (): Promise<string> =>
       eventually(

@@ -1427,6 +1427,18 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
       expect(await screen.fuelNotice.text(), 'the notice names the fuel left').toContain(TEXT.fuelSwitch.body('$10.00'));
       expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);
     });
+    await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport: 'phone' }, async (screen) => {
+      await screen.fuelNotice.go();
+      const [owner] = GIVEN['mid-interview-paid'].open;
+      await screen.chat.question(owner.question).pick(owner.suggested);
+      await screen.composer.send();
+      await eventually('the paid reply is counted', () => screen.usage.line(), (line) => line === TEXT.usageLine.fuel('$1.35'));
+      await screen.nextUtcDay();
+      await screen.reload();
+      await screen.fuelNotice.go();
+      await screen.limits.openFromLine();
+      expect(await screen.limits.text(), 'a new UTC day starts with no fuel used').toContain(TEXT.usedToday('$0.00'));
+    });
   },
 });
 

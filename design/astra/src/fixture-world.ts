@@ -187,8 +187,21 @@ export function openFixtureWorld(scenario: ScreenScenario, pace: Pace = "test"):
   return created;
 }
 
+function utcDay(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readSpentDay(scenario: ScreenScenario): string {
+  try {
+    return localStorage.getItem(`${storageKey(scenario)}.spent-day`) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
+  let spentDay = readSpentDay(scenario);
   const listeners = new Set<(change: ServerChange) => void>();
   const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
@@ -197,11 +210,20 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     for (const listener of listeners) listener(snapshot);
   }
 
+  function rollDay() {
+    const today = utcDay();
+    if (spentDay === today) return;
+    spentDay = today;
+    state = { ...state, usage: { ...state.usage, spentTodayMicros: 0 } };
+  }
+  rollDay();
+
   function commit(next: DiscoveryState, transcript = false) {
     if (infoState(next.brief) !== infoState(state.brief)) next.brief.dataTier = dataTierFor(next.brief);
     state = next;
     try {
       localStorage.setItem(storageKey(scenario), JSON.stringify(state));
+      localStorage.setItem(`${storageKey(scenario)}.spent-day`, spentDay);
     } catch {
       // A private window can refuse storage. The in-memory world still answers.
     }
@@ -257,6 +279,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
+      rollDay();
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {
         return refusal("invalid-request", "The reply needs a project.");
