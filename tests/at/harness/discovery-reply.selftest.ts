@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
-import { parseReplyInput, parseTopicPlan, planReplyTurn, replyTool } from '../../../supabase/functions/_shared/discovery-reply.ts';
+import { parseReplyInput, parseTopicPlan, planReplyTurn, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
 import type { TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
 
 const TOPICS = ['priority', 'booking', 'measure', 'owner', 'info', 'rules'];
@@ -158,4 +158,13 @@ it('names the files that would help this need on the opening reply, unless the N
   expect(full.ok).toBe(true);
   if (!full.ok) return;
   expect(full.text).not.toContain('Files that would help this need');
+});
+
+it('gives the screen the fuel used today, which is none while the server spends no fuel', () => {
+  const payload = {
+    daily_left: 0, daily_grant: 10, available_micros: 1_600_000, reserved_micros: 0, allocation_micros: 0,
+    settled_micros: 0, hold_micros: 100_000, next_reply: 'paid', next_reset_at: '2026-12-11T00:00:00.000Z',
+  };
+  expect(screenUsage(payload)?.spentTodayMicros).toBe(0);
+  expect(screenUsage({ ...payload, spent_today_micros: 250_000 })?.spentTodayMicros).toBe(250_000);
 });
