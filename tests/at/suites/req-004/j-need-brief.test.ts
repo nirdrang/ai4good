@@ -22,6 +22,8 @@ import {
   readRotaUntilReady,
 } from './_flows.ts';
 import { fileDigestContext, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
+import { screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
+import { usageLine } from '../../../../src/components/discovery/model.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
 
 const withDiscovery = discoveryScreens();
@@ -1171,6 +1173,17 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
 atTest('AT-004.77', 'the usage line always counts the free replies left and Reply limits stays one tap away', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
   default: pendingUntilWired('AT-004.77'),
   loop: async (ctx) => {
+    const fuelBar = (fields: { available: number; allocation: number; settled: number }): number => {
+      const usage = screenUsage({
+        daily_left: 0, daily_grant: 10, available_micros: fields.available, reserved_micros: 0, allocation_micros: fields.allocation,
+        settled_micros: fields.settled, hold_micros: 100_000, next_reply: 'paid', next_reset_at: '2026-12-11T00:00:00.000Z',
+      });
+      const line = usage === null ? null : usageLine(usage, true);
+      return line?.kind === 'fuel' ? line.fill : -1;
+    };
+    expect(fuelBar({ available: 1_600_000, allocation: 0, settled: 0 }), 'with no allocation reported, $1.60 left fills the fuel bar').toBe(1);
+    expect(fuelBar({ available: 1_600_000, allocation: 10_000_000, settled: 8_400_000 }), 'the bar shows the share of fuel left').toBeCloseTo(0.16, 5);
+    expect(fuelBar({ available: 100_000, allocation: 50_000_000, settled: 49_900_000 }), 'with little fuel left a sliver of the bar stays filled').toBeGreaterThanOrEqual(0.05);
     for (const viewport of SIZES) {
       await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
         expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);

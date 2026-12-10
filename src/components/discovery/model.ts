@@ -548,9 +548,12 @@ function freeFill(usage: DiscoveryUsage): number {
   return Math.min(1, Math.max(0, left / grant));
 }
 
+const FUEL_SLIVER = 0.05;
+
 function fuelFill(usage: DiscoveryUsage): number {
-  if (usage.allocationMicros <= 0) return 0;
-  return Math.min(1, Math.max(0, usage.availableMicros / usage.allocationMicros));
+  if (usage.availableMicros <= 0) return 0;
+  const total = Math.max(usage.allocationMicros, usage.availableMicros + usage.reservedMicros + usage.settledMicros);
+  return Math.min(1, Math.max(FUEL_SLIVER, usage.availableMicros / total));
 }
 
 export function fuelLeft(usage: DiscoveryUsage): string {
