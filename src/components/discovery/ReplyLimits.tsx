@@ -15,6 +15,8 @@ function lineText(line: Line, reset: string): string {
       return TEXT.usageLine.free(line.left, line.grant);
     case "free-none":
       return TEXT.usageLine.freeNone(reset);
+    case "fuel-wait":
+      return TEXT.usageLine.fuelWait(reset);
     case "fuel":
       return line.charged ? TEXT.usageLine.fuel(line.fuelLeft) : TEXT.usageLine.fuelFree(line.fuelLeft);
   }
@@ -30,7 +32,17 @@ function fillClass(line: Line): string {
   return line.tone === "red" ? "bg-usage-stop" : "bg-usage-warn";
 }
 
-export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; onOpen(): void }) {
+export function UsageLine({
+  line,
+  reset,
+  onOpen,
+  onUseFuel,
+}: {
+  line: Line;
+  reset: string;
+  onOpen(): void;
+  onUseFuel(): void;
+}) {
   return (
     <div className="flex min-w-0 items-center justify-between gap-2 text-sm leading-[18px]">
       <span data-testid="usage-line" className={`min-w-0 ${toneClass(line)}`}>
@@ -46,6 +58,16 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
           <span className={`block h-full ${fillClass(line)}`} style={{ width: `${Math.round(line.fill * 1000) / 10}%` }} />
         </span>
       ) : null}
+      {line.kind === "fuel-wait" ? (
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold text-foreground underline transition-none"
+          onClick={onUseFuel}
+        >
+          {TEXT.usageLine.useFuel}
+        </Button>
+      ) : null}
       <Button
         type="button"
         variant="link"
@@ -59,7 +81,17 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
   );
 }
 
-export function FuelNotice({ grant, fuel, onClose }: { grant: number; fuel: string; onClose(): void }) {
+export function FuelNotice({
+  grant,
+  fuel,
+  onWait,
+  onGo,
+}: {
+  grant: number;
+  fuel: string;
+  onWait(): void;
+  onGo(): void;
+}) {
   return (
     <section role={SCREEN.fuelSwitch.role} aria-label={SCREEN.fuelSwitch.name} className="min-w-0 shrink-0">
       <Card>
@@ -67,10 +99,10 @@ export function FuelNotice({ grant, fuel, onClose }: { grant: number; fuel: stri
           <p className="m-0 text-base font-semibold">{TEXT.fuelSwitch.title(grant)}</p>
           <p className="m-0 text-sm">{TEXT.fuelSwitch.body(fuel)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onClose}>
+            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onWait}>
               {TEXT.fuelSwitch.wait}
             </Button>
-            <Button type="button" className="h-auto min-h-11" onClick={onClose}>
+            <Button type="button" className="h-auto min-h-11" onClick={onGo}>
               {TEXT.fuelSwitch.go}
             </Button>
           </div>

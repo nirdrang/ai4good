@@ -63,8 +63,8 @@ export type DiscoveryController = {
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
-  fuelNotice: boolean;
-  dismissFuelNotice(): void;
+  fuelGate: FuelGate;
+  chooseFuel(choice: FuelChoice): void;
   heldBack: number;
   refusal: { kind: string; reason: string } | null;
   reopened: readonly string[];
@@ -206,23 +206,41 @@ function writeDraft(key: string | null, draft: SavedDraft) {
   }
 }
 
+export type FuelChoice = "wait" | "fuel";
+export type FuelGate = "open" | "notice" | "wait";
+type FuelPick = { day: string; choice: FuelChoice };
+
 function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function readNoticeDay(key: string | null): string | null {
+function fuelGateOf(usage: DiscoveryUsage, pick: FuelPick | null): FuelGate {
+  if (usage.nextReply !== "paid") return "open";
+  const choice = pick?.day === utcDay() ? pick.choice : null;
+  if (choice === "fuel") return "open";
+  return choice === "wait" ? "wait" : "notice";
+}
+
+function sendableReply(usage: DiscoveryUsage, pick: FuelPick | null): DiscoveryUsage["nextReply"] {
+  return fuelGateOf(usage, pick) === "open" ? usage.nextReply : "unavailable";
+}
+
+function readFuelPick(key: string | null): FuelPick | null {
   if (!key) return null;
   try {
-    return localStorage.getItem(key);
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (saved === null || typeof saved !== "object") return null;
+    const { day, choice } = saved as Partial<FuelPick>;
+    return typeof day === "string" && (choice === "wait" || choice === "fuel") ? { day, choice } : null;
   } catch {
     return null;
   }
 }
 
-function writeNoticeDay(key: string | null, day: string) {
+function writeFuelPick(key: string | null, pick: FuelPick) {
   if (!key) return;
   try {
-    localStorage.setItem(key, day);
+    localStorage.setItem(key, JSON.stringify(pick));
   } catch {
     return;
   }
@@ -287,7 +305,7 @@ export function useDiscovery(
 ): DiscoveryController {
   const [saved] = useState(() => readDraft(draftKey));
   const noticeKey = draftKey === null ? null : `${draftKey}:fuel-notice`;
-  const [noticeDay, setNoticeDay] = useState(() => readNoticeDay(noticeKey));
+  const [fuelPick, setFuelPick] = useState(() => readFuelPick(noticeKey));
   const [brief, setBrief] = useState(initial.brief);
   const [files, setFiles] = useState(initial.files);
   const [usage, setUsage] = useState(initial.usage);
@@ -323,9 +341,11 @@ export function useDiscovery(
   const adding = useRef(false);
   const confirmationRef = useRef(confirmation);
   const usageRef = useRef(usage);
+  const fuelPickRef = useRef(fuelPick);
   const shownGeneration = useRef(0);
   confirmationRef.current = confirmation;
   usageRef.current = usage;
+  fuelPickRef.current = fuelPick;
   briefRef.current = brief;
   draftsRef.current = drafts;
   composerRef.current = composerText;
@@ -423,7 +443,7 @@ export function useDiscovery(
   const plan = replyPlan(
     answersFromDrafts(drafts, sendable.filter((question) => !confirming.includes(question))),
     bound === null ? composerText.trim() : "",
-    usage.nextReply,
+    sendableReply(usage, fuelPick),
   );
   const savesOnly = confirming.length > 0 && plan.answers.length === 0 && plan.note.length === 0;
   const changing = bound !== null && reopened.includes(bound) ? brief.questions.find((item) => item.id === bound) : undefined;
@@ -635,7 +655,7 @@ export function useDiscovery(
     const { answers, note } = replyPlan(
       answersFromDrafts(draftsRef.current, ready.filter((question) => !confirmed.includes(question))),
       boundAtSend === null ? sentComposer.trim() : "",
-      usageRef.current.nextReply,
+      sendableReply(usageRef.current, fuelPickRef.current),
     );
     const composerSent = boundAtSend === null ? note.length > 0 : answers.some((answer) => answer.questionId === boundAtSend);
     const progressNow = progressOf(briefRef.current);
@@ -760,11 +780,11 @@ export function useDiscovery(
     composerText,
     canSend,
     paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
-    fuelNotice: usage.nextReply === "paid" && noticeDay !== utcDay(),
-    dismissFuelNotice() {
-      const day = utcDay();
-      setNoticeDay(day);
-      writeNoticeDay(noticeKey, day);
+    fuelGate: fuelGateOf(usage, fuelPick),
+    chooseFuel(choice) {
+      const pick = { day: utcDay(), choice };
+      setFuelPick(pick);
+      writeFuelPick(noticeKey, pick);
     },
     heldBack: plan.held,
     refusal,

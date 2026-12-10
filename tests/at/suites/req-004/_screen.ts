@@ -309,6 +309,7 @@ export class DiscoveryPage {
     fuelBarCount: (): Promise<number> => this.page.count([{ testId: 'fuel-bar' }]),
     fuelBarLabel: async (): Promise<string> => (await this.page.attribute([{ testId: 'fuel-bar' }], 'aria-label')) ?? '',
     limitsLinkBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'open-limits' }], 'Reply limits'),
+    useFuel: (): Promise<void> => this.page.click([landmark('button', TEXT.usageLine.useFuel)]),
   };
 
   readonly fuelNotice = {

@@ -211,7 +211,7 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
-  const line = usageLine(discovery.usage, discovery.paidSend);
+  const line = usageLine(discovery.usage, discovery.paidSend, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
     setAccountOpen(false);
@@ -320,14 +320,15 @@ function Loaded({
     </div>
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
-      {discovery.fuelNotice ? (
+      {discovery.fuelGate === "notice" ? (
         <FuelNotice
           grant={discovery.usage.dailyGrant}
           fuel={fuelLeft(discovery.usage)}
-          onClose={discovery.dismissFuelNotice}
+          onWait={() => discovery.chooseFuel("wait")}
+          onGo={() => discovery.chooseFuel("fuel")}
         />
       ) : (
-        <UsageLine line={line} reset={reset} onOpen={openLimits} />
+        <UsageLine line={line} reset={reset} onOpen={openLimits} onUseFuel={() => discovery.chooseFuel("fuel")} />
       )}
       <Composer
         text={discovery.composerText}

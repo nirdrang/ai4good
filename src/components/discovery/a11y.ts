@@ -119,6 +119,11 @@ export const TEXT = {
         : "No free replies left today. Your draft stays.",
     fuel: (fuel: string) => `Using fuel · ${fuel} left`,
     fuelFree: (fuel: string) => `Using fuel · ${fuel} left · no charge`,
+    fuelWait: (reset: string) =>
+      reset.length > 0
+        ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
+        : "No free replies left today. Your draft stays; free replies return tomorrow.",
+    useFuel: "Use fuel instead",
   },
   fuelBar: (fuel: string) => `Fuel left: ${fuel}`,
   fuelSwitch: {

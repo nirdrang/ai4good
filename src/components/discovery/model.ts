@@ -519,10 +519,12 @@ export type UsageTone = "green" | "yellow" | "red";
 export type UsageLine =
   | { kind: "free"; left: number; grant: number }
   | { kind: "free-none" }
+  | { kind: "fuel-wait" }
   | { kind: "fuel"; fuelLeft: string; fill: number; tone: UsageTone; charged: boolean };
 
-export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
+export function usageLine(usage: DiscoveryUsage, charged: boolean, waiting: boolean): UsageLine {
   if (usage.nextReply === "paid") {
+    if (waiting) return { kind: "fuel-wait" };
     const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
     return { kind: "fuel", fuelLeft: formatUsd(usage.availableMicros), fill: fuelFill(usage), tone: gaugeTone(consumed), charged };
   }
