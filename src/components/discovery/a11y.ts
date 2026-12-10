@@ -142,6 +142,7 @@ export const TEXT = {
   ],
   acceptedTypes: "A PDF or a picture (PNG, JPEG, GIF or WebP).",
   fileType: "Add a PDF or a picture (PNG, JPEG, GIF or WebP).",
+  fileSpreadsheet: "Spreadsheets can't be added yet. Save it as a PDF, or take a screenshot, and add that.",
   sampleData: "Use sample or redacted data, not real records. ai4good and your volunteer will see it.",
   fileLimit: "Free projects can add 3 files in the planning chat.",
   fileLimitFull: "Free projects can add 3 files in the planning chat. Open a file to remove it and free a place.",

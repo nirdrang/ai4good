@@ -19,7 +19,7 @@ const THANKS =
   "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start.";
 
 const FILE_KINDS = GIVEN["first-reply"].fileKinds;
-const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files. It is free.`;
+const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files, ${GIVEN["first-reply"].fileFormat}. It is free.`;
 
 const QUESTIONS_INTRO = "Each question has my suggestion, but you decide.";
 

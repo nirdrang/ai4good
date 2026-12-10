@@ -170,6 +170,13 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
   });
 }
 
+export function isSpreadsheet(file: { name: string; type: string }): boolean {
+  return (
+    /\.(csv|tsv|xls|xlsx|xlsm|ods|numbers)$/i.test(file.name) ||
+    /csv|tab-separated|spreadsheet|ms-excel/i.test(file.type)
+  );
+}
+
 export type FileBarTone = "reading";
 
 export type FileRowView = {

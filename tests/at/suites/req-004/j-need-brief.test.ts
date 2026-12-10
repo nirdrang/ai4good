@@ -251,6 +251,7 @@ atTest('AT-004.65', 'the first reply asks for files while fewer than three exist
       if (screen.backend) expect(text, 'the first reply names files that fit this need').toMatch(/Files that would help this need: \S/);
       else for (const kind of given.fileKinds) expect(text, `the first reply names ${kind}`).toContain(kind);
       expect(text, 'the first reply points to Add a file').toContain('Add a file');
+      expect(text, 'the first reply says to add it as a PDF or a picture').toContain(given.fileFormat);
       expect(await screen.files.addVisible(), 'Add a file is on the screen').toBe(true);
       if (screen.backend) {
         const before = await screen.backend.read();

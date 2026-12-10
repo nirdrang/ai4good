@@ -67,6 +67,11 @@ export async function expectChooser(screen: DiscoveryPage, finePointer: boolean)
   expect(text, 'the chooser lists the accepted types').toContain(TEXT.acceptedTypes);
   expect(text, 'the chooser shows the sample-data sentence').toContain(TEXT.sampleData);
   expect(await screen.chooser.visible(), 'Add a file names the chooser').toBe(true);
+  await screen.files.choose({ name: 'volunteer-rota.csv', mimeType: 'text/csv', base64: Buffer.from('name,shift\nSam,Sunday').toString('base64') });
+  await eventually('a spreadsheet is refused with a way to add it', () => screen.chooser.text(), (value) => value.includes(TEXT.fileSpreadsheet));
+  await screen.files.choose({ name: 'kitchen-rules.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: Buffer.from('rules').toString('base64') });
+  const other = await eventually('another refused type gets the PDF-or-picture message', () => screen.chooser.text(), (value) => value.includes(TEXT.fileType));
+  expect(other, 'only a spreadsheet gets the spreadsheet help').not.toContain(TEXT.fileSpreadsheet);
 }
 
 export async function readRotaUntilReady(screen: DiscoveryPage): Promise<void> {

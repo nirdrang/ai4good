@@ -22,6 +22,7 @@ import {
   draftFromReply,
   fileReadView,
   fileRows,
+  isSpreadsheet,
   latestAsks,
   messageLead,
   newerBrief,
@@ -527,7 +528,8 @@ export function useDiscovery(
     try {
       const result = await tracked(port.addFile(file));
       if (!result.ok) {
-        setFileNotice(result.refusal.reason);
+        const spreadsheet = result.refusal.kind === "unsupported-file-type" && isSpreadsheet(file);
+        setFileNotice(spreadsheet ? TEXT.fileSpreadsheet : result.refusal.reason);
         return;
       }
       setPanel(null);
