@@ -317,6 +317,16 @@ atTest(
       for (const viewport of SIZES) {
         await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
           await expectChooser(screen, viewport === 'desktop');
+          if (viewport === 'desktop') {
+            for (const name of ['rota.xlsb', 'rota.xltx', 'rota.xlsm', 'rota.xltm', 'rota.xlt']) {
+              for (const mimeType of ['application/octet-stream', '']) {
+                await screen.files.choose({ name: 'kitchen-rules.docx', mimeType: 'application/octet-stream', base64: Buffer.from('rules').toString('base64') });
+                await eventually('another refused type gets the PDF-or-picture message', () => screen.chooser.text(), (value) => value.includes(TEXT.fileType));
+                await screen.files.choose({ name, mimeType, base64: Buffer.from('fixture file body').toString('base64') });
+                await eventually(`${name} sent as "${mimeType}" is refused with the spreadsheet help`, () => screen.chooser.text(), (value) => value.includes(TEXT.fileSpreadsheet));
+              }
+            }
+          }
           await screen.chooser.cancel();
           expect(await screen.files.text(), 'Cancel adds nothing: the count stays 0 of 3 added').toContain('0 of 3 added');
           expect(await screen.files.has('volunteer-rota.pdf'), 'Cancel adds nothing: volunteer-rota.pdf is not listed').toBe(false);
