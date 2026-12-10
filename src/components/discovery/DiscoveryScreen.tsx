@@ -12,6 +12,7 @@ import {
   confirmationCurrent,
   currentQuestions,
   fileRows,
+  fuelLeft,
   importanceText,
   progressOf,
   questionRows,
@@ -24,7 +25,7 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 
@@ -315,11 +316,19 @@ function Loaded({
     </div>
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
-      <UsageLine line={line} reset={reset} onOpen={openLimits} />
+      {discovery.fuelNotice ? (
+        <FuelNotice
+          grant={discovery.usage.dailyGrant}
+          fuel={fuelLeft(discovery.usage)}
+          onWait={discovery.dismissFuelNotice}
+          onContinue={discovery.dismissFuelNotice}
+        />
+      ) : (
+        <UsageLine line={line} reset={reset} onOpen={openLimits} />
+      )}
       <Composer
         text={discovery.composerText}
         canSend={discovery.canSend}
-        paid={discovery.paidSend}
         sendNote={discovery.heldBack > 0 && discovery.canSend ? TEXT.keptOpenOnly(discovery.heldBack) : null}
         answering={discovery.answering?.text ?? null}
         placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}

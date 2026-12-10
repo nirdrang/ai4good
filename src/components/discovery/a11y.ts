@@ -45,6 +45,7 @@ export const SCREEN = {
   findVolunteer: { role: "button", name: "Find a volunteer" },
   chat: { role: "region", name: "Planning chat" },
   limits: { role: "region", name: "Reply limits" },
+  fuelSwitch: { role: "region", name: "Free replies used" },
   limitsFull: { role: "dialog", name: "Reply limits" },
   status: { role: "region", name: "Project status" },
   publishPreview: { role: "region", name: "What volunteers will see" },
@@ -116,9 +117,18 @@ export const TEXT = {
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
-    paid: (fuel: string) => `${fuel} fuel left · paid reply`,
-    paidFree: (fuel: string) => `${fuel} fuel left · no charge`,
+    fuel: (fuel: string) => `Using fuel · ${fuel} left`,
+    fuelFree: (fuel: string) => `Using fuel · ${fuel} left · no charge`,
   },
+  fuelBar: (fuel: string) => `Fuel left: ${fuel}`,
+  fuelSwitch: {
+    title: (grant: number) => `Your ${grant} free replies for today are used`,
+    body: (fuel: string) =>
+      `From now on, replies use your project fuel (${fuel} left). Free replies come back tomorrow.`,
+    wait: "Wait until tomorrow",
+    go: "Continue with fuel",
+  },
+  usedToday: (amount: string) => `Used today: ${amount}`,
   limitsHeadline: (left: number) => `${left} free ${left === 1 ? "reply" : "replies"} left today`,
   limitsRules: [
     "Each answer you send, and the AI's reply to it, uses one free reply. Keeping a question open with “I'm not sure yet” is free.",
@@ -161,7 +171,6 @@ export const TEXT = {
   buyFuel: "Buy fuel",
   buyFuelNote: "The minimum is $50. Fuel does not add free replies.",
   send: "Send",
-  sendPaid: "Send paid reply",
   keptOpenOnly: (held: number) =>
     `Send sends only “${NAME.notSure}” at no charge. ${held === 1 ? "Your other answer stays" : "Your other answers stay"} as a draft.`,
   saveChange: "Save change",

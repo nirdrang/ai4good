@@ -152,6 +152,7 @@ function charge(usage: DiscoveryUsage): { usage: DiscoveryUsage; charge: Discove
   } else {
     next.availableMicros -= next.holdMicros;
     next.settledMicros += next.holdMicros;
+    next.spentTodayMicros = (next.spentTodayMicros ?? 0) + next.holdMicros;
   }
   next.nextReply = replyKind(next);
   const part: DiscoveryUIMessage["parts"][number] =

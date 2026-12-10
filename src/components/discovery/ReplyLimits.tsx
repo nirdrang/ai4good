@@ -1,5 +1,6 @@
 import type { DiscoveryUsage } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SCREEN, TEXT } from "./a11y";
 import type { UsageLine as Line } from "./model";
@@ -14,14 +15,19 @@ function lineText(line: Line, reset: string): string {
       return TEXT.usageLine.free(line.left, line.grant);
     case "free-none":
       return TEXT.usageLine.freeNone(reset);
-    case "paid":
-      return line.charged ? TEXT.usageLine.paid(line.fuelLeft) : TEXT.usageLine.paidFree(line.fuelLeft);
+    case "fuel":
+      return line.charged ? TEXT.usageLine.fuel(line.fuelLeft) : TEXT.usageLine.fuelFree(line.fuelLeft);
   }
 }
 
 function toneClass(line: Line): string {
-  if (line.kind !== "paid" || line.tone === "green") return "text-foreground";
+  if (line.kind !== "fuel" || line.tone === "green") return "text-foreground";
   return line.tone === "red" ? "text-usage-stop" : "text-usage-warn";
+}
+
+function fillClass(line: Line): string {
+  if (line.kind !== "fuel" || line.tone === "green") return "bg-usage-ok";
+  return line.tone === "red" ? "bg-usage-stop" : "bg-usage-warn";
 }
 
 export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; onOpen(): void }) {
@@ -30,6 +36,16 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
       <span data-testid="usage-line" className={`min-w-0 ${toneClass(line)}`}>
         {lineText(line, reset)}
       </span>
+      {line.kind === "fuel" ? (
+        <span
+          role="img"
+          aria-label={TEXT.fuelBar(line.fuelLeft)}
+          data-testid="fuel-bar"
+          className="ml-auto block h-2 w-14 shrink-0 overflow-hidden rounded-full bg-muted"
+        >
+          <span className={`block h-full ${fillClass(line)}`} style={{ width: `${Math.round(line.fill * 1000) / 10}%` }} />
+        </span>
+      ) : null}
       <Button
         type="button"
         variant="link"
@@ -40,6 +56,37 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
         {TEXT.replyLimits}
       </Button>
     </div>
+  );
+}
+
+export function FuelNotice({
+  grant,
+  fuel,
+  onWait,
+  onContinue,
+}: {
+  grant: number;
+  fuel: string;
+  onWait(): void;
+  onContinue(): void;
+}) {
+  return (
+    <section role={SCREEN.fuelSwitch.role} aria-label={SCREEN.fuelSwitch.name} className="min-w-0 shrink-0">
+      <Card>
+        <CardContent className="flex flex-col gap-2 p-3">
+          <p className="m-0 text-base font-semibold">{TEXT.fuelSwitch.title(grant)}</p>
+          <p className="m-0 text-sm">{TEXT.fuelSwitch.body(fuel)}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onWait}>
+              {TEXT.fuelSwitch.wait}
+            </Button>
+            <Button type="button" className="h-auto min-h-11" onClick={onContinue}>
+              {TEXT.fuelSwitch.go}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </section>
   );
 }
 

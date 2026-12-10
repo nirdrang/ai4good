@@ -168,10 +168,7 @@ export class DiscoveryPage {
       const calls = this.backend ? await this.backend.modelCalls() : [];
       const replies = [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.aiReply)];
       const replyCount = this.backend ? await this.page.count(replies) : 0;
-      const root = landmark(SCREEN.composer.role, SCREEN.composer.name);
-      const paid = [root, landmark('button', TEXT.sendPaid)];
-      const free = [root, landmark('button', TEXT.send)];
-      await this.page.click((await this.page.count(paid)) > 0 ? paid : free);
+      await this.page.click([landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)]);
       const article = [
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
         landmark('article', NAME.aiReply, 'last'),
@@ -309,8 +306,23 @@ export class DiscoveryPage {
     line: (): Promise<string> => readText(this.page, [{ testId: 'usage-line' }]),
     lineCount: (): Promise<number> => this.page.count([{ testId: 'usage-line' }]),
     lineBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'usage-line' }], 'the usage line'),
+    fuelBarCount: (): Promise<number> => this.page.count([{ testId: 'fuel-bar' }]),
+    fuelBarLabel: async (): Promise<string> => (await this.page.attribute([{ testId: 'fuel-bar' }], 'aria-label')) ?? '',
     limitsLinkBox: (): Promise<Box> => waitBox(this.page, [{ testId: 'open-limits' }], 'Reply limits'),
   };
+
+  readonly fuelNotice = {
+    visible: (): Promise<boolean> => this.page.visible([landmark(SCREEN.fuelSwitch.role, SCREEN.fuelSwitch.name)]),
+    text: (): Promise<string> => readText(this.page, [landmark(SCREEN.fuelSwitch.role, SCREEN.fuelSwitch.name)]),
+    wait: (): Promise<void> => this.closeFuelNotice(TEXT.fuelSwitch.wait),
+    go: (): Promise<void> => this.closeFuelNotice(TEXT.fuelSwitch.go),
+  };
+
+  private async closeFuelNotice(button: string): Promise<void> {
+    const root = landmark(SCREEN.fuelSwitch.role, SCREEN.fuelSwitch.name);
+    await this.page.click([root, landmark('button', button)]);
+    await eventually(`${button} closes the notice`, () => this.page.visible([root]), (open) => open === false);
+  }
 
   readonly limits = {
     open: async (): Promise<void> => {
@@ -625,12 +637,7 @@ export class DiscoveryPage {
   };
 
   async sendBox(): Promise<Box> {
-    const paid = landmark('button', TEXT.sendPaid);
-    const free = landmark('button', TEXT.send);
-    if ((await this.page.count([landmark(SCREEN.composer.role, SCREEN.composer.name), paid])) > 0) {
-      return waitBox(this.page, [landmark(SCREEN.composer.role, SCREEN.composer.name), paid], TEXT.sendPaid);
-    }
-    return waitBox(this.page, [landmark(SCREEN.composer.role, SCREEN.composer.name), free], TEXT.send);
+    return waitBox(this.page, [landmark(SCREEN.composer.role, SCREEN.composer.name), landmark('button', TEXT.send)], TEXT.send);
   }
 
   filePanel(name: string) {

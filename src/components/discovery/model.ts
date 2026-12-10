@@ -164,8 +164,6 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
         for (const topic of part.data.topics) filed.push(topic.title);
       } else if (part.type === "data-charge" && part.data.kind === "free") {
         receipt = TEXT.freeReceipt;
-      } else if (part.type === "data-charge" && part.data.kind === "paid") {
-        receipt = paidReceipt(part.data.usageMicros, part.data.feeMicros);
       }
     }
     return [{ id: message.id, role: message.role, paragraphs, filed, receipt }];
@@ -286,11 +284,6 @@ function formatUsd(micros: number): string {
   }
   const digits = String(fraction).padStart(6, "0").replace(/0+$/, "");
   return `${sign}$${whole}.${digits}`;
-}
-
-function paidReceipt(usageMicros: number, feeMicros: number): string {
-  const total = formatUsd(usageMicros + feeMicros);
-  return `${formatUsd(usageMicros)} AI usage + ${formatUsd(feeMicros)} platform fee = ${total} total`;
 }
 
 export function sourceText(source: BriefSource): string {
@@ -519,12 +512,12 @@ export type UsageTone = "green" | "yellow" | "red";
 export type UsageLine =
   | { kind: "free"; left: number; grant: number }
   | { kind: "free-none" }
-  | { kind: "paid"; fuelLeft: string; tone: UsageTone; charged: boolean };
+  | { kind: "fuel"; fuelLeft: string; fill: number; tone: UsageTone; charged: boolean };
 
 export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
   if (usage.nextReply === "paid") {
     const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
-    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed), charged };
+    return { kind: "fuel", fuelLeft: formatUsd(usage.availableMicros), fill: fuelFill(usage), tone: gaugeTone(consumed), charged };
   }
   if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
   return { kind: "free", left: usage.dailyLeft, grant: usage.dailyGrant };
@@ -548,8 +541,18 @@ function freeFill(usage: DiscoveryUsage): number {
   return Math.min(1, Math.max(0, left / grant));
 }
 
+function fuelFill(usage: DiscoveryUsage): number {
+  if (usage.allocationMicros <= 0) return 0;
+  return Math.min(1, Math.max(0, usage.availableMicros / usage.allocationMicros));
+}
+
+export function fuelLeft(usage: DiscoveryUsage): string {
+  return formatUsd(usage.availableMicros);
+}
+
 export type UsageView = {
   headline: string;
+  spentToday: string | null;
   values: { daily: string; fuel: string };
   bar: { free: number; fuel: number; label: string; freeTone: UsageTone; fuelTone: UsageTone };
   footer: string;
@@ -591,16 +594,14 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
   }
   return {
     headline,
+    spentToday: usage.spentTodayMicros === undefined ? null : formatUsd(usage.spentTodayMicros),
     values: {
       daily: `${usage.dailyLeft} of ${usage.dailyGrant}`,
       fuel,
     },
     bar: {
       free: freeFill(usage),
-      fuel:
-        usage.allocationMicros > 0
-          ? Math.min(1, Math.max(0, usage.availableMicros / usage.allocationMicros))
-          : 0,
+      fuel: fuelFill(usage),
       label: `${freeTitle} ${freeCount}. Paid fuel ${fuel}.`,
       freeTone,
       fuelTone: usage.nextReply === "free" ? freeTone : fuelTone,

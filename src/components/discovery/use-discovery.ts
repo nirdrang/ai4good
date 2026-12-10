@@ -62,6 +62,8 @@ export type DiscoveryController = {
   composerText: string;
   canSend: boolean;
   paidSend: boolean;
+  fuelNotice: boolean;
+  dismissFuelNotice(): void;
   heldBack: number;
   refusal: { kind: string; reason: string } | null;
   reopened: readonly string[];
@@ -203,6 +205,28 @@ function writeDraft(key: string | null, draft: SavedDraft) {
   }
 }
 
+function utcDay(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readNoticeDay(key: string | null): string | null {
+  if (!key) return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeNoticeDay(key: string | null, day: string) {
+  if (!key) return;
+  try {
+    localStorage.setItem(key, day);
+  } catch {
+    return;
+  }
+}
+
 type SavedReviewEdit = { editingId: string; draft: string; editBase: number } | null;
 
 function readReviewEdit(key: string | null): SavedReviewEdit {
@@ -261,6 +285,8 @@ export function useDiscovery(
   oneBox = false,
 ): DiscoveryController {
   const [saved] = useState(() => readDraft(draftKey));
+  const noticeKey = draftKey === null ? null : `${draftKey}:fuel-notice`;
+  const [noticeDay, setNoticeDay] = useState(() => readNoticeDay(noticeKey));
   const [brief, setBrief] = useState(initial.brief);
   const [files, setFiles] = useState(initial.files);
   const [usage, setUsage] = useState(initial.usage);
@@ -732,6 +758,12 @@ export function useDiscovery(
     composerText,
     canSend,
     paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
+    fuelNotice: usage.nextReply === "paid" && noticeDay !== utcDay(),
+    dismissFuelNotice() {
+      const day = utcDay();
+      setNoticeDay(day);
+      writeNoticeDay(noticeKey, day);
+    },
     heldBack: plan.held,
     refusal,
     reopened,

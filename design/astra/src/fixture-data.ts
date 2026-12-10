@@ -315,6 +315,7 @@ function usage(): DiscoveryUsage {
     allocationMicros: 10_000_000,
     settledMicros: 0,
     holdMicros: 250_000,
+    spentTodayMicros: 0,
     nextResetAt: "2026-09-30T00:00:00.000Z",
     nextReply: "free",
   };
@@ -422,6 +423,7 @@ function midUsage(paid: boolean): DiscoveryUsage {
         allocationMicros: 10_000_000,
         settledMicros: 8_400_000,
         holdMicros: 250_000,
+        spentTodayMicros: 0,
         nextResetAt: null,
         nextReply: "paid",
       }
@@ -433,6 +435,7 @@ function midUsage(paid: boolean): DiscoveryUsage {
         allocationMicros: 10_000_000,
         settledMicros: 0,
         holdMicros: 250_000,
+        spentTodayMicros: 0,
         nextResetAt: "2026-09-30T00:00:00.000Z",
         nextReply: "free",
       };
@@ -901,6 +904,7 @@ function dailyEmptyState(): DiscoveryState {
     allocationMicros: 10_000_000,
     settledMicros: 0,
     holdMicros: 250_000,
+    spentTodayMicros: 0,
     nextResetAt: "2026-09-30T00:00:00.000Z",
     nextReply: "unavailable",
   };

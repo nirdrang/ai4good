@@ -148,8 +148,8 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
   if (usage.includes('Next reply is paid')) {
-    expect(line, 'in paid mode the usage line shows the fuel left').toMatch(/\$\d+\.\d{2} fuel left/);
-    expect(line, 'in paid mode the usage line says paid reply').toContain('paid reply');
+    expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
+    expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
     expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
   }

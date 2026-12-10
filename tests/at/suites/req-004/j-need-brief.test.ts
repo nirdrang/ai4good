@@ -27,6 +27,7 @@ import { pdfFromText } from '../../harness/pdf.ts';
 const withDiscovery = discoveryScreens();
 const SCHEMES = ['light', 'dark'] as const;
 const SIZES = ['desktop', 'phone'] as const;
+const fuelIn = (line: string): string => /\$\d+\.\d{2}/.exec(line)?.[0] ?? '';
 
 atTest('AT-004.61', 'the live brief updates from each reply with importance', { surface: 'ui', timeoutMs: { loop: 120_000, integration: 900_000 } }, {
   default: async (ctx) => {
@@ -666,11 +667,13 @@ atTest(
         for (const colorScheme of SCHEMES) {
           for (const viewport of SIZES) {
             await withDiscovery(ctx, { scenario, viewport, colorScheme }, async (screen) => {
+              if (scenario === 'mid-interview-paid') await screen.fuelNotice.go();
               await expectUsage(screen);
             });
           }
         }
         await withDiscovery(ctx, { scenario, viewport: 'narrow' }, async (screen) => {
+          if (scenario === 'mid-interview-paid') await screen.fuelNotice.go();
           await expectUsage(screen);
           await screen.brief.back();
           await expectInside(screen);
@@ -1264,21 +1267,20 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
       }
       if (viewport === 'phone') {
         await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
-          const before = await screen.usage.line();
-          const fuel = before.split(' ')[0];
+          await screen.fuelNotice.go();
+          const fuel = fuelIn(await screen.usage.line());
           const [owner, info] = GIVEN['mid-interview-paid'].open;
           await screen.chat.question(owner.question).pick(owner.other);
-          expect(await screen.composer.sendText(), 'an answer in the box is a paid reply').toBe(TEXT.sendPaid);
+          expect(await screen.usage.line(), 'an answer in the box uses fuel').toBe(TEXT.usageLine.fuel(fuel));
           await screen.chat.question(info.question).pick(NAME.notSure);
-          expect(await screen.composer.sendText(), 'the charge follows only the kept-open answer in the box').toBe(TEXT.send);
-          expect(await screen.usage.line(), 'on a fresh load the line follows the kept-open send').toBe(TEXT.usageLine.paidFree(fuel));
+          expect(await screen.usage.line(), 'on a fresh load the line follows the kept-open send').toBe(TEXT.usageLine.fuelFree(fuel));
           await screen.composer.press();
           const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
           expect(kept, 'the answer held on its card is not sent').not.toContain(owner.other);
           await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
-          expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+          expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.fuel(fuel));
           expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(owner.other);
-          expect(await screen.composer.sendText(), 'the held answer is a paid reply when it is sent').toBe(TEXT.sendPaid);
+          expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);
         });
         await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
           const [owner] = GIVEN['mid-interview-paid'].open;
@@ -1298,6 +1300,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport, pace: 'demo' }, async (screen) => {
           const [owner] = GIVEN['mid-interview-paid'].open;
           const dollars = (text: string, pattern = /\$(\d+\.\d\d)/) => Number(pattern.exec(text)?.[1]);
+          await screen.fuelNotice.go();
           const before = dollars(await screen.usage.line());
           await screen.chat.question(owner.question).pick(owner.other);
           await screen.composer.press();
@@ -1309,6 +1312,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         });
       }
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        await screen.fuelNotice.go();
         const [owner, info] = GIVEN['mid-interview-paid'].open;
         const infoCard = screen.chat.question(info.question);
         await screen.chat.question(owner.question).pick(owner.other);
@@ -1322,20 +1326,33 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await ownerCard.saveChange();
         const card = await eventually('the dependent answer needs review', () => infoCard.text(), (text) => text.includes(BRIEF_STATUS.needsReview));
         expect(card, 'the card says which change it depends on').toContain(TEXT.review.reopenedBy(owner.title));
-        const fuel = (await screen.usage.line()).split(' ')[0];
+        const fuel = fuelIn(await screen.usage.line());
         const calls = await screen.modelCalls();
         await infoCard.pick(info.suggested);
-        expect(await screen.composer.sendText(), 'keeping the same answer is not a paid reply').toBe(TEXT.send);
-        expect(await screen.usage.line(), 'the line says keeping the answer costs nothing').toBe(TEXT.usageLine.paidFree(fuel));
+        expect(await screen.usage.line(), 'the line says keeping the answer costs nothing').toBe(TEXT.usageLine.fuelFree(fuel));
         await screen.composer.press();
         await eventually('the kept answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptAnswer(info.title, info.suggested)));
         await eventually('the reviewed answer leaves the chat', () => infoCard.isAsked(), (asked) => !asked);
         expect(await screen.modelCalls(), 'keeping the answer makes no model call').toEqual(calls);
-        expect(await screen.usage.line(), 'keeping the answer spends no fuel').toBe(TEXT.usageLine.paid(fuel));
+        expect(await screen.usage.line(), 'keeping the answer spends no fuel').toBe(TEXT.usageLine.fuel(fuel));
       });
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        const notice = await screen.fuelNotice.text();
+        expect(notice, 'with the free replies used, one notice says so').toContain(TEXT.fuelSwitch.title(10));
+        expect(notice, 'the notice names the fuel left and that free replies come back').toContain(TEXT.fuelSwitch.body('$1.60'));
+        expect(await screen.usage.lineCount(), 'the notice stands in for the usage line').toBe(0);
+        expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);
+        await screen.fuelNotice.go();
+        expect(await screen.fuelNotice.visible(), 'Continue with fuel hides the notice').toBe(false);
         const line = await screen.usage.line();
-        expect(line, 'in paid mode the line shows the fuel left').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);
+        expect(line, 'in paid mode the line says fuel is in use and shows the fuel left').toBe(TEXT.usageLine.fuel('$1.60'));
+        expect(await screen.usage.fuelBarCount(), 'a small fuel bar sits on the line').toBe(1);
+        expect(await screen.usage.fuelBarLabel(), 'the bar names the fuel left').toBe(TEXT.fuelBar('$1.60'));
+        const lineBox = await screen.usage.lineBox();
+        expect(lineBox.y + lineBox.height, 'the fuel line sits above the message box').toBeLessThanOrEqual((await screen.composer.messageBox()).y + 0.5);
+        await screen.reload();
+        expect(await screen.usage.line(), 'after a reload the fuel line is back').toBe(line);
+        expect(await screen.fuelNotice.visible(), 'the notice shows once a day').toBe(false);
         expect(await screen.usage.inChat()).toBe(0);
         await screen.limits.openFromLine();
         const values = await screen.limits.text();
@@ -1344,11 +1361,10 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await screen.limits.back();
         const mid = GIVEN['mid-interview-paid'];
         await screen.chat.question(mid.open[0].question).pick(NAME.notSure);
-        expect(await screen.composer.sendText(), 'an unchanged not-sure send is free, so Send does not say paid').toBe(TEXT.send);
-        expect(await screen.usage.line(), 'the line follows the free send').toMatch(/^\$\d+\.\d{2} fuel left · no charge$/);
+        expect(await screen.usage.line(), 'the line follows the free send').toBe(TEXT.usageLine.fuelFree('$1.60'));
         await screen.chat.question(mid.open[1].question).pick(mid.open[1].suggested);
-        expect(await screen.composer.sendText(), 'with an answer in it the send is a paid reply').toBe(TEXT.sendPaid);
-        expect(await screen.usage.line(), 'the line follows the paid send').toMatch(/^\$\d+\.\d{2} fuel left · paid reply$/);
+        expect(await screen.composer.sendText(), 'with an answer in it Send still names no price').toBe(TEXT.send);
+        expect(await screen.usage.line(), 'the line follows the paid send').toBe(TEXT.usageLine.fuel('$1.60'));
         const draft = 'Name and phone, and an emergency contact';
         await screen.composer.fill(draft);
         await screen.usage.buyFuel();
@@ -1356,7 +1372,33 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await screen.fuel.back();
         expect(await screen.composer.value(), 'Return to your project keeps the draft').toBe(draft);
       });
+      await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+        await screen.fuelNotice.wait();
+        expect(await screen.usage.line(), 'Wait until tomorrow hides the notice and leaves the fuel line').toBe(TEXT.usageLine.fuel('$1.60'));
+        const [owner] = GIVEN['mid-interview-paid'].open;
+        await screen.chat.question(owner.question).pick(owner.suggested);
+        expect(await screen.composer.sendDisabled(), 'after Wait until tomorrow a reply can still be sent').toBe(false);
+        const reply = await screen.composer.send();
+        expect(reply, 'a paid reply ends with no cost line').not.toMatch(/\$\d|AI usage|platform fee/);
+        expect(reply, 'a paid reply does not say it was free').not.toContain(TEXT.freeReceipt);
+        await eventually('the fuel line drops by what the reply used', () => screen.usage.line(), (line) => line === TEXT.usageLine.fuel('$1.35'));
+        expect(await screen.fuelNotice.visible(), 'a paid reply does not bring the notice back').toBe(false);
+        await screen.limits.openFromLine();
+        expect(await screen.limits.text(), 'Reply limits shows the fuel used today').toContain(TEXT.usedToday('$0.25'));
+        await screen.limits.back();
+      });
     }
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop' }, async (screen) => {
+      for (const [index, note] of ['Sundays are the hardest', 'Most volunteers are retired', 'Coordinators work part time'].entries()) {
+        expect(await screen.fuelNotice.visible(), 'no notice while free replies are left').toBe(false);
+        await screen.composer.fill(note);
+        await screen.composer.press();
+        if (index < 2) await eventually('the free count drops', () => screen.usage.line(), (line) => line === TEXT.usageLine.free(2 - index, 10));
+      }
+      await eventually('using the last free reply brings the notice', () => screen.fuelNotice.visible(), (open) => open);
+      expect(await screen.fuelNotice.text(), 'the notice names the fuel left').toContain(TEXT.fuelSwitch.body('$10.00'));
+      expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);
+    });
   },
 });
 
