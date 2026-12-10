@@ -120,6 +120,7 @@ export class DiscoveryPage {
     question: (text: string): QuestionGroupObject => questionGroup(this.page, text),
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
+    logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
     oneAtATime: (): Promise<void> =>
       this.page.click([
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),

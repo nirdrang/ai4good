@@ -517,8 +517,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
 export type UsageTone = "green" | "yellow" | "red";
 
 export type UsageLine =
-  | { kind: "none" }
-  | { kind: "free-low"; left: number }
+  | { kind: "free"; left: number; grant: number }
   | { kind: "free-none" }
   | { kind: "paid"; fuelLeft: string; tone: UsageTone; charged: boolean };
 
@@ -528,8 +527,7 @@ export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
     return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed), charged };
   }
   if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
-  if (usage.dailyLeft <= 3) return { kind: "free-low", left: usage.dailyLeft };
-  return { kind: "none" };
+  return { kind: "free", left: usage.dailyLeft, grant: usage.dailyGrant };
 }
 
 function gaugeTone(consumed: number): UsageTone {

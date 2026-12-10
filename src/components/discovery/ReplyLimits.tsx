@@ -10,10 +10,8 @@ const FULL_SCREEN =
 
 function lineText(line: Line, reset: string): string {
   switch (line.kind) {
-    case "none":
-      return "";
-    case "free-low":
-      return TEXT.usageLine.freeLow(line.left);
+    case "free":
+      return TEXT.usageLine.free(line.left, line.grant);
     case "free-none":
       return TEXT.usageLine.freeNone(reset);
     case "paid":
@@ -27,7 +25,6 @@ function toneClass(line: Line): string {
 }
 
 export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; onOpen(): void }) {
-  if (line.kind === "none") return null;
   return (
     <div className="flex min-w-0 items-center justify-between gap-2 text-sm leading-[18px]">
       <span data-testid="usage-line" className={`min-w-0 ${toneClass(line)}`}>

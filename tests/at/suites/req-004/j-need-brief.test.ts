@@ -1153,14 +1153,15 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
   },
 });
 
-atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits stays one tap away', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+atTest('AT-004.77', 'the usage line always counts the free replies left and Reply limits stays one tap away', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
   default: pendingUntilWired('AT-004.77'),
   loop: async (ctx) => {
     for (const viewport of SIZES) {
       await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
         expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);
-        expect(await screen.usage.lineCount(), 'with more than 3 free replies left there is no usage line').toBe(0);
-        expect(await screen.chatText(), 'no usage text shows in the chat').not.toContain('left today');
+        expect(await screen.usage.line(), 'with all 10 free replies left the line still counts them').toBe(TEXT.usageLine.free(10, 10));
+        expect(await screen.usage.lineCount(), 'one usage line shows').toBe(1);
+        expect(await screen.chat.logText(), 'no usage text shows in the conversation').not.toContain('left today');
         await screen.account.open();
         expect(await screen.account.limitsText(), 'the Account menu offers Reply limits with the free count').toBe(TEXT.accountLimits(10));
         await screen.account.openLimits();
@@ -1170,7 +1171,7 @@ atTest('AT-004.77', 'the usage line shows only near the limit and Reply limits s
       });
       await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
         expect(await screen.usage.inChat(), 'no usage card sits above the message box').toBe(0);
-        expect(await screen.usage.line(), 'the usage line gives the free replies left').toBe(TEXT.usageLine.freeLow(3));
+        expect(await screen.usage.line(), 'the usage line gives the free replies left').toBe(TEXT.usageLine.free(3, 10));
         const line = await screen.usage.lineBox();
         const box = await screen.composer.messageBox();
         expect(line.y + line.height, 'the usage line sits above the message box').toBeLessThanOrEqual(box.y + 0.5);

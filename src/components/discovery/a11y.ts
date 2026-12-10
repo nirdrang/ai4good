@@ -111,8 +111,7 @@ export const TEXT = {
   replyLimits: "Reply limits",
   accountLimits: (left: number) => `Reply limits · ${left} free today`,
   usageLine: {
-    freeLow: (left: number) =>
-      `Only ${left} ${left === 1 ? "free reply" : "free replies"} left today · no charge`,
+    free: (left: number, grant: number) => `Free reply · ${left} of ${grant} left today`,
     freeNone: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
@@ -124,7 +123,7 @@ export const TEXT = {
   limitsRules: [
     "Each answer you send, and the AI's reply to it, uses one free reply. Keeping a question open with “I'm not sure yet” is free.",
     "Reading files, editing your brief, keeping a question open with “I'm not sure yet”, and finishing are always free.",
-    "When 3 or fewer free replies are left, a short line above the message box tells you.",
+    "A short line above the message box shows how many free replies are left today.",
   ],
   acceptedTypes: "A PDF or a picture (PNG, JPEG, GIF or WebP).",
   fileType: "Add a PDF or a picture (PNG, JPEG, GIF or WebP).",

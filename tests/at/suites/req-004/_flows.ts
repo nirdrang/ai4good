@@ -151,8 +151,7 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
     expect(line, 'in paid mode the usage line shows the fuel left').toMatch(/\$\d+\.\d{2} fuel left/);
     expect(line, 'in paid mode the usage line says paid reply').toContain('paid reply');
   } else {
-    expect(line, 'near the limit the usage line counts the free replies left').toMatch(/Only \d free repl(?:y|ies) left today/);
-    expect(line, 'near the limit the usage line says no charge').toContain('no charge');
+    expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
   }
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
