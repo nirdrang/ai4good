@@ -12,12 +12,20 @@ volunteer has completed signup, the link is permanent: a database trigger refuse
   stated. The gate reads the `/auth/v1/user` answer: an entry of `identities[]` with `provider
   == "github"` and a non-blank `identity_data.user_name` (`extractGithubHandle` in
   `supabase/functions/_shared/github.ts`).
+- The volunteer completion sends no signer title and no authority statement. The
+  `acknowledgments` row it writes has a null `signer_title` and a null `authority_attestation`
+  (both columns are nullable; an NGO completion without them is refused by the database). The
+  wired screen sends `{accountType, acknowledgmentTextVersion}` only; see
+  [sign-in-screen.md](sign-in-screen.md).
 - The refusal when a volunteer request carries an `organizationName` (a volunteer has no
   organization): 400 `invalid-request`. It is judged BEFORE the gate, so a request that carries
   a name never reaches the link check. The gate is judged before the acknowledgment and signer
   checks, so a request missing those fields still reports the link requirement.
 - The happy path needs a real linked GitHub identity, which needs the OAuth consent screen —
-  a human step. Agents drive the refusals; the happy path is founder-manual. On success the
+  a human step. Agents drive the refusals; the real consent is founder-manual. The sign-in
+  screen drive links an identity by operator SQL into `auth.identities` and finishes the
+  volunteer through the screen, which proves the screen and the null signer fields, not the
+  consent. On success the
   `volunteer_profiles` row carries `github_handle`, `top_languages`, `repository_count`,
   `contribution_summary` and `imported_at`, written in the completion's transaction.
 - The permanence rule: `volunteer_github_identity_is_permanent`, a BEFORE DELETE trigger on
