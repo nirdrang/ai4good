@@ -50,7 +50,7 @@ export function fileExamplesSentence(examples: readonly string[]): string {
   return `Files that would help this need: ${list}.`;
 }
 
-export const DISCOVERY_READY_SENTENCE = 'Discovery is ready for review. I have stopped asking questions.';
+export const DISCOVERY_READY_SENTENCE = 'The planning chat is ready for review. I have stopped asking questions.';
 
 export const DISCOVERY_FILE_LIMIT = 3;
 

@@ -433,6 +433,46 @@ atTest(
 );
 
 atTest(
+  'AT-003.18',
+  'the intake form warns that the text will be public, and posting makes the intake card public at once',
+  OPTIONS,
+  {
+    default: async (ctx) => {
+      await withIntake(ctx, { scenario: 'intake-posted', viewport: 'desktop' }, async (screen) => {
+        await screen.click(testIds.projectsStartButton);
+        await screen.onView('Tell us what you need');
+        const notice = await screen.text(testIds.intakePublicNotice);
+        expect(notice, 'the form says the text will be public').toContain('The title, description and urgency will be public');
+        expect(notice, 'the form says anyone can read it').toContain('anyone can read them on the ai4good project list');
+        expect(notice, 'the form names what to leave out').toContain(
+          'Leave out names, contact details, addresses and health details of the people you help.',
+        );
+
+        const title = 'Volunteer driver rota';
+        const description = 'Our drivers swap shifts by text message and some deliveries are missed.';
+        await screen.fillForm(title, description, 'Urgent');
+        await screen.toReview();
+        await screen.post();
+        await screen.onView(`Planning chat · ${title}`);
+
+        await screen.click(testIds.accountButton);
+        await screen.click(testIds.signOut);
+        await screen.onView('You are signed out');
+        await screen.click(testIds.signedOutPublicList);
+        await screen.onView('Projects looking for help');
+        const card = await eventually('a signed-out reader sees the new card first on the public list', () => screen.text(testIds.publicIntakeCard, undefined, 0), (text) =>
+          text.includes(title),
+          TIER === 'integration' ? 60_000 : undefined,
+        );
+        for (const part of [title, description, 'Urgent: within a month', ORG, 'New request', 'Posted today']) {
+          expect(card, `the public card shows ${part}`).toContain(part);
+        }
+      });
+    },
+  },
+);
+
+atTest(
   'AT-003.25',
   'posting opens Discovery and the card leads the public list',
   OPTIONS,
@@ -607,6 +647,11 @@ atTest(
         await screen.gone(testIds.projectDeleteConfirm, 'keeping the project closes the question');
         await screen.focusOn(byId(testIds.projectDelete), 'focus returns to Delete the project');
         await screen.click(testIds.projectDelete);
+        await screen.click(testIds.accountButton);
+        const account = [{ role: 'dialog', name: 'Account' }];
+        await screen.page.press(account, 'Escape');
+        await eventually('Escape closes the Account dialog', () => screen.page.count(account), (count) => count === 0);
+        await screen.shows(testIds.projectDeleteConfirm, 'Escape in the Account dialog leaves the delete question open');
         await screen.click(testIds.projectDeleteYes);
         await screen.onView('Your projects');
         expect(await screen.text(testIds.homeNotice), 'the delete is confirmed').toContain('Project deleted');

@@ -1,3 +1,5 @@
+import { FILE_MAX_BYTES } from '../../../supabase/functions/_shared/discovery-files.ts';
+
 export interface AtConfigEntry {
   name: string;
   value: number | boolean | null;
@@ -101,10 +103,10 @@ export const AT_CONFIG = {
   },
   filePerFileSizeCapMb: {
     name: 'largest single uploaded project file',
-    value: 25,
+    value: FILE_MAX_BYTES / (1024 * 1024),
     unit: 'mb',
     source:
-      'founder 2026-08-07: sized for the realistic large case, a scanned PDF requirements document, and kept under the provider document limit so a file that uploads can always be read. Accepting a file Discovery cannot read would be worse than rejecting it, because the NGO would believe it had been understood.',
+      'FILE_MAX_BYTES in supabase/functions/_shared/discovery-files.ts, 10 MB since the file types and size caps work merged on 2026-10-25. It replaced the 25 MB set by the founder on 2026-08-07.',
   },
   filePerProjectSizeCapMb: {
     name: 'total uploaded file size per project',
