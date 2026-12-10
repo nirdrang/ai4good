@@ -1,8 +1,8 @@
 # AT-REQ-024 — Project Blockers (operational health, independent of lifecycle)
 
-Source: requirements/req-024.md (prd-mvp.md REQ-024, incl. d67/d69/d71 amendments). Dependencies: REQ-005.5, REQ-009, REQ-010, REQ-011, REQ-016, REQ-021.
+Source: requirements/req-024.md (prd-mvp.md REQ-024, incl. d67/d69/d71 amendments). Dependencies: REQ-005.5, REQ-010, REQ-011, REQ-016, REQ-021.
 
-**Boundary note:** REQ-024 owns blocker types, their raise/resolve/aging mechanics, and what each surface must show. Lifecycle independence is asserted state-side in AT-005.5.38; the showcase chip's card placement in AT-011.08; the page Q&A log display in AT-010.12/13; fuel-threshold detection in AT-009.14 — `[cross:]` here.
+**Boundary note:** REQ-024 owns blocker types, their raise/resolve/aging mechanics, and what each surface must show. Lifecycle independence is asserted state-side in AT-005.5.38; the showcase chip's card placement in AT-011.08; the page Q&A log display in AT-010.12/13; fuel-threshold detection in RM-66 — `[cross:]` here.
 
 ## A. Raising & resolving
 
@@ -16,7 +16,7 @@ Source: requirements/req-024.md (prd-mvp.md REQ-024, incl. d67/d69/d71 amendment
 
 ## B. Auto-raised types (singleton, in-place severity)
 
-- **AT-024.07 (P0)** — Given project fuel crossing 20% remaining (controlled fixture), When the monitor detects it, Then a fuel blocker auto-raises at warning severity; When fuel then reaches the stop, Then the SAME instance upgrades to blocking severity in place — same blocker id, no duplicate; When a top-up lifts fuel above 20%, Then it auto-resolves. [cross: AT-009.14 owns threshold detection]
+- **AT-024.07 (P0)** — Given project fuel crossing 20% remaining (controlled fixture), When the monitor detects it, Then a fuel blocker auto-raises at warning severity; When fuel then reaches the stop, Then the SAME instance upgrades to blocking severity in place — same blocker id, no duplicate; When a top-up lifts fuel above 20%, Then it auto-resolves. [cross: RM-66 owns threshold detection]
 - **AT-024.08 (P0)** — Given the auto-raised types (fuel, Lovable credits, Lovable setup), When the raising condition fires repeatedly UNCHANGED, Then at most ONE unresolved instance per type exists per project with id AND severity preserved — repetition alone never escalates; When the condition WORSENS (fixture), Then the SAME instance upgrades severity in place — never a duplicate; and Given the same condition firing on TWO projects (second fixture), Then one unresolved instance exists on EACH — the singleton is per project, not global. [cx r2: unchanged-repeat vs worsened split (repeat-upgrades was wrong); two-project scope fixture]
 - **AT-024.09 (P0)** — Given TWO blockers of the SAME manual type raised on one project, When probed, Then both distinct instances remain open simultaneously — the singleton rule applies to auto-raised types only. [cx r2: same-type fixture pinned — different-type multiplicity would not have proven it]
 - **AT-024.10 (P0)** — Given the Lovable-credits status read from Lovable shows low/exhausted (fixture), When detected, Then the Lovable-credits blocker raises; and its resolution is an NGO action (auto-resolution does not occur on the platform side alone). [cross: AT-021.21/22 own the status read]

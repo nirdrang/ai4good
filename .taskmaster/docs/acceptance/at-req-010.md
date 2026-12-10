@@ -1,8 +1,8 @@
 # AT-REQ-010 — Project Page (single view) & Cadence Stats
 
-Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Dependencies: REQ-008, REQ-009.
+Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Dependencies: REQ-008.
 
-**Boundary note:** REQ-010 owns the project page's content, visibility rules, and cadence presentation. The assistant's behavior is REQ-033's; reference-file storage/ACL mechanics REQ-032's; blocker/Q&A mechanics REQ-024's; fuel-truth plumbing REQ-009/006's; Lovable credit reading REQ-021's — each appears here only as what the PAGE must show, marked `[cross:]`.
+**Boundary note:** REQ-010 owns the project page's content, visibility rules, and cadence presentation. The assistant's behavior is REQ-033's; reference-file storage/ACL mechanics REQ-032's; blocker/Q&A mechanics REQ-024's; fuel-truth plumbing RM-66/006's; Lovable credit reading REQ-021's — each appears here only as what the PAGE must show, marked `[cross:]`.
 
 ## A. One public page, identical for every viewer
 
@@ -34,7 +34,7 @@ Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Depe
 
 ## F. Fuel gauge
 
-- **AT-010.14 (P0)** — Given an authoritative provider usage fixture priced at the official rate card against the project's provider budget (remaining = budget − priced usage), a conflicting local value seeded against it, and the provider usage then changed (two-step fixture), When the page's fuel balance is read after each step, Then the displayed REMAINING BALANCE matches that provider-derived oracle within the bounded freshness interval (provisional ≤5 minutes — the AT-006.48 bound; founder to pin) in both steps, ignoring the conflicting local value. [cx: bounded interval + conflict fixtures] [cx r2: unit corrected] [d69: oracle = budget − priced usage (the spend-limit quantity no longer exists)] [cross: REQ-009/006]
+- **AT-010.14 (P0)** — Given an authoritative provider usage fixture priced at the official rate card against the project's provider budget (remaining = budget − priced usage), a conflicting local value seeded against it, and the provider usage then changed (two-step fixture), When the page's fuel balance is read after each step, Then the displayed REMAINING BALANCE matches that provider-derived oracle within the bounded freshness interval (provisional ≤5 minutes — the AT-006.48 bound; founder to pin) in both steps, ignoring the conflicting local value. [cx: bounded interval + conflict fixtures] [cx r2: unit corrected] [d69: oracle = budget − priced usage (the spend-limit quantity no longer exists)] [cross: RM-66/006]
 
 ## G. GitHub absence
 

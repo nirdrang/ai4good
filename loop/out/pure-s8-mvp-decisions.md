@@ -24,7 +24,6 @@ Authoritative reference: Out of Scope = never built; this section = when feature
 
 **Project Execution:**
 - REQ-008 — GitHub repo per project in the platform org; dev-internal issues only.
-- REQ-009 — LLM gateway; hosting = OD-6 (→RM-5).
 - REQ-010 — Project page + cadence stats + the fuel and Lovable meters.
 - REQ-021 — Lovable as the deliverable vehicle; the volunteer's Claude Code drives Lovable via its MCP; credit status via the monitoring account, manual fallback (→RM-27).
 - REQ-024 — Lifecycle-independent blockers + requirement-anchored clarifications.

@@ -1,6 +1,6 @@
 # AT-REQ-027 — Abandonment / Rematch (volunteer ghosts mid-project)
 
-Source: requirements/req-027.md (prd-mvp.md REQ-027). Dependencies: REQ-005.5, REQ-007, REQ-009, REQ-016, REQ-024, REQ-026.
+Source: requirements/req-027.md (prd-mvp.md REQ-027). Dependencies: REQ-005.5, REQ-007, REQ-016, REQ-024, REQ-026.
 
 **Boundary note:** the state edge (`in_progress` → `open`), the auto-revocation firing, fuel-stays, tasks-to-backlog, and the ghosted/for-cause flags are asserted state-side in AT-005.5.30–33/53. REQ-027 owns the trigger definitions (14d reminder, 21d release, AND-inactivity, in_progress-only clock), the either-party manual release, revocation independence, the reputation semantics of the two flavors, and the rematch/notification set — `[cross:]` here.
 
@@ -13,7 +13,7 @@ Source: requirements/req-027.md (prd-mvp.md REQ-027). Dependencies: REQ-005.5, R
 
 ## B. Release mechanics
 
-- **AT-027.05 (P0)** — Given a release fires against a volunteer whose account is fully ACTIVE (no suspension, no AUP action), When it executes, Then all platform-controlled ex-volunteer access — repo, AI keys, Linear — is revoked with each revocation attributed to the RELEASE action, and AFTER the release the account is still ACTIVE with zero suspension/AUP events on its record — the release did not route through the suspension machinery. [cx r2: post-release account-state + attribution asserted — a suspend-during-release implementation could have passed] [cross: AT-005.5.30/AT-009.25]
+- **AT-027.05 (P0)** — Given a release fires against a volunteer whose account is fully ACTIVE (no suspension, no AUP action), When it executes, Then all platform-controlled ex-volunteer access — repo, AI keys, Linear — is revoked with each revocation attributed to the RELEASE action, and AFTER the release the account is still ACTIVE with zero suspension/AUP events on its record — the release did not route through the suspension machinery. [cx r2: post-release account-state + attribution asserted — a suspend-during-release implementation could have passed] [cross: AT-005.5.30/RM-66]
 - **AT-027.06 (P0)** — Given the release, When Lovable access is handled, Then the NGO receives the platform's removal prompt (Lovable has no removal API — the NGO acts). [cross: AT-005.5.30]
 - **AT-027.07 (P0)** — Given the departing volunteer's work, When the release completes, Then in-progress tasks are back in the backlog while done work and history are preserved (done issues, merged code, comments untouched). [cross: AT-005.5.33/AT-026.21]
 - **AT-027.08 (P0)** — Given remaining fuel at release, When the project re-opens, Then the fuel stays on the project — no refund path exists for the release event. [cross: AT-005.5.32/AT-006.32]

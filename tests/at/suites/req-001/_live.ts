@@ -531,8 +531,8 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
         ip: string | null;
         text_version: string;
         signer_name: string;
-        signer_title: string;
-        authority_attestation: string;
+        signer_title: string | null;
+        authority_attestation: string | null;
       }>(
         sql`select kind, acknowledged_at, ip::text as ip, text_version,
                    signer_name, signer_title, authority_attestation
