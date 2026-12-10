@@ -59,17 +59,7 @@ export function UsageLine({ line, reset, onOpen }: { line: Line; reset: string; 
   );
 }
 
-export function FuelNotice({
-  grant,
-  fuel,
-  onWait,
-  onContinue,
-}: {
-  grant: number;
-  fuel: string;
-  onWait(): void;
-  onContinue(): void;
-}) {
+export function FuelNotice({ grant, fuel, onClose }: { grant: number; fuel: string; onClose(): void }) {
   return (
     <section role={SCREEN.fuelSwitch.role} aria-label={SCREEN.fuelSwitch.name} className="min-w-0 shrink-0">
       <Card>
@@ -77,10 +67,10 @@ export function FuelNotice({
           <p className="m-0 text-base font-semibold">{TEXT.fuelSwitch.title(grant)}</p>
           <p className="m-0 text-sm">{TEXT.fuelSwitch.body(fuel)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onWait}>
+            <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onClose}>
               {TEXT.fuelSwitch.wait}
             </Button>
-            <Button type="button" className="h-auto min-h-11" onClick={onContinue}>
+            <Button type="button" className="h-auto min-h-11" onClick={onClose}>
               {TEXT.fuelSwitch.go}
             </Button>
           </div>

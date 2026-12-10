@@ -320,8 +320,7 @@ function Loaded({
         <FuelNotice
           grant={discovery.usage.dailyGrant}
           fuel={fuelLeft(discovery.usage)}
-          onWait={discovery.dismissFuelNotice}
-          onContinue={discovery.dismissFuelNotice}
+          onClose={discovery.dismissFuelNotice}
         />
       ) : (
         <UsageLine line={line} reset={reset} onOpen={openLimits} />
