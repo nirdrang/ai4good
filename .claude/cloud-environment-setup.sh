@@ -4,9 +4,12 @@
 # The cloud-runner environment's stored setup script only runs this file from the clone
 # (founder 2026-12-09), so a change here reaches the next fresh container with no paste:
 #
-#   if [ -f ai4good/.claude/cloud-environment-setup.sh ]; then
-#     bash ai4good/.claude/cloud-environment-setup.sh
+#   script=ai4good/.claude/cloud-environment-setup.sh
+#   if [ ! -f "$script" ]; then
+#     echo "$script not found: the ai4good clone is missing or the file moved" >&2
+#     exit 1
 #   fi
+#   bash "$script"
 #
 # It runs in every freshly built container, after the clone and before Claude Code launches,
 # from the folder that holds the checkouts. A resumed container skips it.
