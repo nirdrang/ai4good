@@ -17,7 +17,7 @@ export function addressPatterns(global: boolean): RegExp[] {
       `${flag}u`,
     ),
     new RegExp(
-      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}([Dd]rive|[Pp]lace|[Ss]quare)\\b(?!\\s+(?!(?:in|near|by|off|then|is|was|every|each|on|at|since|until|from|where|which|daily|weekly)\\b)\\p{Ll})`,
+      `\\b\\d{1,5}[a-z]?\\s+${ADDRESS_WORD}{1,4}(?<!s\\s|\\bto\\s)([Dd]rive|[Pp]lace|[Ss]quare)\\b(?!\\s+(?!(?:in|near|by|off|then|is|was|every|each|on|at|since|until|from|where|which|daily|weekly|and|or|for|with|twice|after|before|today)\\b)\\p{Ll})`,
       `${flag}u`,
     ),
   ];

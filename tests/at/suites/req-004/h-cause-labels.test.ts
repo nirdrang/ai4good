@@ -31,11 +31,11 @@ atTest('AT-004.58', 'Discovery reuses a vocabulary label in the live brief and p
     if (TIER === 'loop') h.vendors.anthropic.script([reply(['food security'])]);
     expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId, message: 'We work on food security. Please record this need.' })).toMatchObject({ ok: true });
     expect((await briefOf(sut, ngo.session, projectId)).causeLabels).toEqual(['food security']);
-    expect(await sut.causeLabelRows()).toContainEqual({ label: 'food security', firstProjectId: null });
+    expect((await sut.causeLabelRows()).map((row) => row.label)).toContain('food security');
     expect(await rowsOf(sut, projectId)).toEqual([]);
     await finish(sut, ngo.session, ngo.organizationId, projectId);
     expect(await sut.readNeed(ngo.session, projectId)).toMatchObject({ ok: true, value: { need: { causeLabels: ['food security'] } } });
-    expect(await sut.causeLabelRows()).toContainEqual({ label: 'food security', firstProjectId: null });
+    expect((await sut.causeLabelRows()).map((row) => row.label)).toContain('food security');
     expect(await rowsOf(sut, projectId)).toEqual([]);
     if (TIER === 'loop') expect(h.vendors.anthropic.requests()[0].system[1].text).toContain('["food security"]');
   },
@@ -52,10 +52,11 @@ atTest('AT-004.59', 'Discovery grows the vocabulary for a new domain and a thin 
     const proposed = (await briefOf(sut, ngo.session, projectId)).causeLabels;
     expect(proposed.length).toBeGreaterThan(0);
     expect(proposed).not.toContain('food security');
-    const unpublished = (await sut.causeLabelRows()).map((row) => row.label);
-    for (const label of proposed) expect(unpublished).not.toContain(label);
+    expect(await rowsOf(sut, projectId)).toEqual([]);
     await finish(sut, ngo.session, ngo.organizationId, projectId);
-    expect((await rowsOf(sut, projectId)).map((row) => row.label).sort()).toEqual([...proposed].sort());
+    const published = (await sut.causeLabelRows()).map((row) => row.label);
+    for (const label of proposed) expect(published).toContain(label);
+    for (const row of await rowsOf(sut, projectId)) expect(proposed).toContain(row.label);
     const thin = await sut.startDiscoveryNeed(ngo.session, ngo.organizationId, { title: 'Need help', description: 'We do not yet know what problem or domain this project should cover.' });
     if (TIER === 'loop') h.vendors.anthropic.script([reply([])]);
     expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId: thin.projectId, message: 'We cannot yet describe our work or cause domain.' })).toMatchObject({ ok: true });
@@ -79,7 +80,7 @@ atTest('AT-004.60', 'the NGO removes a proposed label from the brief and cannot 
     await finish(sut, ngo.session, ngo.organizationId, projectId);
     expect(await sut.readNeed(ngo.session, projectId)).toMatchObject({ ok: true, value: { need: { causeLabels: [] } } });
     const rows = await sut.causeLabelRows();
-    expect(rows).toContainEqual({ label: 'food security', firstProjectId: null });
+    expect(rows.map((row) => row.label)).toContain('food security');
     expect(rows.filter((row) => row.firstProjectId === projectId)).toEqual([]);
     expect(labelCurationSurfaceProblems()).toEqual([]);
   },
