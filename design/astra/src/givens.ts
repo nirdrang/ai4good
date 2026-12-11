@@ -129,6 +129,7 @@ export const GIVEN = {
     suggested: "Less coordination time",
     filePhrase: "files that show how you work today",
     fileKinds: ["rota", "sign-up sheet", "volunteer rules"],
+    fileFormat: "as a PDF or a picture",
   },
   "first-reply-three-files": {
     start: "chat" as Start,

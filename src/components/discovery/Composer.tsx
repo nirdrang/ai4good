@@ -7,7 +7,6 @@ import { NAME, SCREEN, TEXT } from "./a11y";
 export function Composer({
   text,
   canSend,
-  paid,
   sendNote,
   answering,
   placeholder,
@@ -19,7 +18,6 @@ export function Composer({
 }: {
   text: string;
   canSend: boolean;
-  paid: boolean;
   sendNote: string | null;
   answering: string | null;
   placeholder: string;
@@ -112,7 +110,7 @@ export function Composer({
           disabled={!canSend}
           aria-describedby={sendNote ? sendNoteId : undefined}
         >
-          {paid ? TEXT.sendPaid : TEXT.send}
+          {TEXT.send}
         </Button>
       </form>
     </>

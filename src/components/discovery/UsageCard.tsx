@@ -52,6 +52,11 @@ export function UsageCard({
               <span>{view.values.fuel}</span>
             </span>
           </p>
+          {view.spentToday === null ? null : (
+            <p data-testid="used-today" className="m-0 text-sm">
+              {TEXT.usedToday(view.spentToday)}
+            </p>
+          )}
           <p className="m-0 text-sm text-muted-foreground">{view.footer}</p>
           {showBuyFuel ? (
             <div className="flex flex-col items-start gap-1">
