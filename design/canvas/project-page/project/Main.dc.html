@@ -98,7 +98,7 @@ button,a{scroll-margin:16px}
             <dt style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em">Code</dt>
             <dd style="margin:0;font-size:14px;line-height:20px;color:#0f172a">
               <sc-if value="{{hasRepo}}" hint-placeholder-val="{{ true }}">
-                <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/volunteer-shift-scheduling" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:600;word-break:break-all">Code on GitHub<span class="vh"> (opens in a new tab)</span></a>
+                <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/volunteer-shift-scheduling" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#1d4ed8;font-weight:600;word-break:break-all">Code on GitHub<span class="vh"> (opens in a new tab)</span></a>
               </sc-if>
               <sc-if value="{{noRepo}}" hint-placeholder-val="{{ false }}">
                 <span data-testid="project-repo-empty" style="color:#475569">No code yet. The volunteer sets up the code space when the project starts.</span>
@@ -205,7 +205,7 @@ button,a{scroll-margin:16px}
               </sc-if>
             </div>
             <sc-if value="{{hasReqs}}" hint-placeholder-val="{{ true }}">
-              <p style="margin:0;font-size:13px;line-height:18px;color:#475569">From the closed PRD. Building starts after the screens are signed off.</p>
+              <p style="margin:0;font-size:13px;line-height:18px;color:#475569">From the closed PRD. Maya can start building a screen once it is signed off.</p>
               <ul data-testid="requirements-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
                 <sc-for list="{{reqs}}" as="r" hint-placeholder-count="6">
                   <li data-testid="{{r.testid}}" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff">
@@ -226,6 +226,7 @@ button,a{scroll-margin:16px}
           <section aria-labelledby="pp-files" data-testid="reference-files" style="{{cardStyle}}">
             <h2 id="pp-files" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">Reference files</h2>
             <p data-testid="files-access-note" style="margin:0;font-size:13px;line-height:18px;color:#475569">{{filesNote}}</p>
+            <sc-if value="{{filesAdvice}}" hint-placeholder-val="{{ true }}"><p data-testid="files-ngo-advice" style="margin:0;font-size:13px;line-height:18px;color:#92400e">Add only files without real names or private details.</p></sc-if>
             <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
               <sc-for list="{{files}}" as="f" hint-placeholder-count="2">
                 <li data-testid="{{f.testid}}" style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff">
@@ -276,7 +277,7 @@ button,a{scroll-margin:16px}
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"viewer":{"editor":"enum","options":["ngo","volunteer","public"],"default":"ngo"},"stage":{"editor":"enum","options":["open","prd","design"],"default":"prd"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"viewer":{"editor":"enum","options":["ngo","volunteer","public"],"default":"ngo"},"stage":{"editor":"enum","options":["open","prd","design"],"default":"prd"},"waiting":{"editor":"enum","options":["yes","no"],"default":"yes"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -310,6 +311,7 @@ class Component extends DCLogic {
     const device = this.props.device ?? 'phone';
     const phone = device === 'phone';
     const stage = this.props.stage ?? 'prd';
+    const waits = (this.props.waiting ?? 'yes') === 'yes';
     const baseViewer = this.state.as ?? this.props.viewer ?? 'ngo';
     const viewer = (this.state.signedOut || this.state.preview) ? 'public' : baseViewer;
     const hv = this.state.signedOut ? 'public' : baseViewer;
@@ -347,11 +349,11 @@ class Component extends DCLogic {
       prdChip = 'Not started'; prdTone = 'wait'; prdButton = false;
       prdLine = 'Starts when a volunteer accepts the project. ai4good matches a volunteer by hand and emails you.';
     } else if (stage === 'prd') {
-      prdChip = isNgo ? 'Waiting for you' : 'Now'; prdTone = isNgo ? 'you' : 'now'; prdPrimary = true; prdTestid = 'prd-workspace-open'; prdButtonLabel = isNgo ? 'Answer Maya\'s 2 questions' : 'Open the PRD workspace';
+      prdChip = isNgo && waits ? 'Waiting for you' : 'Now'; prdTone = isNgo && waits ? 'you' : 'now'; prdPrimary = true; prdTestid = 'prd-workspace-open'; prdButtonLabel = isNgo && waits ? 'Answer Maya\'s 2 questions' : 'Open the PRD workspace';
       prdKey = isNgo ? 'prd' : 'prdVol';
       prdLine = isNgo
-        ? 'The PRD is the list of what the tool must do. 4 of 9 topics are agreed. Maya asked you 2 questions that wait for your answer, the first one 2 days ago.'
-        : '4 of 9 topics are agreed. 2 of your questions wait for Dana, the first one 2 days ago. Only you can close the PRD, when you think it is complete.';
+        ? 'The PRD is the list of what the tool must do. 4 of 9 topics are agreed. ' + (waits ? 'Maya asked you 2 questions that wait for your answer, the first one 2 days ago.' : 'No question waits for your answer now.')
+        : '4 of 9 topics are agreed. ' + (waits ? '2 of your questions wait for Dana, the first one 2 days ago.' : 'No question waits for Dana now.') + ' Only you can close the PRD, when you think it is complete.';
     } else {
       prdChip = 'Closed'; prdTone = 'done'; prdPrimary = false; prdTestid = 'prd-read-open'; prdButtonLabel = 'Read the PRD'; prdKey = 'prdRead';
       prdLine = 'Maya closed the PRD on 9 December. It cannot change now.';
@@ -359,10 +361,10 @@ class Component extends DCLogic {
 
     let designChip, designLine, designButton = true, designLocked = false, designTone;
     if (stage === 'design') {
-      designChip = isNgo ? 'Waiting for you' : 'Now'; designTone = isNgo ? 'you' : 'now';
+      designChip = isNgo && waits ? 'Waiting for you' : 'Now'; designTone = isNgo && waits ? 'you' : 'now';
       designLine = isNgo
-        ? '2 of 6 screens are signed off. Maya asked you about 1 screen. When every screen is signed off, ai4good tells you how building starts.'
-        : '2 of 6 screens are signed off. 1 question waits for Dana. When every screen is signed off, ai4good tells both of you how building starts.';
+        ? '2 of 6 screens are signed off. ' + (waits ? 'Maya asked you about 1 screen.' : 'No screen question waits for you now.') + ' Maya can start building a screen once you sign it off.'
+        : '2 of 6 screens are signed off. ' + (waits ? '1 question waits for Dana.' : 'No question waits for Dana now.') + ' You can start building a screen once Dana signs it off.';
     } else {
       designChip = 'Locked'; designTone = 'wait'; designLocked = true;
       designLine = stage === 'open' ? 'Opens when your volunteer closes the PRD.' : (isNgo ? 'Opens when Maya closes the PRD. We email you when it opens.' : 'Opens when you close the PRD.');
@@ -375,7 +377,7 @@ class Component extends DCLogic {
       matched ? ['matched', 'Volunteer matched', 'Maya Chen accepted on 2 December.'] : ['matched', 'Looking for a volunteer', 'ai4good matches a volunteer by hand.'],
       ['prd', 'Requirements (PRD)', 'The volunteer and the kitchen agree what the tool must do.'],
       ['design', 'UI Design', 'Each screen is shown and signed off.'],
-      ['build', 'Building', 'Starts after every screen is signed off.']
+      ['build', 'Building', 'Maya can start building any screen once it is signed off.']
     ];
     const nowIdx = stage === 'open' ? 2 : stage === 'prd' ? 3 : 4;
     const steps = stepDefs.map((d, i) => {
@@ -418,7 +420,7 @@ class Component extends DCLogic {
       signedIn: !s.signedOut && baseViewer !== 'public',
       signedOut: s.signedOut || baseViewer === 'public',
       signedOutNotice: s.signedOut,
-      waitingJump: isNgo && stage !== 'open',
+      waitingJump: isNgo && waits && stage !== 'open',
       waitingText: stage === 'design' ? 'Maya is waiting for your answer about 1 screen. Answer now' : 'Maya is waiting for 2 answers from you. Answer now',
       jumpToAnswer: () => { const el = stage === 'design' ? this.r.designBtn : this.r.prdBtn; const sc = this.r.scroller; if (el && sc) { sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2; el.focus({ preventScroll: true }); } },
       previewNotice: !!s.preview && !s.signedOut,
@@ -462,10 +464,11 @@ class Component extends DCLogic {
       hasReqs: stage === 'design', noReqs: stage !== 'design', reqs,
       reqsEmptyText: 'The list of what the tool will do appears here when the volunteer closes the PRD. Each item then shows whether it is done.',
       files,
-      filesNote: isNgo ? 'Anyone can see the file names and descriptions, so add only files without real names or private details. Only you, ' + (matched ? 'Maya' : 'your volunteer once matched') + ' and ai4good can open the files.' : !participant ? 'Anyone can see the file names and descriptions. Only the kitchen, its volunteer and ai4good can open the files.' : matched ? 'Anyone can see the file names and descriptions. Only Dana, Maya and ai4good can open the files.' : 'Anyone can see the file names and descriptions. Only you, your volunteer once matched, and ai4good can open the files.',
-      publicNote: participant ? 'Everything here is public except Your workspaces and the files themselves.' : 'Public page',
-      privateNote: matched ? 'Private. Only Dana at the kitchen, Maya the volunteer and ai4good see this part.' : 'Private. Only you and ai4good see this part until a volunteer is matched.',
-      briefLine: isNgo ? 'Your planning chat with the AI wrote a brief from this request. The brief is public too.' : 'The kitchen wrote a fuller brief with ai4good\'s planning chat.',
+      filesNote: 'Anyone can see the file names and descriptions. Only the kitchen, its volunteer and ai4good can open the files.',
+      filesAdvice: isNgo,
+      publicNote: !participant ? 'Public page' : isNgo && waits && stage !== 'open' ? 'Everything here is public except Your workspaces, the reminder to answer, and opening the files.' : 'Everything here is public except Your workspaces and opening the files.',
+      privateNote: matched ? 'Private. Only Dana at the kitchen and Maya the volunteer see this part.' : 'Private. Only you see this part until a volunteer is matched.',
+      briefLine: 'The kitchen wrote a fuller brief with ai4good\'s planning chat. The brief is public.',
       stubBackLabel: s.stub === 'signin' ? (baseViewer === 'public' ? 'Sign in as Dana and come back' : 'Sign in and come back') : 'Back to the project page',
       stubCancel: s.stub === 'signin',
       cancelStub: () => this.closeStubNow(),
