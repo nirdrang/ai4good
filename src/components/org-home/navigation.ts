@@ -225,6 +225,11 @@ const SAVED_CHANGES = "Profile changes saved.";
 const LOGO_NOT_ADDED = " The logo you chose last was not added.";
 
 export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
+  if (
+    (event.type === "saved" || event.type === "draft-discarded") &&
+    event.snapshot.kind === "signed-out"
+  )
+    return reduce(state, { type: "signed-out", snapshot: event.snapshot });
   switch (event.type) {
     case "loaded": {
       const view = viewFor(event.snapshot);

@@ -39,7 +39,7 @@ function saved(at: unknown): string {
 function projectSummary(value: unknown): ProjectSummary | null {
   if (!record(value) || typeof value.id !== "string" || typeof value.title !== "string")
     return null;
-  const base = { id: value.id, title: value.title };
+  const base = { id: value.id, title: value.title.trim() || "Untitled draft" };
   switch (value.stage) {
     case "draft":
       return { ...base, stage: "draft", when: saved(value.savedAt) };
