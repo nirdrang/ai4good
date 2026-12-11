@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import type { Viewport } from "../../harness/screen.ts";
+import { eventually, type LocatorStep, type Viewport } from "../../harness/screen.ts";
 import {
   ORG_HOME_NAME,
   ORG_HOME_PERSON,
@@ -568,27 +568,47 @@ atTest(
           card = await screen.orgCardText();
           expect(card, `${viewport}: the saved change shows on the card`).toContain(MISSION);
 
-          await page.click(inCard("Volunteer scheduling", testIds.projectContinueDiscovery));
-          await screen.shows(id(testIds.nextScreen), `${viewport}: another screen opens`);
-          await screen.openAccount();
-          await page.click(id(testIds.accountOrgProfile));
-          await screen.shows(
-            id(testIds.orgProfileForm),
-            `${viewport}: the Account dialog opens the profile`,
-          );
-          expect(
-            await page.value(id(testIds.orgMission)),
-            `${viewport}: the form holds the saved values`,
-          ).toBe(MISSION);
-          await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
-          await screen.saveAndLand(testIds.nextScreen);
-          expect(
-            await page.text(id(testIds.profileSavedBanner)),
-            `${viewport}: the other screen confirms`,
-          ).toContain("Profile changes saved.");
-          expect(await page.text(id(testIds.nextScreen))).toContain(
-            "The planning chat: Volunteer scheduling",
-          );
+          if (TIER === "integration") {
+            await screen.openAccount();
+            await page.click(id(testIds.accountOrgProfile));
+            await screen.shows(
+              id(testIds.orgProfileForm),
+              `${viewport}: the Account dialog opens the profile`,
+            );
+            expect(
+              await page.value(id(testIds.orgMission)),
+              `${viewport}: the form holds the saved values`,
+            ).toBe(MISSION);
+            await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
+            await screen.saveAndLand(testIds.homeHeading);
+            expect(
+              await page.text(id(testIds.profileSavedBanner)),
+              `${viewport}: Your projects confirms`,
+            ).toContain("Profile changes saved.");
+            expect(await screen.orgCardText()).toContain("harborkitchen.org.uk/volunteer");
+          } else {
+            await page.click(inCard("Volunteer scheduling", testIds.projectContinueDiscovery));
+            await screen.shows(id(testIds.nextScreen), `${viewport}: another screen opens`);
+            await screen.openAccount();
+            await page.click(id(testIds.accountOrgProfile));
+            await screen.shows(
+              id(testIds.orgProfileForm),
+              `${viewport}: the Account dialog opens the profile`,
+            );
+            expect(
+              await page.value(id(testIds.orgMission)),
+              `${viewport}: the form holds the saved values`,
+            ).toBe(MISSION);
+            await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
+            await screen.saveAndLand(testIds.nextScreen);
+            expect(
+              await page.text(id(testIds.profileSavedBanner)),
+              `${viewport}: the other screen confirms`,
+            ).toContain("Profile changes saved.");
+            expect(await page.text(id(testIds.nextScreen))).toContain(
+              "The planning chat: Volunteer scheduling",
+            );
+          }
         });
       }
     },
@@ -617,6 +637,31 @@ const STAGES: Record<
   "Client case notes": { stage: "Not a fit", action: testIds.projectReadChat },
 };
 const ACTIONS = Object.values(STAGES).map((item) => item.action);
+const UUID = "[0-9a-f-]{36}";
+const PUBLIC_LIST = new RegExp(`/projects/${UUID}\\?view=list$`);
+const DISCOVERY = `/discovery/${UUID}/${UUID}`;
+const REAL_TARGETS: Record<string, { what: string; url: RegExp; shows: LocatorStep[] | null }> = {
+  [testIds.projectReadBrief]: {
+    what: "the brief",
+    url: new RegExp(`${DISCOVERY}#review$`),
+    shows: null,
+  },
+  [testIds.projectReadChat]: {
+    what: "the past planning chat",
+    url: new RegExp(`${DISCOVERY}$`),
+    shows: null,
+  },
+  [testIds.projectDraftContinue]: {
+    what: "the request form with the saved draft",
+    url: new RegExp(`/projects/${UUID}\\?view=form$`),
+    shows: [{ testId: "project-title-input" }],
+  },
+  [testIds.projectCardLink]: {
+    what: "the public project list",
+    url: PUBLIC_LIST,
+    shows: [{ testId: "public-intake-card" }],
+  },
+};
 
 atTest(
   "AT-002.37",
@@ -666,16 +711,37 @@ atTest(
             ["Weekly meal counts report", testIds.projectReadBrief],
             ["Client case notes", testIds.projectReadChat],
             ["Volunteer scheduling", testIds.projectCardLink],
+            ...(TIER === "integration"
+              ? ([[DRAFT_TITLE, testIds.projectDraftContinue]] as const)
+              : []),
           ] as const) {
             const button = inCard(title, action);
             await page.scrollIntoView(button);
             const before = await page.box(button);
             await page.click(button);
-            await screen.shows(
-              id(testIds.nextScreen),
-              `${viewport}: ${title} opens its next screen`,
-            );
-            await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
+            if (TIER === "integration") {
+              const target = REAL_TARGETS[action];
+              await eventually(
+                `${viewport}: ${title} opens ${target.what}`,
+                () => page.url(),
+                (url) => target.url.test(url),
+              );
+              await screen.gone(id(testIds.homeHeading), `${viewport}: Your projects is left`);
+              if (target.shows)
+                await screen.shows(target.shows, `${viewport}: ${target.what} shows`, 15_000);
+              if (action === testIds.projectDraftContinue)
+                expect(
+                  await page.value([{ testId: "project-title-input" }]),
+                  `${viewport}: the form continues the saved draft`,
+                ).toBe(DRAFT_TITLE);
+              await page.back();
+            } else {
+              await screen.shows(
+                id(testIds.nextScreen),
+                `${viewport}: ${title} opens its next screen`,
+              );
+              await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
+            }
             await screen.shows(
               id(testIds.homeHeading),
               `${viewport}: back returns to Your projects`,
@@ -799,10 +865,27 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         if (screen.phone) {
           await screen.openAccount();
           await page.click(id(testIds.navPublicList));
-          expect(await page.text(id(testIds.nextScreen)), "phone: Public projects opens").toContain(
-            "The public project list",
-          );
-          await page.click(id(testIds.headerBack));
+          if (TIER === "integration") {
+            await eventually(
+              "phone: Public projects opens the public list",
+              () => page.url(),
+              (url) => PUBLIC_LIST.test(url),
+            );
+            await screen.gone(id(testIds.homeHeading), "phone: Your projects is left");
+            await screen.shows(
+              [{ testId: "public-intake-card" }],
+              "phone: the public list shows",
+              15_000,
+            );
+            await page.back();
+            await screen.shows(id(testIds.homeHeading), "phone: back returns to Your projects");
+          } else {
+            expect(
+              await page.text(id(testIds.nextScreen)),
+              "phone: Public projects opens",
+            ).toContain("The public project list");
+            await page.click(id(testIds.headerBack));
+          }
           await screen.isFocused(id(testIds.accountButton), "phone: back returns to Account");
         }
 

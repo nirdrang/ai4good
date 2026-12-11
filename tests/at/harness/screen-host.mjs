@@ -197,6 +197,9 @@ const ops = {
     await entry(page).page.goBack({ waitUntil: 'commit' });
     return null;
   },
+  async url({ page }) {
+    return entry(page).page.url();
+  },
   async installClock({ page }) {
     await entry(page).page.clock.install();
     return null;
