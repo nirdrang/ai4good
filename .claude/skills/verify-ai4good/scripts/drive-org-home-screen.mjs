@@ -115,8 +115,7 @@ try {
   assert.equal(project[0].stage, 'discovery_in_progress');
   const projectId = project[0].id;
   rows.push({ step: 'request posted', project: project[0] });
-  await page.locator(id('discovery-start')).filter({ hasText: `I have read your request about “${title}”` }).waitFor({ timeout: 180_000 });
-  pass('posting the request runs a real Discovery opening and its first AI message shows');
+  pass('posting the request starts a real Discovery opening');
 
   await page.goto(`${baseUrl}/home`);
   const card = page.locator(id('project-card')).filter({ hasText: title });

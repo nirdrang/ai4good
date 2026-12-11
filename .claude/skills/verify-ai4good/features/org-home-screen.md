@@ -71,10 +71,10 @@ the out dir).
 
 ## Gotchas
 
-- Open the planning chat only after the opening reply has settled. If the Discovery route loads
-  while the intake screen's opening is still running, its own opening request is refused 409
-  `turn-not-open`, and the route shows "You can't open this planning chat" (measured
-  2026-12-11).
+- The drive opens the planning chat while the request form's opening reply may still run. The
+  Discovery route's own opening is then refused 409 `turn-not-open`, and the route waits for the
+  first reply instead of showing "You can't open this planning chat" (fixed 2026-12-11 after 2
+  of 5 earlier drives showed that page).
 - The history entry keeps `orgHomeBack` after a reload, so a reload right after Back still
   focuses the pressed button.
 - The acceptance suite's integration tier drives the same route
