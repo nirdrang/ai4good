@@ -16,7 +16,9 @@ import {
   type FocusRequest,
   type FocusTarget,
   type FormState,
+  type HomeReturn,
   type NextTarget,
+  type OpenedProject,
   type ScreenEvent,
   type View,
 } from "./navigation";
@@ -27,7 +29,11 @@ import { ProfileForm } from "./ProfileForm";
 import { testIds } from "./testids";
 import { CARD, FOCUS, MAIN_ACTION } from "./ui";
 
-export type OrgHomeScreenProps = { port: OrgHomePort };
+export type OrgHomeScreenProps = {
+  port: OrgHomePort;
+  leave?: (target: NextTarget, projectId: string | null, back: HomeReturn) => void;
+  resume?: HomeReturn | null;
+};
 
 const MARGIN = 16;
 
@@ -95,7 +101,7 @@ function orgNameOf(snapshot: HomeSnapshot | null): string | null {
   return null;
 }
 
-export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
+export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const [failed, setFailed] = useState(false);
   const phone = useIsPhone();
@@ -106,7 +112,7 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
     let live = true;
     port.load().then(
       (snapshot) => {
-        if (live) dispatch({ type: "loaded", snapshot });
+        if (live) dispatch({ type: "loaded", snapshot, resume });
       },
       () => {
         if (live) setFailed(true);
@@ -115,7 +121,7 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
     return () => {
       live = false;
     };
-  }, [port]);
+  }, [port, resume]);
 
   useFocusRequest(state.focus, rootRef, bodyRef);
   const reveal = useCallback((element: HTMLElement) => revealIn(bodyRef.current, element), []);
@@ -156,8 +162,15 @@ export function OrgHomeScreen({ port }: OrgHomeScreenProps) {
     );
   }
 
-  function open(target: NextTarget, project: string | null, focus: FocusTarget) {
-    dispatch({ type: "open-next", target, project, back: { scrollTop: scrollTop(), focus } });
+  function open(target: NextTarget, project: OpenedProject | null, focus: FocusTarget) {
+    const back = { scrollTop: scrollTop(), focus };
+    if (leave)
+      leave(target, project?.id ?? null, {
+        ...back,
+        openDeclines: state.openDeclines,
+        detailsOpen: state.detailsOpen,
+      });
+    else dispatch({ type: "open-next", target, project: project?.title ?? null, back });
   }
 
   useEffect(() => {
