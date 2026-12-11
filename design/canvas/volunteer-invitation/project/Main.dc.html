@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project invitation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f172a}a:hover{color:#334155}
+button,input,textarea{font-family:inherit}
+button:disabled{cursor:not-allowed;opacity:.6}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+h1:focus,h2:focus{outline:none}
+h1:focus-visible,h2:focus-visible{outline:3px solid #2563eb;outline-offset:4px;border-radius:4px}
+label:has(input:focus-visible){outline:3px solid #2563eb;outline-offset:2px}
+summary{cursor:pointer}
+summary::-webkit-details-marker{display:none}
+details[open] summary svg{transform:rotate(90deg)}
+button,a,input,textarea,summary,label{scroll-margin:16px}
+</style>
+</helmet>
+<div style="{{frameStyle}}">
+  <header style="{{headerStyle}}">
+    <span style="font-size:16px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+    <nav aria-label="Main" style="{{navStyle}}">
+      <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+      <button type="button" data-testid="nav-my-projects" ref="{{setNavMy}}" onClick="{{openMyProjects}}" disabled="{{busy}}" style="{{navBtn}}">My projects</button>
+      <button type="button" data-testid="nav-public-projects" ref="{{setNavPublic}}" onClick="{{openPublicNav}}" disabled="{{busy}}" style="{{navBtn}}">Public projects</button>
+      </sc-if>
+    </nav>
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+    <button type="button" data-testid="account-button" ref="{{setAccountButton}}" onClick="{{openAccount}}" disabled="{{busy}}" aria-label="Account: Priya Raman" style="flex:0 0 auto;width:44px;height:44px;border-radius:22px;border:1px solid #64748b;background:#f0fdf4;color:#166534;font-size:15px;font-weight:700;cursor:pointer">PR</button>
+    </sc-if>
+  </header>
+
+  <div ref="{{setBody}}" style="{{bodyStyle}}">
+    <main style="{{mainStyle}}">
+
+      <sc-if value="{{showSignedOut}}" hint-placeholder-val="{{ false }}">
+        <section data-testid="signed-out" style="display:flex;flex-direction:column;gap:14px;padding:24px 0">
+          <h1 ref="{{setHeading}}" tabindex="-1" style="margin:0;font-size:24px;line-height:32px">You are signed out</h1>
+          <p style="margin:0;font-size:16px;line-height:24px;color:#334155">Sign in again to see your invitation. The sign-in page is on its own canvas; here the button signs you straight back in.</p>
+          <button type="button" data-testid="sign-in-button" onClick="{{signIn}}" style="align-self:flex-start;height:48px;padding:0 20px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:600;cursor:pointer">Sign in</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showStub}}" hint-placeholder-val="{{ false }}">
+        <section data-testid="placeholder-page" style="display:flex;flex-direction:column;gap:14px;padding:24px 0">
+          <h1 ref="{{setHeading}}" tabindex="-1" style="margin:0;font-size:24px;line-height:32px">{{stubTitle}}</h1>
+          <p style="margin:0;font-size:16px;line-height:24px;color:#334155">{{stubText}}</p>
+          <button type="button" data-testid="placeholder-back" onClick="{{closeStub}}" style="align-self:flex-start;height:48px;padding:0 20px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">{{backText}}</button>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showPage}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <span data-testid="invitation-status" style="{{statusChip}}">{{statusText}}</span>
+          <h1 data-testid="project-title" ref="{{setHeading}}" tabindex="-1" style="{{titleStyle}}">Volunteer shift scheduling</h1>
+          <p style="margin:0;font-size:15px;line-height:22px;color:#334155"><span data-testid="ngo-name" style="font-weight:600;color:#0f172a">Harbor Community Kitchen</span> · London, United Kingdom · <span style="color:#166534;font-weight:600">Vetted by ai4good</span></p>
+        </div>
+
+        <sc-if value="{{isInvited}}" hint-placeholder-val="{{ true }}">
+          <p data-testid="invitation-intro" style="margin:0;font-size:16px;line-height:24px;color:#0f172a">The ai4good team invites you to build this project. You marked interest on 3 December 2026. Read the brief, then accept or decline <span data-testid="invitation-answer-by" style="font-weight:600">by 17 December 2026</span>. Until you accept, nothing is shared with you beyond this page.</p>
+        </sc-if>
+
+        <sc-if value="{{isConsented}}" hint-placeholder-val="{{ false }}">
+          <section data-testid="consent-confirmed" role="status" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac">
+            <h2 style="margin:0;font-size:18px;line-height:26px;color:#14532d">You accepted this project</h2>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#14532d">{{acceptedLine}} Harbor Community Kitchen has been told that you are their volunteer, and the project has started.</p>
+            <ol data-testid="next-steps-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+              <li data-testid="next-step" data-testkey="accepted" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;background:#166534;color:#ffffff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">✓</span><span><strong>Done:</strong> {{doneLine}}</span></li>
+              <li data-testid="next-step" data-testkey="kickoff" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #166534;box-sizing:border-box;color:#166534;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span><span><strong>Now:</strong> write the requirements document (the PRD) with Dana Okonkwo, the kitchen's volunteer coordinator, in the PRD workspace. The AI helps you both.</span></li>
+              <li data-testid="next-step" data-testkey="prd" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #64748b;box-sizing:border-box;color:#334155;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span><span><strong>Later:</strong> when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) comes with the build.</span></li>
+            </ol>
+            <div style="{{btnRow}}">
+              <button type="button" data-testid="prd-workspace-open" ref="{{setPrdButton}}" onClick="{{openPrd}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer">Open the PRD workspace</button>
+              <button type="button" data-testid="project-page-link" ref="{{setProjectPage}}" onClick="{{openProjectPage}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Open the project page</button>
+            </div>
+            <p data-testid="consent-step-back" style="margin:0;font-size:14px;line-height:20px;color:#14532d">Need to step back? Tell the ai4good team as soon as you can, and they offer the project to someone else.</p>
+            <button type="button" data-testid="help-open" ref="{{setHelp}}" onClick="{{openHelp}}" style="align-self:flex-start;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #166534;background:#ffffff;color:#14532d;font-size:15px;font-weight:600;cursor:pointer">Contact the ai4good team</button>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isDeclined}}" hint-placeholder-val="{{ false }}">
+          <section data-testid="invitation-declined" role="status" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1">
+            <h2 style="margin:0;font-size:18px;line-height:26px">You declined this project</h2>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#334155">Your reason: <span data-testid="declined-reason" style="font-weight:600;color:#0f172a">{{declinedReason}}</span>.</p>
+            <sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}"><p data-testid="declined-note" style="margin:0;font-size:15px;line-height:22px;color:#334155;overflow-wrap:anywhere">Your note: “{{declinedNote}}”</p></sc-if>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#334155">{{declineWho}} The team will offer the project to someone else. Thank you for answering.</p>
+            <div style="{{btnRow}}">
+              <button type="button" data-testid="browse-public-button" onClick="{{openPublicBrowse}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:600;cursor:pointer">See other public projects</button>
+              <button type="button" data-testid="help-open" ref="{{setHelp}}" onClick="{{openHelp}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Contact the ai4good team</button>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{isExpired}}" hint-placeholder-val="{{ false }}">
+          <section data-testid="invitation-expired" role="status" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#fff7ed;border:1px solid #fdba74">
+            <h2 style="margin:0;font-size:18px;line-height:26px;color:#7c2d12">This invitation has ended</h2>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#7c2d12">You did not answer by 8 December 2026, so the ai4good team has offered the project to another volunteer. The brief is no longer shown to you. Missing the date does not count against you. You can mark interest in other projects, and the ai4good team reads every one. If you were away and still want this kind of project, tell the team.</p>
+            <div style="{{btnRow}}">
+              <button type="button" data-testid="browse-public-button" onClick="{{openPublicBrowse}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:600;cursor:pointer">See other public projects</button>
+              <button type="button" data-testid="help-open" ref="{{setHelp}}" onClick="{{openHelp}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Contact the ai4good team</button>
+            </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showBrief}}" hint-placeholder-val="{{ true }}">
+          <div style="{{gridStyle}}">
+            <section data-testid="brief" aria-labelledby="brief-title" style="display:flex;flex-direction:column;gap:14px;min-width:0">
+              <div style="display:flex;flex-direction:column;gap:2px">
+                <h2 id="brief-title" style="margin:0;font-size:20px;line-height:28px">The brief</h2>
+                <span style="font-size:14px;line-height:20px;color:#475569">Written by the kitchen with the ai4good AI and confirmed by them on 8 December 2026.</span>
+              </div>
+              <sc-for list="{{brief}}" as="s" hint-placeholder-count="6">
+                <div data-testid="brief-section" data-testkey="{{s.key}}" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff">
+                  <h3 style="margin:0;font-size:15px;line-height:22px;color:#166534">{{s.title}}</h3>
+                  <p style="margin:0;font-size:15px;line-height:23px;color:#0f172a">{{s.text}}</p>
+                </div>
+              </sc-for>
+              <sc-if value="{{isInvited}}" hint-placeholder-val="{{ true }}">
+                <div data-testid="brief-files-locked" style="display:flex;gap:10px;padding:14px;border-radius:12px;border:1px dashed #94a3b8;background:#f8fafc">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" aria-hidden="true" style="flex:0 0 20px;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+                  <span style="font-size:15px;line-height:22px;color:#334155">After you accept, you also see <strong style="color:#0f172a">2 reference files</strong> from the kitchen, the coordinator's name, and the project messages on the project page.</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{isConsented}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <h3 style="margin:0;font-size:16px;line-height:24px">Reference files</h3>
+                  <ul data-testid="reference-file-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+                    <sc-for list="{{files}}" as="f" hint-placeholder-count="2">
+                      <li data-testid="reference-file-item" data-testkey="{{f.key}}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid #e2e8f0;flex-wrap:wrap">
+                        <span style="flex:1 1 180px;min-width:0;font-size:15px;line-height:22px"><strong>{{f.name}}</strong><br><span style="color:#475569">{{f.meta}}</span></span>
+                        <button type="button" data-testid="reference-file-download" onClick="{{f.open}}" aria-label="{{f.label}}" style="height:44px;padding:0 14px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer">Open</button>
+                      </li>
+                    </sc-for>
+                  </ul>
+                  <span style="font-size:14px;line-height:20px;color:#475569">The kitchen was asked to upload sample or redacted data only. Keep what you see confidential.</span>
+                </div>
+              </sc-if>
+            </section>
+
+            <aside style="{{asideStyle}}">
+              <sc-if value="{{isInvited}}" hint-placeholder-val="{{ true }}">
+                <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;flex-direction:column;gap:10px">
+                    <span data-testid="terms-note" style="font-size:14px;line-height:20px;color:#334155">{{termsNote}}</span>
+                    <button type="button" data-testid="consent-accept-button" ref="{{setAccept}}" onClick="{{accept}}" disabled="{{busy}}" style="height:52px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:17px;font-weight:700;cursor:pointer">{{acceptText}}</button>
+                    <button type="button" data-testid="consent-decline-button" ref="{{setDecline}}" onClick="{{openDecline}}" disabled="{{busy}}" style="height:48px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Decline</button>
+                    <button type="button" data-testid="terms-read-button" ref="{{setTermsRead}}" onClick="{{readTerms}}" disabled="{{busy}}" style="align-self:flex-start;min-height:44px;padding:0 4px;border:none;background:transparent;color:#166534;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer">Read the volunteer terms</button>
+                  </div>
+                </sc-if>
+              </sc-if>
+              <section aria-labelledby="facts-title" style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff">
+                <h2 id="facts-title" style="margin:0;font-size:16px;line-height:24px">About the project</h2>
+                <dl style="margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px;line-height:20px">
+                  <dt style="color:#475569">Size</dt><dd data-testid="project-tier" style="margin:0">Small tool: a few screens and one simple list</dd>
+                  <dt style="color:#475569">Skills</dt><dd data-testid="project-skills" style="margin:0">Web app, simple database, phone-friendly pages</dd>
+                  <dt style="color:#475569">Cause</dt><dd data-testid="project-causes" style="margin:0">Food security</dd>
+                  <dt style="color:#475569">Data</dt><dd data-testid="project-data-tier" style="margin:0">Personal data (names, phone numbers): you work with sample data only</dd>
+                </dl>
+              </section>
+              <sc-if value="{{isInvited}}" hint-placeholder-val="{{ true }}">
+                <section aria-labelledby="means-title" style="display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:12px;border:1px solid #e2e8f0;background:#ffffff">
+                  <h2 id="means-title" style="margin:0;font-size:16px;line-height:24px">If you accept</h2>
+                  <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:20px;color:#0f172a">
+                    <li>You build the first version with the AI tools ai4good gives you, starting with the requirements, written with the kitchen.</li>
+                    <li>You work at your own pace. There is no deadline, and nobody can hold you to a delivery date.</li>
+                    <li>All code is public and open source (MIT license: anyone may reuse it).</li>
+                    <li>ai4good pays the AI costs during the pilot.</li>
+                  </ul>
+                </section>
+              </sc-if>
+            </aside>
+          </div>
+        </sc-if>
+      </sc-if>
+    </main>
+    <sc-if value="{{phoneBar}}" hint-placeholder-val="{{ true }}">
+      <div style="position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;padding:10px 16px 14px;border-top:1px solid #e2e8f0;background:#ffffff">
+        <div style="display:flex;gap:10px">
+          <button type="button" data-testid="consent-decline-button" ref="{{setDecline}}" onClick="{{openDecline}}" disabled="{{busy}}" style="flex:0 0 auto;height:52px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Decline</button>
+          <button type="button" data-testid="consent-accept-button" ref="{{setAccept}}" onClick="{{accept}}" disabled="{{busy}}" style="flex:1 1 auto;height:52px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:17px;font-weight:700;cursor:pointer">{{acceptText}}</button>
+        </div>
+        <span data-testid="terms-note" style="font-size:13px;line-height:18px;color:#475569">{{termsNote}}</span>
+        <button type="button" data-testid="terms-read-button" ref="{{setTermsRead}}" onClick="{{readTerms}}" disabled="{{busy}}" style="align-self:flex-start;min-height:44px;padding:0 4px;border:none;background:transparent;color:#166534;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer">Read the volunteer terms</button>
+      </div>
+    </sc-if>
+  </div>
+
+
+  <sc-if value="{{showTerms}}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{dialogKeys}}" onMouseDown="{{backdropDown}}" style="{{overlayStyle}}">
+      <div data-testid="terms-dialog" ref="{{setDialog}}" role="dialog" aria-modal="true" aria-labelledby="terms-title" aria-describedby="terms-lead" tabindex="-1" onKeyDown="{{dialogKeys}}" style="{{dialogStyle}}">
+        <h2 id="terms-title" style="margin:0;font-size:20px;line-height:28px">{{termsTitle}}</h2>
+        <p id="terms-lead" style="margin:0;font-size:15px;line-height:22px;color:#334155">{{termsLead}}</p>
+        <sc-if value="{{termsChanged}}" hint-placeholder-val="{{ false }}">
+          <p data-testid="terms-changed-note" style="margin:0;padding:10px 12px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;font-size:15px;line-height:22px;color:#7c2d12"><strong>What changed in version 3 (1 December 2026) since you agreed on 18 November 2026:</strong> point 5 now also covers the photos and files an NGO uploads.</p>
+        </sc-if>
+        <ol data-testid="terms-points" style="margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:22px;color:#0f172a">
+          <sc-for list="{{terms}}" as="t" hint-placeholder-count="6">
+            <li data-testid="terms-point" data-testkey="{{t.key}}"><sc-if value="{{t.changed}}" hint-placeholder-val="{{ false }}"><span style="display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#fed7aa;color:#7c2d12;font-size:12px;font-weight:700;line-height:18px">Changed</span></sc-if>{{t.text}}</li>
+          </sc-for>
+        </ol>
+        <span style="font-size:14px;line-height:20px;color:#475569">Volunteer terms, version 3, 1 December 2026. You agree once; we ask again only if these terms change.</span>
+        <sc-if value="{{termsReadOnly}}" hint-placeholder-val="{{ false }}">
+          <div style="{{dialogFoot}}">
+            <button type="button" data-testid="terms-close-button" onClick="{{closeDialog}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Close</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{termsAgreeMode}}" hint-placeholder-val="{{ true }}">
+        <div style="{{dialogFoot}}">
+        <label data-testid="terms-agree" style="{{agreeStyle}}">
+          <input type="checkbox" data-testid="terms-agree-checkbox" checked="{{agreed}}" onChange="{{toggleAgree}}" aria-describedby="{{agreeDescribedBy}}" disabled="{{busy}}" style="width:22px;height:22px;margin:1px 0 0;flex:0 0 22px;accent-color:#166534">
+          <span style="font-size:15px;line-height:22px">I have read the volunteer terms and I agree to them.</span>
+        </label>
+        <sc-if value="{{agreeError}}" hint-placeholder-val="{{ false }}">
+          <span id="terms-error" data-testid="terms-error" role="alert" style="font-size:15px;line-height:22px;color:#b91c1c;font-weight:600">Tick the box to agree before you accept.</span>
+        </sc-if>
+        <div style="{{dialogBtns}}">
+          <button type="button" data-testid="terms-submit-button" onClick="{{agreeAndAccept}}" disabled="{{busy}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer">{{agreeText}}</button>
+          <button type="button" data-testid="terms-cancel-button" onClick="{{closeDialog}}" disabled="{{busy}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Not now</button>
+        </div>
+        </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showDecline}}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{dialogKeys}}" onMouseDown="{{backdropDown}}" style="{{overlayStyle}}">
+      <div data-testid="decline-dialog" ref="{{setDialog}}" role="dialog" aria-modal="true" aria-labelledby="decline-title" tabindex="-1" onKeyDown="{{dialogKeys}}" style="{{dialogStyle}}">
+        <h2 id="decline-title" style="margin:0;font-size:20px;line-height:28px">Decline this project?</h2>
+        <p style="margin:0;font-size:15px;line-height:22px;color:#334155">The ai4good team uses your reason to match better. The kitchen never sees it. <strong style="color:#0f172a">You cannot undo a decline.</strong> You can still mark interest in other projects.</p>
+        <fieldset aria-describedby="{{reasonDescribedBy}}" style="margin:0;padding:0;border:none;display:flex;flex-direction:column;gap:8px">
+          <legend style="padding:0;margin-bottom:6px;font-size:15px;font-weight:600">Why are you declining?</legend>
+          <sc-for list="{{reasons}}" as="r" hint-placeholder-count="4">
+            <label data-testid="decline-reason" data-testkey="{{r.key}}" style="{{r.style}}">
+              <input type="radio" name="decline-reason" checked="{{r.checked}}" onChange="{{r.pick}}" disabled="{{busy}}" style="width:20px;height:20px;margin:0;flex:0 0 20px;accent-color:#166534">
+              <span style="font-size:15px;line-height:22px">{{r.label}}</span>
+            </label>
+          </sc-for>
+        </fieldset>
+        <sc-if value="{{reasonError}}" hint-placeholder-val="{{ false }}">
+          <span id="decline-error" data-testid="decline-error" role="alert" style="font-size:15px;line-height:22px;color:#b91c1c;font-weight:600">Choose a reason to decline.</span>
+        </sc-if>
+        <sc-if value="{{noteError}}" hint-placeholder-val="{{ false }}">
+          <span id="decline-note-error" data-testid="decline-note-error" role="alert" style="font-size:15px;line-height:22px;color:#b91c1c;font-weight:600">You chose "Something else": add a few words so the team understands.</span>
+        </sc-if>
+        <label for="decline-note" style="font-size:15px;font-weight:600">{{noteLabel}}</label>
+        <textarea id="decline-note" data-testid="decline-note" maxlength="300" rows="3" value="{{note}}" onChange="{{setNote}}" disabled="{{busy}}" aria-describedby="{{noteDescribedBy}}" style="box-sizing:border-box;width:100%;padding:10px 12px;border-radius:10px;border:1px solid #64748b;font-size:16px;line-height:22px;resize:vertical"></textarea>
+        <span id="decline-note-count" data-testid="decline-note-count" style="font-size:13px;line-height:18px;color:#475569">{{noteCount}}</span>
+        <div style="{{dialogBtns}}">
+          <button type="button" data-testid="decline-submit-button" onClick="{{submitDecline}}" disabled="{{busy}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#b91c1c;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer">{{declineText}}</button>
+          <button type="button" data-testid="decline-cancel-button" onClick="{{closeDialog}}" disabled="{{busy}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Keep the invitation</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showAccount}}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{dialogKeys}}" onMouseDown="{{backdropDown}}" style="{{overlayStyle}}">
+      <div data-testid="account-dialog" ref="{{setDialog}}" role="dialog" aria-modal="true" aria-labelledby="account-title" tabindex="-1" onKeyDown="{{dialogKeys}}" style="{{dialogStyle}}">
+        <h2 id="account-title" style="margin:0;font-size:18px">Account</h2>
+        <div style="display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:22px">
+          <span style="font-weight:600">Priya Raman</span>
+          <span style="color:#475569">priya.raman@example.org</span>
+          <span style="color:#475569">Volunteer developer · GitHub @priyaraman</span>
+        </div>
+        <button type="button" data-testid="account-sign-out" onClick="{{signOut}}" style="height:44px;padding:0 14px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer;text-align:left">Sign out</button>
+        <button type="button" data-testid="account-close" onClick="{{closeDialog}}" style="height:44px;padding:0 14px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:15px;font-weight:600;cursor:pointer">Close</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"start":{"editor":"enum","options":["first","signed","changed","expired"],"default":"first"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const start = props.start ?? 'first';
+    this.state = {
+      view: start === 'expired' ? 'expired' : 'invited',
+      signed: start === 'signed',
+      changed: start === 'changed',
+      dialog: null, agreed: false, agreeTried: false,
+      reason: null, reasonTried: false, note: '',
+      busy: false, acceptedAt: '', declined: '', stub: null, signedOut: false
+    };
+    this.refs2 = {};
+    this.keep = (n) => (el) => { this.refs2[n] = el; };
+  }
+  componentDidMount() { this.lastKey = this.viewKey(); if (this.refs2.heading) this.refs2.heading.focus({ preventScroll: true }); }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  viewKey() { const s = this.state; return [s.view, s.stub, s.signedOut].join('|'); }
+  componentDidUpdate() {
+    const k = this.viewKey();
+    if (k !== this.lastKey) {
+      this.lastKey = k;
+      this.restored = !this.state.stub && this.savedScroll != null;
+      const restore = this.restored ? this.savedScroll : 0;
+      if (!this.state.stub) this.savedScroll = null;
+      if (this.refs2.body) this.refs2.body.scrollTop = restore;
+      if (this.refs2.heading && !this.returnFocus) this.refs2.heading.focus({ preventScroll: true });
+    }
+    if (this.state.dialog && !this.dialogFocused && this.refs2.dialog) {
+      this.dialogFocused = true;
+      const first = this.refs2.dialog.querySelector('input:not([disabled]),button:not([disabled])');
+      if (this.state.dialog === 'account') { const b = this.refs2.dialog.querySelector('button'); if (b) b.focus(); }
+      else this.refs2.dialog.focus();
+      if (first && this.state.dialog !== 'account') this.refs2.dialog.scrollTop = 0;
+    }
+    if (this.returnFocus && !this.state.stub && this.refs2.body) { const sel = this.returnFocus; this.returnFocus = null; const el = sel.startsWith('[') ? this.refs2.body.querySelector(sel) : this.refs2[sel]; if (el) { el.focus({ preventScroll: true }); if (!this.restored) el.scrollIntoView({ block: 'center' }); } this.restored = false; }
+    if (this.focusAfter) { const el = this.refs2[this.focusAfter]; this.focusAfter = null; if (el) el.focus(); }
+    if (this.focusError && this.refs2.dialog) { this.focusError = false; const el = this.refs2.dialog.querySelector(this.focusError2); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); } }
+  }
+  openDialog(d) { this.dialogFocused = false; this.setState({ dialog: d, agreeTried: false, reasonTried: false }); }
+  closeDialog() {
+    if (this.state.busy) return;
+    const d = this.state.dialog;
+    this.focusAfter = d === 'account' ? 'accountButton' : d === 'decline' ? 'decline' : d === 'read' ? 'termsRead' : 'accept';
+    this.setState(d === 'terms' ? { dialog: null, agreed: false } : d === 'decline' ? { dialog: null, reason: null, note: '' } : { dialog: null });
+  }
+  dialogKeys(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.closeDialog(); return; }
+    if (e.key !== 'Tab' || !this.refs2.dialog) return;
+    const items = Array.from(this.refs2.dialog.querySelectorAll('input:not([disabled]),textarea:not([disabled]),button:not([disabled])'));
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !items.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !items.includes(document.activeElement))) { e.preventDefault(); first.focus(); }
+  }
+  accept() {
+    if (this.state.busy) return;
+    if (!this.state.signed) { this.openDialog('terms'); return; }
+    this.finishAccept();
+  }
+  finishAccept() {
+    this.setState({ busy: true });
+    this.timer = setTimeout(() => {
+      this.dialogFocused = false;
+      this.setState({ busy: false, dialog: null, view: 'consented', signed: true, changed: false, acceptedAt: 'You accepted on 11 December 2026.' });
+    }, 900);
+  }
+  agreeAndAccept() {
+    if (this.state.busy) return;
+    if (!this.state.agreed) { this.focusError = true; this.focusError2 = '[data-testid="terms-agree-checkbox"]'; this.setState({ agreeTried: true }); return; }
+    this.setState({ agreedNow: this.state.changed ? 'changed' : 'first' });
+    this.finishAccept();
+  }
+  submitDecline() {
+    if (this.state.busy) return;
+    if (!this.state.reason) { this.focusError = true; this.focusError2 = 'input[type="radio"]'; this.setState({ reasonTried: true }); return; }
+    if (this.state.reason === 'other' && !this.state.note.trim()) { this.focusError = true; this.focusError2 = '#decline-note'; this.setState({ reasonTried: true }); return; }
+    const label = this.reasonList().find((r) => r.key === this.state.reason).label;
+    this.setState({ busy: true });
+    this.timer = setTimeout(() => this.setState({ busy: false, dialog: null, view: 'declined', declined: label, declinedNote: this.state.note.trim() }), 900);
+  }
+  reasonList() {
+    return [
+      { key: 'no-time', label: 'I do not have time right now' },
+      { key: 'skills', label: 'My skills do not fit this project' },
+      { key: 'not-interested', label: 'The project is not for me' },
+      { key: 'other', label: 'Something else' }
+    ];
+  }
+  stubFor(which) {
+    const t = {
+      'my-projects': ['My projects', 'Your projects and open candidacies are designed on their own canvas.'],
+      'public': ['Public projects', 'The public project list is designed on its own canvas.'],
+      'project-page': ['Project page', 'The project page, with its messages between you and the kitchen, is designed on its own canvas.'],
+      'prd': ['PRD workspace', 'The PRD workspace is designed on its own canvas.'],
+      'help': ['Help', 'Help and the message form to the ai4good team are designed on their own canvas.'],
+      'file': ['Reference file', 'Files open in a viewer that is designed with the project page.']
+    };
+    return t[which];
+  }
+  openStub(which, back) { this.stubBack = back || null; this.savedScroll = this.refs2.body ? this.refs2.body.scrollTop : 0; this.setState({ stub: which }); }
+  renderVals() {
+    const s = this.state;
+    const desktop = (this.props.device ?? 'phone') === 'desktop';
+    const page = !s.stub && !s.signedOut;
+    const invited = page && s.view === 'invited';
+    const stub = s.stub ? this.stubFor(s.stub) : ['', ''];
+    const agreeError = s.agreeTried && !s.agreed;
+    const reasonError = s.reasonTried && !s.reason;
+    const n = s.note.length;
+    const files = [
+      { key: 'rota-photo', name: 'Paper rota on the kitchen door.jpg', meta: 'Picture · 1.2 MB · uploaded by the kitchen' },
+      { key: 'volunteer-rules', name: 'Volunteer rules 2026.pdf', meta: 'PDF, 4 pages · 310 KB · uploaded by the kitchen' }
+    ].map((f) => ({ ...f, label: 'Open ' + f.name, open: () => this.openStub('file', '[data-testkey="' + f.key + '"] button') }));
+    const statusMap = {
+      invited: ['Invitation · waiting for your answer', '#eff6ff', '#1e3a8a', '#93c5fd'],
+      consented: ['Accepted · writing the requirements (PRD)', '#f0fdf4', '#14532d', '#86efac'],
+      declined: ['Declined', '#f8fafc', '#334155', '#cbd5e1'],
+      expired: ['Invitation ended', '#fff7ed', '#7c2d12', '#fdba74']
+    };
+    const st = statusMap[s.view];
+    return {
+      frameStyle: 'position:relative;display:flex;flex-direction:column;width:' + (desktop ? 1280 : 390) + 'px;height:' + (desktop ? 900 : 844) + 'px;overflow:hidden;background:#f8fafc;color:#0f172a;font-family:Inter,system-ui,sans-serif',
+      headerStyle: 'flex:0 0 auto;display:flex;align-items:center;gap:' + (desktop ? 16 : 8) + 'px;padding:' + (desktop ? '0 32px' : '0 12px') + ';height:64px;border-bottom:1px solid #e2e8f0;background:#ffffff',
+      navStyle: 'flex:1 1 auto;display:flex;gap:4px;min-width:0;margin-left:' + (desktop ? 16 : 4) + 'px',
+      navBtn: 'height:44px;padding:0 ' + (desktop ? 12 : 8) + 'px;border-radius:10px;border:none;background:transparent;color:#0f172a;font-size:' + (desktop ? 15 : 14) + 'px;font-weight:600;cursor:pointer;white-space:nowrap',
+      bodyStyle: 'flex:1 1 auto;overflow-y:auto;overflow-x:hidden',
+      mainStyle: 'box-sizing:border-box;max-width:1120px;margin:0 auto;padding:' + (desktop ? '28px 32px 48px' : '18px 16px 28px') + ';display:flex;flex-direction:column;gap:16px',
+      titleStyle: 'margin:0;font-size:' + (desktop ? 30 : 24) + 'px;line-height:' + (desktop ? 38 : 32) + 'px;font-weight:700',
+      statusChip: 'align-self:flex-start;padding:4px 10px;border-radius:999px;font-size:13px;line-height:18px;font-weight:600;background:' + st[1] + ';color:' + st[2] + ';border:1px solid ' + st[3],
+      statusText: st[0],
+      gridStyle: desktop ? 'display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start' : 'display:flex;flex-direction:column;gap:16px',
+      asideStyle: 'display:flex;flex-direction:column;gap:14px' + (desktop ? ';position:sticky;top:16px' : ''),
+      btnRow: 'display:flex;gap:10px;flex-wrap:wrap',
+      overlayStyle: 'position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:' + (desktop ? 'center' : 'flex-end') + ';justify-content:center;padding:' + (desktop ? '24px' : '0'),
+      dialogStyle: 'box-sizing:border-box;outline:none;background:#ffffff;display:flex;flex-direction:column;gap:12px;overflow-y:auto;' + (desktop ? 'width:600px;max-height:820px;border-radius:16px;padding:24px' : 'width:100%;max-height:800px;border-radius:16px 16px 0 0;padding:20px 16px 18px'),
+      dialogBtns: 'display:flex;gap:10px;flex-wrap:wrap' + (desktop ? '' : ';flex-direction:column'),
+      dialogFoot: 'display:flex;flex-direction:column;gap:10px' + (desktop ? '' : ';position:sticky;bottom:-18px;background:#ffffff;padding:10px 0 18px;margin-bottom:-18px;border-top:1px solid #e2e8f0'),
+      agreeStyle: 'display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;cursor:pointer;border:' + (agreeError ? '2px solid #b91c1c' : '1px solid #64748b'),
+      desktop, phoneBar: !desktop && invited,
+      showSignedOut: s.signedOut, signedIn: !s.signedOut, showStub: !s.signedOut && !!s.stub, showPage: page,
+      stubTitle: stub[0], stubText: stub[1], backText: s.view === 'consented' ? 'Back to the project' : 'Back to the invitation',
+      isInvited: s.view === 'invited', isConsented: s.view === 'consented', isDeclined: s.view === 'declined', isExpired: s.view === 'expired',
+      showBrief: s.view === 'invited' || s.view === 'consented',
+      acceptedLine: s.acceptedAt, declinedReason: s.declined, declinedNote: s.declinedNote || '', hasNote: !!s.declinedNote,
+      declineWho: s.declinedNote ? 'Only the ai4good team sees your reason and note; the kitchen never does.' : 'Only the ai4good team sees your reason; the kitchen never does.',
+      doneLine: s.agreedNow === 'changed' ? 'you agreed to version 3 of the volunteer terms and accepted.' : s.agreedNow ? 'you agreed to the volunteer terms and accepted.' : 'you accepted. You agreed to the volunteer terms on 4 December 2026.',
+      busy: s.busy,
+      acceptText: s.busy && !s.dialog ? 'Accepting…' : 'Accept the project',
+      termsNote: (s.signed ? 'You agreed to the volunteer terms on 4 December 2026, so accepting takes one step.' : (s.changed ? 'The volunteer terms changed since you agreed. You read the change before you accept.' : 'This is your first project: you read and agree to the volunteer terms before you accept.')) + ' When you accept, the kitchen is told at once that you are their volunteer. You can still step back later by telling the ai4good team.',
+      brief: [
+        { key: 'need', title: 'What the kitchen needs', text: 'A simple way for the 60 volunteers on the kitchen list to sign up for evening meal shifts, and for the coordinator to see who is coming each night. Today it is a paper rota on the kitchen door and a WhatsApp group, and shifts go unfilled when nobody checks the door.' },
+        { key: 'priority', title: 'Main priority', text: 'A volunteer can see the open shifts and sign up from a phone in under a minute, without creating an account.' },
+        { key: 'information', title: 'Information the tool handles', text: 'Volunteer first names, phone numbers, and the shifts they take. No health data and no information about the guests the kitchen serves.' },
+        { key: 'owner', title: 'Who looks after the tool', text: 'The volunteer coordinator. She is not technical and must be able to change shift times and add a shift herself.' },
+        { key: 'users', title: 'Who uses it today', text: 'Of the 60 on the list, about 15 volunteers come each week, with three shift leads and the coordinator.' },
+        { key: 'success', title: 'How the kitchen will know it works', text: 'At most one unfilled shift a week, down from about four.' }
+      ],
+      files,
+      terms: [
+        { key: 'coordination', text: 'ai4good coordinates projects. It promises no result, to you or to the NGO.' },
+        { key: 'volunteering', text: 'This is volunteering, not a job. You are not paid.' },
+        { key: 'open-source', text: 'All your work on ai4good projects is public and open source under the MIT license.' },
+        { key: 'project-key', text: 'Your project AI key is for this project only. Do not share it or use it for anything else.' },
+        { key: 'sample-data', text: 'Use sample data only, never real records. Keep confidential what you learn about the NGO and the people it serves, including the photos and files it uploads.', changed: s.changed },
+        { key: 'deactivation', text: 'If you break these terms, ai4good can close your account and remove your completion credit (the record that you finished a project).' }
+      ].map((t) => ({ ...t, changed: !!t.changed })),
+      showTerms: page && (s.dialog === 'terms' || s.dialog === 'read'), termsReadOnly: s.dialog === 'read', termsAgreeMode: s.dialog === 'terms', showDecline: page && s.dialog === 'decline', showAccount: s.dialog === 'account',
+      termsChanged: s.changed,
+      termsTitle: s.dialog === 'read' ? 'Volunteer terms' : (s.changed ? 'The volunteer terms changed' : 'Before your first project'),
+      termsLead: s.dialog === 'read' ? (s.signed ? 'You agreed to these terms on 4 December 2026. They apply to every project you take.' : 'You agree to these terms when you accept the project. They apply to every project you take.') : s.changed ? 'Read the change and agree again to accept this project.' : 'You agree to these terms once, before you see any project details beyond the brief. They apply to every project you take.',
+      agreed: s.agreed, agreeError,
+      agreeDescribedBy: agreeError ? 'terms-error' : undefined,
+      agreeText: s.busy ? 'Accepting…' : 'Agree and accept',
+      reasons: this.reasonList().map((r) => ({ ...r, checked: s.reason === r.key, pick: () => this.setState({ reason: r.key }), style: 'display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;cursor:pointer;border:' + (reasonError ? '2px solid #b91c1c' : (s.reason === r.key ? '2px solid #166534' : '1px solid #cbd5e1')) })),
+      reasonError, reasonDescribedBy: reasonError ? 'decline-error' : undefined,
+      noteError: s.reasonTried && s.reason === 'other' && !s.note.trim(),
+      noteDescribedBy: (s.reasonTried && s.reason === 'other' && !s.note.trim()) ? 'decline-note-error decline-note-count' : 'decline-note-count',
+      noteLabel: s.reason === 'other' ? 'Tell us in a few words (needed for "Something else")' : 'Anything to add? (optional)',
+      note: s.note, noteCount: n + ' of 300 characters',
+      setNote: (e) => this.setState({ note: e.target.value.slice(0, 300) }),
+      declineText: s.busy ? 'Declining…' : 'Decline the project',
+      toggleAgree: (e) => this.setState({ agreed: e.target.checked }),
+      accept: () => this.accept(),
+      agreeAndAccept: () => this.agreeAndAccept(),
+      openDecline: () => this.openDialog('decline'),
+      readTerms: () => { if (!this.state.busy) this.openDialog('read'); },
+      submitDecline: () => this.submitDecline(),
+      closeDialog: () => this.closeDialog(),
+      dialogKeys: (e) => this.dialogKeys(e),
+      backdropDown: (e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (this.state.dialog === 'account' || this.state.dialog === 'read') this.closeDialog(); else if (this.refs2.dialog) this.refs2.dialog.focus(); },
+      openAccount: () => this.openDialog('account'),
+      signOut: () => { this.dialogFocused = false; this.setState({ dialog: null, signedOut: true, stub: null }); },
+      signIn: () => this.setState({ signedOut: false }),
+      openMyProjects: () => this.openStub('my-projects', 'navMy'),
+      openPublic: () => this.openStub('public', null),
+      openPublicNav: () => this.openStub('public', 'navPublic'),
+      openPublicBrowse: () => this.openStub('public', '[data-testid="browse-public-button"]'),
+      openProjectPage: () => this.openStub('project-page', 'projectPage'),
+      openPrd: () => this.openStub('prd', 'prdButton'),
+      openHelp: () => this.openStub('help', 'help'),
+      closeStub: () => { this.returnFocus = this.stubBack; this.setState({ stub: null }); },
+      setBody: this.keep('body'), setHeading: this.keep('heading'), setDialog: this.keep('dialog'),
+      setAccept: this.keep('accept'), setHelp: this.keep('help'), setPrdButton: this.keep('prdButton'), setProjectPage: this.keep('projectPage'), setNavMy: this.keep('navMy'), setNavPublic: this.keep('navPublic'), setTermsRead: this.keep('termsRead'), setDecline: this.keep('decline'), setAccountButton: this.keep('accountButton')
+    };
+  }
+}
+</script>
+</body>
+</html>

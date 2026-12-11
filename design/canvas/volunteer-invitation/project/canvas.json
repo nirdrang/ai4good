@@ -1,0 +1,113 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-11T06:08:14Z"
+ },
+ "title": "Volunteer invitation and consent",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 \u00b7 Phone \u00b7 First project: read the brief, agree to the terms, accept or decline",
+   "is_interactive": true
+  },
+  "PhoneSigned.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 \u00b7 Phone \u00b7 Terms already agreed: one-tap accept",
+   "is_interactive": true
+  },
+  "PhoneChanged.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 \u00b7 Phone \u00b7 Terms changed since the last agreement",
+   "is_interactive": true
+  },
+  "PhoneExpired.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 \u00b7 Phone \u00b7 Invitation ended",
+   "is_interactive": true
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "5 \u00b7 Desktop \u00b7 First project: read the brief, agree to the terms, accept or decline",
+   "is_interactive": true
+  },
+  "DesktopSigned.dc.html": {
+   "x": 1360,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "6 \u00b7 Desktop \u00b7 Terms already agreed: one-click accept",
+   "is_interactive": true
+  },
+  "DesktopChanged.dc.html": {
+   "x": 2720,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "7 \u00b7 Desktop \u00b7 Terms changed since the last agreement",
+   "is_interactive": true
+  },
+  "DesktopExpired.dc.html": {
+   "x": 4080,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "8 \u00b7 Desktop \u00b7 Invitation ended",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneSigned.dc.html",
+  "PhoneChanged.dc.html",
+  "PhoneExpired.dc.html",
+  "Desktop.dc.html",
+  "DesktopSigned.dc.html",
+  "DesktopChanged.dc.html",
+  "DesktopExpired.dc.html"
+ ],
+ "notes": {
+  "phone": {
+   "x": 0,
+   "y": -300,
+   "text": "Volunteer invitation and consent on a phone (390 \u00d7 844)",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "desktop": {
+   "x": 0,
+   "y": 1000,
+   "text": "Volunteer invitation and consent on desktop (1280 \u00d7 900)",
+   "kind": "title1",
+   "maxW": 5300
+  },
+  "about": {
+   "x": 1900,
+   "y": 0,
+   "w": 400,
+   "size": "m",
+   "fill": "teal",
+   "text": "Sample: Priya Raman, a volunteer developer, invited by the ai4good team to build Volunteer shift scheduling for Harbor Community Kitchen. She marked interest on 3 December; the kitchen confirmed its brief on 8 December.\n\nPilot scope: the volunteer reads the confirmed brief, then accepts or declines. A first accept asks her to agree to the volunteer terms. There is no funding step in the pilot: ai4good pays the AI costs.\n\nMy projects, Public projects, the project page and the file viewer are on other canvases; here they open a placeholder."
+  }
+ },
+ "designSystems": []
+}
