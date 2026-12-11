@@ -1802,7 +1802,7 @@ function deactivatedSubject(
         organizationId,
         name: `Write ${tag} ${route} ${accountType} deactivated`,
         mission: `mission ${tag}`,
-        country: `country ${tag}`,
+        country: 'Kenya',
         website: `website ${tag}`,
         logo: TINY_PNG_LOGO,
       };
@@ -1944,7 +1944,7 @@ async function provisionActiveControl(
           organizationId,
           name: `Profiled ${tag}`,
           mission: `mission ${tag}`,
-          country: `country ${tag}`,
+          country: 'Kenya',
           website: `website ${tag}`,
           logo: TINY_PNG_LOGO,
         },

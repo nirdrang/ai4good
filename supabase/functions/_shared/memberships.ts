@@ -1,3 +1,4 @@
+import { COUNTRIES } from './countries.ts';
 import { validateOrganizationName } from './accounts.ts';
 import { isRecord, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
 
@@ -87,7 +88,12 @@ function optionalProfileText(raw: unknown, field: string): { ok: true; value: st
   return { ok: true, value: raw.trim() === '' ? null : raw.trim() };
 }
 
-const LOGO_DATA_URL = /^data:image\/(?:png|webp);base64,([A-Za-z0-9+/]*={0,2})$/;
+const LOGO_SIGNATURES: Readonly<Record<string, (head: Uint8Array) => boolean>> = {
+  png: (head) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, at) => head[at] === byte),
+  webp: (head) => String.fromCharCode(...head.subarray(0, 4)) === 'RIFF' && String.fromCharCode(...head.subarray(8, 12)) === 'WEBP',
+};
+
+const LOGO_DATA_URL = /^data:image\/(png|webp);base64,([A-Za-z0-9+/]*={0,2})$/;
 
 function base64Bytes(payload: string): number {
   const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
@@ -95,9 +101,10 @@ function base64Bytes(payload: string): number {
 }
 
 function logoProblem(logo: string): string | null {
-  const payload = LOGO_DATA_URL.exec(logo)?.[1];
-  if (payload === undefined || payload.length === 0 || payload.length % 4 !== 0) {
-    return 'an organisation logo is a data:image/png;base64 or data:image/webp;base64 URL';
+  const [, kind, payload] = LOGO_DATA_URL.exec(logo) ?? [];
+  if (kind === undefined || payload === undefined || payload.length < 16 || payload.length % 4 !== 0
+    || !LOGO_SIGNATURES[kind](Uint8Array.from(atob(payload.slice(0, 16)), (char) => char.charCodeAt(0)))) {
+    return 'an organisation logo is a PNG or WebP image in a data:image/png;base64 or data:image/webp;base64 URL';
   }
   if (base64Bytes(payload) >= ORGANIZATION_LOGO_MAX_BYTES) return 'an organisation logo is under 2 MB';
   return null;
@@ -126,6 +133,9 @@ export function decideOrganizationProfile(input: AccountWriteRouteInput): WriteR
   }
   const country = nonEmptyProfileText(input.body.country, 'country');
   if (!country.ok) return { ok: false, kind: 'invalid-request', reason: country.reason, status: 400 };
+  if (!(COUNTRIES as readonly string[]).includes(country.value)) {
+    return { ok: false, kind: 'invalid-request', reason: 'an organisation country is one of the listed country names', status: 400 };
+  }
   const website = optionalProfileText(input.body.website, 'website');
   if (!website.ok) return { ok: false, kind: 'invalid-request', reason: website.reason, status: 400 };
   const logo = optionalProfileText(input.body.logo, 'logo');
