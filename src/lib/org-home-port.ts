@@ -96,7 +96,9 @@ function snapshotOf(body: Record<string, unknown>, org: Record<string, unknown>)
   };
 }
 
-export function orgHomePort(opts: { onSignIn: () => void }): OrgHomePort {
+type RealOrgHomePort = OrgHomePort & { organizationId(): string | null };
+
+export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
   const url = (name: string) => `${supabaseUrl().replace(/\/$/, "")}/functions/v1/${name}`;
   let organizationId: string | null = null;
 
@@ -147,6 +149,7 @@ export function orgHomePort(opts: { onSignIn: () => void }): OrgHomePort {
   }
 
   return {
+    organizationId: () => organizationId,
     load,
     saveProfile: (input) =>
       write("set-organization-profile", {
