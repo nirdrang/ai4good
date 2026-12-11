@@ -1850,6 +1850,8 @@ function deactivatedSubject(
       return { route, projectId: '00000000-0000-4000-8000-000000000001' };
     case 'prd-action':
       return { route, projectId: '00000000-0000-4000-8000-000000000001' };
+    case 'match-volunteer':
+      return { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: actors.transferTo.accountId, reason: AUP_REASON };
   }
 }
 
@@ -1887,6 +1889,7 @@ async function snapshotWrite(sut: AccountsSut, session: Session | null, subject:
     case 'prd-draft':
     case 'prd-message':
     case 'prd-action':
+    case 'match-volunteer':
       return { account: session ? await sut.account(session.accountId) : null };
     case 'complete-signup':
       return { account: session ? await sut.account(session.accountId) : null };
@@ -2134,6 +2137,13 @@ async function provisionActiveControl(
         subject: { route, projectId: '00000000-0000-4000-8000-000000000001' },
       };
     }
+    case 'match-volunteer': {
+      const admin = await sut.provisionPlatformAdmin(w.email(`match-admin-${tag}`), PASSWORD);
+      return {
+        session: admin,
+        subject: { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: admin.accountId, reason: `founder match ${tag}` },
+      };
+    }
   }
 }
 
@@ -2187,7 +2197,12 @@ export async function assertDeactivationGatesEveryWrite(
 
       const fresh = await provisionActiveControl(sut, w, `${tag}-${name}-${accountType}`, signIn, name, accountType);
       const allowed = await sut.attemptWrite(fresh.subject, fresh.session);
-      if ((name === 'discovery-message' || name === 'discovery-scope' || name === 'discovery-brief' || name === 'discovery-file' || name === 'prd-open' || name === 'prd-draft' || name === 'prd-message' || name === 'prd-action') && options.discoveryNeedsProvider) {
+      if (name === 'match-volunteer') {
+        expect(
+          allowed.ok || allowed.kind !== 'account-deactivated',
+          `an active ${accountType} was refused ${name} as account-deactivated`,
+        ).toBe(true);
+      } else if ((name === 'discovery-message' || name === 'discovery-scope' || name === 'discovery-brief' || name === 'discovery-file' || name === 'prd-open' || name === 'prd-draft' || name === 'prd-message' || name === 'prd-action') && options.discoveryNeedsProvider) {
         expect(
           allowed.ok || allowed.kind !== 'account-deactivated',
           `an active ${accountType} was refused ${name} as account-deactivated`,

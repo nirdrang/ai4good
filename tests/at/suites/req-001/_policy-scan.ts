@@ -20,6 +20,7 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   discovery_file_parts: 'tenant-isolated',
   discovery_declines: 'tenant-isolated',
   acknowledgments: 'tenant-isolated',
+  volunteer_matches: 'tenant-isolated',
   accounts: 'unreachable-by-client-roles',
   volunteer_profiles: 'unreachable-by-client-roles',
   audit_events: 'unreachable-by-client-roles',
