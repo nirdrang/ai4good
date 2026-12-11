@@ -27,7 +27,12 @@ button,a,input,textarea,summary,label{scroll-margin:16px}
 </helmet>
 <div style="{{frameStyle}}">
   <header style="{{headerStyle}}">
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+    <button type="button" data-testid="home-link" ref="{{setHomeLink}}" onClick="{{openHome}}" disabled="{{busy}}" aria-label="ai4good home: My projects" style="min-height:44px;padding:0 4px;border:none;background:transparent;font-size:16px;font-weight:700;letter-spacing:.02em;color:#166534;cursor:pointer;font-family:inherit">ai4good</button>
+    </sc-if>
+    <sc-if value="{{showSignedOut}}" hint-placeholder-val="{{ false }}">
     <span style="font-size:16px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+    </sc-if>
     <nav aria-label="Main" style="{{navStyle}}">
       <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
       <button type="button" data-testid="nav-my-projects" ref="{{setNavMy}}" onClick="{{openMyProjects}}" disabled="{{busy}}" style="{{navBtn}}">My projects</button>
@@ -72,14 +77,14 @@ button,a,input,textarea,summary,label{scroll-margin:16px}
         <sc-if value="{{isConsented}}" hint-placeholder-val="{{ false }}">
           <section data-testid="consent-confirmed" role="status" style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#f0fdf4;border:1px solid #86efac">
             <h2 style="margin:0;font-size:18px;line-height:26px;color:#14532d">You accepted this project</h2>
-            <p style="margin:0;font-size:15px;line-height:22px;color:#14532d">{{acceptedLine}} Harbor Community Kitchen has been told that you are their volunteer, and the project has started.</p>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#14532d">{{acceptedLine}} Harbor Community Kitchen has been told that you are their volunteer{{startedLine}}</p>
             <ol data-testid="next-steps-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
               <li data-testid="next-step" data-testkey="accepted" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;background:#166534;color:#ffffff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center">✓</span><span><strong>Done:</strong> {{doneLine}}</span></li>
-              <li data-testid="next-step" data-testkey="kickoff" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #166534;box-sizing:border-box;color:#166534;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span><span><strong>Now:</strong> write the requirements document (the PRD) with Dana Okonkwo, the kitchen's volunteer coordinator, in the PRD workspace. The AI helps you both.</span></li>
-              <li data-testid="next-step" data-testkey="prd" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #64748b;box-sizing:border-box;color:#334155;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span><span><strong>Later:</strong> when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) comes with the build.</span></li>
+              <li data-testid="next-step" data-testkey="kickoff" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #166534;box-sizing:border-box;color:#166534;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">2</span><span><strong>Now:</strong> {{nowLine}}</span></li>
+              <li data-testid="next-step" data-testkey="prd" style="display:flex;gap:10px;font-size:15px;line-height:22px;color:#0f172a"><span aria-hidden="true" style="flex:0 0 22px;height:22px;border-radius:11px;border:2px solid #64748b;box-sizing:border-box;color:#334155;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span><span><strong>Later:</strong> {{laterLine}}</span></li>
             </ol>
             <div style="{{btnRow}}">
-              <button type="button" data-testid="prd-workspace-open" ref="{{setPrdButton}}" onClick="{{openPrd}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer">Open the PRD workspace</button>
+              <sc-if value="{{isStarted}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="prd-workspace-open" ref="{{setPrdButton}}" onClick="{{openPrd}}" style="height:48px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:16px;font-weight:700;cursor:pointer">Open the PRD workspace</button></sc-if>
               <button type="button" data-testid="project-page-link" ref="{{setProjectPage}}" onClick="{{openProjectPage}}" style="height:48px;padding:0 18px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:16px;font-weight:600;cursor:pointer">Open the project page</button>
             </div>
             <p data-testid="consent-step-back" style="margin:0;font-size:14px;line-height:20px;color:#14532d">Need to step back? Tell the ai4good team as soon as you can, and they offer the project to someone else.</p>
@@ -124,13 +129,25 @@ button,a,input,textarea,summary,label{scroll-margin:16px}
                   <p style="margin:0;font-size:15px;line-height:23px;color:#0f172a">{{s.text}}</p>
                 </div>
               </sc-for>
+              <sc-for list="{{openQuestions}}" as="q" hint-placeholder-count="1">
+                <div data-testid="brief-open-question" data-testkey="{{q.key}}" style="display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;border:1px solid #fcd34d;background:#fffbeb">
+                  <span style="align-self:flex-start;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#78350f;font-size:13px;line-height:18px;font-weight:600">Still to decide · {{q.importance}}</span>
+                  <h3 style="margin:0;font-size:15px;line-height:22px;color:#0f172a">{{q.question}}</h3>
+                  <p style="margin:0;font-size:15px;line-height:23px;color:#334155">{{q.why}}</p>
+                </div>
+              </sc-for>
               <sc-if value="{{isInvited}}" hint-placeholder-val="{{ true }}">
                 <div data-testid="brief-files-locked" style="display:flex;gap:10px;padding:14px;border-radius:12px;border:1px dashed #94a3b8;background:#f8fafc">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" aria-hidden="true" style="flex:0 0 20px;margin-top:2px"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
-                  <span style="font-size:15px;line-height:22px;color:#334155">After you accept, you also see <strong style="color:#0f172a">2 reference files</strong> from the kitchen, the coordinator's name, and the project messages on the project page.</span>
+                  <span style="font-size:15px;line-height:22px;color:#334155">After you accept, you see the coordinator's name. Once the project starts, you also see <strong style="color:#0f172a">2 reference files</strong> from the kitchen and the project messages on the project page. In the pilot, ai4good pays the AI costs, so the project starts as soon as you accept.</span>
                 </div>
               </sc-if>
-              <sc-if value="{{isConsented}}" hint-placeholder-val="{{ false }}">
+              <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+                <div data-testid="brief-files-locked" style="display:flex;gap:10px;padding:14px;border-radius:12px;border:1px dashed #94a3b8;background:#f8fafc">
+                  <span style="font-size:15px;line-height:22px;color:#334155">The kitchen's <strong style="color:#0f172a">2 reference files</strong> open here when the project starts.</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{isStarted}}" hint-placeholder-val="{{ false }}">
                 <div style="display:flex;flex-direction:column;gap:8px">
                   <h3 style="margin:0;font-size:16px;line-height:24px">Reference files</h3>
                   <ul data-testid="reference-file-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
@@ -286,12 +303,13 @@ class Component extends DCLogic {
     super(props);
     const start = props.start ?? 'first';
     this.state = {
-      view: start === 'expired' ? 'expired' : 'invited',
-      signed: start === 'signed',
+      view: start === 'expired' ? 'expired' : start === 'waiting' ? 'consented' : 'invited',
+      signed: start === 'signed' || start === 'waiting',
+      funded: start !== 'waiting',
       changed: start === 'changed',
       dialog: null, agreed: false, agreeTried: false,
       reason: null, reasonTried: false, note: '',
-      busy: false, acceptedAt: '', declined: '', stub: null, signedOut: false
+      busy: false, acceptedAt: start === 'waiting' ? 'You accepted on 9 December 2026.' : '', declined: '', stub: null, signedOut: false
     };
     this.refs2 = {};
     this.keep = (n) => (el) => { this.refs2[n] = el; };
@@ -325,16 +343,20 @@ class Component extends DCLogic {
     if (this.state.busy) return;
     const d = this.state.dialog;
     this.focusAfter = d === 'account' ? 'accountButton' : d === 'decline' ? 'decline' : d === 'read' ? 'termsRead' : 'accept';
-    this.setState(d === 'terms' ? { dialog: null, agreed: false } : d === 'decline' ? { dialog: null, reason: null, note: '' } : { dialog: null });
+    this.setState(d === 'terms' ? { dialog: null, agreed: false } : { dialog: null });
   }
   dialogKeys(e) {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); this.closeDialog(); return; }
     if (e.key !== 'Tab' || !this.refs2.dialog) return;
-    const items = Array.from(this.refs2.dialog.querySelectorAll('input:not([disabled]),textarea:not([disabled]),button:not([disabled])'));
+    const all = Array.from(this.refs2.dialog.querySelectorAll('input:not([disabled]),textarea:not([disabled]),button:not([disabled])'));
+    const group = (el) => all.filter((o) => o.type === 'radio' && o.name === el.name);
+    const items = all.filter((el) => el.type !== 'radio' || el.checked || (!group(el).some((o) => o.checked) && group(el)[0] === el));
     if (!items.length) return;
+    const a = document.activeElement;
+    const cur = a && a.type === 'radio' ? items.find((o) => o.type === 'radio' && o.name === a.name) : a;
     const first = items[0], last = items[items.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !items.includes(document.activeElement))) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && (document.activeElement === last || !items.includes(document.activeElement))) { e.preventDefault(); first.focus(); }
+    if (e.shiftKey && (cur === first || !items.includes(cur))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (cur === last || !items.includes(cur))) { e.preventDefault(); first.focus(); }
   }
   accept() {
     if (this.state.busy) return;
@@ -381,7 +403,7 @@ class Component extends DCLogic {
     };
     return t[which];
   }
-  openStub(which, back) { this.stubBack = back || null; this.savedScroll = this.refs2.body ? this.refs2.body.scrollTop : 0; this.setState({ stub: which }); }
+  openStub(which, back) { if (this.state.stub) { this.setState({ stub: which }); return; } this.stubBack = back || null; this.savedScroll = this.refs2.body ? this.refs2.body.scrollTop : 0; this.setState({ stub: which }); }
   renderVals() {
     const s = this.state;
     const desktop = (this.props.device ?? 'phone') === 'desktop';
@@ -401,7 +423,8 @@ class Component extends DCLogic {
       declined: ['Declined', '#f8fafc', '#334155', '#cbd5e1'],
       expired: ['Invitation ended', '#fff7ed', '#7c2d12', '#fdba74']
     };
-    const st = statusMap[s.view];
+    const waiting = s.view === 'consented' && !s.funded;
+    const st = waiting ? ['Accepted · waiting for the project to start', '#eff6ff', '#1e3a8a', '#93c5fd'] : statusMap[s.view];
     return {
       frameStyle: 'position:relative;display:flex;flex-direction:column;width:' + (desktop ? 1280 : 390) + 'px;height:' + (desktop ? 900 : 844) + 'px;overflow:hidden;background:#f8fafc;color:#0f172a;font-family:Inter,system-ui,sans-serif',
       headerStyle: 'flex:0 0 auto;display:flex;align-items:center;gap:' + (desktop ? 16 : 8) + 'px;padding:' + (desktop ? '0 32px' : '0 12px') + ';height:64px;border-bottom:1px solid #e2e8f0;background:#ffffff',
@@ -423,7 +446,10 @@ class Component extends DCLogic {
       desktop, phoneBar: !desktop && invited,
       showSignedOut: s.signedOut, signedIn: !s.signedOut, showStub: !s.signedOut && !!s.stub, showPage: page,
       stubTitle: stub[0], stubText: stub[1], backText: s.view === 'consented' ? 'Back to the project' : 'Back to the invitation',
-      isInvited: s.view === 'invited', isConsented: s.view === 'consented', isDeclined: s.view === 'declined', isExpired: s.view === 'expired',
+      isInvited: s.view === 'invited', isConsented: s.view === 'consented', isStarted: s.view === 'consented' && s.funded, isWaiting: waiting,
+      startedLine: waiting ? '. After the pilot, a project starts when the kitchen pays for its AI costs; you pay nothing. You have nothing to do until then, and we email you when it starts.' : ', and the project has started.',
+      laterLine: waiting ? 'when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) comes when the project starts.' : 'when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) is ready on the project page.',
+      nowLine: waiting ? 'nothing to do yet. When the project starts, you write the requirements document (the PRD) with Dana Okonkwo, the kitchen’s volunteer coordinator.' : 'write the requirements document (the PRD) with Dana Okonkwo, the kitchen’s volunteer coordinator, in the PRD workspace. The AI helps you both.', isDeclined: s.view === 'declined', isExpired: s.view === 'expired',
       showBrief: s.view === 'invited' || s.view === 'consented',
       acceptedLine: s.acceptedAt, declinedReason: s.declined, declinedNote: s.declinedNote || '', hasNote: !!s.declinedNote,
       declineWho: s.declinedNote ? 'Only the ai4good team sees your reason and note; the kitchen never does.' : 'Only the ai4good team sees your reason; the kitchen never does.',
@@ -438,6 +464,9 @@ class Component extends DCLogic {
         { key: 'owner', title: 'Who looks after the tool', text: 'The volunteer coordinator. She is not technical and must be able to change shift times and add a shift herself.' },
         { key: 'users', title: 'Who uses it today', text: 'Of the 60 on the list, about 15 volunteers come each week, with three shift leads and the coordinator.' },
         { key: 'success', title: 'How the kitchen will know it works', text: 'At most one unfilled shift a week, down from about four.' }
+      ],
+      openQuestions: [
+        { key: 'swaps', importance: 'medium', question: 'Can volunteers swap shifts with each other?', why: 'The coordinator wants to see every change, but swaps by message are common today. The kitchen decides this with you in the requirements.' }
       ],
       files,
       terms: [
@@ -471,11 +500,12 @@ class Component extends DCLogic {
       submitDecline: () => this.submitDecline(),
       closeDialog: () => this.closeDialog(),
       dialogKeys: (e) => this.dialogKeys(e),
-      backdropDown: (e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (this.state.dialog === 'account' || this.state.dialog === 'read') this.closeDialog(); else if (this.refs2.dialog) this.refs2.dialog.focus(); },
+      backdropDown: (e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); if (!this.state.busy) this.closeDialog(); else if (this.refs2.dialog) this.refs2.dialog.focus(); },
       openAccount: () => this.openDialog('account'),
       signOut: () => { this.dialogFocused = false; this.setState({ dialog: null, signedOut: true, stub: null }); },
       signIn: () => this.setState({ signedOut: false }),
       openMyProjects: () => this.openStub('my-projects', 'navMy'),
+      openHome: () => this.openStub('my-projects', 'homeLink'),
       openPublic: () => this.openStub('public', null),
       openPublicNav: () => this.openStub('public', 'navPublic'),
       openPublicBrowse: () => this.openStub('public', '[data-testid="browse-public-button"]'),
@@ -484,7 +514,7 @@ class Component extends DCLogic {
       openHelp: () => this.openStub('help', 'help'),
       closeStub: () => { this.returnFocus = this.stubBack; this.setState({ stub: null }); },
       setBody: this.keep('body'), setHeading: this.keep('heading'), setDialog: this.keep('dialog'),
-      setAccept: this.keep('accept'), setHelp: this.keep('help'), setPrdButton: this.keep('prdButton'), setProjectPage: this.keep('projectPage'), setNavMy: this.keep('navMy'), setNavPublic: this.keep('navPublic'), setTermsRead: this.keep('termsRead'), setDecline: this.keep('decline'), setAccountButton: this.keep('accountButton')
+      setAccept: this.keep('accept'), setHelp: this.keep('help'), setPrdButton: this.keep('prdButton'), setProjectPage: this.keep('projectPage'), setHomeLink: this.keep('homeLink'), setNavMy: this.keep('navMy'), setNavPublic: this.keep('navPublic'), setTermsRead: this.keep('termsRead'), setDecline: this.keep('decline'), setAccountButton: this.keep('accountButton')
     };
   }
 }

@@ -167,6 +167,10 @@
         "AT-007.43": {
           "kind": "pending",
           "phase": "sut-missing"
+        },
+        "AT-007.44": {
+          "kind": "pending",
+          "phase": "sut-missing"
         }
       }
     },
@@ -334,6 +338,10 @@
           "phase": "sut-missing"
         },
         "AT-007.43": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.44": {
           "kind": "pending",
           "phase": "sut-missing"
         }

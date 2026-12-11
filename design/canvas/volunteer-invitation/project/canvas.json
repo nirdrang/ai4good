@@ -15,7 +15,7 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "1 \u00b7 Phone \u00b7 First project: read the brief, agree to the terms, accept or decline",
+   "title": "1 · Phone · First project: read the brief, agree to the terms, accept or decline",
    "is_interactive": true
   },
   "PhoneSigned.dc.html": {
@@ -23,7 +23,7 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "2 \u00b7 Phone \u00b7 Terms already agreed: one-tap accept",
+   "title": "2 · Phone · Terms already agreed: one-tap accept",
    "is_interactive": true
   },
   "PhoneChanged.dc.html": {
@@ -31,7 +31,7 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "3 \u00b7 Phone \u00b7 Terms changed since the last agreement",
+   "title": "3 · Phone · Terms changed since the last agreement",
    "is_interactive": true
   },
   "PhoneExpired.dc.html": {
@@ -39,7 +39,7 @@
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "4 \u00b7 Phone \u00b7 Invitation ended",
+   "title": "4 · Phone · Invitation ended",
    "is_interactive": true
   },
   "Desktop.dc.html": {
@@ -47,7 +47,7 @@
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "5 \u00b7 Desktop \u00b7 First project: read the brief, agree to the terms, accept or decline",
+   "title": "5 · Desktop · First project: read the brief, agree to the terms, accept or decline",
    "is_interactive": true
   },
   "DesktopSigned.dc.html": {
@@ -55,7 +55,7 @@
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "6 \u00b7 Desktop \u00b7 Terms already agreed: one-click accept",
+   "title": "6 · Desktop · Terms already agreed: one-click accept",
    "is_interactive": true
   },
   "DesktopChanged.dc.html": {
@@ -63,7 +63,7 @@
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "7 \u00b7 Desktop \u00b7 Terms changed since the last agreement",
+   "title": "7 · Desktop · Terms changed since the last agreement",
    "is_interactive": true
   },
   "DesktopExpired.dc.html": {
@@ -71,7 +71,23 @@
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "8 \u00b7 Desktop \u00b7 Invitation ended",
+   "title": "8 · Desktop · Invitation ended",
+   "is_interactive": true
+  },
+  "PhoneWaiting.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9 · Phone · Accepted, waiting for the project to start (after the pilot, when the NGO pays)",
+   "is_interactive": true
+  },
+  "DesktopWaiting.dc.html": {
+   "x": 5440,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "10 · Desktop · Accepted, waiting for the project to start (after the pilot, when the NGO pays)",
    "is_interactive": true
   }
  },
@@ -89,14 +105,14 @@
   "phone": {
    "x": 0,
    "y": -300,
-   "text": "Volunteer invitation and consent on a phone (390 \u00d7 844)",
+   "text": "Volunteer invitation and consent on a phone (390 × 844)",
    "kind": "title1",
    "maxW": 1800
   },
   "desktop": {
    "x": 0,
    "y": 1000,
-   "text": "Volunteer invitation and consent on desktop (1280 \u00d7 900)",
+   "text": "Volunteer invitation and consent on desktop (1280 × 900)",
    "kind": "title1",
    "maxW": 5300
   },

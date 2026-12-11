@@ -41,3 +41,4 @@ atTest('AT-007.40', 'the accepted view opens files and the PRD workspace', async
 atTest('AT-007.41', 'an unanswered invitation expires', async () => { throw new AtPending('AT-007.41', 'sut-missing', 'The invitation screen has not been built.'); });
 atTest('AT-007.42', 'the terms can be read before accepting', async () => { throw new AtPending('AT-007.42', 'sut-missing', 'The invitation screen has not been built.'); });
 atTest('AT-007.43', 'dialogs keep focus and block double answers', async () => { throw new AtPending('AT-007.43', 'sut-missing', 'The invitation screen has not been built.'); });
+atTest('AT-007.44', 'accepted match waits for funding', async () => { throw new AtPending('AT-007.44', 'sut-missing', 'The invitation screen has not been built.'); });
