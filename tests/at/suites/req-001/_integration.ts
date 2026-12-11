@@ -17,6 +17,8 @@ type Ctx = HarnessAtContext<'req-001', 'accounts', 'integration'>;
 const TEXT_VERSION = 'tos-2026-01+promise-2026-01';
 const CLIENT_IP = '203.0.113.7';
 const PASSWORD = 'correct horse battery staple';
+const TINY_PNG_LOGO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAJElEQVR4AYTIMQ0AAAwCwQYRVVJL9S8BVsLCJ78c9o8+JuogAAAA//+1mPAfAAAABklEQVQDAIxXBsHCJw94AAAAAElFTkSuQmCC';
 const SIGNER = {
   signerName: 'Dana Okonkwo',
   signerTitle: 'Executive Director',
@@ -1802,7 +1804,7 @@ function deactivatedSubject(
         mission: `mission ${tag}`,
         country: `country ${tag}`,
         website: `website ${tag}`,
-        logo: `logo ${tag}`,
+        logo: TINY_PNG_LOGO,
       };
     case 'transfer-organization-contact':
       return {
@@ -1944,7 +1946,7 @@ async function provisionActiveControl(
           mission: `mission ${tag}`,
           country: `country ${tag}`,
           website: `website ${tag}`,
-          logo: `logo ${tag}`,
+          logo: TINY_PNG_LOGO,
         },
       };
     }

@@ -7,7 +7,7 @@ const PROFILE = {
   mission: 'Housing first for people sleeping rough',
   country: 'Kenya',
   website: 'riverside.example.org',
-  logo: 'riverside-mark',
+  logo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAJElEQVR4AYTIMQ0AAAwCwQYRVVJL9S8BVsLCJ78c9o8+JuogAAAA//+1mPAfAAAABklEQVQDAIxXBsHCJw94AAAAAElFTkSuQmCC',
 } as const;
 
 const EDITED = {
@@ -15,7 +15,7 @@ const EDITED = {
   mission: 'Warm beds and a kitchen for people sleeping rough',
   country: 'Uganda',
   website: 'riverside-kitchen.example.org',
-  logo: 'riverside-kitchen-mark',
+  logo: 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
 } as const;
 
 const ATTACKED = {
