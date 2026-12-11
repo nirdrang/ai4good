@@ -5,7 +5,7 @@ import {
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
-import { atTest } from "./_bind.ts";
+import { atTest, TIER } from "./_bind.ts";
 import {
   DRAFT_TITLE,
   IMAGES,
@@ -15,13 +15,13 @@ import {
   orgHomeScreens,
   testIds,
   TOUCH,
-  wiringPending,
+  signInWithPassword,
   type OrgHomePage,
 } from "./_screen.ts";
 
 const withOrgHome = orgHomeScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
-const UI = { surface: "ui", timeoutMs: { loop: 120_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 120_000, integration: 600_000 } } as const;
 const MISSION = "We run a weekly legal advice evening for refugees in Leeds.";
 const LONG_NAME = "H".repeat(120);
 
@@ -35,7 +35,7 @@ atTest(
   "the first sign-in opens the profile with the name from sign-up, later sign-ins open Your projects",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -79,7 +79,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.32"),
   },
 );
 
@@ -88,7 +87,7 @@ atTest(
   "missing, too long or malformed fields stop the save with a focused summary; website and logo are optional",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -217,7 +216,6 @@ atTest(
         );
       });
     },
-    default: wiringPending("AT-002.33"),
   },
 );
 
@@ -226,7 +224,7 @@ atTest(
   "the logo takes a PNG, JPEG or WebP image of any size and shrinks it, a refused image is not added and does not stop the save, and initials stand in",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -364,7 +362,6 @@ atTest(
         ).toContain("КГ");
       });
     },
-    default: wiringPending("AT-002.34"),
   },
 );
 
@@ -373,7 +370,7 @@ atTest(
   "the first save runs once and opens Your projects with the organisation card and an empty project list",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -457,7 +454,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.35"),
   },
 );
 
@@ -466,7 +462,7 @@ atTest(
   "editing the profile saves back to where it started and cancelling a change asks first",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
           const page = screen.page;
@@ -596,7 +592,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.36"),
   },
 );
 
@@ -628,7 +623,7 @@ atTest(
   "Your projects shows each project with its stage and one next action and keeps the place on return",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
           const page = screen.page;
@@ -699,7 +694,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.37"),
   },
 );
 
@@ -731,7 +725,7 @@ async function controlsReachable(screen: OrgHomePage, where: string): Promise<vo
 }
 
 atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", UI, {
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withOrgHome(ctx, { scenario: "first-sign-in", viewport: "phone" }, async (screen) => {
       await controlsReachable(screen, "the profile form");
       await screen.save();
@@ -832,6 +826,7 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         ).toBe(0);
         expect(await page.count([{ text: "Harbor Kitchen Collective", exact: false }])).toBe(0);
         await page.click(id(testIds.signedOutSignIn));
+        if (TIER === "integration") await signInWithPassword(screen);
         await screen.shows(
           id(testIds.homeHeading),
           `${viewport}: signing in again opens Your projects`,
@@ -871,6 +866,7 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           `${viewport}: the signed-out screen speaks of finishing the profile`,
         );
         await page.click(id(testIds.signedOutSignIn));
+        if (TIER === "integration") await signInWithPassword(screen);
         await screen.shows(
           id(testIds.orgProfileForm),
           `${viewport}: signing in opens the profile page again`,
@@ -882,5 +878,4 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
       });
     }
   },
-  default: wiringPending("AT-002.39"),
 });

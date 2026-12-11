@@ -10,7 +10,18 @@ import {
   type ScreenPage,
   type Viewport,
 } from "../../harness/screen.ts";
-import type { OrgHomeScenario } from "../../../../design/astra/src/org-home-givens.ts";
+import {
+  ORG_HOME_NAME,
+  ORG_HOME_PERSON,
+  ORG_HOME_PROFILE,
+  ORG_HOME_PROJECTS,
+} from "../../../../design/astra/src/org-home-fixture-data.ts";
+import {
+  ORG_HOME_GIVEN,
+  type OrgHomeScenario,
+} from "../../../../design/astra/src/org-home-givens.ts";
+import { authPost, sqlClient, stackFromEnv, type Stack } from "../../harness/live-stack.ts";
+import type { ProjectSummary } from "../../../../src/components/org-home/model.ts";
 import { testIds, type TestId } from "../../../../src/components/org-home/testids.ts";
 import { AtPending, TIER, type AtContext } from "./_bind.ts";
 
@@ -72,16 +83,6 @@ export const IMAGES = {
     base64: Buffer.from("this text is not a picture").toString("base64"),
   },
 } as const satisfies Record<string, ScreenFile>;
-
-export function wiringPending(atId: string): () => Promise<void> {
-  return async () => {
-    throw new AtPending(
-      atId,
-      "sut-missing",
-      "The organisation profile route and its edge functions ship at screen wiring.",
-    );
-  };
-}
 
 export function id(testId: TestId, extra: Omit<LocatorStep, "testId"> = {}): LocatorStep[] {
   return [{ testId, ...extra }];
@@ -215,21 +216,166 @@ export class OrgHomePage {
 }
 
 type Given = { scenario: OrgHomeScenario; viewport: Viewport };
+type World = Awaited<ReturnType<AtContext["open"]>>;
+
+const PASSWORD = "correct horse battery staple";
+function seededProject<S extends ProjectSummary["stage"]>(stage: S): Extract<ProjectSummary, { stage: S }> {
+  const project = ORG_HOME_PROJECTS.find(
+    (item): item is Extract<ProjectSummary, { stage: S }> => item.stage === stage,
+  );
+  if (!project) throw new Error(`the fixture has no ${stage} project`);
+  return project;
+}
+
+function briefDocument(waiting: number): Record<string, unknown> {
+  const ids = Array.from({ length: waiting + 1 }, (_, index) => `topic-${index + 1}`);
+  return {
+    schemaVersion: 1,
+    topicOrder: ids,
+    questionOrder: ids.map((topic) => `q-${topic}`),
+    questions: Object.fromEntries(ids.map((topic) => [`q-${topic}`, { topicId: topic }])),
+    topics: Object.fromEntries(
+      ids.map((topic, index) => [
+        topic,
+        { id: topic, state: index < waiting ? { kind: "open" } : { kind: "agreed", answer: "Yes" } },
+      ]),
+    ),
+    causeLabels: [],
+  };
+}
+
+async function seedOrgHome(stack: Stack, world: World, scenario: OrgHomeScenario): Promise<Record<string, unknown>> {
+  const { w, sut } = world;
+  const given = ORG_HOME_GIVEN[scenario];
+  const sql = sqlClient(stack);
+  try {
+    const dana = await sut.provisionNgo(w.email(`home-${scenario}`), { emailVerified: true });
+    const org = dana.organizationId;
+    await sql`update auth.users set email = 'retired-' || id || '@example.test' where email = ${ORG_HOME_PERSON.email}`;
+    await sql`update auth.users set email = ${ORG_HOME_PERSON.email} where id = ${dana.accountId}::uuid`;
+    await sql`update public.organizations set name = ${ORG_HOME_NAME} where id = ${org}::uuid`;
+    if (given.profileFinished) {
+      await sql`update public.organizations set mission = ${ORG_HOME_PROFILE.mission},
+        country = ${ORG_HOME_PROFILE.country}, website = ${ORG_HOME_PROFILE.website} where id = ${org}::uuid`;
+    }
+    if (given.vetted) {
+      const admin = await sut.provisionPlatformAdmin(w.email(`home-vetter-${scenario}`));
+      const vetted = await sut.setVetting(admin, {
+        organizationId: org,
+        action: "vet",
+        organizationName: ORG_HOME_NAME,
+        publicReferenceUrl: "https://harborkitchen.org.uk",
+        contactName: ORG_HOME_PERSON.name,
+        contactTitle: "Coordinator",
+        authorityAttestation: "The named contact attests they have authority to bind the organisation.",
+        evidenceType: "organization_website",
+        note: "The public website matches the registry listing.",
+      });
+      if (!vetted.ok) throw new Error(`vetting the seeded organisation was refused: ${vetted.reason}`);
+    }
+    if (given.withProjects) {
+      const insertProject = async (title: string, daysAgo: number, stage: "draft" | "discovery_in_progress") => {
+        const [row] = (await sql`insert into public.projects (org_id, name, created_at)
+          values (${org}::uuid, ${title}, now() - make_interval(days => ${daysAgo})) returning id`) as { id: string }[];
+        if (!row) throw new Error(`no project row for ${title}`);
+        await sql`insert into public.need_intakes (project_id, org_id, description, urgency, stage, submitted_at, updated_at)
+          values (${row.id}::uuid, ${org}::uuid, ${`${title} for the kitchen.`}, 'soon', ${stage}::public.need_stage,
+            ${stage === "draft" ? null : new Date(Date.now() - daysAgo * 86_400_000).toISOString()}::timestamptz,
+            now() - make_interval(days => ${daysAgo}))`;
+        return row.id;
+      };
+      const brief = async (projectId: string, waiting: number) => {
+        await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+          values (${projectId}::uuid, 1, ${JSON.stringify(briefDocument(waiting))}::text::jsonb, ${dana.accountId}::uuid)`;
+      };
+
+      await insertProject(seededProject("draft").title, 2, "draft");
+
+      const discovery = seededProject("discovery");
+      const discoveryId = await insertProject(discovery.title, 17, "discovery_in_progress");
+      await brief(discoveryId, discovery.waitingQuestions);
+
+      const ready = await insertProject(seededProject("brief-ready").title, 40, "discovery_in_progress");
+      await brief(ready, 0);
+      await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
+        values (${ready}::uuid, 1, ${dana.accountId}::uuid, ${ORG_HOME_PERSON.name}, now() - interval '29 days', '[]'::jsonb)`;
+
+      const declined = seededProject("declined");
+      const declinedId = await insertProject(declined.title, 50, "discovery_in_progress");
+      const [turn] = (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+          user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits,
+          opened_at, settled_at)
+        values (${declinedId}::uuid, ${org}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0,
+          now(), now()) returning id`) as { id: string }[];
+      if (!turn) throw new Error("no discovery turn for the declined project");
+      await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping, declined_at)
+        values (${declinedId}::uuid, ${org}::uuid, ${turn.id}::uuid, 'developer-maintenance', ${declined.reason},
+          ${declined.nextStep}, now() - interval '38 days')`;
+    }
+    const login = await authPost(stack, "/auth/v1/token?grant_type=password", {
+      email: ORG_HOME_PERSON.email,
+      password: PASSWORD,
+    });
+    if (typeof login.json.access_token !== "string")
+      throw new Error(`signing the seeded admin in answered ${login.status}`);
+    return login.json;
+  } finally {
+    await sql.close();
+  }
+}
+
+export async function signInWithPassword(screen: OrgHomePage): Promise<void> {
+  await screen.shows([{ testId: "signin-email" }], "the sign-in screen opens", 10_000);
+  await screen.page.fill([{ testId: "signin-email" }], ORG_HOME_PERSON.email);
+  await screen.page.fill([{ testId: "signin-password" }], PASSWORD);
+  await screen.page.click([{ testId: "signin-submit" }]);
+  await screen.ready();
+}
 
 function useOrgHomeScreens() {
+  const stack = TIER === "integration" ? stackFromEnv() : null;
   const driver = useScreenDriver({
     viteConfig: "design/astra/vite.config.ts",
-    enabled: TIER === "loop",
+    enabled: TIER === "loop" || TIER === "integration",
+    ...(stack
+      ? {
+          appEnv: {
+            VITE_SUPABASE_URL: stack.apiUrl,
+            VITE_SUPABASE_PUBLISHABLE_KEY: stack.anonKey,
+          },
+        }
+      : {}),
   });
   return async function withOrgHome(
     ctx: AtContext,
     given: Given,
     body: (screen: OrgHomePage) => Promise<void>,
   ) {
-    await ctx.open();
+    if (TIER !== "loop" && TIER !== "integration")
+      throw new AtPending(ctx.atId, "sut-missing", "the organisation home runs at the loop and integration tiers");
+    const world = await ctx.open();
+    const session = stack ? await seedOrgHome(stack, world, given.scenario) : null;
     const opened = await driver.open({
       viewport: given.viewport,
-      url: (base) => shellUrl(base, given.scenario, "org-home"),
+      url: (base) => (stack ? `${base}/home` : shellUrl(base, given.scenario, "org-home")),
+      ...(stack && session
+        ? {
+            storageState: (base: string) => ({
+              cookies: [] as never[],
+              origins: [
+                {
+                  origin: base,
+                  localStorage: [
+                    {
+                      name: `sb-${new URL(stack.apiUrl).hostname.split(".")[0]}-auth-token`,
+                      value: JSON.stringify(session),
+                    },
+                  ],
+                },
+              ],
+            }),
+          }
+        : {}),
     });
     try {
       const screen = new OrgHomePage(opened.page, given.viewport);
