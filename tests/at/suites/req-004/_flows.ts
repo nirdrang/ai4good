@@ -67,6 +67,11 @@ export async function expectChooser(screen: DiscoveryPage, finePointer: boolean)
   expect(text, 'the chooser lists the accepted types').toContain(TEXT.acceptedTypes);
   expect(text, 'the chooser shows the sample-data sentence').toContain(TEXT.sampleData);
   expect(await screen.chooser.visible(), 'Add a file names the chooser').toBe(true);
+  await screen.files.choose({ name: 'volunteer-rota.csv', mimeType: 'text/csv', base64: Buffer.from('name,shift\nSam,Sunday').toString('base64') });
+  await eventually('a spreadsheet is refused with a way to add it', () => screen.chooser.text(), (value) => value.includes(TEXT.fileSpreadsheet));
+  await screen.files.choose({ name: 'kitchen-rules.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: Buffer.from('rules').toString('base64') });
+  const other = await eventually('another refused type gets the PDF-or-picture message', () => screen.chooser.text(), (value) => value.includes(TEXT.fileType));
+  expect(other, 'only a spreadsheet gets the spreadsheet help').not.toContain(TEXT.fileSpreadsheet);
 }
 
 export async function readRotaUntilReady(screen: DiscoveryPage): Promise<void> {
@@ -147,12 +152,12 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.inChat(), 'no usage card sits in the chat').toBe(0);
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
-  if (usage.includes('Next reply is paid')) {
-    expect(line, 'in paid mode the usage line shows the fuel left').toMatch(/\$\d+\.\d{2} fuel left/);
-    expect(line, 'in paid mode the usage line says paid reply').toContain('paid reply');
+  expect(usage, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
+  if (usage.includes('Using fuel')) {
+    expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
+    expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
-    expect(line, 'near the limit the usage line counts the free replies left').toMatch(/Only \d free repl(?:y|ies) left today/);
-    expect(line, 'near the limit the usage line says no charge').toContain('no charge');
+    expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
   }
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
