@@ -219,7 +219,9 @@ type Given = { scenario: OrgHomeScenario; viewport: Viewport };
 type World = Awaited<ReturnType<AtContext["open"]>>;
 
 const PASSWORD = "correct horse battery staple";
-function seededProject<S extends ProjectSummary["stage"]>(stage: S): Extract<ProjectSummary, { stage: S }> {
+function seededProject<S extends ProjectSummary["stage"]>(
+  stage: S,
+): Extract<ProjectSummary, { stage: S }> {
   const project = ORG_HOME_PROJECTS.find(
     (item): item is Extract<ProjectSummary, { stage: S }> => item.stage === stage,
   );
@@ -237,14 +239,21 @@ function briefDocument(waiting: number): Record<string, unknown> {
     topics: Object.fromEntries(
       ids.map((topic, index) => [
         topic,
-        { id: topic, state: index < waiting ? { kind: "open" } : { kind: "agreed", answer: "Yes" } },
+        {
+          id: topic,
+          state: index < waiting ? { kind: "open" } : { kind: "agreed", answer: "Yes" },
+        },
       ]),
     ),
     causeLabels: [],
   };
 }
 
-async function seedOrgHome(stack: Stack, world: World, scenario: OrgHomeScenario): Promise<Record<string, unknown>> {
+async function seedOrgHome(
+  stack: Stack,
+  world: World,
+  scenario: OrgHomeScenario,
+): Promise<Record<string, unknown>> {
   const { w, sut } = world;
   const given = ORG_HOME_GIVEN[scenario];
   const sql = sqlClient(stack);
@@ -267,16 +276,24 @@ async function seedOrgHome(stack: Stack, world: World, scenario: OrgHomeScenario
         publicReferenceUrl: "https://harborkitchen.org.uk",
         contactName: ORG_HOME_PERSON.name,
         contactTitle: "Coordinator",
-        authorityAttestation: "The named contact attests they have authority to bind the organisation.",
+        authorityAttestation:
+          "The named contact attests they have authority to bind the organisation.",
         evidenceType: "organization_website",
         note: "The public website matches the registry listing.",
       });
-      if (!vetted.ok) throw new Error(`vetting the seeded organisation was refused: ${vetted.reason}`);
+      if (!vetted.ok)
+        throw new Error(`vetting the seeded organisation was refused: ${vetted.reason}`);
     }
     if (given.withProjects) {
-      const insertProject = async (title: string, daysAgo: number, stage: "draft" | "discovery_in_progress") => {
+      const insertProject = async (
+        title: string,
+        daysAgo: number,
+        stage: "draft" | "discovery_in_progress",
+      ) => {
         const [row] = (await sql`insert into public.projects (org_id, name, created_at)
-          values (${org}::uuid, ${title}, now() - make_interval(days => ${daysAgo})) returning id`) as { id: string }[];
+          values (${org}::uuid, ${title}, now() - make_interval(days => ${daysAgo})) returning id`) as {
+          id: string;
+        }[];
         if (!row) throw new Error(`no project row for ${title}`);
         await sql`insert into public.need_intakes (project_id, org_id, description, urgency, stage, submitted_at, updated_at)
           values (${row.id}::uuid, ${org}::uuid, ${`${title} for the kitchen.`}, 'soon', ${stage}::public.need_stage,
@@ -295,14 +312,19 @@ async function seedOrgHome(stack: Stack, world: World, scenario: OrgHomeScenario
       const discoveryId = await insertProject(discovery.title, 17, "discovery_in_progress");
       await brief(discoveryId, discovery.waitingQuestions);
 
-      const ready = await insertProject(seededProject("brief-ready").title, 40, "discovery_in_progress");
+      const ready = await insertProject(
+        seededProject("brief-ready").title,
+        40,
+        "discovery_in_progress",
+      );
       await brief(ready, 0);
       await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
         values (${ready}::uuid, 1, ${dana.accountId}::uuid, ${ORG_HOME_PERSON.name}, now() - interval '29 days', '[]'::jsonb)`;
 
       const declined = seededProject("declined");
       const declinedId = await insertProject(declined.title, 50, "discovery_in_progress");
-      const [turn] = (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+      const [turn] =
+        (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
           user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits,
           opened_at, settled_at)
         values (${declinedId}::uuid, ${org}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0,
@@ -352,7 +374,11 @@ function useOrgHomeScreens() {
     body: (screen: OrgHomePage) => Promise<void>,
   ) {
     if (TIER !== "loop" && TIER !== "integration")
-      throw new AtPending(ctx.atId, "sut-missing", "the organisation home runs at the loop and integration tiers");
+      throw new AtPending(
+        ctx.atId,
+        "sut-missing",
+        "the organisation home runs at the loop and integration tiers",
+      );
     const world = await ctx.open();
     const session = stack ? await seedOrgHome(stack, world, given.scenario) : null;
     const opened = await driver.open({
