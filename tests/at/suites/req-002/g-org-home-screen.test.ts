@@ -1,11 +1,11 @@
 import { expect } from "vitest";
-import type { Viewport } from "../../harness/screen.ts";
+import { eventually, type LocatorStep, type Viewport } from "../../harness/screen.ts";
 import {
   ORG_HOME_NAME,
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
-import { atTest } from "./_bind.ts";
+import { atTest, TIER } from "./_bind.ts";
 import {
   DRAFT_TITLE,
   IMAGES,
@@ -15,13 +15,13 @@ import {
   orgHomeScreens,
   testIds,
   TOUCH,
-  wiringPending,
+  signInWithPassword,
   type OrgHomePage,
 } from "./_screen.ts";
 
 const withOrgHome = orgHomeScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
-const UI = { surface: "ui", timeoutMs: { loop: 120_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 120_000, integration: 600_000 } } as const;
 const MISSION = "We run a weekly legal advice evening for refugees in Leeds.";
 const LONG_NAME = "H".repeat(120);
 
@@ -35,7 +35,7 @@ atTest(
   "the first sign-in opens the profile with the name from sign-up, later sign-ins open Your projects",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -79,7 +79,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.32"),
   },
 );
 
@@ -88,7 +87,7 @@ atTest(
   "missing, too long or malformed fields stop the save with a focused summary; website and logo are optional",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -217,7 +216,6 @@ atTest(
         );
       });
     },
-    default: wiringPending("AT-002.33"),
   },
 );
 
@@ -226,7 +224,7 @@ atTest(
   "the logo takes a PNG, JPEG or WebP image of any size and shrinks it, a refused image is not added and does not stop the save, and initials stand in",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -364,7 +362,6 @@ atTest(
         ).toContain("КГ");
       });
     },
-    default: wiringPending("AT-002.34"),
   },
 );
 
@@ -373,7 +370,7 @@ atTest(
   "the first save runs once and opens Your projects with the organisation card and an empty project list",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "first-sign-in", viewport }, async (screen) => {
           const page = screen.page;
@@ -457,7 +454,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.35"),
   },
 );
 
@@ -466,7 +462,7 @@ atTest(
   "editing the profile saves back to where it started and cancelling a change asks first",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
           const page = screen.page;
@@ -572,31 +568,50 @@ atTest(
           card = await screen.orgCardText();
           expect(card, `${viewport}: the saved change shows on the card`).toContain(MISSION);
 
-          await page.click(inCard("Volunteer scheduling", testIds.projectContinueDiscovery));
-          await screen.shows(id(testIds.nextScreen), `${viewport}: another screen opens`);
-          await screen.openAccount();
-          await page.click(id(testIds.accountOrgProfile));
-          await screen.shows(
-            id(testIds.orgProfileForm),
-            `${viewport}: the Account dialog opens the profile`,
-          );
-          expect(
-            await page.value(id(testIds.orgMission)),
-            `${viewport}: the form holds the saved values`,
-          ).toBe(MISSION);
-          await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
-          await screen.saveAndLand(testIds.nextScreen);
-          expect(
-            await page.text(id(testIds.profileSavedBanner)),
-            `${viewport}: the other screen confirms`,
-          ).toContain("Profile changes saved.");
-          expect(await page.text(id(testIds.nextScreen))).toContain(
-            "The planning chat: Volunteer scheduling",
-          );
+          if (TIER === "integration") {
+            await screen.openAccount();
+            await page.click(id(testIds.accountOrgProfile));
+            await screen.shows(
+              id(testIds.orgProfileForm),
+              `${viewport}: the Account dialog opens the profile`,
+            );
+            expect(
+              await page.value(id(testIds.orgMission)),
+              `${viewport}: the form holds the saved values`,
+            ).toBe(MISSION);
+            await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
+            await screen.saveAndLand(testIds.homeHeading);
+            expect(
+              await page.text(id(testIds.profileSavedBanner)),
+              `${viewport}: Your projects confirms`,
+            ).toContain("Profile changes saved.");
+            expect(await screen.orgCardText()).toContain("harborkitchen.org.uk/volunteer");
+          } else {
+            await page.click(inCard("Volunteer scheduling", testIds.projectContinueDiscovery));
+            await screen.shows(id(testIds.nextScreen), `${viewport}: another screen opens`);
+            await screen.openAccount();
+            await page.click(id(testIds.accountOrgProfile));
+            await screen.shows(
+              id(testIds.orgProfileForm),
+              `${viewport}: the Account dialog opens the profile`,
+            );
+            expect(
+              await page.value(id(testIds.orgMission)),
+              `${viewport}: the form holds the saved values`,
+            ).toBe(MISSION);
+            await page.fill(id(testIds.orgWebsite), "harborkitchen.org.uk/volunteer");
+            await screen.saveAndLand(testIds.nextScreen);
+            expect(
+              await page.text(id(testIds.profileSavedBanner)),
+              `${viewport}: the other screen confirms`,
+            ).toContain("Profile changes saved.");
+            expect(await page.text(id(testIds.nextScreen))).toContain(
+              "The planning chat: Volunteer scheduling",
+            );
+          }
         });
       }
     },
-    default: wiringPending("AT-002.36"),
   },
 );
 
@@ -622,13 +637,38 @@ const STAGES: Record<
   "Client case notes": { stage: "Not a fit", action: testIds.projectReadChat },
 };
 const ACTIONS = Object.values(STAGES).map((item) => item.action);
+const UUID = "[0-9a-f-]{36}";
+const PUBLIC_LIST = new RegExp(`/projects/${UUID}\\?view=list$`);
+const DISCOVERY = `/discovery/${UUID}/${UUID}`;
+const REAL_TARGETS: Record<string, { what: string; url: RegExp; shows: LocatorStep[] | null }> = {
+  [testIds.projectReadBrief]: {
+    what: "the brief",
+    url: new RegExp(`${DISCOVERY}#review$`),
+    shows: null,
+  },
+  [testIds.projectReadChat]: {
+    what: "the past planning chat",
+    url: new RegExp(`${DISCOVERY}$`),
+    shows: null,
+  },
+  [testIds.projectDraftContinue]: {
+    what: "the request form with the saved draft",
+    url: new RegExp(`/projects/${UUID}\\?view=form$`),
+    shows: [{ testId: "project-title-input" }],
+  },
+  [testIds.projectCardLink]: {
+    what: "the public project list",
+    url: PUBLIC_LIST,
+    shows: [{ testId: "public-intake-card" }],
+  },
+};
 
 atTest(
   "AT-002.37",
   "Your projects shows each project with its stage and one next action and keeps the place on return",
   UI,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       for (const viewport of SIZES) {
         await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
           const page = screen.page;
@@ -671,16 +711,37 @@ atTest(
             ["Weekly meal counts report", testIds.projectReadBrief],
             ["Client case notes", testIds.projectReadChat],
             ["Volunteer scheduling", testIds.projectCardLink],
+            ...(TIER === "integration"
+              ? ([[DRAFT_TITLE, testIds.projectDraftContinue]] as const)
+              : []),
           ] as const) {
             const button = inCard(title, action);
             await page.scrollIntoView(button);
             const before = await page.box(button);
             await page.click(button);
-            await screen.shows(
-              id(testIds.nextScreen),
-              `${viewport}: ${title} opens its next screen`,
-            );
-            await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
+            if (TIER === "integration") {
+              const target = REAL_TARGETS[action];
+              await eventually(
+                `${viewport}: ${title} opens ${target.what}`,
+                () => page.url(),
+                (url) => target.url.test(url),
+              );
+              await screen.gone(id(testIds.homeHeading), `${viewport}: Your projects is left`);
+              if (target.shows)
+                await screen.shows(target.shows, `${viewport}: ${target.what} shows`, 15_000);
+              if (action === testIds.projectDraftContinue)
+                expect(
+                  await page.value([{ testId: "project-title-input" }]),
+                  `${viewport}: the form continues the saved draft`,
+                ).toBe(DRAFT_TITLE);
+              await page.back();
+            } else {
+              await screen.shows(
+                id(testIds.nextScreen),
+                `${viewport}: ${title} opens its next screen`,
+              );
+              await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
+            }
             await screen.shows(
               id(testIds.homeHeading),
               `${viewport}: back returns to Your projects`,
@@ -699,7 +760,6 @@ atTest(
         });
       }
     },
-    default: wiringPending("AT-002.37"),
   },
 );
 
@@ -731,7 +791,7 @@ async function controlsReachable(screen: OrgHomePage, where: string): Promise<vo
 }
 
 atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", UI, {
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withOrgHome(ctx, { scenario: "first-sign-in", viewport: "phone" }, async (screen) => {
       await controlsReachable(screen, "the profile form");
       await screen.save();
@@ -805,10 +865,27 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         if (screen.phone) {
           await screen.openAccount();
           await page.click(id(testIds.navPublicList));
-          expect(await page.text(id(testIds.nextScreen)), "phone: Public projects opens").toContain(
-            "The public project list",
-          );
-          await page.click(id(testIds.headerBack));
+          if (TIER === "integration") {
+            await eventually(
+              "phone: Public projects opens the public list",
+              () => page.url(),
+              (url) => PUBLIC_LIST.test(url),
+            );
+            await screen.gone(id(testIds.homeHeading), "phone: Your projects is left");
+            await screen.shows(
+              [{ testId: "public-intake-card" }],
+              "phone: the public list shows",
+              15_000,
+            );
+            await page.back();
+            await screen.shows(id(testIds.homeHeading), "phone: back returns to Your projects");
+          } else {
+            expect(
+              await page.text(id(testIds.nextScreen)),
+              "phone: Public projects opens",
+            ).toContain("The public project list");
+            await page.click(id(testIds.headerBack));
+          }
           await screen.isFocused(id(testIds.accountButton), "phone: back returns to Account");
         }
 
@@ -832,6 +909,7 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         ).toBe(0);
         expect(await page.count([{ text: "Harbor Kitchen Collective", exact: false }])).toBe(0);
         await page.click(id(testIds.signedOutSignIn));
+        if (TIER === "integration") await signInWithPassword(screen);
         await screen.shows(
           id(testIds.homeHeading),
           `${viewport}: signing in again opens Your projects`,
@@ -871,6 +949,7 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           `${viewport}: the signed-out screen speaks of finishing the profile`,
         );
         await page.click(id(testIds.signedOutSignIn));
+        if (TIER === "integration") await signInWithPassword(screen);
         await screen.shows(
           id(testIds.orgProfileForm),
           `${viewport}: signing in opens the profile page again`,
@@ -882,5 +961,4 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
       });
     }
   },
-  default: wiringPending("AT-002.39"),
 });

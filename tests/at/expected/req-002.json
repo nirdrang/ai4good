@@ -61,7 +61,14 @@
         "AT-002.18",
         "AT-002.21",
         "AT-002.22",
-        "AT-002.28"
+        "AT-002.28",
+        "AT-002.32",
+        "AT-002.33",
+        "AT-002.34",
+        "AT-002.35",
+        "AT-002.36",
+        "AT-002.37",
+        "AT-002.39"
       ],
       "red": {
         "AT-002.05": { "kind": "capability-pending", "capabilities": ["ui.discovery-surface"] },
@@ -71,14 +78,7 @@
         "AT-002.12": { "kind": "capability-pending", "capabilities": ["publish.flow", "checkout.project-fuel"] },
         "AT-002.19": { "kind": "capability-pending", "capabilities": ["publish.flow"] },
         "AT-002.20": { "kind": "capability-pending", "capabilities": ["publish.flow"] },
-        "AT-002.23": { "kind": "capability-pending", "capabilities": ["ui.public-listing-screens"] },
-        "AT-002.32": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.33": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.34": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.35": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.36": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.37": {"kind":"pending","phase":"sut-missing"},
-        "AT-002.39": {"kind":"pending","phase":"sut-missing"}
+        "AT-002.23": { "kind": "capability-pending", "capabilities": ["ui.public-listing-screens"] }
       }
     }
   }

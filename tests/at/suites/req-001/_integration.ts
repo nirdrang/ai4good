@@ -17,6 +17,8 @@ type Ctx = HarnessAtContext<'req-001', 'accounts', 'integration'>;
 const TEXT_VERSION = 'tos-2026-01+promise-2026-01';
 const CLIENT_IP = '203.0.113.7';
 const PASSWORD = 'correct horse battery staple';
+const TINY_PNG_LOGO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAJElEQVR4AYTIMQ0AAAwCwQYRVVJL9S8BVsLCJ78c9o8+JuogAAAA//+1mPAfAAAABklEQVQDAIxXBsHCJw94AAAAAElFTkSuQmCC';
 const SIGNER = {
   signerName: 'Dana Okonkwo',
   signerTitle: 'Executive Director',
@@ -81,7 +83,7 @@ async function registerConfirmAndSignIn(
 }
 
 const SERVICE_ROLE_SELECT = new Set(['accounts', 'org_memberships']);
-const VIEWER_FUNCTIONS = new Set(['viewer_is_org_member', 'viewer_is_platform_admin', 'viewer_is_volunteer', 'viewer_discovery_allowance', 'viewer_discovery_brief', 'viewer_discovery_files', 'viewer_may_read_project_files', 'viewer_project_file', 'prd_can_listen']);
+const VIEWER_FUNCTIONS = new Set(['viewer_is_org_member', 'viewer_project_is_live', 'viewer_is_platform_admin', 'viewer_is_volunteer', 'viewer_discovery_allowance', 'viewer_discovery_brief', 'viewer_discovery_files', 'viewer_may_read_project_files', 'viewer_project_file', 'prd_can_listen']);
 const PUBLIC_PAGE_KEYS = ['ok', 'organizationName', 'projectId', 'projectName'];
 
 async function assertTenantCatalog(sut: Awaited<ReturnType<Ctx['open']>>['sut']): Promise<void> {
@@ -1800,9 +1802,9 @@ function deactivatedSubject(
         organizationId,
         name: `Write ${tag} ${route} ${accountType} deactivated`,
         mission: `mission ${tag}`,
-        country: `country ${tag}`,
+        country: 'Kenya',
         website: `website ${tag}`,
-        logo: `logo ${tag}`,
+        logo: TINY_PNG_LOGO,
       };
     case 'transfer-organization-contact':
       return {
@@ -1942,9 +1944,9 @@ async function provisionActiveControl(
           organizationId,
           name: `Profiled ${tag}`,
           mission: `mission ${tag}`,
-          country: `country ${tag}`,
+          country: 'Kenya',
           website: `website ${tag}`,
-          logo: `logo ${tag}`,
+          logo: TINY_PNG_LOGO,
         },
       };
     }

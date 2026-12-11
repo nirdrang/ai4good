@@ -49,6 +49,7 @@ export type ScreenPage = {
   modelCalls(): Promise<readonly string[]>;
   reload(): Promise<void>;
   back(): Promise<void>;
+  url(): Promise<string>;
   installClock(): Promise<void>;
   fastForward(ms: number): Promise<void>;
   screenshot(): Promise<string>;
@@ -358,6 +359,7 @@ function pageApi(host: ScreenHost, pageId: number): ScreenPage {
     modelCalls: () => host.call('modelCalls', { page: pageId }, 10_000),
     reload: () => host.call('reload', { page: pageId }, 20_000),
     back: () => host.call('back', { page: pageId }, 20_000),
+    url: () => host.call('url', { page: pageId }, 10_000),
     installClock: () => host.call('installClock', { page: pageId }, 10_000),
     fastForward: (ms) => host.call('fastForward', { page: pageId, ms }, 10_000),
     screenshot: () => host.call('screenshot', { page: pageId }, 15_000),

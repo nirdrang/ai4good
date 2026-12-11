@@ -12,7 +12,7 @@ import type {
 } from "./port";
 
 export type View = "home" | "form" | "review" | "discovery" | "list" | "edit-card" | "signed-out";
-export type StartView = "home" | "list";
+export type StartView = "home" | "list" | "form";
 export type FocusTarget =
   | "heading"
   | "title"
@@ -121,7 +121,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
   switch (event.type) {
     case "loaded": {
       const { viewer, draft, projects } = event.snapshot;
-      const view: View = event.start === "list" ? "list" : viewer ? "home" : "signed-out";
+      const view: View = event.start === "list" ? "list" : !viewer ? "signed-out" : event.start;
       return {
         ...state,
         phase: "ready",

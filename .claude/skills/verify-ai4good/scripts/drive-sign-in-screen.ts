@@ -104,12 +104,12 @@ try {
   await page.locator(id('finish-authority')).click();
   await page.locator(id('finish-terms')).click();
   await page.locator(id('finish-submit')).click();
-  await page.waitForURL(/\/projects\/[0-9a-f-]{36}/);
-  await shot('d05-projects-landing');
+  await page.waitForURL(/\/home$/);
+  await shot('d05-home-landing');
   const [ack] = (await sql`select o.id, k.signer_name, k.signer_title, k.authority_attestation is not null as attested
     from public.organizations o join public.org_memberships m on m.org_id = o.id
     join public.acknowledgments k on k.account_id = m.account_id where o.name = ${orgName}`) as { id: string; signer_name: string; signer_title: string; attested: boolean }[];
-  check('NGO finish lands on /projects/<org>', page.url().includes(`/projects/${ack?.id}`) && ack?.signer_name === 'Sign-in Verifier',
+  check('NGO finish lands on /home', new URL(page.url()).pathname === '/home' && ack?.signer_name === 'Sign-in Verifier',
     `url ${new URL(page.url()).pathname}; signer_title=${ack?.signer_title}; attested=${ack?.attested}`);
 
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -142,8 +142,8 @@ try {
   await page.locator(id('signin-error')).waitFor();
   check('Old password no longer works', /do not match/.test((await page.locator(id('signin-error')).textContent()) ?? ''), 'refused');
   await signIn(page, base, email, pw2);
-  await page.waitForURL(/\/projects\/[0-9a-f-]{36}/);
-  check('New password signs in to /projects/<org>', true, new URL(page.url()).pathname);
+  await page.waitForURL(/\/home$/);
+  check('New password signs in to /home', true, new URL(page.url()).pathname);
 
   const volEmail = `verify-signin-vol-${tag}@example.com`;
   const volPw = `Pw-${randomBytes(12).toString('base64url')}-2b`;
@@ -196,8 +196,8 @@ try {
   await p.locator(id('signin-email')).fill(email);
   await p.locator(id('signin-password')).fill(pw2);
   await p.locator(id('signin-submit')).click();
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}/);
-  await p.screenshot({ path: join(outDir, 'p05-projects-landing.png') });
+  await p.waitForURL(/\/home$/);
+  await p.screenshot({ path: join(outDir, 'p05-home-landing.png') });
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check('Phone 390x844: sign-in, error, sign-up, forgot, landing render', !overflow, `horizontal overflow: ${overflow}`);
   await browser.close();

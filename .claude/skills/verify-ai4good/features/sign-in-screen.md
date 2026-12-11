@@ -29,14 +29,14 @@ screenshots and `transcript.json`. The mail catcher is Mailpit on the 44324 port
    wrong password: "That email and password do not match. Try again, or reset your password."
 4. Sign in with the right password. The Set up your organisation form shows (`finish-ngo-form`).
    Fill name, full name and role, tick both boxes, press Finish sign-up. The browser lands on
-   `/projects/<organizationId>`. Read back over `DB_URL`: the organisation, the `admin`
+   `/home`. Read back over `DB_URL`: the organisation, the `admin`
    membership, and one acknowledgment with the signer name, the title and the attestation.
 5. Reset. Clear browser storage, open `?step=forgot`, send the link (`forgot-email`,
    `forgot-submit`): `reset-sent` shows. Open the `recovery` link from the mail catcher in the
    browser. The Choose a new password form shows. Save the old password: "Choose a password
    different from your current one." Save a new one: sign-in shows "Password changed. Enter your
-   new password below." The old password is now refused and the new one lands on the projects
-   page.
+   new password below." The old password is now refused and the new one lands on `/home`,
+   the organisation home.
 6. Volunteer. Clear storage, sign up as a volunteer, confirm, sign in. The form says Link your
    GitHub account. A linked GitHub identity has no product path in a test run, so the operator
    inserts one into `auth.identities` for that user (`provider = 'github'`, `identity_data`
@@ -46,7 +46,7 @@ screenshots and `transcript.json`. The mail catcher is Mailpit on the 44324 port
    volunteer profile". The `acknowledgments` row has a null `signer_title` and a null
    `authority_attestation` (see [volunteer-signup-github-gate.md](volunteer-signup-github-gate.md)).
 7. Sign out (`sign-out`). The URL is `/sign-in?step=sign-in`.
-8. Phone pass: sign-in, the wrong-password error, sign-up, forgot, and the projects landing, with
+8. Phone pass: sign-in, the wrong-password error, sign-up, forgot, and the `/home` landing, with
    no horizontal overflow.
 
 ## What proves it
