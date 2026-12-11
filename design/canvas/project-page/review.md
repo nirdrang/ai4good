@@ -1,7 +1,7 @@
 # Project page: review record
 
 Requirement: REQ-010 (the project page), with REQ-036 for the PRD and UI Design workspaces and REQ-032 for the reference files. Screen: the public project page and the private workspaces panel of its participants, on a phone (390 by 844) and on desktop (1280 by 900).
-Canvas: https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj, version 1796976620-19bc (round 6 fixes).
+Canvas: https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj, version 1796979139-73fc (interrogate fixes and round 8).
 Copy for screen build: `design/canvas/project-page/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
