@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your volunteer work</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f172a}a:hover{color:#334155}
+button,input,textarea{font-family:inherit}
+button:disabled{cursor:not-allowed}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+h1:focus,h2:focus{outline:none}
+h1:focus-visible{outline:3px solid #2563eb;outline-offset:4px;border-radius:4px}
+label:has(input[type=checkbox]:focus-visible){outline:3px solid #2563eb;outline-offset:2px}
+button,a,input,textarea,label{scroll-margin:16px}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+
+  <header style="{{headerStyle}}">
+    <div style="flex:0 0 auto;display:flex;flex-direction:column;gap:1px">
+      <span style="font-size:16px;line-height:20px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+      <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:#475569">Volunteer</span></sc-if>
+    </div>
+    <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+      <span style="font-size:14px;color:#475569">Volunteer</span>
+      <nav aria-label="Main" style="flex:1;display:flex;gap:6px;margin-left:16px">
+        <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+          <button type="button" data-testid="nav-work" onClick="{{goHome}}" aria-current="{{navWorkCurrent}}" style="{{navWorkStyle}}">Your work</button>
+          <button type="button" data-testid="nav-profile" onClick="{{openProfile}}" aria-current="{{navProfileCurrent}}" style="{{navProfileStyle}}">Your profile</button>
+        </sc-if>
+      </nav>
+    </sc-if>
+    <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}"><span style="flex:1"></span></sc-if>
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+      <button type="button" data-testid="account-button" ref="{{setAccountButton}}" onClick="{{openAccount}}" aria-haspopup="dialog" style="flex:0 0 auto;height:44px;padding:0 12px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+        Account
+      </button>
+    </sc-if>
+  </header>
+
+  <div ref="{{setBody}}" style="flex:1;min-height:0;overflow-y:auto;background:#f8fafc">
+    <div style="{{colStyle}}">
+
+      <sc-if value="{{viewHome}}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{banner}}" hint-placeholder-val="{{ false }}">
+          <div data-testid="home-banner" role="status" style="margin-bottom:16px;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:12px 14px;font-size:15px;line-height:22px;color:#14532d">{{banner}}</div>
+        </sc-if>
+        <div style="{{homeLayout}}">
+          <main style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px">
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <h1 data-testid="home-heading" ref="{{setHeading}}" tabindex="-1" style="{{h1Style}}">Your work</h1>
+              <p style="margin:0;font-size:15px;line-height:22px;color:#475569">Hello, Maya. Your invitations and your project live here.</p>
+            </div>
+
+            <sc-if value="{{invited}}" hint-placeholder-val="{{ true }}">
+              <section data-testid="invitation-card" data-testkey="inv-volunteer-shift-scheduling" aria-labelledby="inv-title" style="background:#ffffff;border:2px solid #166534;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+                <span data-testid="invitation-status" style="align-self:flex-start;font-size:13px;font-weight:700;color:#14532d;background:#dcfce7;border-radius:999px;padding:4px 10px">Invitation · waiting for your answer</span>
+                <h2 id="inv-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700">Volunteer shift scheduling</h2>
+                <span style="font-size:15px;color:#334155">Harbor Community Kitchen · Food security</span>
+                <p style="margin:0;font-size:15px;line-height:22px;color:#334155">A simple way for 60 kitchen volunteers to pick weekly shifts, swap them, and see who is coming, instead of a shared spreadsheet and group texts.</p>
+                <div style="display:flex;flex-wrap:wrap;gap:6px" aria-label="Skills the project needs">
+                  <span style="{{chip}}">Web forms</span><span style="{{chip}}">Calendars</span><span style="{{chip}}">Email reminders</span>
+                </div>
+                <span data-testid="invitation-answer-by" style="font-size:15px;font-weight:600;color:#0f172a">Read the brief and answer by 17 December 2026 (6 days left).</span>
+                <span style="font-size:14px;line-height:20px;color:#475569">ai4good matched you on 10 December and emailed you. You accept or decline on the invitation page.</span>
+                <button type="button" data-testid="invitation-open" onClick="{{openInvitation}}" style="{{primaryBtn}}">Read the invitation</button>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{hasProject}}" hint-placeholder-val="{{ false }}">
+              <section data-testid="project-card" data-testkey="volunteer-shift-scheduling" aria-labelledby="proj-title" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  <span style="font-size:13px;font-weight:600;color:#475569">Your project</span>
+                  <h2 id="proj-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700">Volunteer shift scheduling</h2>
+                  <span style="font-size:15px;color:#334155">Harbor Community Kitchen</span>
+                  <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/harbor-volunteer-scheduling" target="_blank" rel="noopener" style="{{linkStyle}};align-self:flex-start">Code on GitHub<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
+                </div>
+                <ol data-testid="project-stage" aria-label="Project steps" style="margin:0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap">
+                  <li data-testid="project-stage-prd" aria-current="{{prdCurrent}}" style="{{prdStepStyle}}">{{prdStepText}}</li>
+                  <li data-testid="project-stage-design" aria-current="{{designCurrent}}" style="{{designStepStyle}}">{{designStepText}}</li>
+                </ol>
+                <p data-testid="project-next" style="margin:0;font-size:15px;line-height:22px;color:#0f172a">{{nextText}}</p>
+                <div data-testid="project-ngo-questions" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+                  <span style="font-size:14px;font-weight:700">Questions to the NGO</span>
+                  <span data-testid="project-ngo-questions-summary" style="font-size:14px;line-height:20px;color:#334155">{{questionsText}}</span>
+                  <sc-if value="{{hasWaiting}}" hint-placeholder-val="{{ true }}">
+                    <span data-testid="project-ngo-question-waiting" style="font-size:14px;line-height:20px;color:#334155">Waiting since 9 December: “Who approves a shift swap, the coordinator or the two volunteers?”</span>
+                  </sc-if>
+                  <sc-if value="{{showReadAnswers}}" hint-placeholder-val="{{ true }}">
+                    <button type="button" data-testid="project-ngo-answers-open" onClick="{{openAnswers}}" style="{{linkBtn}};align-self:flex-start">Read the answers in the PRD workspace</button>
+                  </sc-if>
+                </div>
+                <div style="{{actionsRow}}">
+                  <button type="button" data-testid="project-open-prd" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdBtnText}}</button>
+                  <div style="display:flex;flex-direction:column;gap:4px">
+                    <button type="button" data-testid="project-open-design" onClick="{{openDesign}}" aria-disabled="{{designAriaDisabled}}" aria-describedby="design-lock-note" style="{{designBtnStyle}}">Open UI Design</button>
+                    <sc-if value="{{designLocked}}" hint-placeholder-val="{{ true }}">
+                      <span id="design-lock-note" data-testid="project-design-locked" style="font-size:13px;line-height:18px;color:#475569">Opens when you close the PRD.</span>
+                    </sc-if>
+                  </div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px 16px">
+                  <button type="button" data-testid="project-page-link" onClick="{{openProjectPage}}" style="{{linkBtn}}">Project page</button>
+                </div>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+              <section data-testid="home-empty" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px">
+                <h2 style="margin:0;font-size:18px;line-height:24px;font-weight:700">No project yet</h2>
+                <p style="margin:0;font-size:15px;line-height:22px;color:#334155">ai4good reads each NGO's brief and matches a volunteer by hand. When we match you, the invitation shows here and we email you at maya.chen@example.org.</p>
+                <p style="margin:0;font-size:15px;line-height:22px;color:#334155">We match on your skills, causes and hours, so keep your profile current.</p>
+                <button type="button" data-testid="home-empty-edit-profile" onClick="{{openProfile}}" style="{{secondaryBtn}}">Check your profile</button>
+              </section>
+            </sc-if>
+          </main>
+
+          <aside data-testid="profile-card" aria-labelledby="profile-title" style="{{asideStyle}}">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span aria-hidden="true" style="width:48px;height:48px;border-radius:999px;background:#dcfce7;color:#166534;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto">MC</span>
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                <h2 id="profile-title" style="margin:0;font-size:17px;line-height:22px;font-weight:700">Maya Chen</h2>
+                <a data-testid="profile-github" href="https://github.com/mayachen-dev" target="_blank" rel="noopener" style="{{linkStyle}}">github.com/mayachen-dev<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
+              </div>
+            </div>
+            <dl data-testid="profile-github-stats" style="margin:0;display:flex;flex-direction:column;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
+              <div style="{{statRow}}"><dt style="color:#475569">Public repositories</dt><dd style="margin:0;font-weight:700">42</dd></div>
+              <div style="{{statRow}}"><dt style="color:#475569">Contributions this year</dt><dd style="margin:0;font-weight:700">1,284</dd></div>
+              <div style="{{statRow}}"><dt style="color:#475569">Top languages</dt><dd style="margin:0;font-weight:700;text-align:right">TypeScript, Python</dd></div>
+            </dl>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:13px;font-weight:600;color:#475569">Skills</span>
+              <div data-testid="profile-skills" style="display:flex;flex-wrap:wrap;gap:6px">
+                <sc-for list="{{skills}}" as="s" hint-placeholder-count="3"><span data-testid="profile-skill" data-testkey="{{s.key}}" style="{{chip}}">{{s.label}}</span></sc-for>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:13px;font-weight:600;color:#475569">Causes</span>
+              <span data-testid="profile-causes" style="font-size:14px;line-height:20px">{{causesText}}</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-size:13px;font-weight:600;color:#475569">Time you can give</span>
+              <span data-testid="profile-hours" style="font-size:14px">{{hoursText}}</span>
+            </div>
+            <sc-if value="{{hasBio}}" hint-placeholder-val="{{ true }}">
+              <p data-testid="profile-bio" style="margin:0;font-size:14px;line-height:20px;color:#334155">{{bio}}</p>
+            </sc-if>
+            <span data-testid="profile-private-note" style="font-size:13px;line-height:18px;color:#475569">Only ai4good sees this profile. It is not public.</span>
+            <button type="button" data-testid="profile-edit" onClick="{{openProfile}}" style="{{secondaryBtn}}">Edit your profile</button>
+          </aside>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{viewProfile}}" hint-placeholder-val="{{ false }}">
+        <main>
+        <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+          <button type="button" data-testid="profile-back" onClick="{{goHome}}" style="height:44px;padding:0 10px 0 4px;margin:-4px 0 8px;border:none;background:transparent;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Your work</button>
+        </sc-if>
+        <form data-testid="profile-form" onSubmit="{{saveProfile}}" novalidate="novalidate" style="{{formCard}}">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <h1 ref="{{setHeading}}" tabindex="-1" style="{{h1Style}}">Your profile</h1>
+            <p style="margin:0;font-size:15px;line-height:22px;color:#475569">ai4good uses this to match you with a project. Only ai4good sees it.</p>
+          </div>
+          <sc-if value="{{hasErrors}}" hint-placeholder-val="{{ false }}">
+            <div data-testid="profile-error-summary" ref="{{setSummary}}" tabindex="-1" role="alert" style="background:#fef2f2;border:1px solid #fca5a5;border-radius:12px;padding:12px 14px;font-size:15px;line-height:22px;color:#7f1d1d;display:flex;flex-direction:column;gap:4px"><span style="font-weight:600">Fix {{errorCount}} before you save:</span>
+              <sc-for list="{{errorLinks}}" as="el" hint-placeholder-count="1"><button type="button" data-testid="profile-error-link" data-testkey="{{el.key}}" onClick="{{el.go}}" style="align-self:flex-start;min-height:36px;padding:0;border:none;background:transparent;color:#7f1d1d;text-decoration:underline;font-size:15px;text-align:left;cursor:pointer">{{el.text}}</button></sc-for>
+            </div>
+          </sc-if>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:14px;font-weight:700">From GitHub: mayachen-dev</span>
+            <span style="font-size:14px;line-height:20px;color:#334155">42 repositories · 1,284 contributions this year · TypeScript, Python</span>
+            <span style="font-size:13px;line-height:18px;color:#475569">We read these from your public GitHub profile. You change them on GitHub, not here.</span>
+          </div>
+
+          <fieldset style="border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+            <legend style="padding:0;margin-bottom:8px;font-size:15px;font-weight:700">Skills</legend>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <sc-for list="{{draftSkills}}" as="s" hint-placeholder-count="3">
+                <span data-testid="profile-form-skill" data-testkey="{{s.key}}" style="display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:0 2px 0 12px;font-size:14px">{{s.label}}<button type="button" data-testid="profile-form-skill-remove" data-testkey="{{s.key}}" aria-label="{{s.removeLabel}}" onClick="{{s.remove}}" style="width:36px;height:36px;border:none;background:transparent;border-radius:999px;cursor:pointer;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+              </sc-for>
+            </div>
+            <label for="skill-input" style="font-size:14px;color:#334155">Add a skill (up to 40 characters)</label>
+            <div style="display:flex;gap:8px">
+              <input id="skill-input" data-testid="profile-form-skill-input" ref="{{setSkillInput}}" value="{{skillInput}}" onInput="{{typeSkill}}" onKeyDown="{{skillKey}}" placeholder="For example: React" aria-describedby="skills-error skills-note" style="{{inputStyle}}">
+              <button type="button" data-testid="profile-form-skill-add" onClick="{{addSkill}}" style="{{secondaryBtn}}">Add</button>
+            </div>
+            <sc-if value="{{skillNote}}" hint-placeholder-val="{{ false }}">
+              <span id="skills-note" data-testid="profile-form-skill-note" role="status" style="font-size:14px;color:#475569">{{skillNote}}</span>
+            </sc-if>
+            <sc-if value="{{skillsError}}" hint-placeholder-val="{{ false }}">
+              <span id="skills-error" data-testid="profile-form-skills-error" style="font-size:14px;color:#b91c1c">{{skillsError}}</span>
+            </sc-if>
+          </fieldset>
+
+          <fieldset style="border:none;margin:0;padding:0">
+            <legend style="padding:0;margin-bottom:4px;font-size:15px;font-weight:700">Causes you care about (optional)</legend>
+            <p style="margin:0 0 8px;font-size:14px;line-height:20px;color:#475569">Pick from the causes our NGOs work on.</p>
+            <div style="{{causesGrid}}">
+              <sc-for list="{{causeOptions}}" as="c" hint-placeholder-count="6">
+                <label data-testid="profile-form-cause" data-testkey="{{c.key}}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;font-size:15px;cursor:pointer"><input type="checkbox" checked="{{c.checked}}" onChange="{{c.toggle}}" style="width:20px;height:20px;margin:0;accent-color:#166534">{{c.label}}</label>
+              </sc-for>
+            </div>
+          </fieldset>
+
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="hours-input" style="font-size:15px;font-weight:700">Hours a week you can give</label>
+            <input id="hours-input" ref="{{setHoursInput}}" data-testid="profile-form-hours" type="number" inputmode="numeric" min="1" max="40" value="{{draftHours}}" onInput="{{typeHours}}" aria-invalid="{{hoursInvalid}}" aria-describedby="hours-help" style="{{hoursInputStyle}}">
+            <span id="hours-help" data-testid="profile-form-hours-help" style="{{hoursHelpStyle}}">{{hoursHelp}}</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="bio-input" style="font-size:15px;font-weight:700">About you (optional)</label>
+            <textarea id="bio-input" data-testid="profile-form-bio" rows="4" maxlength="500" onInput="{{typeBio}}" aria-describedby="bio-count" style="{{textareaStyle}}">{{draftBio}}</textarea>
+            <span id="bio-count" data-testid="profile-form-bio-count" style="font-size:13px;color:#475569">{{bioCount}}</span>
+          </div>
+
+          <sc-if value="{{confirmingCancel}}" hint-placeholder-val="{{ false }}">
+            <div data-testid="profile-form-discard" role="alertdialog" aria-labelledby="discard-q" onKeyDown="{{discardKey}}" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
+              <span id="discard-q" style="font-size:15px;font-weight:600;color:#78350f">Discard your profile changes?</span>
+              <span style="font-size:14px;line-height:20px;color:#78350f">{{discardText}}</span>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" data-testid="profile-form-discard-yes" onClick="{{discard}}" style="{{secondaryBtn}}">Discard changes</button>
+                <button type="button" data-testid="profile-form-discard-no" ref="{{setKeepEditing}}" onClick="{{keepEditing}}" style="{{primaryBtnSmall}}">Keep editing</button>
+              </div>
+            </div>
+          </sc-if>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button type="submit" data-testid="profile-form-save" ref="{{setSaveBtn}}" style="{{primaryBtnSmall}}">Save profile</button>
+            <button type="button" data-testid="profile-form-cancel" onClick="{{cancelProfile}}" style="{{secondaryBtn}}">Cancel</button>
+          </div>
+        </form>
+        </main>
+      </sc-if>
+
+      <sc-if value="{{viewStub}}" hint-placeholder-val="{{ false }}">
+        <div data-testid="next-screen" style="background:#ffffff;border:1px dashed #64748b;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+          <span style="font-size:13px;font-weight:600;color:#475569">Another canvas</span>
+          <h1 ref="{{setHeading}}" tabindex="-1" style="margin:0;font-size:22px;line-height:28px;font-weight:700">{{stubTitle}}</h1>
+          <p style="margin:0;font-size:15px;line-height:22px;color:#334155">{{stubText}}</p>
+          <sc-if value="{{stubInvitation}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" data-testid="next-screen-accept" onClick="{{simAccept}}" style="{{primaryBtnSmall}}">Act as if I accepted</button>
+              <button type="button" data-testid="next-screen-decline" onClick="{{simDecline}}" style="{{secondaryBtn}}">Act as if I declined</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{stubPrdOpen}}" hint-placeholder-val="{{ false }}">
+            <button type="button" data-testid="next-screen-close-prd" onClick="{{simClosePrd}}" style="{{secondaryBtn}}">Act as if I closed the PRD</button>
+          </sc-if>
+          <button type="button" data-testid="next-screen-back" onClick="{{goHome}}" style="{{secondaryBtn}}">Back to Your work</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{viewSignedOut}}" hint-placeholder-val="{{ false }}">
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+          <h1 ref="{{setHeading}}" tabindex="-1" style="margin:0;font-size:22px;line-height:28px;font-weight:700">You are signed out</h1>
+          <p style="margin:0;font-size:15px;line-height:22px;color:#334155">Sign in again to see your invitations and your project.</p>
+          <button type="button" data-testid="signed-out-sign-in" onClick="{{signIn}}" style="{{primaryBtnSmall}}">Sign in</button>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{account}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{closeAccount}}" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
+    <div data-testid="account-dialog" role="dialog" aria-modal="true" aria-labelledby="acct-title" ref="{{setDialog}}" onKeyDown="{{dialogKey}}" style="{{dialogStyle}}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <h2 id="acct-title" style="margin:0;font-size:17px;font-weight:700">Account</h2>
+        <button type="button" data-testid="account-close" onClick="{{closeAccount}}" aria-label="Close" style="width:44px;height:44px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;font-size:14px;color:#334155">
+        <span style="font-weight:600;color:#0f172a">Maya Chen · volunteer</span>
+        <span>maya.chen@example.org</span>
+        <span>GitHub: mayachen-dev</span>
+      </div>
+      <sc-if value="{{dirtyNote}}" hint-placeholder-val="{{ false }}">
+        <span data-testid="account-unsaved-note" style="font-size:14px;line-height:20px;color:#78350f">You have unsaved profile changes. We ask before anything discards them.</span>
+      </sc-if>
+      <button type="button" data-testid="account-work" onClick="{{accountWork}}" style="{{menuBtn}}">Your work</button>
+      <button type="button" data-testid="account-profile" onClick="{{accountProfile}}" style="{{menuBtn}}">Your profile</button>
+      <button type="button" data-testid="account-sign-out" onClick="{{signOut}}" style="{{menuBtn}}">Sign out</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"start":{"editor":"enum","options":["invited","new","prd","design","profile"],"default":"invited"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const start = props.start || 'invited';
+    this.causeList = [
+      ['food', 'Food security'], ['housing', 'Housing'], ['education', 'Education'], ['health', 'Health'],
+      ['environment', 'Environment'], ['refugees', 'Refugees and migrants'], ['elderly', 'Older people'], ['animals', 'Animal welfare']
+    ];
+    const profile = { skills: ['TypeScript', 'React', 'Postgres', 'Accessibility'], causes: ['food', 'education'], hours: '6', bio: 'Front-end developer in Lisbon. I like small tools that save busy people time.' };
+    this.state = {
+      invited: start === 'invited',
+      project: start === 'prd' ? 'prd' : start === 'design' ? 'design' : null,
+      view: start === 'profile' ? 'profile' : 'home',
+      profile,
+      draft: null, errors: {}, submitted: false, skillInput: '',
+      confirmingCancel: false, pending: null, banner: null, stub: null, account: false, signedOut: false, answersSeen: false, skillNote: null,
+      questions: start === 'design' ? { fresh: 0, waiting: 0, answered: 5 } : start === 'prd' ? { fresh: 2, waiting: 1, answered: 2 } : { fresh: 0, waiting: 0, answered: 0 }
+    };
+    this.r = {};
+    this.keep = (n) => (el) => { this.r[n] = el; };
+    if (start === 'profile') this.state.draft = this.copy(profile);
+  }
+  copy(p) { return { skills: p.skills.slice(), causes: p.causes.slice(), hours: p.hours, bio: p.bio }; }
+  viewKey() { const s = this.state; return s.signedOut ? 'out' : s.view + ':' + (s.stub || ''); }
+  componentDidMount() { this.lastKey = this.viewKey(); }
+  componentDidUpdate() {
+    const k = this.viewKey();
+    if (k !== this.lastKey) {
+      this.lastKey = k;
+      if (this.r.body) this.r.body.scrollTop = 0;
+      if (this.r.heading && !this.state.account) this.r.heading.focus({ preventScroll: true });
+    }
+    if (this.state.account && !this.dialogFocused && this.r.dialog) { this.dialogFocused = true; const b = this.r.dialog.querySelector('button'); if (b) b.focus(); }
+    if (this.focusSummary && this.r.summary) { this.focusSummary = false; this.r.summary.focus(); }
+    if (this.focusKeep && this.r.keepEditing) { this.focusKeep = false; this.r.keepEditing.focus(); }
+    if (this.focusAccount && this.r.accountButton) { this.focusAccount = false; this.r.accountButton.focus(); }
+    if (this.focusAfter) { const el = this.r[this.focusAfter]; this.focusAfter = null; if (el) el.focus(); }
+  }
+  dirty() {
+    const s = this.state;
+    if (s.view !== 'profile' || !s.draft) return false;
+    return JSON.stringify(s.draft) !== JSON.stringify(this.copy(s.profile)) || s.skillInput.trim() !== '';
+  }
+  validate(d) {
+    const e = {};
+    if (d.skills.length === 0) e.skills = 'Add at least one skill.';
+    const h = String(d.hours).trim();
+    if (!/^\d+$/.test(h) || Number(h) < 1 || Number(h) > 40) e.hours = 'Enter a whole number of hours from 1 to 40.';
+    return e;
+  }
+  setDraft(patch) {
+    const draft = Object.assign({}, this.state.draft, patch);
+    this.setState({ draft, errors: this.state.submitted ? this.validate(draft) : {} });
+  }
+  renderVals() {
+    const s = this.state;
+    const desktop = (this.props.device || 'phone') === 'desktop';
+    const phone = !desktop;
+    const signedIn = !s.signedOut;
+    const viewHome = signedIn && s.view === 'home';
+    const viewProfile = signedIn && s.view === 'profile';
+    const viewStub = signedIn && s.view === 'stub';
+    const d = s.draft || this.copy(s.profile);
+    const p = s.profile;
+    const label = (k) => (this.causeList.find((c) => c[0] === k) || [k, k])[1];
+    const inDesign = s.project === 'design';
+    const step = (current, done) => 'font-size:14px;font-weight:600;border-radius:999px;padding:6px 12px;' + (current ? 'background:#166534;color:#ffffff' : done ? 'background:#dcfce7;color:#14532d' : 'background:#f1f5f9;color:#475569;border:1px dashed #94a3b8');
+    const btn = 'height:48px;padding:0 20px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;';
+    const primaryBtn = btn + 'border:none;background:#166534;color:#ffffff;align-self:' + (desktop ? 'flex-start' : 'stretch');
+    const secondaryBtn = 'height:44px;padding:0 16px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer;align-self:flex-start';
+    const nav = (on) => 'height:40px;padding:0 14px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;border:none;' + (on ? 'background:#dcfce7;color:#14532d' : 'background:transparent;color:#334155');
+    const errors = s.errors;
+    const errorCount = Object.keys(errors).length;
+    const stubs = {
+      invitation: ['Invitation and consent', 'The invitation page is designed on its own canvas. There you read the NGO\'s brief, sign the first-project disclaimer once, and accept or decline. Pick an outcome to see how Your work changes.'],
+      prd: ['PRD workspace', s.project === 'design' ? 'The PRD is closed and read-only now. The PRD workspace has its own canvas.' : 'The PRD workspace has its own canvas. You write the PRD there with the AI, ask the NGO questions and read their answers.'],
+      design: ['UI Design', 'UI Design has its own canvas. You and the NGO sign off the screens there.'],
+      page: ['Project page', 'The project page has its own canvas. It is the public page of the project, the same for everyone.']
+    };
+    const st = stubs[s.stub] || ['', ''];
+    return {
+      desktop, phone, signedIn,
+      viewHome, viewProfile, viewStub, viewSignedOut: s.signedOut,
+      rootStyle: 'position:relative;width:' + (desktop ? '1280px;height:900px' : '390px;height:844px') + ';display:flex;flex-direction:column;overflow-wrap:break-word;font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#f8fafc;overflow:hidden',
+      headerStyle: 'flex:0 0 auto;display:flex;align-items:center;gap:12px;' + (desktop ? 'height:64px;padding:0 32px' : 'height:60px;padding:0 12px 0 16px') + ';background:#ffffff;border-bottom:1px solid #e2e8f0',
+      colStyle: desktop ? 'box-sizing:border-box;max-width:1080px;margin:0 auto;padding:32px 32px 48px' : 'box-sizing:border-box;padding:16px 16px 32px',
+      homeLayout: desktop ? 'display:flex;gap:24px;align-items:flex-start' : 'display:flex;flex-direction:column;gap:16px',
+      asideStyle: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;' + (desktop ? 'flex:0 0 340px' : ''),
+      h1Style: 'margin:0;font-size:' + (desktop ? '28px;line-height:34px' : '24px;line-height:30px') + ';font-weight:700',
+      formCard: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:' + (desktop ? '28px;max-width:640px;margin:0 auto' : '18px') + ';display:flex;flex-direction:column;gap:20px',
+      causesGrid: 'display:grid;grid-template-columns:repeat(' + (desktop ? 2 : 1) + ',minmax(0,1fr));gap:8px',
+      dialogStyle: 'position:absolute;' + (desktop ? 'top:72px;right:32px;width:320px' : 'left:12px;right:12px;top:68px') + ';background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(15,23,42,.18)',
+      actionsRow: desktop ? 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap' : 'display:flex;flex-direction:column;gap:10px',
+      chip: 'font-size:13px;font-weight:500;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px',
+      statRow: 'display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px',
+      linkStyle: 'position:relative;font-size:14px;min-height:44px;display:inline-flex;align-items:center',
+      linkBtn: 'height:44px;padding:0;border:none;background:transparent;color:#0f172a;text-decoration:underline;font-size:14px;cursor:pointer',
+      menuBtn: 'height:44px;padding:0 12px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer;text-align:left',
+      inputStyle: 'flex:1;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid ' + (errors.skills ? '#b91c1c' : '#64748b') + ';font-size:16px',
+      hoursInputStyle: 'width:120px;height:44px;box-sizing:border-box;padding:0 12px;border-radius:10px;border:1px solid ' + (errors.hours ? '#b91c1c' : '#64748b') + ';font-size:16px',
+      textareaStyle: 'box-sizing:border-box;width:100%;padding:10px 12px;border-radius:10px;border:1px solid #64748b;font-size:16px;line-height:22px;resize:vertical',
+      primaryBtn, secondaryBtn,
+      primaryBtnSmall: 'height:44px;padding:0 18px;border-radius:10px;border:none;background:#166534;color:#ffffff;font-size:15px;font-weight:600;cursor:pointer;align-self:flex-start',
+      navWorkStyle: nav(s.view !== 'profile'), navProfileStyle: nav(s.view === 'profile'),
+      navWorkCurrent: s.view !== 'profile' ? 'page' : null, navProfileCurrent: s.view === 'profile' ? 'page' : null,
+      setBody: this.keep('body'), setHeading: this.keep('heading'), setDialog: this.keep('dialog'), setSummary: this.keep('summary'), setKeepEditing: this.keep('keepEditing'), setAccountButton: this.keep('accountButton'),
+
+      banner: s.banner,
+      invited: s.invited, hasProject: !!s.project, empty: !s.invited && !s.project,
+      prdCurrent: inDesign ? null : 'step', designCurrent: inDesign ? 'step' : null,
+      prdStepStyle: step(!inDesign, inDesign), designStepStyle: step(inDesign, false),
+      prdStepText: inDesign ? '1 · PRD closed' : '1 · Write the PRD (now)',
+      designStepText: inDesign ? '2 · UI Design (now)' : '2 · UI Design',
+      nextText: inDesign ? 'Next: design the screens in UI Design with the NGO. The pilot ends when the NGO signs off the screens.' : 'Next: keep writing the PRD with the AI. When it is complete, close the PRD to open UI Design.',
+      questionsText: this.questionsText(),
+      hasWaiting: s.questions.waiting > 0,
+      showReadAnswers: s.questions.fresh > 0,
+      openAnswers: () => this.setState({ view: 'stub', stub: 'prd', banner: null, questions: Object.assign({}, this.state.questions, { fresh: 0 }) }),
+      prdBtnText: inDesign ? 'Read the PRD' : 'Open the PRD workspace',
+      prdBtnStyle: inDesign ? secondaryBtn : primaryBtn,
+      designLocked: !inDesign, designAriaDisabled: inDesign ? null : 'true',
+      designBtnStyle: inDesign ? primaryBtn : 'height:48px;padding:0 20px;border-radius:10px;font-size:16px;font-weight:600;border:1px dashed #94a3b8;background:#f1f5f9;color:#475569;align-self:' + (desktop ? 'flex-start' : 'stretch'),
+
+      skills: p.skills.map((x) => ({ key: x.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: x })),
+      causesText: p.causes.length ? p.causes.map(label).join(', ') : 'None picked',
+      hoursText: p.hours + (p.hours === '1' ? ' hour a week' : ' hours a week'),
+      hasBio: p.bio.trim() !== '', bio: p.bio,
+
+      draftSkills: d.skills.map((x) => ({ key: x.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: x, removeLabel: 'Remove ' + x, remove: () => { this.focusAfter = 'skillInput'; this.setDraft({ skills: this.state.draft.skills.filter((y) => y !== x) }); } })),
+      skillInput: s.skillInput,
+      skillsError: errors.skills || null, skillNote: s.skillNote,
+      setSkillInput: this.keep('skillInput'), setHoursInput: this.keep('hoursInput'), setSaveBtn: this.keep('saveBtn'),
+      errorLinks: [errors.skills ? { key: 'skills', text: 'Skills: ' + errors.skills, go: () => { if (this.r.skillInput) this.r.skillInput.focus(); } } : null, errors.hours ? { key: 'hours', text: 'Hours a week: ' + errors.hours, go: () => { if (this.r.hoursInput) this.r.hoursInput.focus(); } } : null].filter(Boolean),
+      discardText: s.pending === 'signout' ? 'You are signing out.' : 'You are leaving your profile.',
+      discardKey: (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.focusAfter = 'saveBtn'; this.setState({ confirmingCancel: false, pending: null }); } },
+      causeOptions: this.causeList.map((c) => ({ key: c[0], label: c[1], checked: d.causes.indexOf(c[0]) >= 0, toggle: () => { const cs = this.state.draft.causes; this.setDraft({ causes: cs.indexOf(c[0]) >= 0 ? cs.filter((y) => y !== c[0]) : cs.concat([c[0]]) }); } })),
+      draftHours: d.hours, hoursInvalid: errors.hours ? 'true' : null,
+      hoursHelp: errors.hours || 'From 1 to 40. A guess is fine.',
+      hoursHelpStyle: 'font-size:14px;color:' + (errors.hours ? '#b91c1c' : '#475569'),
+      draftBio: d.bio, bioCount: d.bio.length + ' of 500 characters',
+      hasErrors: errorCount > 0, errorCount: errorCount === 1 ? '1 problem' : errorCount + ' problems',
+      confirmingCancel: s.confirmingCancel,
+
+      stubTitle: st[0], stubText: st[1],
+      stubInvitation: s.stub === 'invitation', stubPrdOpen: s.stub === 'prd' && s.project === 'prd',
+
+      account: signedIn && s.account, dirtyNote: this.dirty(),
+
+      goHome: () => this.leave('home'),
+      openProfile: () => { if (this.state.view !== 'profile') this.setState({ view: 'profile', stub: null, draft: this.copy(this.state.profile), errors: {}, submitted: false, skillInput: '', confirmingCancel: false, banner: null, skillNote: null }); },
+      openInvitation: () => this.setState({ view: 'stub', stub: 'invitation', banner: null }),
+      openPrd: () => this.setState({ view: 'stub', stub: 'prd', banner: null, questions: Object.assign({}, this.state.questions, { fresh: 0 }) }),
+      openDesign: () => { if (this.state.project === 'design') this.setState({ view: 'stub', stub: 'design', banner: null }); },
+      openProjectPage: () => this.setState({ view: 'stub', stub: 'page', banner: null }),
+      simAccept: () => this.setState({ view: 'home', stub: null, invited: false, project: 'prd', questions: { fresh: 0, waiting: 0, answered: 0 }, banner: 'You accepted. Volunteer shift scheduling is your project now, and the PRD workspace is open.' }),
+      simDecline: () => this.setState({ view: 'home', stub: null, invited: false, project: null, banner: 'You declined the invitation. ai4good will look for another match for you.' }),
+      simClosePrd: () => this.setState({ view: 'home', stub: null, project: 'design', banner: 'You closed the PRD. UI Design is open.' }),
+      typeSkill: (e) => this.setState({ skillInput: e.target.value, skillNote: null }),
+      skillKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addSkillNow(); } },
+      addSkill: () => this.addSkillNow(),
+      typeHours: (e) => this.setDraft({ hours: e.target.value }),
+      typeBio: (e) => this.setDraft({ bio: e.target.value.slice(0, 500) }),
+      saveProfile: (e) => {
+        e.preventDefault();
+        const draft = this.state.skillInput.trim() ? this.withSkill(this.state.draft, this.state.skillInput) : this.state.draft;
+        const errs = this.validate(draft);
+        if (this.state.skillInput.trim().length > 40) errs.skills = 'Keep each skill to 40 characters.';
+        if (Object.keys(errs).length) { this.focusSummary = true; this.setState({ draft, skillInput: errs.skills && this.state.skillInput.trim().length > 40 ? this.state.skillInput : '', errors: errs, submitted: true }); return; }
+        this.setState({ profile: Object.assign({}, draft, { hours: String(Number(draft.hours)) }), view: 'home', draft: null, errors: {}, submitted: false, skillInput: '', banner: 'Your profile is saved.' });
+      },
+      cancelProfile: () => this.leave('home'),
+      discard: () => this.go(this.state.pending || 'home'),
+      keepEditing: () => { this.focusAfter = 'saveBtn'; this.setState({ confirmingCancel: false, pending: null }); },
+
+      openAccount: () => { this.dialogFocused = false; this.setState({ account: true }); },
+      closeAccount: () => { this.focusAccount = true; this.setState({ account: false }); },
+      dialogKey: (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); this.focusAccount = true; this.setState({ account: false }); return; }
+        if (e.key !== 'Tab' || !this.r.dialog) return;
+        const bs = Array.from(this.r.dialog.querySelectorAll('button'));
+        const first = bs[0], last = bs[bs.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      },
+      accountWork: () => { this.setState({ account: false }); this.leave('home'); },
+      accountProfile: () => this.setState({ account: false, view: 'profile', stub: null, banner: null, draft: this.state.view === 'profile' && this.state.draft ? this.state.draft : this.copy(this.state.profile), confirmingCancel: false, pending: null }),
+      signOut: () => { this.setState({ account: false }); this.leave('signout'); },
+      signIn: () => this.setState({ signedOut: false, view: 'home' })
+    };
+  }
+  questionsText() {
+    const q = this.state.questions;
+    if (q.answered + q.waiting === 0) return 'No questions yet. You ask the NGO questions in the PRD workspace.';
+    const parts = [];
+    parts.push(q.fresh ? q.fresh + (q.fresh === 1 ? ' new answer' : ' new answers') + ' since your last visit' : 'No new answers');
+    parts.push(q.waiting ? q.waiting + (q.waiting === 1 ? ' question' : ' questions') + ' still waiting for the NGO' : 'none waiting');
+    return parts.join(' · ') + '. ' + q.answered + ' of ' + (q.answered + q.waiting) + ' answered.';
+  }
+  leave(target) {
+    if (this.dirty()) { this.focusKeep = true; this.setState({ confirmingCancel: true, pending: target }); return; }
+    this.go(target);
+  }
+  go(target) {
+    const reset = { stub: null, banner: null, draft: null, errors: {}, submitted: false, skillInput: '', skillNote: null, confirmingCancel: false, pending: null };
+    if (target === 'signout') this.setState(Object.assign(reset, { account: false, signedOut: true, view: 'home' }));
+    else this.setState(Object.assign(reset, { view: 'home' }));
+  }
+  withSkill(draft, raw) {
+    const v = raw.trim().replace(/\s+/g, ' ');
+    if (!v || v.length > 40 || draft.skills.some((x) => x.toLowerCase() === v.toLowerCase())) return draft;
+    return Object.assign({}, draft, { skills: draft.skills.concat([v]) });
+  }
+  addSkillNow() {
+    const v = this.state.skillInput.trim().replace(/\s+/g, ' ');
+    if (v.length > 40) { this.setState({ skillNote: 'Keep each skill to 40 characters. This one has ' + v.length + '.' }); return; }
+    const have = v && this.state.draft.skills.find((x) => x.toLowerCase() === v.toLowerCase());
+    const draft = this.withSkill(this.state.draft, this.state.skillInput);
+    this.setState({ draft, skillInput: '', skillNote: have ? 'You already have ' + have + '.' : null, errors: this.state.submitted ? this.validate(draft) : {} });
+  }
+}
+</script>
+</body>
+</html>

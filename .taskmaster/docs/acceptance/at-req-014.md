@@ -23,6 +23,20 @@ Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, R
 - **AT-014.06 (P0)** — Given a project reaching completion, When the completion flow runs for both parties, Then NO satisfaction modal appears at any step (absence probe); and When the platform's admin surfaces are probed, Then no satisfaction aggregate exists.
 - **AT-014.07 (P0)** — Given any satisfaction-scoring data the platform may hold, When every volunteer-visible surface renders (dashboard, notifications, confirmations), Then no satisfaction score of their own is ever shown to the volunteer.
 
+## E. Volunteer home screen (screen design 2026-12-11)
+
+Bound to the `data-testid` handles on the canvas copy `design/canvas/volunteer-home/project/`. Each test runs at phone (390 × 844) and desktop (1280 × 900) unless it says otherwise.
+
+- **AT-014.08 (P0)** — Given a volunteer with one open invitation and no project, When the home renders, Then `invitation-card` (keyed by the project) shows the project title, the NGO name, its cause, the public listing summary and needed skills, `invitation-status` "Invitation · waiting for your answer", and `invitation-answer-by` with the answer-by date; the card offers no accept or decline control; and When the volunteer presses `invitation-open`, Then the invitation page for that project opens. [cross: REQ-007 owns the invitation page, consent and the answer-by rule]
+- **AT-014.09 (P0)** — Given the volunteer accepts that invitation on the invitation page, When they return to the home, Then `invitation-card` is gone and `project-card` shows the project with `project-stage-prd` current, `project-open-prd` enabled and `project-ngo-questions-summary` saying no questions yet; and Given they decline instead, Then neither card shows and `home-empty` appears.
+- **AT-014.10 (P0)** — Given an assigned project whose PRD is open, When the home renders, Then `project-stage-prd` is current, `project-open-prd` opens the project's PRD workspace, and `project-open-design` is announced as unavailable (aria-disabled, still focusable) with `project-design-locked` "Opens when you close the PRD." and does nothing when pressed; Given the PRD is closed, Then `project-stage-design` is current, `project-open-design` opens UI Design, and `project-open-prd` reads "Read the PRD" and opens the read-only PRD. [cross: REQ-036 owns Close PRD]
+- **AT-014.11 (P0)** — Given the volunteer's NGO questions on that project (2 answered since their last visit, 1 waiting since a known date), When the home renders, Then `project-ngo-questions-summary` states the new-answer count, the waiting count and answered of total, `project-ngo-question-waiting` quotes the oldest waiting question with its date, and `project-ngo-answers-open` opens the PRD workspace; When the volunteer returns after opening the PRD workspace, Then the new-answer count is gone and the waiting question still shows; closing the PRD does not change the waiting count.
+- **AT-014.12 (P0)** — Given a volunteer with no invitation and no current project, When the home renders, Then `home-empty` explains that ai4good matches by hand and that the invitation will show here and arrive by email, and `home-empty-edit-profile` opens the profile editor.
+- **AT-014.13 (P0)** — Given any home state, When `profile-card` renders, Then it shows the volunteer's name, `profile-github` linking to their GitHub account in a new tab, `profile-github-stats` (public repositories, contributions this year, top languages), `profile-skills`, `profile-causes`, `profile-hours`, the bio when present, and `profile-private-note` saying only ai4good sees the profile; and no public profile route exists for it. [cross: AT-014.03 owns the public sweep]
+- **AT-014.14 (P0)** — Given the profile editor (`profile-form`), When the volunteer adds a skill with `profile-form-skill-add` or Enter, removes one with `profile-form-skill-remove`, ticks causes from the platform's existing set (`profile-form-cause`), sets `profile-form-hours` and edits `profile-form-bio`, and presses `profile-form-save`, Then `home-banner` says the profile is saved, the card carries the new values, and reopening the editor shows them; and When the volunteer saves with no skills, hours outside whole numbers 1 to 40, or a skill over 40 characters, Then nothing saves and `profile-error-summary` lists each problem as a `profile-error-link` that moves focus to its field; a duplicate skill (any case) is not added and `profile-form-skill-note` says so; the bio stops at 500 characters with `profile-form-bio-count`.
+- **AT-014.15 (P0)** — Given unsaved profile edits, When the volunteer leaves by `profile-form-cancel`, `profile-back` (phone), `nav-work` (desktop), `account-work`, or `account-sign-out`, Then `profile-form-discard` asks first and names what they are doing; `profile-form-discard-no` or Escape keeps the edits; `profile-form-discard-yes` completes the move and drops them; with no edits, every way leaves at once.
+- **AT-014.16 (P0)** — Given the home, When the volunteer opens `account-button`, Then `account-dialog` shows their name, email and GitHub account with `account-work`, `account-profile` and `account-sign-out`; Tab and Shift+Tab stay inside it; Escape, `account-close` and a click outside close it and return focus to `account-button`; and after `account-sign-out` then `signed-out-sign-in`, the volunteer is back on the home in the same state. On desktop, `nav-work` and `nav-profile` switch between the home and the editor and mark the current one.
+
 ## Coverage map
 
 | REQ-014 clause | Tests |
@@ -34,4 +48,13 @@ Source: requirements/req-014.md (prd-mvp.md REQ-014). Dependencies: REQ-005.5, R
 | Per-completion event + private confirmation at the transition-commit boundary; day-one first case; framing copy | 05 [cx r2] |
 | No satisfaction modal; no admin aggregate | 06 |
 | Volunteer never sees own satisfaction scores | 07 |
+| Volunteer home: invitation card and the way to the invitation page | 08 |
+| Volunteer home: after accept or decline | 09 |
+| Volunteer home: PRD step, UI Design locked until the PRD is closed | 10 |
+| Volunteer home: NGO question counts and the oldest waiting question | 11 |
+| Volunteer home: no project yet | 12 |
+| Volunteer home: private profile card | 13 |
+| Volunteer home: profile edit, validation and save | 14 |
+| Volunteer home: unsaved profile edits are never dropped without asking | 15 |
+| Volunteer home: Account dialog, sign out, desktop nav | 16 |
 | "Portfolio already exists on GitHub" — public-MIT fact delegated [cross: AT-008.03]; the framing copy asserted in .05 | 05 [cx] |

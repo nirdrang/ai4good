@@ -1,6 +1,9 @@
 {
   "author": "Astra",
-  "authors": ["Astra", "Claude"],
+  "authors": [
+    "Astra",
+    "Claude"
+  ],
   "created": "2026-09-21",
   "status": "draft-awaiting-founder-review",
   "runtime": "fixtures-only",
@@ -111,6 +114,15 @@
       "title": "Project fuel",
       "source": "funding.html",
       "status": "draft"
+    },
+    {
+      "id": "volunteer-home",
+      "title": "Volunteer home",
+      "canvas": "https://claude.ai/artifact/Am7bTs4hNp8i2U2s4QFhd4",
+      "canvasCopy": "design/canvas/volunteer-home/project/",
+      "audience": "volunteer",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/volunteer-home/review.md"
     }
   ]
 }
