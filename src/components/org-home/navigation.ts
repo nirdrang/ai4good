@@ -16,12 +16,19 @@ export type NextTarget =
   | "public-card"
   | "public-list";
 
+export type OpenedProject = { readonly id: string; readonly title: string };
+
 export type FocusTarget =
   | { readonly kind: "heading" }
   | { readonly kind: "summary" }
   | { readonly kind: "control"; readonly testId: TestId; readonly key?: string };
 
 export type ReturnPoint = { readonly scrollTop: number; readonly focus: FocusTarget };
+
+export type HomeReturn = ReturnPoint & {
+  readonly openDeclines: readonly string[];
+  readonly detailsOpen: boolean;
+};
 
 export type CancelOrigin = "cancel" | "back" | "form-back";
 
@@ -82,7 +89,11 @@ export type ScreenState = {
 };
 
 export type ScreenEvent =
-  | { readonly type: "loaded"; readonly snapshot: HomeSnapshot }
+  | {
+      readonly type: "loaded";
+      readonly snapshot: HomeSnapshot;
+      readonly resume?: HomeReturn | null;
+    }
   | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
   | { readonly type: "signed-out"; readonly snapshot: HomeSnapshot }
   | { readonly type: "field"; readonly field: ProfileField; readonly value: string }
@@ -118,8 +129,6 @@ export type ScreenEvent =
 
 const HEADING: FocusTarget = { kind: "heading" };
 
-const EMPTY_DRAFT = { mission: "", country: "", website: "", logo: null } as const;
-
 export const initialState: ScreenState = {
   snapshot: null,
   view: { kind: "loading" },
@@ -152,7 +161,7 @@ function viewFor(snapshot: HomeSnapshot): View {
     case "signed-out":
       return { kind: "signed-out", unfinished: false };
     case "needs-profile":
-      return { kind: "profile-setup", form: newForm({ name: snapshot.orgName, ...EMPTY_DRAFT }) };
+      return { kind: "profile-setup", form: newForm(snapshot.saved) };
     case "ready":
       return { kind: "home" };
   }
@@ -216,9 +225,24 @@ const SAVED_CHANGES = "Profile changes saved.";
 const LOGO_NOT_ADDED = " The logo you chose last was not added.";
 
 export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
+  if (
+    (event.type === "saved" || event.type === "draft-discarded") &&
+    event.snapshot.kind === "signed-out"
+  )
+    return reduce(state, { type: "signed-out", snapshot: event.snapshot });
   switch (event.type) {
-    case "loaded":
-      return { ...initialState, snapshot: event.snapshot, view: viewFor(event.snapshot) };
+    case "loaded": {
+      const view = viewFor(event.snapshot);
+      const loaded = { ...initialState, snapshot: event.snapshot, view };
+      const resume = event.resume;
+      if (!resume || view.kind !== "home") return loaded;
+      return {
+        ...loaded,
+        openDeclines: resume.openDeclines,
+        detailsOpen: resume.detailsOpen,
+        focus: focusOn(initialState, resume.focus, resume.scrollTop),
+      };
+    }
     case "signed-in":
       return show(state, viewFor(event.snapshot), { snapshot: event.snapshot, openDeclines: [] });
     case "signed-out": {

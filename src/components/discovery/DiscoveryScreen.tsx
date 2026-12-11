@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { SCREEN, TEXT } from "./a11y";
@@ -12,6 +12,7 @@ import {
   confirmationCurrent,
   currentQuestions,
   fileRows,
+  fuelLeft,
   importanceText,
   progressOf,
   questionRows,
@@ -24,13 +25,17 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 
 export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
 
-export function DiscoveryScreen({
+export function DiscoveryScreen(props: ComponentProps<typeof ProjectScreen>) {
+  return <ProjectScreen key={props.draftKey ?? ""} {...props} />;
+}
+
+function ProjectScreen({
   port,
   account,
   onOpenReview,
@@ -206,7 +211,7 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
-  const line = usageLine(discovery.usage, discovery.paidSend);
+  const line = usageLine(discovery.usage, discovery.paidSend, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
     setAccountOpen(false);
@@ -315,12 +320,28 @@ function Loaded({
     </div>
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
-      <UsageLine line={line} reset={reset} onOpen={openLimits} />
+      {discovery.fuelGate === "notice" ? (
+        <FuelNotice
+          grant={discovery.usage.dailyGrant}
+          fuel={fuelLeft(discovery.usage)}
+          onWait={() => discovery.chooseFuel("wait")}
+          onGo={() => discovery.chooseFuel("fuel")}
+        />
+      ) : (
+        <UsageLine line={line} reset={reset} onOpen={openLimits} onUseFuel={() => discovery.chooseFuel("fuel")} />
+      )}
       <Composer
         text={discovery.composerText}
         canSend={discovery.canSend}
-        paid={discovery.paidSend}
-        sendNote={discovery.heldBack > 0 && discovery.canSend ? TEXT.keptOpenOnly(discovery.heldBack) : null}
+        sendNote={
+          !discovery.canSend
+            ? null
+            : discovery.heldBack > 0
+              ? TEXT.keptOpenOnly(discovery.heldBack)
+              : discovery.keptOpenFree
+                ? TEXT.keptOpenFree
+                : null
+        }
         answering={discovery.answering?.text ?? null}
         placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
         onText={discovery.setComposerText}

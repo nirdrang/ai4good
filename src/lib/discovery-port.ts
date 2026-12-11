@@ -4,6 +4,11 @@ import type { DiscoveryFile, DiscoveryRefusal, DiscoveryState, DiscoveryUIMessag
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
+const OPENING_WAITS = 90;
+
+function parsed(text: string): unknown {
+  try { return JSON.parse(text); } catch { return null; }
+}
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -76,14 +81,21 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
     loading = (async () => {
       let response = await request("discovery-conversation", {});
       let text = await response.text();
-      const body: unknown = (() => { try { return JSON.parse(text); } catch { return null; } })();
+      const body = parsed(text);
       if (response.ok && record(body) && body.ok === true && body.brief === null) {
         const opening = await request("discovery-message", { mode: "opening", message: "", answers: [], expectedCharge: "free", userMessageId: `opening-${scope.projectId}` });
         const output = await opening.text();
-        if (!opening.ok) return parseDiscoveryResponse(output, "state", isDiscoveryState);
+        const refusal = parsed(output);
+        const elsewhere = opening.status === 409 && record(refusal) && refusal.kind === "turn-not-open";
+        if (!opening.ok && !elsewhere) return parseDiscoveryResponse(output, "state", isDiscoveryState);
         if (output.includes('"type":"error"')) return { ok: false, refusal: discoveryRefusal("The opening reply did not finish. Reload to try again.") } as Result<DiscoveryState>;
-        response = await request("discovery-conversation", {});
-        text = await response.text();
+        for (let wait = 0; ; wait++) {
+          response = await request("discovery-conversation", {});
+          text = await response.text();
+          const read = parsed(text);
+          if (!elsewhere || wait >= OPENING_WAITS || !(record(read) && read.brief === null)) break;
+          await new Promise((resolve) => setTimeout(resolve, 1_000));
+        }
       }
       const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
       if (result.ok) state = result.value;

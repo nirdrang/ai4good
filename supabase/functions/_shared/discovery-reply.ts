@@ -477,6 +477,7 @@ export type ScreenUsage = {
   allocationMicros: number;
   settledMicros: number;
   holdMicros: number;
+  spentTodayMicros: number;
   nextResetAt: string | null;
   nextReply: 'free' | 'paid' | 'unavailable';
 };
@@ -497,6 +498,7 @@ export function screenUsage(value: unknown): ScreenUsage | null {
   return {
     dailyLeft, dailyGrant,
     availableMicros, reservedMicros, allocationMicros, settledMicros, holdMicros,
+    spentTodayMicros: numberField(value.spent_today_micros) ?? 0,
     nextResetAt: typeof value.next_reset_at === 'string' ? value.next_reset_at : null,
     nextReply,
   };

@@ -107,6 +107,15 @@
       "reviewDocument": "design/astra/build-review.md"
     },
     {
+      "id": "project-page",
+      "title": "Project page",
+      "canvas": "https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj",
+      "canvasCopy": "design/canvas/project-page/project/",
+      "audience": "ngo, volunteer, public",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/project-page/review.md"
+    },
+    {
       "id": "funding",
       "title": "Project fuel",
       "source": "funding.html",

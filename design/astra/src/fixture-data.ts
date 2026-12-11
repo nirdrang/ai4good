@@ -19,7 +19,7 @@ const THANKS =
   "Thanks, I read your intake. We need to agree six topics before a volunteer developer can start.";
 
 const FILE_KINDS = GIVEN["first-reply"].fileKinds;
-const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files. It is free.`;
+const FILE_REQUEST = `Before we start: do you have ${GIVEN["first-reply"].filePhrase}? A ${FILE_KINDS[0]}, a ${FILE_KINDS[1]}, or your ${FILE_KINDS[2]} would help. Add a file in Your files, ${GIVEN["first-reply"].fileFormat}. It is free.`;
 
 const QUESTIONS_INTRO = "Each question has my suggestion, but you decide.";
 
@@ -315,6 +315,7 @@ function usage(): DiscoveryUsage {
     allocationMicros: 10_000_000,
     settledMicros: 0,
     holdMicros: 250_000,
+    spentTodayMicros: 0,
     nextResetAt: "2026-09-30T00:00:00.000Z",
     nextReply: "free",
   };
@@ -422,6 +423,7 @@ function midUsage(paid: boolean): DiscoveryUsage {
         allocationMicros: 10_000_000,
         settledMicros: 8_400_000,
         holdMicros: 250_000,
+        spentTodayMicros: 0,
         nextResetAt: null,
         nextReply: "paid",
       }
@@ -433,6 +435,7 @@ function midUsage(paid: boolean): DiscoveryUsage {
         allocationMicros: 10_000_000,
         settledMicros: 0,
         holdMicros: 250_000,
+        spentTodayMicros: 0,
         nextResetAt: "2026-09-30T00:00:00.000Z",
         nextReply: "free",
       };
@@ -901,6 +904,7 @@ function dailyEmptyState(): DiscoveryState {
     allocationMicros: 10_000_000,
     settledMicros: 0,
     holdMicros: 250_000,
+    spentTodayMicros: 0,
     nextResetAt: "2026-09-30T00:00:00.000Z",
     nextReply: "unavailable",
   };

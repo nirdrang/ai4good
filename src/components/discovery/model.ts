@@ -164,12 +164,17 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
         for (const topic of part.data.topics) filed.push(topic.title);
       } else if (part.type === "data-charge" && part.data.kind === "free") {
         receipt = TEXT.freeReceipt;
-      } else if (part.type === "data-charge" && part.data.kind === "paid") {
-        receipt = paidReceipt(part.data.usageMicros, part.data.feeMicros);
       }
     }
     return [{ id: message.id, role: message.role, paragraphs, filed, receipt }];
   });
+}
+
+export function isSpreadsheet(file: { name: string; type: string }): boolean {
+  return (
+    /\.(csv|tsv|xls|xlsx|xlsm|xlsb|xlt|xltx|xltm|ods|numbers)$/i.test(file.name) ||
+    /csv|tab-separated|spreadsheet|ms-excel/i.test(file.type)
+  );
 }
 
 export type FileBarTone = "reading";
@@ -286,11 +291,6 @@ function formatUsd(micros: number): string {
   }
   const digits = String(fraction).padStart(6, "0").replace(/0+$/, "");
   return `${sign}$${whole}.${digits}`;
-}
-
-function paidReceipt(usageMicros: number, feeMicros: number): string {
-  const total = formatUsd(usageMicros + feeMicros);
-  return `${formatUsd(usageMicros)} AI usage + ${formatUsd(feeMicros)} platform fee = ${total} total`;
 }
 
 export function sourceText(source: BriefSource): string {
@@ -517,19 +517,19 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
 export type UsageTone = "green" | "yellow" | "red";
 
 export type UsageLine =
-  | { kind: "none" }
-  | { kind: "free-low"; left: number }
+  | { kind: "free"; left: number; grant: number }
   | { kind: "free-none" }
-  | { kind: "paid"; fuelLeft: string; tone: UsageTone; charged: boolean };
+  | { kind: "fuel-wait" }
+  | { kind: "fuel"; fuelLeft: string; fill: number; tone: UsageTone; charged: boolean };
 
-export function usageLine(usage: DiscoveryUsage, charged: boolean): UsageLine {
+export function usageLine(usage: DiscoveryUsage, charged: boolean, waiting: boolean): UsageLine {
   if (usage.nextReply === "paid") {
+    if (waiting) return { kind: "fuel-wait" };
     const consumed = usage.allocationMicros > 0 ? usage.settledMicros / usage.allocationMicros : 0;
-    return { kind: "paid", fuelLeft: formatUsd(usage.availableMicros), tone: gaugeTone(consumed), charged };
+    return { kind: "fuel", fuelLeft: formatUsd(usage.availableMicros), fill: fuelFill(usage), tone: gaugeTone(consumed), charged };
   }
   if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
-  if (usage.dailyLeft <= 3) return { kind: "free-low", left: usage.dailyLeft };
-  return { kind: "none" };
+  return { kind: "free", left: usage.dailyLeft, grant: usage.dailyGrant };
 }
 
 function gaugeTone(consumed: number): UsageTone {
@@ -550,8 +550,21 @@ function freeFill(usage: DiscoveryUsage): number {
   return Math.min(1, Math.max(0, left / grant));
 }
 
+const FUEL_SLIVER = 0.05;
+
+function fuelFill(usage: DiscoveryUsage): number {
+  if (usage.availableMicros <= 0) return 0;
+  const total = Math.max(usage.allocationMicros, usage.availableMicros + usage.reservedMicros + usage.settledMicros);
+  return Math.min(1, Math.max(FUEL_SLIVER, usage.availableMicros / total));
+}
+
+export function fuelLeft(usage: DiscoveryUsage): string {
+  return formatUsd(usage.availableMicros);
+}
+
 export type UsageView = {
   headline: string;
+  spentToday: string | null;
   values: { daily: string; fuel: string };
   bar: { free: number; fuel: number; label: string; freeTone: UsageTone; fuelTone: UsageTone };
   footer: string;
@@ -573,36 +586,20 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
   let headline: string;
   if (usage.nextReply === "free") headline = `Next reply is free · ${usage.dailyLeft} left today`;
   else if (usage.nextReply === "unavailable") headline = `Not available now.${returns}`;
-  else if (!coversHold) headline = `Next reply is paid · ${fuel} left. More fuel needed to reply.${returns}`;
-  else if (fuelTone === "green") {
-    headline = `Next reply is paid · ${fuel} left. ${formatUsd(usage.holdMicros)} hold per reply.${returns}`;
-  } else {
-    headline = `Next reply is paid · ${fuel} left. Low fuel. Replies still work. ${formatUsd(usage.holdMicros)} hold per reply.${returns}`;
-  }
-  let footer: string;
-  if (usage.nextReply === "paid") {
-    const tail =
-      resetLocalTime.length > 0
-        ? ` Resets at ${resetLocalTime}.`
-        : "";
-    footer = `The shown fuel already excludes the hold. Only actual usage is charged. The hold is not an extra charge.${tail}`;
-  } else if (resetLocalTime.length > 0) {
-    footer = `Free replies are used first, then fuel. Resets at ${resetLocalTime}.`;
-  } else {
-    footer = "Free replies are used first, then fuel.";
-  }
+  else if (!coversHold) headline = `Using fuel · ${fuel} left. More fuel needed to reply.${returns}`;
+  else if (fuelTone === "green") headline = `Using fuel · ${fuel} left.`;
+  else headline = `Using fuel · ${fuel} left. Low fuel. Replies still work.`;
+  const footer = `${TEXT.limitsFuel} ${TEXT.limitsReset(resetLocalTime)}`;
   return {
     headline,
+    spentToday: usage.spentTodayMicros === undefined ? null : formatUsd(usage.spentTodayMicros),
     values: {
       daily: `${usage.dailyLeft} of ${usage.dailyGrant}`,
       fuel,
     },
     bar: {
       free: freeFill(usage),
-      fuel:
-        usage.allocationMicros > 0
-          ? Math.min(1, Math.max(0, usage.availableMicros / usage.allocationMicros))
-          : 0,
+      fuel: fuelFill(usage),
       label: `${freeTitle} ${freeCount}. Paid fuel ${fuel}.`,
       freeTone,
       fuelTone: usage.nextReply === "free" ? freeTone : fuelTone,

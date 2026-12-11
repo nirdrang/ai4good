@@ -76,11 +76,7 @@ function SignInPage() {
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
-      void navigate({
-        to: "/projects/$organizationId",
-        params: { organizationId },
-        replace: opts.replace,
-      });
+      void navigate({ to: "/home", replace: opts.replace });
     },
     [port, go, navigate],
   );

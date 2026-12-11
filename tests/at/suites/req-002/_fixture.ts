@@ -193,9 +193,7 @@ async function profileDefinerAsOperator(
   const empty =
     emptyProfileField(request.name, 'name') ??
     emptyProfileField(request.mission, 'mission') ??
-    emptyProfileField(request.country, 'country') ??
-    emptyProfileField(request.website, 'website') ??
-    emptyProfileField(request.logo, 'logo');
+    emptyProfileField(request.country, 'country');
   if (empty) return empty;
 
   const organization = await accounts.organization(request.organizationId);

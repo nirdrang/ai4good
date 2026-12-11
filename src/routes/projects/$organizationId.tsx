@@ -7,11 +7,14 @@ import { getSupabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/projects/$organizationId")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { view?: "list" | "form" } =>
+    search.view === "list" || search.view === "form" ? { view: search.view } : {},
   component: ProjectsPage,
 });
 
 function ProjectsPage() {
   const { organizationId } = Route.useParams();
+  const { view } = Route.useSearch();
   const [session, setSession] = useState<"unknown" | "signed-out" | "signed-in">("unknown");
   const [signingIn, setSigningIn] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -21,7 +24,7 @@ function ProjectsPage() {
   useEffect(() => {
     const { data } = getSupabase().auth.onAuthStateChange((_event, next) => {
       const now = next ? "signed-in" : "signed-out";
-      if (previous.current === "unknown") setStart(now === "signed-in" ? "home" : "list");
+      if (previous.current === "unknown") setStart(now === "signed-in" ? (view ?? "home") : "list");
       if (previous.current === "signed-out" && now === "signed-in") {
         setStart("home");
         setGeneration((count) => count + 1);
@@ -31,7 +34,7 @@ function ProjectsPage() {
       setSession(now);
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [view]);
 
   const port = useMemo(() => intakePort({ organizationId }), [organizationId]);
 

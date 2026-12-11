@@ -45,6 +45,7 @@ export const SCREEN = {
   findVolunteer: { role: "button", name: "Find a volunteer" },
   chat: { role: "region", name: "Planning chat" },
   limits: { role: "region", name: "Reply limits" },
+  fuelSwitch: { role: "region", name: "Free replies used" },
   limitsFull: { role: "dialog", name: "Reply limits" },
   status: { role: "region", name: "Project status" },
   publishPreview: { role: "region", name: "What volunteers will see" },
@@ -111,23 +112,42 @@ export const TEXT = {
   replyLimits: "Reply limits",
   accountLimits: (left: number) => `Reply limits · ${left} free today`,
   usageLine: {
-    freeLow: (left: number) =>
-      `Only ${left} ${left === 1 ? "free reply" : "free replies"} left today · no charge`,
+    free: (left: number, grant: number) => `Free reply · ${left} of ${grant} left today`,
     freeNone: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
-    paid: (fuel: string) => `${fuel} fuel left · paid reply`,
-    paidFree: (fuel: string) => `${fuel} fuel left · no charge`,
+    fuel: (fuel: string) => `Using fuel · ${fuel} left`,
+    fuelFree: (fuel: string) => `Using fuel · ${fuel} left · no charge`,
+    fuelWait: (reset: string) =>
+      reset.length > 0
+        ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
+        : "No free replies left today. Your draft stays; free replies return tomorrow.",
+    useFuel: "Use fuel instead",
   },
+  fuelBar: (fuel: string) => `Fuel left: ${fuel}`,
+  fuelSwitch: {
+    title: (grant: number) => `Your ${grant} free replies for today are used`,
+    body: (fuel: string) =>
+      `From now on, replies use your project fuel (${fuel} left). Free replies come back tomorrow.`,
+    wait: "Wait until tomorrow",
+    go: "Continue with fuel",
+  },
+  usedToday: (amount: string) => `Used today: ${amount}`,
+  limitsFuel: "After your free replies, replies use your project fuel. You pay only what the AI uses.",
+  limitsReset: (local: string) =>
+    local.length > 0
+      ? `Free replies reset at midnight UTC (${local} your time).`
+      : "Free replies reset at midnight UTC.",
   limitsHeadline: (left: number) => `${left} free ${left === 1 ? "reply" : "replies"} left today`,
   limitsRules: [
     "Each answer you send, and the AI's reply to it, uses one free reply. Keeping a question open with “I'm not sure yet” is free.",
     "Reading files, editing your brief, keeping a question open with “I'm not sure yet”, and finishing are always free.",
-    "When 3 or fewer free replies are left, a short line above the message box tells you.",
+    "A short line above the message box shows how many free replies are left today.",
   ],
   acceptedTypes: "A PDF or a picture (PNG, JPEG, GIF or WebP).",
   fileType: "Add a PDF or a picture (PNG, JPEG, GIF or WebP).",
+  fileSpreadsheet: "Spreadsheets can't be added yet. Save it as a PDF, or take a screenshot, and add that.",
   sampleData: "Use sample or redacted data, not real records. ai4good and your volunteer will see it.",
   fileLimit: "Free projects can add 3 files in the planning chat.",
   fileLimitFull: "Free projects can add 3 files in the planning chat. Open a file to remove it and free a place.",
@@ -159,10 +179,10 @@ export const TEXT = {
   showTogether: "Show questions together",
   nextQuestion: "Next question",
   previousQuestion: "Previous question",
-  buyFuel: "Buy fuel",
-  buyFuelNote: "The minimum is $50. Fuel does not add free replies.",
+  buyFuel: "Add fuel (optional, from $50)",
+  buyFuelNote: "Fuel does not add free replies.",
   send: "Send",
-  sendPaid: "Send paid reply",
+  keptOpenFree: `Send sends “${NAME.notSure}” at no charge.`,
   keptOpenOnly: (held: number) =>
     `Send sends only “${NAME.notSure}” at no charge. ${held === 1 ? "Your other answer stays" : "Your other answers stay"} as a draft.`,
   saveChange: "Save change",

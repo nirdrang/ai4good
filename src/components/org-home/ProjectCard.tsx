@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ProjectSummary, Stage } from "./model";
-import type { FocusTarget, NextTarget } from "./navigation";
+import type { FocusTarget, NextTarget, OpenedProject } from "./navigation";
 import { testIds, type TestId } from "./testids";
 import { ACTION, CARD, DANGER, DISCLOSURE, FOCUS, OUTLINE } from "./ui";
 
@@ -80,7 +80,7 @@ export type ProjectCardProps = {
   confirming: boolean;
   declineOpen: boolean;
   canStart: boolean;
-  onOpen: (target: NextTarget, project: string | null, focus: FocusTarget) => void;
+  onOpen: (target: NextTarget, project: OpenedProject | null, focus: FocusTarget) => void;
   onAskDiscard: (projectId: string) => void;
   onKeepDraft: (projectId: string) => void;
   onDismissDiscard: () => void;
@@ -192,7 +192,7 @@ export function ProjectCard(props: ProjectCardProps) {
             variant={ui.needsAdmin ? "default" : "outline"}
             data-testid={ui.action}
             aria-describedby={headId}
-            onClick={() => props.onOpen(ui.opens, project.title, back(ui.action))}
+            onClick={() => props.onOpen(ui.opens, project, back(ui.action))}
             className={cn(ACTION, ui.needsAdmin ? null : OUTLINE)}
           >
             {ui.actionLabel}
@@ -226,9 +226,7 @@ export function ProjectCard(props: ProjectCardProps) {
               variant="link"
               data-testid={testIds.projectCardLink}
               aria-label={`View the public card for ${project.title}`}
-              onClick={() =>
-                props.onOpen("public-card", project.title, back(testIds.projectCardLink))
-              }
+              onClick={() => props.onOpen("public-card", project, back(testIds.projectCardLink))}
               className={cn(ACTION, "px-1 text-foreground underline")}
             >
               View the public card

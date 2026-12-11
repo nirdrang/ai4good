@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f172a}a:hover{color:#334155}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+h1:focus{outline:none}
+h1:focus-visible{outline:3px solid #2563eb;outline-offset:4px;border-radius:4px}
+button,a{scroll-margin:16px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+<div ref="{{setScroller}}" tabindex="-1" data-testid="page-scroll" style="height:100%;overflow-y:auto;outline:none;background:#f8fafc">
+<div style="position:sticky;top:0;z-index:2">
+
+  <header style="{{headerStyle}}">
+    <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+      <button type="button" data-testid="header-back" ref="{{setBack}}" onClick="{{goBack}}" aria-label="{{backLabel}}" style="flex:0 0 auto;height:44px;padding:0 10px 0 6px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        Back
+      </button>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+        <span style="font-size:15px;line-height:20px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+        <span style="font-size:13px;line-height:18px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{whoLabel}}</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+      <span style="flex:0 0 auto;font-size:16px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+      <span style="flex:0 1 auto;min-width:0;font-size:14px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{whoLabel}}</span>
+      <nav aria-label="Main" style="flex:1 0 auto;display:flex;gap:6px;margin-left:16px">
+        <sc-for list="{{navItems}}" as="n" hint-placeholder-count="2">
+          <button type="button" data-testid="{{n.testid}}" ref="{{n.ref}}" onClick="{{n.go}}" style="height:44px;padding:0 14px;border-radius:10px;border:none;background:transparent;color:#334155;font-size:14px;font-weight:600;cursor:pointer">{{n.label}}</button>
+        </sc-for>
+      </nav>
+    </sc-if>
+    <sc-if value="{{signedOut}}" hint-placeholder-val="{{ false }}">
+      <button type="button" data-testid="header-sign-in" ref="{{setSignIn}}" onClick="{{signIn}}" style="flex:0 0 auto;height:44px;padding:0 16px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer">Sign in</button>
+    </sc-if>
+    <sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+      <button type="button" data-testid="account-button" ref="{{setAccountBtn}}" onClick="{{openAccount}}" aria-haspopup="dialog" style="flex:0 0 auto;height:44px;padding:0 12px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+        Account
+      </button>
+    </sc-if>
+  </header>
+  <sc-if value="{{previewNotice}}" hint-placeholder-val="{{ false }}">
+        <div role="status" data-testid="public-preview-notice" style="flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 12px;background:#eff6ff;border-bottom:1px solid #93c5fd">
+          <span style="font-size:14px;line-height:20px;color:#1e3a8a">Public preview: this is what anyone sees, signed in or not. The brief, file names and descriptions are public.</span>
+          <button type="button" data-testid="public-preview-exit" ref="{{setPreviewExit}}" onClick="{{exitPreview}}" style="height:44px;padding:0 14px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer">Back to your view</button>
+        </div>
+      </sc-if>
+
+</div>
+  <div ref="{{setBody}}" style="background:#f8fafc">
+    <main style="{{mainStyle}}">
+
+      <sc-if value="{{signedOutNotice}}" hint-placeholder-val="{{ false }}">
+        <p role="status" data-testid="signed-out-notice" style="margin:0;padding:12px 14px;border-radius:10px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-size:14px;line-height:20px">You are signed out. This is the public page that anyone can see. Sign in to see your workspaces.</p>
+      </sc-if>
+
+      <section aria-labelledby="pp-title" data-testid="project-identity" style="{{cardStyle}}">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <span data-testid="project-status" style="{{statusChipStyle}}">{{statusLabel}}</span>
+          <span data-testid="public-scope-note" style="font-size:13px;line-height:18px;color:#475569">{{publicNote}}</span>
+          <sc-if value="{{participant}}" hint-placeholder-val="{{ true }}">
+            <button type="button" data-testid="public-preview-open" ref="{{setPreviewOpen}}" onClick="{{openPreview}}" style="height:44px;padding:0 4px;border:none;background:transparent;color:#1d4ed8;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer">See what anyone sees</button>
+          </sc-if>
+        </div>
+        <sc-if value="{{waitingJump}}" hint-placeholder-val="{{ true }}">
+          <button type="button" data-testid="ngo-waiting-jump" onClick="{{jumpToAnswer}}" style="align-self:flex-start;min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:14px;font-weight:600;cursor:pointer;text-align:left">{{waitingText}}</button>
+        </sc-if>
+        <h1 id="pp-title" tabindex="-1" ref="{{setHeading}}" data-testid="project-title" style="{{titleStyle}}">Volunteer shift scheduling</h1>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span aria-hidden="true" style="flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:#dcfce7;color:#166534;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center">HC</span>
+          <div style="min-width:0;display:flex;flex-direction:column;gap:2px">
+            <span data-testid="project-ngo" style="font-size:15px;font-weight:600;color:#0f172a">Harbor Community Kitchen</span>
+            <span style="font-size:13px;color:#475569">United Kingdom · <span data-testid="ngo-vetting" style="color:#166534;font-weight:600">Vetted by ai4good</span></span>
+          </div>
+        </div>
+        <dl style="{{factsStyle}}">
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <dt style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em">Volunteer</dt>
+            <dd data-testid="project-volunteer" style="margin:0;font-size:14px;line-height:20px;color:#0f172a">{{volunteerText}}</dd>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <dt style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em">Code</dt>
+            <dd style="margin:0;font-size:14px;line-height:20px;color:#0f172a">
+              <sc-if value="{{hasRepo}}" hint-placeholder-val="{{ true }}">
+                <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/volunteer-shift-scheduling" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;color:#1d4ed8;font-weight:600;word-break:break-all">Code on GitHub<span class="vh"> (opens in a new tab)</span></a>
+              </sc-if>
+              <sc-if value="{{noRepo}}" hint-placeholder-val="{{ false }}">
+                <span data-testid="project-repo-empty" style="color:#475569">No code yet. The volunteer sets up the code space when the project starts.</span>
+              </sc-if>
+            </dd>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <dt style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em">Size</dt>
+            <dd data-testid="project-tier" style="margin:0;font-size:14px;line-height:20px;color:#0f172a">Small tool · a few weeks of volunteer time</dd>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+            <dt style="font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em">Causes</dt>
+            <dd data-testid="project-causes" style="margin:0;display:flex;flex-wrap:wrap;gap:6px">
+              <span style="padding:2px 10px;border-radius:999px;background:#f1f5f9;color:#334155;font-size:13px;line-height:20px">Food security</span>
+              <span style="padding:2px 10px;border-radius:999px;background:#f1f5f9;color:#334155;font-size:13px;line-height:20px">Homelessness</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div style="{{columnsStyle}}">
+        <div style="{{leftColStyle}}">
+
+          <sc-if value="{{participant}}" hint-placeholder-val="{{ true }}">
+            <section aria-labelledby="pp-ws" data-testid="workspaces" style="{{wsCardStyle}}">
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <h2 id="pp-ws" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">Your workspaces</h2>
+                <p data-testid="workspaces-private-note" style="margin:0;font-size:13px;line-height:18px;color:#475569">{{privateNote}}</p>
+              </div>
+
+              <sc-if value="{{prdFirst}}" hint-placeholder-val="{{ true }}">
+              <div data-testid="ws-prd" style="{{wsPrdStyle}}">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap">
+                  <h3 style="margin:0;font-size:16px;line-height:22px;color:#0f172a">Requirements (PRD)</h3>
+                  <span data-testid="ws-prd-state" style="{{prdChipStyle}}">{{prdChip}}</span>
+                </div>
+                <p data-testid="ws-prd-line" style="margin:0;font-size:14px;line-height:20px;color:#334155">{{prdLine}}</p>
+                <sc-if value="{{prdButton}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" data-testid="{{prdTestid}}" ref="{{setPrdBtn}}" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdButtonLabel}}</button>
+                </sc-if>
+              </div>
+
+              </sc-if>
+              <div data-testid="ws-design" style="{{wsDesignStyle}}">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap">
+                  <h3 style="margin:0;font-size:16px;line-height:22px;color:#0f172a">UI Design</h3>
+                  <span data-testid="ws-design-state" style="{{designChipStyle}}">{{designChip}}</span>
+                </div>
+                <p id="pp-design-why" data-testid="ws-design-line" style="margin:0;font-size:14px;line-height:20px;color:#334155">{{designLine}}</p>
+                <sc-if value="{{designButton}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" data-testid="design-workspace-open" ref="{{setDesignBtn}}" onClick="{{openDesign}}" aria-describedby="pp-design-why" style="{{designBtnStyle}}">{{designButtonLabel}}</button>
+                </sc-if>
+                <sc-if value="{{designLockedNote}}" hint-placeholder-val="{{ false }}">
+                  <p role="status" data-testid="ws-design-locked-note" style="margin:0;font-size:13px;line-height:18px;color:#92400e">{{designLockedText}}</p>
+                </sc-if>
+              </div>
+              <sc-if value="{{prdLast}}" hint-placeholder-val="{{ false }}">
+              <div data-testid="ws-prd" style="{{wsPrdStyle}}">
+                <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap">
+                  <h3 style="margin:0;font-size:16px;line-height:22px;color:#0f172a">Requirements (PRD)</h3>
+                  <span data-testid="ws-prd-state" style="{{prdChipStyle}}">{{prdChip}}</span>
+                </div>
+                <p data-testid="ws-prd-line" style="margin:0;font-size:14px;line-height:20px;color:#334155">{{prdLine}}</p>
+                <sc-if value="{{prdButton}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" data-testid="{{prdTestid}}" ref="{{setPrdBtn}}" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdButtonLabel}}</button>
+                </sc-if>
+              </div>
+
+              </sc-if>
+            </section>
+          </sc-if>
+
+          <section aria-labelledby="pp-steps" data-testid="project-steps" style="{{cardStyle}}">
+            <h2 id="pp-steps" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">Where the project is</h2>
+            <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">
+              <sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+                <li data-testid="{{s.testid}}" aria-current="{{s.current}}" style="display:flex;gap:10px;align-items:flex-start">
+                  <span aria-hidden="true" style="{{s.dotStyle}}">{{s.mark}}</span>
+                  <div style="min-width:0;display:flex;flex-direction:column;gap:1px">
+                    <span style="{{s.labelStyle}}">{{s.label}}<span class="vh">{{s.srState}}</span></span>
+                    <span style="font-size:13px;line-height:18px;color:#475569">{{s.note}}</span>
+                  </div>
+                </li>
+              </sc-for>
+            </ol>
+          </section>
+
+        </div>
+        <div style="{{rightColStyle}}">
+
+          <section aria-labelledby="pp-need" data-testid="project-need" style="{{cardStyle}}">
+            <h2 id="pp-need" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">What the kitchen needs</h2>
+            <p style="margin:0;font-size:15px;line-height:23px;color:#1e293b">About 60 volunteers cook and serve three evenings a week. Shifts are planned on a paper sheet and in a group chat, so some evenings have too few people and others too many. We want a simple way for volunteers to see open shifts, sign up, and get a reminder the day before.</p>
+            <p style="margin:0;font-size:13px;color:#475569">Posted 24 November 2026 · Urgency: soon</p>
+            <p style="margin:0;font-size:13px;line-height:18px;color:#475569">{{briefLine}}</p>
+            <button type="button" data-testid="discovery-brief-open" ref="{{setBriefBtn}}" onClick="{{openBrief}}" style="align-self:flex-start;height:44px;padding:0 14px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer">Read the full brief</button>
+          </section>
+
+          <section aria-labelledby="pp-reqs" data-testid="requirements" style="{{cardStyle}}">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap">
+              <h2 id="pp-reqs" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">What the tool will do</h2>
+              <sc-if value="{{hasReqs}}" hint-placeholder-val="{{ true }}">
+                <span data-testid="requirements-progress" style="font-size:14px;font-weight:600;color:#334155">0 of 5 must-haves done</span>
+              </sc-if>
+            </div>
+            <sc-if value="{{hasReqs}}" hint-placeholder-val="{{ true }}">
+              <p style="margin:0;font-size:13px;line-height:18px;color:#475569">From the closed PRD. Maya can start building a screen once it is signed off.</p>
+              <ul data-testid="requirements-list" style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{reqs}}" as="r" hint-placeholder-count="6">
+                  <li data-testid="{{r.testid}}" style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff">
+                    <span style="font-size:14px;line-height:20px;color:#0f172a;min-width:0">{{r.title}}</span>
+                    <span style="flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+                      <span style="font-size:12px;line-height:16px;font-weight:600;color:{{r.prioColor}}">{{r.prio}}</span>
+                      <span style="font-size:12px;line-height:16px;color:#475569">Not started</span>
+                    </span>
+                  </li>
+                </sc-for>
+              </ul>
+            </sc-if>
+            <sc-if value="{{noReqs}}" hint-placeholder-val="{{ false }}">
+              <p data-testid="requirements-empty" style="margin:0;font-size:14px;line-height:20px;color:#475569">{{reqsEmptyText}}</p>
+            </sc-if>
+          </section>
+
+          <section aria-labelledby="pp-files" data-testid="reference-files" style="{{cardStyle}}">
+            <h2 id="pp-files" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">Reference files</h2>
+            <p data-testid="files-access-note" style="margin:0;font-size:13px;line-height:18px;color:#475569">{{filesNote}}</p>
+            <sc-if value="{{filesAdvice}}" hint-placeholder-val="{{ true }}"><p data-testid="files-ngo-advice" style="margin:0;font-size:13px;line-height:18px;color:#92400e">Add only files without real names or private details.</p></sc-if>
+            <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{files}}" as="f" hint-placeholder-count="2">
+                <li data-testid="{{f.testid}}" style="display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff">
+                  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
+                    <div style="min-width:0;display:flex;flex-direction:column;gap:2px">
+                      <span style="font-size:14px;font-weight:600;color:#0f172a;word-break:break-word">{{f.name}}</span>
+                      <span style="font-size:12px;color:#475569">{{f.meta}}</span>
+                    </div>
+                    <sc-if value="{{participant}}" hint-placeholder-val="{{ true }}">
+                      <button type="button" data-testid="{{f.openTestid}}" ref="{{f.ref}}" onClick="{{f.open}}" aria-label="{{f.openLabel}}" style="flex:0 0 auto;height:44px;padding:0 14px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer">Open</button>
+                    </sc-if>
+                  </div>
+                  <span style="font-size:13px;line-height:18px;color:#334155">{{f.desc}}</span>
+                </li>
+              </sc-for>
+            </ul>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+  <sc-if value="{{showStub}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:10;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px" onClick="{{closeStubBackdrop}}">
+      <div role="dialog" aria-modal="true" aria-labelledby="pp-stub-title" data-testid="placeholder-dialog" onKeyDown="{{stubKey}}" style="width:100%;max-width:420px;box-sizing:border-box;background:#ffffff;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px">
+        <h2 id="pp-stub-title" style="margin:0;font-size:18px;line-height:24px;color:#0f172a">{{stubTitle}}</h2>
+        <p style="margin:0;font-size:14px;line-height:20px;color:#334155">{{stubText}}</p>
+        <button type="button" data-testid="placeholder-back" ref="{{setStubBtn}}" onClick="{{closeStub}}" style="height:44px;padding:0 16px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer">{{stubBackLabel}}</button>
+        <sc-if value="{{stubCancel}}" hint-placeholder-val="{{ false }}">
+          <button type="button" data-testid="placeholder-cancel" ref="{{setStubCancel}}" onClick="{{cancelStub}}" style="height:44px;padding:0 16px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer">Cancel</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showAccount}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:10;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:flex-end;padding:64px 16px 16px" onClick="{{closeAccountBackdrop}}">
+      <div role="dialog" aria-modal="true" aria-labelledby="pp-acc-title" data-testid="account-dialog" onKeyDown="{{accountKey}}" style="width:100%;max-width:320px;box-sizing:border-box;background:#ffffff;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px">
+        <h2 id="pp-acc-title" style="margin:0;font-size:17px;color:#0f172a">{{accName}}</h2>
+        <p style="margin:0;font-size:14px;line-height:20px;color:#334155">{{accEmail}}</p>
+        <p style="margin:0;font-size:14px;line-height:20px;color:#334155">{{accRole}}</p>
+        <button type="button" data-testid="account-sign-out" ref="{{setSignOutBtn}}" onClick="{{signOut}}" style="height:44px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer">Sign out</button>
+        <button type="button" data-testid="account-close" ref="{{setCloseBtn}}" onClick="{{closeAccount}}" style="height:44px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer">Close</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"viewer":{"editor":"enum","options":["ngo","volunteer","public"],"default":"ngo"},"stage":{"editor":"enum","options":["open","prd","design"],"default":"prd"},"waiting":{"editor":"enum","options":["yes","no"],"default":"yes"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { signedOut: false, account: false, stub: null };
+    this.r = {};
+    this.keep = (n) => (el) => { this.r[n] = el; };
+    this.returnFocus = null;
+  }
+  componentDidMount() { if (this.r.scroller) this.r.scroller.focus({ preventScroll: true }); }
+  componentDidUpdate(prev, prevState) {
+    if (this.toTop && this.r.scroller) { this.toTop = false; this.r.scroller.scrollTop = 0; }
+    if (this.pending) {
+      const el = this.r[this.pending];
+      this.pending = null;
+      if (el) el.focus();
+    }
+  }
+  openStub(key, from) { this.returnFocus = from; this.pending = 'stubBtn'; this.setState({ stub: key }); }
+  closeStubNow() { this.pending = this.returnFocus; this.setState({ stub: null }); }
+  trap(e, first, last) {
+    if (e.key === 'Escape') { e.preventDefault(); return 'close'; }
+    if (e.key === 'Tab') {
+      const a = this.r[first], b = this.r[last];
+      if (!a || !b) return null;
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
+      else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
+    }
+    return null;
+  }
+  renderVals() {
+    const device = this.props.device ?? 'phone';
+    const phone = device === 'phone';
+    const stage = this.props.stage ?? 'prd';
+    const waits = (this.props.waiting ?? 'yes') === 'yes';
+    const baseViewer = this.state.as ?? this.props.viewer ?? 'ngo';
+    const viewer = (this.state.signedOut || this.state.preview) ? 'public' : baseViewer;
+    const hv = this.state.signedOut ? 'public' : baseViewer;
+    const isNgo = viewer === 'ngo';
+    const isVol = viewer === 'volunteer';
+    const participant = isNgo || isVol;
+    const matched = stage !== 'open';
+    const s = this.state;
+
+    const stubs = {
+      prd: ['The PRD workspace', 'This opens the PRD workspace, where Maya writes the requirements with the AI and asks you questions. It is designed on its own.'],
+      prdVol: ['The PRD workspace', 'This opens the PRD workspace, where you write the requirements with the AI, post questions to Dana and close the PRD. It is designed on its own.'],
+      prdRead: ['The closed PRD', 'This opens the closed PRD to read. Nobody can change it after it is closed. It is designed on its own.'],
+      design: ['UI Design', 'This opens UI Design, where you see each screen Maya designs and answer her questions about it. It is designed on its own.'],
+      designVol: ['UI Design', 'This opens UI Design, where you review each screen with the AI, ask Dana about it and sign it off. It is designed on its own.'],
+      brief: ['The brief', 'This opens the brief the kitchen\'s planning chat wrote, to read. Anyone can read it. It is designed on its own.'],
+      home: ['Your projects', 'This opens Your projects, the kitchen\'s home. It is designed on its own.'],
+      work: ['Your work', 'This opens Your work, the volunteer home. It is designed on its own.'],
+      list: ['Public projects', 'This opens the list of public projects. It is designed on its own.'],
+      signin: ['Sign in', baseViewer === 'public' ? 'This opens the sign-in page. In this preview, the first button signs you in as Dana, the kitchen admin.' : 'This opens the sign-in page. In this preview, the first button signs you in again as before.'],
+      file1: ['Current shift rota (sample).pdf', 'The file opens in a new tab. In this preview no real file opens.'],
+      file2: ['Sign-up sheet photo.jpg', 'The file opens in a new tab. In this preview no real file opens.']
+    };
+
+    const btn = (primary) => primary
+      ? 'align-self:flex-start;height:44px;padding:0 16px;border-radius:10px;border:none;background:#0f172a;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer'
+      : 'align-self:flex-start;height:44px;padding:0 14px;border-radius:10px;border:1px solid #64748b;background:#ffffff;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer';
+    const chip = (tone) => {
+      const t = { you: ['#fef3c7', '#92400e'], now: ['#dbeafe', '#1e3a8a'], done: ['#dcfce7', '#166534'], wait: ['#f1f5f9', '#334155'] }[tone];
+      return 'padding:2px 10px;border-radius:999px;font-size:12px;line-height:20px;font-weight:600;background:' + t[0] + ';color:' + t[1];
+    };
+
+    let prdChip, prdLine, prdButton = true, prdButtonLabel, prdTestid, prdKey, prdTone, prdPrimary;
+    if (stage === 'open') {
+      prdChip = 'Not started'; prdTone = 'wait'; prdButton = false;
+      prdLine = 'Starts when a volunteer accepts the project. ai4good matches a volunteer by hand and emails you.';
+    } else if (stage === 'prd') {
+      prdChip = isNgo && waits ? 'Waiting for you' : 'Now'; prdTone = isNgo && waits ? 'you' : 'now'; prdPrimary = true; prdTestid = 'prd-workspace-open'; prdButtonLabel = isNgo && waits ? 'Answer Maya\'s 2 questions' : 'Open the PRD workspace';
+      prdKey = isNgo ? 'prd' : 'prdVol';
+      prdLine = isNgo
+        ? 'The PRD is the list of what the tool must do. 4 of 9 topics are agreed. ' + (waits ? 'Maya asked you 2 questions that wait for your answer, the first one 2 days ago.' : 'No question waits for your answer now.')
+        : '4 of 9 topics are agreed. ' + (waits ? '2 of your questions wait for Dana, the first one 2 days ago.' : 'No question waits for Dana now.') + ' Only you can close the PRD, when you think it is complete.';
+    } else {
+      prdChip = 'Closed'; prdTone = 'done'; prdPrimary = false; prdTestid = 'prd-read-open'; prdButtonLabel = 'Read the PRD'; prdKey = 'prdRead';
+      prdLine = 'Maya closed the PRD on 9 December. It cannot change now.';
+    }
+
+    let designChip, designLine, designButton = true, designLocked = false, designTone;
+    if (stage === 'design') {
+      designChip = isNgo && waits ? 'Waiting for you' : 'Now'; designTone = isNgo && waits ? 'you' : 'now';
+      designLine = isNgo
+        ? '2 of 6 screens are signed off. ' + (waits ? 'Maya asked you about 1 screen.' : 'No screen question waits for you now.') + ' Maya can start building a screen once you sign it off.'
+        : '2 of 6 screens are signed off. ' + (waits ? '1 question waits for Dana.' : 'No question waits for Dana now.') + ' You can start building a screen once Dana signs it off.';
+    } else {
+      designChip = 'Locked'; designTone = 'wait'; designLocked = true;
+      designLine = stage === 'open' ? 'Opens when your volunteer closes the PRD.' : (isNgo ? 'Opens when Maya closes the PRD. We email you when it opens.' : 'Opens when you close the PRD.');
+      if (stage === 'open') designButton = false;
+    }
+
+    const stepDefs = [
+      ['posted', 'Request posted', 'The public card went up on 24 November.'],
+      ['discovery', 'Planning chat', 'The kitchen and the AI wrote the brief.'],
+      matched ? ['matched', 'Volunteer matched', 'Maya Chen accepted on 2 December.'] : ['matched', 'Looking for a volunteer', 'ai4good matches a volunteer by hand.'],
+      ['prd', 'Requirements (PRD)', 'The volunteer and the kitchen agree what the tool must do.'],
+      ['design', 'UI Design', 'Each screen is shown and signed off.'],
+      ['build', 'Building', 'Maya can start building any screen once it is signed off.']
+    ];
+    const nowIdx = stage === 'open' ? 2 : stage === 'prd' ? 3 : 4;
+    const steps = stepDefs.map((d, i) => {
+      const done = i < nowIdx, now = i === nowIdx;
+      const dot = done ? 'background:#166534;color:#ffffff;border:2px solid #166534' : now ? 'background:#1d4ed8;color:#ffffff;border:2px solid #1d4ed8' : 'background:#ffffff;color:#475569;border:2px solid #94a3b8';
+      return {
+        testid: 'step-' + d[0], label: d[1], note: d[2],
+        current: now ? 'step' : undefined,
+        srState: done ? ', done' : now ? ', now' : ', not yet',
+        mark: done ? '✓' : String(i + 1),
+        dotStyle: 'flex:0 0 auto;width:26px;height:26px;border-radius:999px;box-sizing:border-box;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;' + dot,
+        labelStyle: 'font-size:14px;line-height:20px;font-weight:' + (now ? '700' : '600') + ';color:' + (now ? '#1e3a8a' : '#0f172a')
+      };
+    });
+
+    const reqs = [
+      ['r1', 'Volunteers see the open shifts for the next four weeks', 'Must have'],
+      ['r2', 'A volunteer signs up for a shift, or cancels, in two taps', 'Must have'],
+      ['r3', 'Each shift shows how many people it still needs', 'Must have'],
+      ['r4', 'Volunteers get a reminder the day before their shift', 'Must have'],
+      ['r5', 'The kitchen coordinator sets how many people each shift needs', 'Must have'],
+      ['r6', 'The coordinator sends a message to everyone on one shift', 'Nice to have']
+    ].map((q) => ({ testid: 'requirement-' + q[0], title: q[1], prio: q[2], prioColor: q[2] === 'Must have' ? '#9a3412' : '#475569' }));
+
+    const files = [
+      { key: 'file1', testid: 'file-rota', openTestid: 'file-open-rota', name: 'Current shift rota (sample).pdf', meta: 'PDF · 240 KB · added by the kitchen on 28 November', desc: 'One month of the paper rota, names replaced with sample names. Shows the three evening shifts and how many people each had.' },
+      { key: 'file2', testid: 'file-signup-photo', openTestid: 'file-open-signup-photo', name: 'Sign-up sheet photo.jpg', meta: 'Picture · 1.1 MB · added by the kitchen on 28 November', desc: 'Photo of the sheet on the kitchen wall where volunteers write their names, with the names covered.' }
+    ].map((f) => ({ ...f, ref: this.keep(f.key), openLabel: 'Open ' + f.name, open: () => this.openStub(f.key, f.key) }));
+
+    const navItems = (hv === 'ngo' ? [['nav-projects', 'Your projects', 'home'], ['nav-public-list', 'Public projects', 'list']]
+      : hv === 'volunteer' ? [['nav-work', 'Your work', 'work']]
+      : [['nav-public-list', 'Public projects', 'list']]).map((n) => ({ testid: n[0], label: n[1], ref: this.keep('nav-' + n[2]), go: () => this.openStub(n[2], 'nav-' + n[2]) }));
+
+    const backKey = hv === 'ngo' ? 'home' : hv === 'volunteer' ? 'work' : 'list';
+    const stub = s.stub ? stubs[s.stub] : null;
+    const w = phone ? 390 : 1280, h = phone ? 844 : 900;
+
+    return {
+      phone, desktop: !phone, isNgo, participant,
+      signedIn: !s.signedOut && baseViewer !== 'public',
+      signedOut: s.signedOut || baseViewer === 'public',
+      signedOutNotice: s.signedOut,
+      waitingJump: isNgo && waits && stage !== 'open',
+      waitingText: stage === 'design' ? 'Maya is waiting for your answer about 1 screen. Answer now' : 'Maya is waiting for 2 answers from you. Answer now',
+      jumpToAnswer: () => { const el = stage === 'design' ? this.r.designBtn : this.r.prdBtn; const sc = this.r.scroller; if (el && sc) { sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2; el.focus({ preventScroll: true }); } },
+      previewNotice: !!s.preview && !s.signedOut,
+      openPreview: () => { this.pending = 'previewExit'; this.setState({ preview: true, lockedTried: false }); },
+      exitPreview: () => { this.pending = 'previewOpen'; this.setState({ preview: false }); },
+      setPreviewOpen: this.keep('previewOpen'), setPreviewExit: this.keep('previewExit'),
+      whoLabel: hv === 'ngo' ? 'Harbor Community Kitchen' : hv === 'volunteer' ? 'Maya Chen, volunteer' : 'Public project',
+      navItems,
+      backLabel: s.preview ? 'Back to your view' : 'Back to ' + stubs[backKey][0],
+      rootStyle: 'position:relative;width:' + w + 'px;height:' + h + 'px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#f8fafc',
+      headerStyle: 'flex:0 0 auto;display:flex;align-items:center;gap:' + (phone ? '10px' : '14px') + ';padding:' + (phone ? '8px 12px' : '10px 32px') + ';background:#ffffff;border-bottom:1px solid #e2e8f0',
+      mainStyle: 'box-sizing:border-box;max-width:1120px;margin:0 auto;padding:' + (phone ? '14px 12px 32px' : '24px 32px 40px') + ';display:flex;flex-direction:column;gap:' + (phone ? '14px' : '20px'),
+      cardStyle: 'box-sizing:border-box;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:' + (phone ? '16px' : '20px') + ';display:flex;flex-direction:column;gap:12px;min-width:0',
+      wsCardStyle: 'box-sizing:border-box;background:#ffffff;border:2px solid #1d4ed8;border-radius:14px;padding:' + (phone ? '16px' : '20px') + ';display:flex;flex-direction:column;gap:12px;min-width:0',
+      wsPrdStyle: 'display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0',
+      wsDesignStyle: 'display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0',
+      titleStyle: 'margin:0;font-size:' + (phone ? '24px' : '30px') + ';line-height:1.2;font-weight:700;color:#0f172a',
+      factsStyle: 'margin:0;display:grid;grid-template-columns:' + (phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))') + ';gap:12px;padding-top:12px;border-top:1px solid #e2e8f0',
+      columnsStyle: phone ? 'display:flex;flex-direction:column;gap:14px' : 'display:grid;grid-template-columns:380px minmax(0, 1fr);gap:20px;align-items:start',
+      leftColStyle: 'display:flex;flex-direction:column;gap:' + (phone ? '14px' : '20px') + ';min-width:0',
+      rightColStyle: 'display:flex;flex-direction:column;gap:' + (phone ? '14px' : '20px') + ';min-width:0',
+      statusChipStyle: chip(stage === 'open' ? 'wait' : 'now'),
+      statusLabel: stage === 'open' ? 'Looking for a volunteer' : stage === 'prd' ? 'Writing the requirements (PRD)' : 'Designing the screens',
+      volunteerText: matched ? 'Maya Chen · GitHub mayachen-dev' : 'Not matched yet',
+      hasRepo: matched, noRepo: !matched,
+      prdChip, prdLine, prdButton, prdButtonLabel, prdTestid,
+      prdChipStyle: chip(prdTone), prdBtnStyle: btn(prdPrimary),
+      openPrd: () => this.openStub(prdKey, 'prdBtn'),
+      designChip, designLine, designButton,
+      designChipStyle: chip(designTone),
+      prdFirst: stage !== 'design', prdLast: stage === 'design',
+      designButtonLabel: isNgo && stage === 'design' ? 'Review Maya\'s screens' : 'Open UI Design',
+      designBtnStyle: designLocked
+        ? 'align-self:flex-start;height:44px;padding:0 16px;border-radius:10px;border:1px dashed #94a3b8;background:#f1f5f9;color:#475569;font-size:14px;font-weight:600;cursor:not-allowed'
+        : btn(true),
+      designLockedNote: designLocked && s.lockedTried,
+      designLockedText: isNgo ? 'UI Design is not open yet. It opens when Maya closes the PRD.' : 'UI Design is not open yet. It opens when you close the PRD.',
+      openDesign: () => { if (designLocked) { this.setState({ lockedTried: true }); return; } this.openStub(isNgo ? 'design' : 'designVol', 'designBtn'); },
+      openBrief: () => this.openStub('brief', 'briefBtn'),
+      steps,
+      hasReqs: stage === 'design', noReqs: stage !== 'design', reqs,
+      reqsEmptyText: 'The list of what the tool will do appears here when the volunteer closes the PRD. Each item then shows whether it is done.',
+      files,
+      filesNote: 'Anyone can see the file names and descriptions. Only the kitchen, its volunteer and ai4good can open the files.',
+      filesAdvice: isNgo,
+      publicNote: !participant ? 'Public page' : isNgo && waits && stage !== 'open' ? 'Everything here is public except Your workspaces, the reminder to answer, and opening the files.' : 'Everything here is public except Your workspaces and opening the files.',
+      privateNote: matched ? 'Private. Only Dana at the kitchen and Maya the volunteer see this part.' : 'Private. Only you see this part until a volunteer is matched.',
+      briefLine: 'The kitchen wrote a fuller brief with ai4good\'s planning chat. The brief is public.',
+      stubBackLabel: s.stub === 'signin' ? (baseViewer === 'public' ? 'Sign in as Dana and come back' : 'Sign in and come back') : 'Back to the project page',
+      stubCancel: s.stub === 'signin',
+      cancelStub: () => this.closeStubNow(),
+      showStub: !!stub, stubTitle: stub ? stub[0] : '', stubText: stub ? stub[1] : '',
+      closeStub: () => {
+        if (s.stub === 'signin') { this.pending = 'heading'; this.setState({ stub: null, signedOut: false, as: baseViewer === 'public' ? 'ngo' : s.as }); return; }
+        this.closeStubNow();
+      },
+      closeStubBackdrop: (e) => { if (e.target === e.currentTarget) this.closeStubNow(); },
+      stubKey: (e) => { if (this.trap(e, 'stubBtn', s.stub === 'signin' ? 'stubCancel' : 'stubBtn') === 'close') this.closeStubNow(); },
+      setStubCancel: this.keep('stubCancel'),
+      goBack: () => { if (s.preview) { this.pending = 'previewOpen'; this.setState({ preview: false }); return; } this.openStub(backKey, 'back'); },
+      signIn: () => this.openStub('signin', 'signIn'),
+      showAccount: s.account,
+      accName: hv === 'ngo' ? 'Dana Okonkwo' : 'Maya Chen',
+      accEmail: hv === 'ngo' ? 'dana@harborkitchen.org.uk' : 'maya.chen@example.org',
+      accRole: hv === 'ngo' ? 'Admin, Harbor Community Kitchen' : 'Volunteer developer',
+      openAccount: () => { this.pending = 'closeBtn'; this.setState({ account: true }); },
+      closeAccount: () => { this.pending = 'accountBtn'; this.setState({ account: false }); },
+      closeAccountBackdrop: (e) => { if (e.target === e.currentTarget) { this.pending = 'accountBtn'; this.setState({ account: false }); } },
+      accountKey: (e) => { if (this.trap(e, 'signOutBtn', 'closeBtn') === 'close') { this.pending = 'accountBtn'; this.setState({ account: false }); } },
+      signOut: () => { this.pending = 'signIn'; this.toTop = true; this.setState({ account: false, stub: null, signedOut: true, preview: false, lockedTried: false }); },
+      setBack: this.keep('back'), setSignIn: this.keep('signIn'), setAccountBtn: this.keep('accountBtn'),
+      setBody: this.keep('body'), setScroller: this.keep('scroller'), setHeading: this.keep('heading'), setPrdBtn: this.keep('prdBtn'),
+      setDesignBtn: this.keep('designBtn'), setBriefBtn: this.keep('briefBtn'), setStubBtn: this.keep('stubBtn'),
+      setSignOutBtn: this.keep('signOutBtn'), setCloseBtn: this.keep('closeBtn')
+    };
+  }
+}
+</script>
+</body>
+</html>

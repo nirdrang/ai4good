@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { byAdminNeed, draftProject, type OrgProfile, type ProjectSummary } from "./model";
-import type { FocusTarget, NextTarget } from "./navigation";
+import type { FocusTarget, NextTarget, OpenedProject } from "./navigation";
 import { OrgCard } from "./OrgCard";
 import { ProjectCard } from "./ProjectCard";
 import { testIds } from "./testids";
@@ -19,7 +19,7 @@ export type HomeViewProps = {
   detailsOpen: boolean;
   onDetailsToggle: (open: boolean) => void;
   onEdit: () => void;
-  onOpen: (target: NextTarget, project: string | null, focus: FocusTarget) => void;
+  onOpen: (target: NextTarget, project: OpenedProject | null, focus: FocusTarget) => void;
   onAskDiscard: (projectId: string) => void;
   onKeepDraft: (projectId: string) => void;
   onDismissDiscard: () => void;
