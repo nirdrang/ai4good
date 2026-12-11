@@ -1,10 +1,10 @@
-import type { OrgProfile, ProfileInput, ProjectSummary } from "./model";
+import type { OrgProfile, ProfileDraft, ProfileInput, ProjectSummary } from "./model";
 
 export type Person = { readonly name: string; readonly email: string };
 
 export type HomeSnapshot =
   | { readonly kind: "signed-out" }
-  | { readonly kind: "needs-profile"; readonly person: Person; readonly orgName: string }
+  | { readonly kind: "needs-profile"; readonly person: Person; readonly saved: ProfileDraft }
   | {
       readonly kind: "ready";
       readonly person: Person;

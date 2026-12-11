@@ -129,8 +129,6 @@ export type ScreenEvent =
 
 const HEADING: FocusTarget = { kind: "heading" };
 
-const EMPTY_DRAFT = { mission: "", country: "", website: "", logo: null } as const;
-
 export const initialState: ScreenState = {
   snapshot: null,
   view: { kind: "loading" },
@@ -163,7 +161,7 @@ function viewFor(snapshot: HomeSnapshot): View {
     case "signed-out":
       return { kind: "signed-out", unfinished: false };
     case "needs-profile":
-      return { kind: "profile-setup", form: newForm({ name: snapshot.orgName, ...EMPTY_DRAFT }) };
+      return { kind: "profile-setup", form: newForm(snapshot.saved) };
     case "ready":
       return { kind: "home" };
   }

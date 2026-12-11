@@ -34,7 +34,12 @@ export function orgHomeFixturePort(scenario: OrgHomeScenario, pace: OrgHomePace)
 
   function snapshot(): HomeSnapshot {
     if (!signedIn) return { kind: "signed-out" };
-    if (!profile) return { kind: "needs-profile", person: ORG_HOME_PERSON, orgName: ORG_HOME_NAME };
+    if (!profile)
+      return {
+        kind: "needs-profile",
+        person: ORG_HOME_PERSON,
+        saved: { name: ORG_HOME_NAME, mission: "", country: "", website: "", logo: null },
+      };
     return { kind: "ready", person: ORG_HOME_PERSON, profile, projects };
   }
 

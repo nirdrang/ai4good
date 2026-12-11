@@ -97,7 +97,7 @@ function backDestination(view: View): string {
 
 function orgNameOf(snapshot: HomeSnapshot | null): string | null {
   if (snapshot?.kind === "ready") return snapshot.profile.name;
-  if (snapshot?.kind === "needs-profile") return snapshot.orgName;
+  if (snapshot?.kind === "needs-profile") return snapshot.saved.name;
   return null;
 }
 

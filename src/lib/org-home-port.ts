@@ -76,9 +76,19 @@ function snapshotOf(body: Record<string, unknown>, org: Record<string, unknown>)
   const name = text(org.name);
   const mission = optionalText(org.mission);
   const country = text(org.country);
-  if (mission === null || !isCountry(country))
-    return { kind: "needs-profile", person, orgName: name };
   const logo = optionalText(org.logo);
+  if (mission === null || !isCountry(country))
+    return {
+      kind: "needs-profile",
+      person,
+      saved: {
+        name,
+        mission: mission ?? "",
+        country: isCountry(country) ? country : "",
+        website: optionalText(org.website) ?? "",
+        logo: logo === null ? null : { src: logo },
+      },
+    };
   return {
     kind: "ready",
     person,

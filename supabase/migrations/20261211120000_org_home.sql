@@ -121,7 +121,7 @@ begin
                           'stage', case
                                      when n.stage = 'draft' then 'draft'
                                      when d.project_id is not null then 'declined'
-                                     when c.confirmed_at is not null then 'brief-ready'
+                                     when c.revision is not null and c.revision = b.revision then 'brief-ready'
                                      else 'discovery'
                                    end,
                           'savedAt', n.updated_at,
@@ -137,21 +137,22 @@ begin
                                           then b.document->'questionOrder' else '[]'::jsonb end
                                    ) q(id)
                              where b.document->'questions' ? q.id
-                               and coalesce(
-                                     b.document->'topics'->(b.document->'questions'->q.id->>'topicId')->'state'->>'kind',
-                                     ''
-                                   ) <> 'agreed'
+                               and (
+                                     coalesce(b.document->'topics'->(b.document->'questions'->q.id->>'topicId')->'state'->>'kind', 'open') = 'open'
+                                     or coalesce((b.document->'topics'->(b.document->'questions'->q.id->>'topicId')->>'needsReview')::boolean, false)
+                                   )
                           ), 0)
                         ) order by p.created_at, p.id)
                    from public.need_intakes n
                    join public.projects p on p.id = n.project_id
                    left join public.discovery_declines d on d.project_id = p.id
                    left join lateral (
-                     select max(x.confirmed_at) as confirmed_at
+                     select x.confirmed_at, x.revision
                        from public.discovery_confirmations x where x.project_id = p.id
+                      order by x.revision desc limit 1
                    ) c on true
                    left join lateral (
-                     select r.document from public.brief_revisions r
+                     select r.revision, r.document from public.brief_revisions r
                       where r.project_id = p.id order by r.revision desc limit 1
                    ) b on true
                   where n.org_id = o.id and p.deleted_at is null
