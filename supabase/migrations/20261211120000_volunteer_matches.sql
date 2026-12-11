@@ -16,9 +16,9 @@ alter table public.volunteer_matches enable row level security;
 grant select on public.volunteer_matches to authenticated;
 
 create policy volunteer_matches_select_platform_admin on public.volunteer_matches for select to authenticated
-  using ((select public.viewer_is_platform_admin()));
+  using ((select public.viewer_is_platform_admin()) and public.viewer_project_is_live(project_id));
 create policy volunteer_matches_select_own_volunteer on public.volunteer_matches for select to authenticated
-  using (volunteer_id = (select auth.uid()) and (select public.viewer_is_volunteer()));
+  using (volunteer_id = (select auth.uid()) and (select public.viewer_is_volunteer()) and public.viewer_project_is_live(project_id));
 
 create function public.match_volunteer(
   p_account_id uuid,
@@ -51,7 +51,7 @@ begin
       using errcode = '42501', detail = 'not-a-platform-admin';
   end if;
 
-  if p_reason is null or length(btrim(p_reason, E' \t\r\n\f')) = 0 then
+  if p_reason is null or p_reason !~ '[^[:space:]]' then
     raise exception 'match_volunteer refuses a match with no reason'
       using errcode = '22023', detail = 'invalid-request';
   end if;
@@ -69,20 +69,7 @@ begin
       using errcode = '55000', detail = 'already-assigned';
   end if;
 
-  select * into v_existing from public.volunteer_matches
-   where project_id = p_project_id and state = 'invited';
-  if found then
-    if v_existing.volunteer_id = p_volunteer_id then
-      return jsonb_build_object(
-        'match_id', v_existing.id, 'project_id', v_existing.project_id,
-        'volunteer_id', v_existing.volunteer_id, 'state', v_existing.state, 'changed', false
-      );
-    end if;
-    raise exception 'match_volunteer refuses %: another volunteer already holds the invited match', p_project_id
-      using errcode = '55000', detail = 'already-matched';
-  end if;
-
-  select * into v_volunteer from public.accounts where id = p_volunteer_id;
+  select * into v_volunteer from public.accounts where id = p_volunteer_id for share;
   if not found or v_volunteer.account_type <> 'volunteer' then
     raise exception 'match_volunteer refuses %: the account is not a volunteer', p_volunteer_id
       using errcode = '22023', detail = 'not-a-volunteer';
@@ -106,6 +93,19 @@ begin
   ) then
     raise exception 'match_volunteer refuses %: the Discovery brief is not confirmed', p_project_id
       using errcode = '55000', detail = 'not-confirmed';
+  end if;
+
+  select * into v_existing from public.volunteer_matches
+   where project_id = p_project_id and state = 'invited';
+  if found then
+    if v_existing.volunteer_id = p_volunteer_id then
+      return jsonb_build_object(
+        'match_id', v_existing.id, 'project_id', v_existing.project_id,
+        'volunteer_id', v_existing.volunteer_id, 'state', v_existing.state, 'changed', false
+      );
+    end if;
+    raise exception 'match_volunteer refuses %: another volunteer already holds the invited match', p_project_id
+      using errcode = '55000', detail = 'already-matched';
   end if;
 
   insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
