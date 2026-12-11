@@ -49,22 +49,17 @@ if (typeof evidence !== 'object' || evidence === null || Array.isArray(evidence)
 const sql = new SQL(dbUrl);
 try {
   const created = await call('/auth/v1/admin/users', { key: serviceKey, body: { email, password, email_confirm: true } });
-  let accountId: string;
-  if (created.status === 422) {
-    const [user] = await sql`select id from auth.users where email = ${email}`;
-    accountId = String(user.id);
-  } else {
-    accountId = String(expectOk('creating the admin user', created).id);
-  }
+  if (created.status !== 422) expectOk('creating the admin user', created);
+
+  const login = expectOk('signing in', await call('/auth/v1/token?grant_type=password', { key: anonKey, body: { email, password } }));
+  const bearer = String(login.access_token);
+  const accountId = String((login.user as { id: string }).id);
 
   await sql`insert into public.accounts (id, account_type) values (${accountId}::uuid, 'platform_admin') on conflict (id) do nothing`;
   const [account] = await sql`select account_type::text as account_type from public.accounts where id = ${accountId}::uuid`;
   if (account.account_type !== 'platform_admin') {
     throw new Error(`account ${accountId} (${email}) is a ${account.account_type} account, not platform_admin; refusing to retype it`);
   }
-
-  const login = expectOk('signing in', await call('/auth/v1/token?grant_type=password', { key: anonKey, body: { email, password } }));
-  const bearer = String(login.access_token);
 
   const organizations = await sql`select id from public.organizations where name = ${organizationName}`;
   if (organizations.length === 0) throw new Error(`no organisation is named ${JSON.stringify(organizationName)}`);
