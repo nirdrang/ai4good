@@ -846,6 +846,11 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
           });
           return answer.ok ? { ok: true } : answer.refusal;
         },
+        'answer-match': async () => {
+          if (subject.route !== 'answer-match') throw new Error('unreachable');
+          const answer = await postWrite('answer-match', session, { matchId: subject.matchId, answer: 'decline', reason: 'no-time' });
+          return answer.ok ? { ok: true } : answer.refusal;
+        },
       };
       return attempts[subject.route]();
     },

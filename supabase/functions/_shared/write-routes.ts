@@ -61,6 +61,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'match_volunteer' },
     standing: { kind: 'account-required', admits: ['platform_admin'] },
   },
+  'answer-match': {
+    surface: { kind: 'edge', rpc: 'answer_volunteer_match' },
+    standing: { kind: 'account-required', admits: ['volunteer'] },
+  },
   'discovery-allowance': {
     surface: { kind: 'edge', rpc: 'discovery_allowance' },
     standing: { kind: 'account-required', admits: ['ngo'] },
@@ -179,6 +183,9 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'no-such-match',
+  'terms-required',
+  'already-answered',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];

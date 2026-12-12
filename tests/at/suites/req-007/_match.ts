@@ -1,0 +1,39 @@
+import { authPost, sqlClient, type Stack } from '../../harness/live-stack.ts';
+import { testOpening } from '../../harness/discovery-topic-plan.ts';
+import type { NeedsSut } from '../req-003/_contract.ts';
+
+export const PASSWORD = 'correct horse battery staple';
+
+export async function bearer(stack: Stack, email: string): Promise<string> {
+  const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: PASSWORD });
+  if (login.status !== 200) throw new Error(`signing ${email} in answered ${login.status}`);
+  return String(login.json.access_token);
+}
+
+export async function seedProject(stack: Stack, needs: NeedsSut, email: string, briefConfirmed: boolean) {
+  const ngo = await needs.provisionNgo(email, { emailVerified: true });
+  const started = await needs.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Kitchen volunteer rota', description: 'Coordinate volunteers across three community kitchens.' });
+  if (!started.ok) throw new Error(started.reason);
+  const projectId = started.need.projectId;
+  const sql = sqlClient(stack);
+  try {
+    const document = JSON.stringify(testOpening(started.need.description!).document);
+    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+      values (${projectId}::uuid, 1, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
+    await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
+      values (${projectId}::uuid, 1, ${ngo.accountId}::uuid, 'Maya Levi', clock_timestamp(), '[]'::jsonb)`;
+    if (!briefConfirmed) {
+      await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+        values (${projectId}::uuid, 2, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
+    }
+  } finally { await sql.close(); }
+  return { ngo, projectId, ngoBearer: await bearer(stack, email) };
+}
+
+export async function assignedVolunteer(stack: Stack, projectId: string): Promise<string | null> {
+  const sql = sqlClient(stack);
+  try {
+    const rows = await sql`select assigned_volunteer_id from public.projects where id = ${projectId}::uuid` as { assigned_volunteer_id: string | null }[];
+    return rows[0]!.assigned_volunteer_id;
+  } finally { await sql.close(); }
+}
