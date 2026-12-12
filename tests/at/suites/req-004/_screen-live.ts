@@ -3,12 +3,10 @@ import { seedFileProject } from '../req-032/_files.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { snapshotOf, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { persistedParts, replyTail, type ScreenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { GIVEN, SAMPLE_ACCOUNT, type ScreenScenario } from '../../../../design/astra/src/givens.ts';
+import { GIVEN, SAMPLE_ACCOUNT, SAMPLE_PROJECT, type ScreenScenario } from '../../../../design/astra/src/givens.ts';
 import type { DiscoverySut } from './_contract.ts';
 import { dailyGrantFor, discoveryTier } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
-
-const KEPT_OPEN_REPLY = 'You can ask the people who schedule shifts how long last week took.';
 
 export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, admin: { email: string; vetted: boolean }) {
   const stack = stackFromEnv();
@@ -36,12 +34,12 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
       topic.state = { kind: 'agreed', answer: topic.suggestion!, source: { kind: 'chat', round }, answerMessageId: `seed-${id}` };
     }
     doc.topics.measure!.state = { kind: 'not-sure', questionId: 'measure', help: doc.topics.measure!.definition.uncertaintyHelp };
-    for (const id of doc.topicOrder) {
+    for (const id of ['priority', 'booking', 'measure', 'owner', 'info', 'rules']) {
       if (!finish && id === 'rules') continue;
       const topic = doc.topics[id]!;
       doc.questions[id] = { topicId: id, text: topic.definition.text, reason: topic.why, options: topic.definition.options,
         suggestedId: topic.definition.suggestedId, importance: topic.importance, recommendation: topic.definition.recommendation,
-        uncertaintyHelp: topic.definition.uncertaintyHelp, askedInRound: id === 'priority' ? 1 : id === 'booking' ? 2 : 4 };
+        uncertaintyHelp: topic.definition.uncertaintyHelp, askedInRound: id === 'priority' ? 1 : id === 'booking' ? 2 : id === 'measure' ? 3 : 4 };
       if (!doc.questionOrder.includes(id)) doc.questionOrder.push(id);
     }
   }
@@ -72,6 +70,7 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
   try {
     await seed.sql`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || ${JSON.stringify({ full_name: SAMPLE_ACCOUNT.name })}::text::jsonb
       where id = ${seed.ngo.accountId}::uuid`;
+    await seed.sql`update public.organizations set name = ${SAMPLE_PROJECT.organizationName} where id = ${scope.organizationId}::uuid`;
     const named = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: 'correct horse battery staple' });
     if (typeof named.json.access_token !== 'string') throw new Error('The screen seed could not sign in with the account name.');
     const vet = async () => sut.vetOrganizationAsAdmin(await sut.provisionPlatformAdmin(admin.email), scope.organizationId);
@@ -87,23 +86,25 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
       }
     }
     if (!first) {
-      await sut.seedTurnsAsOperator(seed.projectId, [
-        { message: 'From your intake', reply: 'Discovery has started.', usage: { inputTokens: 100, outputTokens: 20 } },
-        { message: 'Less coordination time', reply: 'Main priority saved.', usage: { inputTokens: 100, outputTokens: 20 } },
-        { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage: { inputTokens: 100, outputTokens: 20 } },
-        { message: "I'm not sure", reply: KEPT_OPEN_REPLY, usage: { inputTokens: 100, outputTokens: 20 } },
-        ...(finish ? [{ message: 'Name and phone only', reply: 'Information answer saved.', usage: { inputTokens: 100, outputTokens: 20 } }] : []),
-      ]);
+      const usage = { inputTokens: 100, outputTokens: 20 };
+      const turns = [
+        { message: 'From your intake', reply: 'Discovery has started.', usage },
+        { message: 'Less coordination time', reply: 'Main priority saved.', usage },
+        { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage },
+        { message: "I'm not sure", reply: 'You can ask the people who schedule shifts how long last week took.', usage },
+        ...(finish ? [{ message: 'Name and phone only', reply: 'Information answer saved.', usage }] : []),
+      ];
+      await sut.seedTurnsAsOperator(seed.projectId, turns);
       const grant = dailyGrantFor(discoveryTier(admin.vetted));
       await sut.writeSpendRowAsOperator({ organizationId: scope.organizationId, utcDay: new Date().toISOString().slice(0, 10), spent: scenario === 'daily-empty' ? grant : 7, granted: grant });
       await seed.sql.begin(async (tx) => {
         await tx`alter table public.discovery_turns disable trigger discovery_turns_immutable`;
         await tx`update public.discovery_turns set user_message_id = case seq when 2 then 'seed-priority' when 3 then 'seed-booking' else 'seed-' || seq end,
           base_revision = ${version.revision} where project_id = ${seed.projectId}::uuid`;
-        if (!finish) {
+        if (!confirmed) {
           const asked = snapshotOf(version).questions.filter((question) => doc.topics[question.topicId]?.state.kind !== 'agreed');
           const tail = replyTail({ filed: [], charge: { kind: 'free' }, questions: asked, ready: null, brief: snapshotOf(version), usage: null as unknown as ScreenUsage });
-          await tx`update public.discovery_turns set assistant_ui = ${JSON.stringify({ id: 'seed-reply-4', role: 'assistant', parts: persistedParts(KEPT_OPEN_REPLY, tail) })}::text::jsonb
+          await tx`update public.discovery_turns set assistant_ui = ${JSON.stringify({ id: `seed-reply-${turns.length}`, role: 'assistant', parts: persistedParts(turns.at(-1)!.reply, tail) })}::text::jsonb
             where project_id = ${seed.projectId}::uuid and seq = (select max(seq) from public.discovery_turns where project_id = ${seed.projectId}::uuid)`;
         }
         await tx`alter table public.discovery_turns enable trigger discovery_turns_immutable`;
