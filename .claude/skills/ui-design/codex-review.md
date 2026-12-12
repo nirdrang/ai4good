@@ -14,10 +14,14 @@ The review runs three lanes at once, one model each, with the same prompt: Codex
 
    ```bash
    codex exec -m <model> -c model_reasoning_effort=<effort> -s workspace-write -c sandbox_workspace_write.network_access=true --skip-git-repo-check -C <empty folder> -o <report file> - < <prompt file>
-   (cd <empty folder> && agy --dangerously-skip-permissions --model gemini-4-neon-high -p "$(cat <prompt file>)" > <report file>)
+   (cd <empty folder> && agy --model gemini-4-neon-high --settings <agy settings file> --print-timeout 30m -p "$(cat <prompt file>)" > <report file>)
    ```
 
-   In PowerShell, pipe `Get-Content <prompt file> -Raw` into the same `codex exec`, and run agy after `Set-Location <empty folder>` with `-p (Get-Content <prompt file> -Raw)`.
+   The agy settings file is `{"permissions":{"allow":["command(<node path>)"]}}`, with `<node path>` the output of `command -v node`. Write it beside the prompt file. The rule lets that node run outside agy's sandbox, which Playwright needs. agy runs every other command inside its sandbox, where `/opt` is not mounted, so in the cloud a bare `node` is not found. Never give agy `--dangerously-skip-permissions`: Claude's auto-mode safety check refuses it.
+
+   In PowerShell, pipe `Get-Content <prompt file> -Raw` into the same `codex exec`, and run agy after `Set-Location <empty folder>` with `-p (Get-Content <prompt file> -Raw)`. Take `<node path>` from `(Get-Command node).Source`, with forward slashes. The PowerShell agy run is not yet checked.
+
+   agy writes a line such as "Waiting for the test script to finish." each time it waits for its own script. The report follows those lines in the report file.
 
    The Claude lane is an `Agent` with the `subagent_type` of the native pstack lane for its sheet entry (`pstack:pstack-opus-medium` for `claude:opus@medium`) in the background. Give it the prompt file's text, and tell it to drive the boards with Playwright and to write its final report to its report file.
    If a Codex or agy lane fails to sign in, follow the sign-in rule of the session banner. Do not drop the lane.
@@ -32,7 +36,7 @@ The review runs three lanes at once, one model each, with the same prompt: Codex
 You are <the screen's user, from section 2 of design/ui-ux-instructions.md: who you are, what you know, what device you use>.
 Stay in this role for the whole review.
 
-Drive the pages in a real browser: your browser tool if you have one, otherwise Playwright from the shell (`require('playwright')`, headless Chromium). Open only these addresses:
+Drive the pages in a real browser: your browser tool if you have one, otherwise Playwright from the shell (`require('playwright')`, headless Chromium), with your scripts run by `<node path>` exactly. Open only these addresses:
 <one line for each board: the address, the page it shows, and the screen size>
 Reload a page to start it again. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
 Act only through the page, the way this person would: click, type, press keys, scroll, and look.
