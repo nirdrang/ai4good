@@ -24,7 +24,6 @@ async function publicBody(sut: NeedsSut, projectId: string): Promise<{ text: str
   return { text: page.answer.body, value: JSON.parse(page.answer.body) as Record<string, unknown> };
 }
 
-
 atTest('AT-010.04', 'the page identifies the project with all its attributes', { timeoutMs: { integration: 120_000 } }, async ({ open }) => {
   const { w, sut } = await open();
   const project = await submittedProject(sut, w, 'identity');
@@ -61,7 +60,7 @@ atTest('AT-010.05', 'a pending repo shows a plain-language empty state', { timeo
   const { w, sut } = await open();
   const fresh = await submittedProject(sut, w, 'no-repo');
   const freshPage = await publicBody(sut, fresh.projectId);
-  expect(freshPage.value).toMatchObject({ status: 'planning_chat', volunteer: null, repository: { state: 'pending' } });
+  expect(freshPage.value).toMatchObject({ status: 'planning_chat', volunteer: null });
   expect(freshPage.value.repository).toEqual({ state: 'pending' });
   expect(freshPage.text).not.toMatch(URL_LIKE);
 
