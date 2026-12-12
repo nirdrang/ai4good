@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { testIds, type TestId } from "./testids";
@@ -13,6 +13,37 @@ export type DialogFrameProps = {
   onClose: () => void;
   children: ReactNode;
 };
+
+const STOPS = "button:not([disabled]), input:not([disabled]), textarea:not([disabled])";
+
+function tabStops(root: HTMLElement): HTMLElement[] {
+  const all = Array.from(root.querySelectorAll<HTMLElement>(STOPS));
+  const radios = all.filter((element) => element.getAttribute("role") === "radio");
+  const stop = radios.find((radio) => radio.getAttribute("aria-checked") === "true") ?? radios[0];
+  return all.filter((element) => element.getAttribute("role") !== "radio" || element === stop);
+}
+
+// Radix roving focus keeps Shift+Tab on a radio group that is the first stop of a FocusScope.
+function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "Tab") return;
+  const stops = tabStops(event.currentTarget);
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (!first || !last) return;
+  const active = document.activeElement;
+  const current =
+    active?.getAttribute("role") === "radio"
+      ? stops.find((s) => s.getAttribute("role") === "radio")
+      : active;
+  const outside = !stops.some((stop) => stop === current);
+  if (event.shiftKey && (current === first || outside)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (current === last || outside)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 export function DialogFrame(props: DialogFrameProps) {
   const content = useRef<HTMLDivElement>(null);
@@ -43,8 +74,13 @@ export function DialogFrame(props: DialogFrameProps) {
             (first ?? content.current)?.focus();
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onKeyDown={keepTabInside}
           onEscapeKeyDown={hold}
-          onInteractOutside={hold}
+          onPointerDownOutside={(event) => {
+            event.detail.originalEvent.preventDefault();
+            hold(event);
+          }}
+          onFocusOutside={hold}
           className={cn(
             "fixed z-50 box-border flex flex-col gap-3 overflow-y-auto bg-background text-foreground shadow-xl outline-none [overflow-wrap:anywhere]",
             props.phone
