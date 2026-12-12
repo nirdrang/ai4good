@@ -810,7 +810,7 @@ export function discoveryScreens() {
   ): Promise<void> {
     if (TIER !== 'loop' && TIER !== 'integration') throw new CapabilityPending([AWAITED.discoverySurface]);
     const { w, sut } = await ctx.open();
-    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, given.vetted ? w.email('screen-admin') : null) : null;
+    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, { email: w.email('screen-admin'), vetted: given.vetted === true }) : null;
     const start = GIVEN[given.scenario].start === 'review' ? 'review' : 'chat';
     const route = start === 'review' ? 'discovery-review' : 'discovery';
     const opened = await driver.open({

@@ -25,7 +25,7 @@ import { fileDigestContext, type FileRow } from '../../../../supabase/functions/
 import { parseReplyInput, screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
 import { presentMessages, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
-import { applyReplyTurn, evolveBrief, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { applyReplyTurn, evolveBrief, KEY_TOPICS, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening, TEST_TOPIC_IDS } from '../../harness/discovery-topic-plan.ts';
 import { agreeKeyTopics, liveBrief } from './_brief.ts';
 import { keyTopicPromptProblems } from './_source-pins.ts';
@@ -1470,9 +1470,8 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
   },
 });
 
-atTest('AT-004.78', 'the phone review shows the brief first and keeps the status', { surface: 'ui', timeoutMs: { loop: 180_000 } }, {
-  default: pendingUntilWired('AT-004.78'),
-  loop: async (ctx) => {
+atTest('AT-004.78', 'the phone review shows the brief first and keeps the status', { surface: 'ui', timeoutMs: { loop: 180_000, integration: 900_000 } }, {
+  default: async (ctx) => {
     const given = GIVEN['finish-open'];
     const [rules, measure] = given.open;
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
@@ -1565,6 +1564,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await screen.review.finish();
       await eventually('finishing again shows the status screen', () => screen.status.visible(), (visible) => visible);
       expect(await screen.status.text(), 'finishing again says the brief is saved').toContain(TEXT.review.statusSaved);
+      await screen.backend?.vet();
       await expectPublish(screen, given);
       await screen.status.seeBrief();
       expect(await screen.status.bannerText(), 'the reopened brief keeps its published status').toContain(TEXT.review.publishedBanner);
@@ -1679,6 +1679,7 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       await screen.review.tick(TEXT.ack.data);
       await screen.review.finish();
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
+      await screen.backend?.vet();
       await screen.status.findVolunteer();
       await screen.status.publish();
       await screen.review.back();
@@ -1689,7 +1690,12 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
     const confirmed = GIVEN['confirmed-tier-1'];
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
       await eventually('the status screen shows', () => screen.status.visible(), (visible) => visible);
-      await expectPublish(screen, { open: confirmed.open, agreed: confirmed.agreed });
+      await screen.backend?.vet();
+      const agreedOnServer = (item: { title: string }) => screen.backend !== undefined && KEY_TOPICS.some((topic) => topic.title === item.title);
+      await expectPublish(screen, {
+        open: confirmed.open.filter((item) => !agreedOnServer(item)),
+        agreed: [...confirmed.agreed, ...confirmed.open.filter(agreedOnServer)],
+      });
       await screen.review.back();
       expect(await screen.chatText(), 'the chat says the project is published').toContain(TEXT.review.statusPublishedChip);
     });

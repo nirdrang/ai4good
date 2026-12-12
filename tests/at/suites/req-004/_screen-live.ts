@@ -10,7 +10,7 @@ import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
 
 const KEPT_OPEN_REPLY = 'You can ask the people who schedule shifts how long last week took.';
 
-export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, adminEmail: string | null) {
+export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, admin: { email: string; vetted: boolean }) {
   const stack = stackFromEnv();
   const given = GIVEN['finish-open'];
   const first = scenario.startsWith('first-reply') || scenario.startsWith('three-files');
@@ -74,7 +74,8 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
       where id = ${seed.ngo.accountId}::uuid`;
     const named = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: 'correct horse battery staple' });
     if (typeof named.json.access_token !== 'string') throw new Error('The screen seed could not sign in with the account name.');
-    if (adminEmail !== null) await sut.vetOrganizationAsAdmin(await sut.provisionPlatformAdmin(adminEmail), scope.organizationId);
+    const vet = async () => sut.vetOrganizationAsAdmin(await sut.provisionPlatformAdmin(admin.email), scope.organizationId);
+    if (admin.vetted) await vet();
     if (scenario === 'three-files-funded') await sut.setProjectFundingAsOperator(seed.projectId, { fundedAt: new Date().toISOString(), fuelMicros: 0 });
     if (finish || scenario.includes('three-files')) {
       const files = finish ? (confirmed ? GIVEN['confirmed-tier-2'].files : given.files) : GIVEN['first-reply-three-files'].files.map((name) => ({ name, facts: ['Volunteer scheduling source material.'] }));
@@ -91,8 +92,9 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
         { message: 'Less coordination time', reply: 'Main priority saved.', usage: { inputTokens: 100, outputTokens: 20 } },
         { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage: { inputTokens: 100, outputTokens: 20 } },
         { message: "I'm not sure", reply: KEPT_OPEN_REPLY, usage: { inputTokens: 100, outputTokens: 20 } },
+        ...(finish ? [{ message: 'Name and phone only', reply: 'Information answer saved.', usage: { inputTokens: 100, outputTokens: 20 } }] : []),
       ]);
-      const grant = dailyGrantFor(discoveryTier(adminEmail !== null));
+      const grant = dailyGrantFor(discoveryTier(admin.vetted));
       await sut.writeSpendRowAsOperator({ organizationId: scope.organizationId, utcDay: new Date().toISOString().slice(0, 10), spent: scenario === 'daily-empty' ? grant : 7, granted: grant });
       await seed.sql.begin(async (tx) => {
         await tx`alter table public.discovery_turns disable trigger discovery_turns_immutable`;
@@ -135,6 +137,6 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
         join public.discovery_files f on f.id = p.file_id where f.project_id = ${seed.projectId}::uuid order by f.created_at, p.part_index` as { kind: string; at: Date }[];
       return [...turns, ...parts].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()).map((row) => row.kind);
     }
-    return { ...seed, authSession: named.json, email, scope, read, post, modelCalls, snapshot: snapshotOf(version) };
+    return { ...seed, authSession: named.json, email, scope, vet, read, post, modelCalls, snapshot: snapshotOf(version) };
   } catch (error) { await seed.sql.close(); throw error; }
 }
