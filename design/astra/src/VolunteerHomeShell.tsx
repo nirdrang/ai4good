@@ -43,7 +43,7 @@ const OUTLINE =
   "h-11 self-start rounded-[10px] border border-muted-foreground bg-background px-4 text-[15px] font-semibold";
 
 function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWorld }) {
-  const [, redraw] = useState(0);
+  const [read, setRead] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const prd =
     target.kind === "prd-workspace" || target.kind === "prd-answers" || target.kind === "prd-read";
@@ -87,6 +87,15 @@ function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWo
           </button>
         </div>
       ) : null}
+      {read ? (
+        <p
+          role="status"
+          data-testid="next-screen-answers-read"
+          className="text-[15px] font-semibold"
+        >
+          You read the NGO's answers. They no longer count as unread.
+        </p>
+      ) : null}
       {prd ? (
         <div className="flex flex-wrap gap-2">
           {project && project.questions.unread > 0 ? (
@@ -96,7 +105,7 @@ function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWo
               className={OUTLINE}
               onClick={() => {
                 world.readAnswers();
-                redraw((n) => n + 1);
+                setRead(true);
                 heading.current?.focus();
               }}
             >
