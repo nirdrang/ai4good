@@ -24,6 +24,13 @@ function leave(): void {
   });
 }
 
+if (marker() !== undefined) leave();
+
+export function leaveTo(hash: string): void {
+  if (marker() === undefined) location.hash = hash;
+  else location.replace(`#${hash}`);
+}
+
 export function useBackCloses(open: boolean, close: () => void): void {
   const closeRef = useRef(close);
   closeRef.current = close;
