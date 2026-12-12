@@ -173,6 +173,8 @@ export const TEXT = {
     edit: "Your edit",
     file: (fileName: string) => `From ${fileName}`,
   },
+  requestChanged: "You changed this in your brief. Volunteers see the brief.",
+  openYourBrief: "Open your brief",
   fromFiles: (count: number) => (count === 1 ? "From your file" : "From your files"),
   revision: (n: number) => `Revision ${n}`,
   editsFree: "Edits are free.",

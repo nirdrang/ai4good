@@ -289,6 +289,8 @@ function Loaded({
       intro={intro}
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
+      requestChanged={discovery.brief.need.source.kind === "edit"}
+      onOpenBrief={() => discovery.openPanel("brief")}
       onPick={discovery.pick}
       onWriteOwn={
         phone && !finished

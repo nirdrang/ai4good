@@ -983,6 +983,28 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await screen.composer.press();
       await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
     });
+    for (const viewport of SIZES) {
+      await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
+        expect(await screen.chat.logText(), 'the chat shows the request').toContain(TEXT.source.intake);
+        expect(await screen.chat.requestChangedCount(), 'no pointer while The need is as requested').toBe(0);
+        const edited = 'We coordinate 60 volunteers across four kitchens.';
+        await screen.brief.open();
+        await screen.brief.edit(TEXT.review.need);
+        await screen.brief.fill(TEXT.review.need, edited);
+        await screen.brief.save();
+        await eventually('the brief saves the new need', () => screen.brief.text(), (text) => text.includes(edited));
+        await screen.brief.back();
+        const pointer = await eventually('the request points to the brief', () => screen.chat.requestChanged(), (text) => text.includes(TEXT.requestChanged));
+        expect(pointer, 'the pointer offers Open your brief').toContain(TEXT.openYourBrief);
+        const log = await screen.chat.logText();
+        const request = log.slice(log.indexOf(TEXT.source.intake), log.indexOf(TEXT.requestChanged));
+        expect(request, 'the request keeps its original words').toContain('We coordinate 45 volunteers');
+        expect(request, 'the chat does not rewrite the request').not.toContain(edited);
+        await screen.chat.openBriefFromRequest();
+        await eventually('Open your brief opens the live brief', () => screen.brief.openVisible(), (open) => open);
+        expect(await screen.brief.text(), 'the live brief shows the edited need').toContain(edited);
+      });
+    }
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       const note = 'check with the Saturday coordinator';
       expect(await screen.usage.line(), 'an empty box shows the usual free count').toBe(TEXT.usageLine.free(10, 10));

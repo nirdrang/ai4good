@@ -121,6 +121,10 @@ export class DiscoveryPage {
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
+    requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
+    requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
+    openBriefFromRequest: (): Promise<void> =>
+      this.page.click([{ testId: 'request-changed' }, landmark('button', TEXT.openYourBrief)]),
     oneAtATime: (): Promise<void> =>
       this.page.click([
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
