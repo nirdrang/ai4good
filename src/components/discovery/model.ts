@@ -13,7 +13,7 @@ import { BRIEF_STATUS, IMPORTANCE, NAME, QUESTION_STATUS, TEXT, type QuestionSta
 
 export type Draft =
   | { kind: "option"; optionId: string }
-  | { kind: "own"; text: string }
+  | { kind: "own"; text: string; from?: string }
   | { kind: "uncertain" };
 
 export function newerBrief(current: BriefSnapshot, incoming: BriefSnapshot): BriefSnapshot {
@@ -37,12 +37,37 @@ export function dataTierOf(brief: BriefSnapshot): 0 | 1 | 2 {
   return tier === 1 || tier === 2 ? tier : 0;
 }
 
+const LEAD_GAP = /^[.,;:!?]?\s+/;
+
+function afterLead(text: string, lead: string): string | null {
+  if (text === lead) return "";
+  if (!text.startsWith(lead)) return null;
+  const rest = text.slice(lead.length);
+  return LEAD_GAP.test(rest) ? rest.replace(LEAD_GAP, "").trim() : null;
+}
+
+export function typedWords(question: BriefQuestion, text: string): string {
+  const trimmed = text.trim();
+  for (const lead of [...question.options.map((option) => option.label), NAME.notSure]) {
+    const rest = afterLead(trimmed, lead);
+    if (rest !== null) return rest;
+  }
+  return trimmed;
+}
+
+export function withLead(lead: string, typed: string): string {
+  if (lead.length === 0 || typed.length === 0) return lead || typed;
+  return `${/[.!?]$/.test(lead) ? lead : `${lead}.`} ${typed}`;
+}
+
 export function draftFromReply(question: BriefQuestion, text: string): Draft | null {
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
   if (trimmed === NAME.notSure) return { kind: "uncertain" };
   const option = question.options.find((item) => item.label === trimmed);
-  return option ? { kind: "option", optionId: option.id } : { kind: "own", text };
+  if (option) return { kind: "option", optionId: option.id };
+  const from = question.options.find((item) => afterLead(trimmed, item.label));
+  return from ? { kind: "own", text, from: from.id } : { kind: "own", text };
 }
 
 function keptOpenSend(text: string): boolean {

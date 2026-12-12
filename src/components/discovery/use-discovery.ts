@@ -27,6 +27,8 @@ import {
   messageLead,
   newerBrief,
   missingKeyTopics,
+  typedWords,
+  withLead,
   openForReview,
   progressOf,
   replyTarget,
@@ -476,16 +478,20 @@ export function useDiscovery(
     setComposerText(text);
   }
 
-  function pick(questionId: string, draft: Draft | null) {
+  function pick(questionId: string, tapped: Draft | null) {
+    const question = briefRef.current.questions.find((item) => item.id === questionId);
+    const keepsTyping = oneBox && question && tapped?.kind !== "own" && tapped?.kind !== "uncertain" && boundRef.current === questionId;
+    const typed = keepsTyping ? typedWords(question, composerRef.current) : "";
+    const merged = question && typed ? withLead(tapped ? draftWords(question, tapped) : "", typed) : null;
+    const draft = question && merged !== null ? draftFromReply(question, merged) : tapped;
     setDrafts((current) => {
       const next = { ...current };
       if (draft === null) delete next[questionId];
       else next[questionId] = draft;
       return next;
     });
-    const question = briefRef.current.questions.find((item) => item.id === questionId);
     if (oneBox && draft !== null && question) {
-      aim(questionId, draftWords(question, draft));
+      aim(questionId, merged ?? draftWords(question, draft));
     } else if (boundRef.current === questionId) {
       boundRef.current = null;
       setBound(null);

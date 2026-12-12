@@ -47,8 +47,8 @@ export function QuestionGroup({
   const focusOwn = useRef(false);
   const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
   const chosen = held ? undefined : draft;
-  const selected = chosen?.kind === "option" ? chosen.optionId : null;
-  const writing = chosen?.kind === "own";
+  const selected = chosen?.kind === "option" ? chosen.optionId : chosen?.kind === "own" ? (chosen.from ?? null) : null;
+  const writing = chosen?.kind === "own" && chosen.from === undefined;
   const uncertain = chosen?.kind === "uncertain";
   const about = (
     <>

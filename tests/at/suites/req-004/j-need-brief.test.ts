@@ -969,6 +969,25 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(rulesRow, 'the review does not say the NGO answered who books shifts').not.toContain('You said');
       expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const typed = 'We mostly need Sunday evenings covered';
+      await screen.composer.fill(typed);
+      await screen.card.tap('option-2');
+      expect(await screen.composer.value(), 'a suggestion goes first and the typed words stay after it').toBe(`Fewer unfilled shifts. ${typed}`);
+      const priority = screen.chat.question(given.questions.priority);
+      expect(await priority.isPressed('Fewer unfilled shifts'), 'the tapped suggestion shows as chosen').toBe(true);
+      await screen.card.tap('option-1');
+      expect(await screen.composer.value(), 'another suggestion replaces the first and keeps the typed words').toBe(`${given.suggested}. ${typed}`);
+      const edited = `${given.suggested}. Sunday evenings only`;
+      await screen.composer.fill(edited);
+      await screen.composer.press();
+      await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      await screen.card.tap('option-1');
+      await screen.card.tap('option-2');
+      expect(await screen.composer.value(), 'with no typed words, a suggestion replaces the earlier suggestion').toBe('Fewer unfilled shifts');
+    });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
       await screen.card.tap('option-1');
       await screen.composer.press();
