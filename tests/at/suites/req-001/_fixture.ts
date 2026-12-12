@@ -70,6 +70,7 @@ import {
 import { publicProjectAnswer } from '../../../../supabase/functions/_shared/public-project.ts';
 import { decideProjectNeed } from '../../../../supabase/functions/_shared/need-intake.ts';
 import { decideVolunteerMatch, volunteerIdField } from '../../../../supabase/functions/_shared/volunteer-match.ts';
+import { decideVolunteerProfile } from '../../../../supabase/functions/_shared/volunteer-profile.ts';
 import { CapabilityPending } from '../../harness/pending.ts';
 import type {
   AccountLifecycle,
@@ -1196,6 +1197,16 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
             { name: 'match-volunteer', subject: volunteerIdField, decide: decideVolunteerMatch },
             session,
             { projectId: subject.projectId, volunteerId: subject.volunteerId, reason: subject.reason },
+            null,
+          );
+          return run.ok ? { ok: true } : run;
+        },
+        'set-volunteer-profile': async () => {
+          if (subject.route !== 'set-volunteer-profile') throw new Error('unreachable');
+          const run = runWrite(
+            { name: 'set-volunteer-profile', decide: decideVolunteerProfile },
+            session,
+            { skills: subject.skills, availabilityHoursPerWeek: subject.availabilityHoursPerWeek },
             null,
           );
           return run.ok ? { ok: true } : run;
