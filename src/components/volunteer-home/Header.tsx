@@ -36,6 +36,14 @@ function NavButton(props: { testId: string; on: boolean; onClick: () => void; ch
 
 export function Header(props: HeaderProps) {
   const { phone, signedIn } = props;
+  const brand = (
+    <>
+      <span className={BRAND}>ai4good</span>
+      {phone ? (
+        <span className="text-[13px] leading-[18px] text-muted-foreground">Volunteer</span>
+      ) : null}
+    </>
+  );
   return (
     <header
       className={cn(
@@ -43,24 +51,22 @@ export function Header(props: HeaderProps) {
         phone ? "h-[60px] pl-4 pr-3" : "h-16 px-8",
       )}
     >
-      <div className="flex shrink-0 flex-col gap-px">
-        {signedIn ? (
-          <button
-            type="button"
-            data-testid={testIds.headerHome}
-            aria-label="ai4good, Your work"
-            onClick={props.onHome}
-            className={cn("min-h-11 cursor-pointer rounded text-left", BRAND, FOCUS)}
-          >
-            ai4good
-          </button>
-        ) : (
-          <span className={BRAND}>ai4good</span>
-        )}
-        {phone ? (
-          <span className="text-[13px] leading-[18px] text-muted-foreground">Volunteer</span>
-        ) : null}
-      </div>
+      {signedIn ? (
+        <button
+          type="button"
+          data-testid={testIds.headerHome}
+          aria-label="ai4good, Your work"
+          onClick={props.onHome}
+          className={cn(
+            "flex min-h-11 shrink-0 cursor-pointer flex-col justify-center gap-px rounded text-left",
+            FOCUS,
+          )}
+        >
+          {brand}
+        </button>
+      ) : (
+        <div className="flex shrink-0 flex-col gap-px">{brand}</div>
+      )}
       {phone ? (
         <span className="flex-1" />
       ) : (
