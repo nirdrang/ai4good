@@ -100,7 +100,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
   const onJump = (target: WaitingJump) => {
     const element = byTestId(target.target);
     if (!element) return;
-    element.focus({ preventScroll: true });
+    element.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
     reveal(element, topRef.current);
   };
   const signIn = () =>

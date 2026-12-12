@@ -312,12 +312,12 @@ function designEntry(ws: Workspaces, volunteer: string | null): WorkspaceEntry {
         waits
           ? `${builder} asked you about ${plural(waits.count, "screen", "screens")}.`
           : "No screen question waits for you now."
-      } ${builder} can start building a screen once you sign it off.`
+      } ${builder} signs off each screen after you review it, then can start building it.`
     : `${signed} ${
         waits
           ? `${plural(waits.count, "question waits", "questions wait")} for ${ws.adminName}.`
           : `No question waits for ${ws.adminName} now.`
-      } You can start building a screen once ${ws.adminName} signs it off.`;
+      } You sign off each screen after ${ws.adminName} reviews it, then you can start building it.`;
   const forYou = ngo && waits !== null;
   return {
     ...base,
