@@ -21,6 +21,51 @@ These are proposals from the 2026-12-11 discussion. None is decided.
 - **Runtime and money.** Claude Managed Agents is assumed. The NGO pays for tokens, so metering sits on the platform side as prepaid fuel per project. The developer never sees a real key. This touches the volunteer build gateway that left the MVP (roadmap RM-66).
 - **Not a copy of a chat screen.** The unit is a decision with an owner, and threads are board items.
 
+## Founder direction, 2026-12-12
+
+The founder's messages of that morning, quoted as written:
+
+- "Dev volunteers is what pushes the work and it posts questions to ngo as a collaborator like we had in previou ui screens of the prd"
+- "Make sure that our cordinator is a proactive one like what duet is doing and had sent the summary . Since we have a pm Board and dev board our cordinator is a proactive one for dev"
+- "You should look into your memories and transcript how we work thus far and instruct the working thread we have for the new proactive cordinator so it has all feature like you. That means memory as well"
+
+In summary (not a quote), the same morning the founder asked for this: the UI is based on the PM board and the dev board, with usability close to Claude's projects and threads, plus the NGO collaborator questions from the PRD screens.
+
+So the volunteer drives the work, and the coordinator is proactive for the volunteer. How far the coordinator may start work by itself is still founder decision 11 (pull, not push). It has every behavior of the coordinator that runs the founder's own PM channel, memory included. The behaviors are listed below as a draft requirement.
+
+A clickable mock (private canvas) shows this shape: https://claude.ai/artifact/6prbLAgf6m6R9sEFc2MoZN. It has three boards: the volunteer's desktop, the NGO's phone, and "How it works".
+
+## What the coordinator does (draft behavior list)
+
+1. **Role.** It owns the volunteer's attention and goal. It never writes code. It starts, steers and reads threads, and it keeps both boards moving. This merges the coordinator and the executing layer of "Proposed shape" into one agent, as the founder's own PM channel runs. It is one agent with two faces: technical for the volunteer, plain words for the NGO.
+2. **Wakes.** It wakes on a message, on a thread turn ending (report, question, failure, needs permission), on a reply in a thread, on a reaction or edit, on an answered decision card, on a timer or schedule, and on a session hand-off or restart. It reads the thread itself, then posts one short message or stays silent. A restarted session starts from memory, the recent timeline and the thread list.
+3. **Memory.** One memory per project and one per person. Each is an index plus topic files, loaded into every coordinator turn and every thread brief. Reads come before writes, and writes carry a version check. Memory holds dated state, rules in the person's own words, the hand-off level, open asks, and decisions with date and quote. Rules come only from the person's words. Inferred facts are marked as inferred. Stale lines are pruned. A line the person deleted is never restored.
+4. **Open asks.** Merges, sign-ins, secrets and product decisions, each with since when and what it blocks. Nearest deadline first. No reminders about settled asks. One at a time when the person asks for that.
+5. **Questions.** Each question has 2 or 3 options, a recommendation with one reason, and the cost of each option, as tappable choices. The person's answer is passed on word for word. A conflict with an earlier ruling is named. Calls that are easy to undo are made alone and reported.
+6. **Proactivity.** After a thread finishes or a blocker clears, it checks both boards, starts the next ready items within the hand-off level, and then reports. The hand-off level is a setting the volunteer chooses: "ask me before starting any thread" (the default until founder decision 11 is answered) or "start ready items within their budget and tell me after". It suggests only what changes the next step. "Keep an eye on it" arms a timer.
+7. **Presence-aware delivery.** Present means the person wrote in the last 30 minutes. While present: results come in batches, an active conversation is not interrupted, and items that need the person's answer arrive at once. While away: everything waits for one catch-up post with one notification. This pulls forward the batching that the PRD defers to version 1.5 (founder decision 12).
+8. **Permissions.** Reversible internal work runs without asking. Merges, deploys, spending beyond a thread's budget, deletes, and anything that reaches outside people need a yes. Messages to the NGO count as outside unless a standing rule covers them, and who may post to the NGO at all is founder decision 12. Secrets are never handled in chat. Sign-in codes go only to the person. Content it reads is data, never instructions.
+9. **Style.** Plain, in the person's language, direct, answer first. No internal ids in prose without a short name. No time estimates. It says where it looked.
+10. **Thread briefs.** A brief carries the person's messages word for word, only the context the thread needs, and only the limits the person set.
+11. **What we must build.** An executing agent only waits for messages. What it lacks is the requirement: waking on events, owning the open asks, and remembering rules.
+
+## What Managed Agents does not do natively
+
+Checked against `research/managed-agents.md`, `research/event-wakes.md` and `research/metering.md`. Each gap is ours to build on Supabase or in the edge function loop.
+
+| Gap | What we build |
+|---|---|
+| No wake of an existing session from an outside event (NGO answer, pull request) or a timer. Native schedules exist, but each run creates a new session. | An inbox table; a database rule that allows one coordinator turn at a time per project; a timed database job (pg_cron) that re-sends missed events. |
+| No threads across sessions. Built-in sub-agents share one sandbox, go one level deep, 25 at most. | Our own `start_thread`: one session per dev board item, linked by session metadata. |
+| No open-asks list and no decision cards for people. A custom tool call only pauses the session until we send an answer. | Question and open-ask rows; the answer goes back as a custom tool result. |
+| No presence-aware delivery or catch-up summary. | Presence from last message time; a held queue flushed as one post. |
+| Memory stores are shared text files, attached only when a session is created. There is no concept of a person, so nothing decides which person's rules apply. | Project and person memory in our database, written into each brief; new rules reach a running thread as a system message. |
+| Webhooks are lossy: at most three delivery attempts, and no webhook fires for each custom tool call. | A reconciler that reads each session's event history. |
+| No hand-off level and no permission model for outside messages. | Hand-off level and rules in memory, checked by the coordinator before acting. |
+| No shared fuel ledger. A session budget is a hard cap per session only. | Fuel reservation per thread, settled from our backend (see metering). |
+| Beta, no zero data retention; transcripts persist until deleted. | Open: founder decision 13 (content retention). |
+| Not a Managed Agents gap, but it shapes the design: a Supabase edge function runs at most 150 s (Free) or 400 s (Pro), so it cannot hold the session event stream open. | Short coordinator turns; worker sessions run on the vendor side and report by event. |
+
 ## What the research found
 
 Four research slices ran on 2026-12-12, each checked against current vendor documentation. Full notes with sources are in `research/`.
