@@ -367,8 +367,8 @@ export async function expectChangeReopensDiscovery(
   await screen.review.finish();
   if (screen.backend) expect((await screen.backend.read()).confirmation?.revision).toBe(given.revision);
   else {
-    await eventually('the sidebar shows Discovery done', () => screen.steps.done('Discovery'), (done) => done);
-    expect(await screen.steps.done('Discovery review'), 'the sidebar shows Discovery review done').toBe(true);
+    await eventually('the sidebar shows Planning chat done', () => screen.steps.done('Planning chat'), (done) => done);
+    expect(await screen.steps.done('Review'), 'the sidebar shows Review done').toBe(true);
   }
   const calls = await screen.modelCalls();
   await screen.review.back();
@@ -430,8 +430,8 @@ export async function expectChangeReopensDiscovery(
   expect(await screen.review.finishDisabled(), 'Finish Discovery needs the acknowledgments again').toBe(true);
   if (screen.backend) expect((await screen.backend.read()).confirmation).toBeNull();
   else {
-    await eventually('a change removes the Discovery check', () => screen.steps.done('Discovery'), (done) => done === false);
-    expect(await screen.steps.done('Discovery review'), 'a change removes the Discovery review check').toBe(false);
+    await eventually('a change removes the Planning chat check', () => screen.steps.done('Planning chat'), (done) => done === false);
+    expect(await screen.steps.done('Review'), 'a change removes the Review check').toBe(false);
   }
 }
 
@@ -472,7 +472,8 @@ export async function expectDocument(
       for (const fact of file.facts) expect(text, `${file.name} keeps what the AI took`).toContain(fact);
     }
   }
-  expect(text, `the document explains Tier ${given.tier}`).toContain(`Tier ${given.tier}`);
+  expect(text, 'the document explains the data in plain words').toContain(TEXT.dataTier[given.tier]);
+  expect(text, 'the document never says Tier').not.toContain('Tier');
   if (given.tier === 2) expect(text, 'Tier 2 says sample data only').toContain('sample data only');
   else expect(text, 'Tier 1 does not say sample data only').not.toContain('sample data only');
   expect(text, 'the fit verdict says a staff member can look after this tool by chat').toContain(

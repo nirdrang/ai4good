@@ -26,6 +26,7 @@ import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
 import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 
@@ -130,6 +131,10 @@ function Loaded({
   const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [reviewAfterReply, setReviewAfterReply] = useState(false);
+  useBackCloses(phone && (discovery.panel !== null || accountOpen), () => {
+    setAccountOpen(false);
+    discovery.closePanel();
+  });
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -211,7 +216,7 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
-  const line = usageLine(discovery.usage, discovery.paidSend, discovery.fuelGate === "wait");
+  const line = usageLine(discovery.usage, discovery.charged, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
     setAccountOpen(false);
@@ -284,6 +289,8 @@ function Loaded({
       intro={intro}
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
+      requestChanged={discovery.brief.need.source.kind === "edit"}
+      onOpenBrief={() => discovery.openPanel("brief")}
       onPick={discovery.pick}
       onWriteOwn={
         phone && !finished

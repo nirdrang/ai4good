@@ -138,9 +138,7 @@ export function ProgressStrip({
       <p className="m-0 text-sm text-muted-foreground">{`${projectTitle} · ${organizationName}`}</p>
       <p className="m-0 text-sm">{stage}</p>
       <p className="m-0 text-sm font-semibold">{progress.percent}%</p>
-      <p className="m-0 text-sm">
-        {progress.agreed} of {progress.total} topics agreed
-      </p>
+      <p className="m-0 text-sm">{TEXT.topicsAnswered(progress.agreed, progress.total)}</p>
       <p aria-live="polite" className="m-0 text-sm text-muted-foreground">{saveState}</p>
       {review(SCREEN.finish.name)}
       {account}

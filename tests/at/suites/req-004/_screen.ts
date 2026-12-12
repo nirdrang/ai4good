@@ -121,6 +121,10 @@ export class DiscoveryPage {
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
+    requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
+    requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
+    openBriefFromRequest: (): Promise<void> =>
+      this.page.click([{ testId: 'request-changed' }, landmark('button', TEXT.openYourBrief)]),
     oneAtATime: (): Promise<void> =>
       this.page.click([
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
@@ -475,6 +479,7 @@ export class DiscoveryPage {
 
   readonly steps = {
     done: (label: string): Promise<boolean> => this.page.visible([{ role: 'link', name: `${label}, done` }]),
+    text: (route: string): Promise<string> => this.page.text([{ testId: `nav-${route}` }]),
   };
 
   readonly questions = {
@@ -625,6 +630,14 @@ export class DiscoveryPage {
 
   reload(): Promise<void> {
     return this.page.reload();
+  }
+
+  browserBack(): Promise<void> {
+    return this.page.back();
+  }
+
+  url(): Promise<string> {
+    return this.page.url();
   }
 
   async nextUtcDay(): Promise<void> {

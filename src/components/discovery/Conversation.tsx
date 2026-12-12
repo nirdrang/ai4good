@@ -43,6 +43,8 @@ export function Conversation({
   intro,
   closing,
   thinking,
+  requestChanged = false,
+  onOpenBrief,
   onPick,
   onWriteOwn,
   offerSave,
@@ -76,6 +78,8 @@ export function Conversation({
   intro?: string | null;
   closing?: string | null;
   thinking?: string | null;
+  requestChanged?: boolean;
+  onOpenBrief?(): void;
   onPick(questionId: string, draft: Draft | null): void;
   onWriteOwn?(questionId: string): void;
   offerSave?(questionId: string): boolean;
@@ -104,6 +108,7 @@ export function Conversation({
   intentRef.current = followRef.current;
   const presented = presentMessages(messages);
   const introAt = presented.findIndex((message) => message.role === "assistant");
+  const request = presented.find((message) => message.role === "user");
   const introLine = intro ? (
     <p data-testid="intro" className="m-0 text-sm text-muted-foreground">
       {intro}
@@ -210,6 +215,19 @@ export function Conversation({
                 </p>
               ))}
               {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
+              {requestChanged && onOpenBrief && message === request && message.paragraphs[0] === TEXT.source.intake ? (
+                <div data-testid="request-changed" className="mt-2 flex flex-col items-start">
+                  <p className="m-0 text-sm text-muted-foreground">{TEXT.requestChanged}</p>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto min-h-11 px-0 text-sm font-semibold text-foreground underline transition-none"
+                    onClick={onOpenBrief}
+                  >
+                    {TEXT.openYourBrief}
+                  </Button>
+                </div>
+              ) : null}
             </article>
           </Fragment>
         );
