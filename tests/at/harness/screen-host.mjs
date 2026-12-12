@@ -113,8 +113,8 @@ const ops = {
     }
     return id;
   },
-  async click({ page, chain }) {
-    await locate(entry(page).page, chain).click();
+  async click({ page, chain, at }) {
+    await locate(entry(page).page, chain).click(at ? { position: at } : undefined);
     return null;
   },
   async fill({ page, chain, text }) {
