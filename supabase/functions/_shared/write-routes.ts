@@ -160,6 +160,7 @@ export const WRITE_REFUSAL_KINDS = [
   'unsupported-file-type',
   'no-such-file',
   'open-gaps',
+  'key-topics-open',
   'data-ack',
   'declined',
   'discovery-declined',

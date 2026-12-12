@@ -22,9 +22,13 @@ import {
   readRotaUntilReady,
 } from './_flows.ts';
 import { fileDigestContext, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
-import { screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { usageLine } from '../../../../src/components/discovery/model.ts';
+import { parseReplyInput, screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
+import { reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { applyReplyTurn, evolveBrief, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { testOpening, TEST_TOPIC_IDS } from '../../harness/discovery-topic-plan.ts';
+import { agreeKeyTopics, liveBrief } from './_brief.ts';
+import { keyTopicPromptProblems } from './_source-pins.ts';
 
 const withDiscovery = discoveryScreens();
 const SCHEMES = ['light', 'dark'] as const;
@@ -1761,4 +1765,87 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
   },
 });
 atTest('AT-004.80', 'an I am not sure reply uses no free turn and no fuel', pendingUntilBuilt('AT-004.80'));
-atTest('AT-004.81', 'finish is refused until the key topics have agreed answers', pendingUntilBuilt('AT-004.81'));
+
+const KEY_ROTA = {
+  title: 'Volunteer rota',
+  description: 'Our coordinators spend four hours a week filling volunteer shifts by phone. We need a shared rota volunteers can book.',
+};
+const KEY_USAGE = { inputTokens: 1600, outputTokens: 80 };
+const scriptedReply = (input: Record<string, unknown>) => ({ kind: 'tool' as const, name: 'reply', usage: KEY_USAGE,
+  input: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], ...input } });
+const KEY_TITLES = ['Information handled', 'Main priority', 'Maintenance owner'];
+
+atTest('AT-004.81', 'finish is refused until the key topics have agreed answers', {
+  default: async ({ open }) => {
+    const { w, sut, h } = await open();
+    expect(keyTopicPromptProblems()).toEqual([]);
+    const plan = testOpening(KEY_ROTA.description);
+    const keyFlag = { topicId: 'owner', suggestion: 'Our coordinators', suggested: 'Our coordinators', importance: 'later', reason: 'Owner.', key: false };
+    expect(parseReplyInput({ text: 'Noted.', questions: [keyFlag], agreed: [], openQuestions: [] }, TEST_TOPIC_IDS),
+      'a reply that sets a key flag is rejected').toBeNull();
+    const applied = applyReplyTurn(plan, { answers: [], userMessageId: 'm1', round: 1,
+      update: { text: 'Noted.', questions: [keyFlag as ReplyQuestionUpdate], agreed: [], openQuestions: [] } });
+    const afterKeyFlag = applied.kind === 'refused' ? plan : applied.brief;
+    expect(snapshotOf(afterKeyFlag).topics.filter((topic) => topic.key).map((topic) => topic.title).sort(), 'the key flag is unchanged').toEqual(KEY_TITLES);
+    let others = plan;
+    for (const topicId of ['booking', 'measure', 'rules']) {
+      const next = evolveBrief(others, { kind: 'accept-suggestion', topicId });
+      if (next.kind === 'changed') others = next.brief;
+    }
+    for (const id of ['booking', 'measure', 'rules']) others.document.topics[id]!.required = true;
+    for (const id of ['priority', 'info', 'owner']) others.document.topics[id]!.required = false;
+    expect(requiredAgreement(others).ready, 'Discovery is not ready while the key topics are open').toBe(false);
+
+    const ngo = await sut.provisionNgo(w.email('key-topics-81'), { emailVerified: true });
+    const { session, organizationId } = ngo;
+    const { projectId } = await sut.startDiscoveryNeed(session, organizationId, KEY_ROTA);
+    if (TIER === 'loop') h.vendors.anthropic.script([scriptedReply({ text: 'Welcome. What should improve first?' })]);
+    expect(await sut.sendMessage(session, { organizationId, projectId, message: '', mode: 'opening', userMessageId: `opening-${projectId}` }))
+      .toMatchObject({ ok: true });
+    const opened = await liveBrief(sut, session, projectId);
+    expect(opened.topics.filter((topic) => topic.key).map((topic) => topic.title).sort()).toEqual(KEY_TITLES);
+    expect(reviewReadiness(opened).missingKey.map((topic) => topic.title).sort(), 'the review lists the key topics as needed to finish').toEqual(KEY_TITLES);
+    expect(reviewReadiness(opened).ready, 'Finish is disabled').toBe(false);
+    const finish = async (openGaps = true) => {
+      const brief = await liveBrief(sut, session, projectId);
+      return sut.briefAction(session, { organizationId, projectId, action: 'finish', revision: brief.revision,
+        acks: { reviewed: true, openGaps, data: true } });
+    };
+    const none = await finish();
+    expect(none).toMatchObject({ ok: false, kind: 'key-topics-open', status: 409 });
+    for (const title of KEY_TITLES) expect(!none.ok && none.reason, `the refusal names ${title}`).toContain(title);
+
+    expect(await sut.briefAction(session, { organizationId, projectId, action: 'ask', topicId: 'priority' })).toMatchObject({ ok: true });
+    if (TIER === 'loop') {
+      h.vendors.anthropic.script([scriptedReply({ questions: [keyFlag] })]);
+      const flagged = await sut.sendMessage(session, { organizationId, projectId, message: 'Who looks after it?' });
+      expect(flagged, 'a reply that tries to change a key flag is rejected').toMatchObject({ ok: false });
+      expect((await liveBrief(sut, session, projectId)).topics.find((topic) => topic.id === 'owner')?.key).toBe(true);
+      h.vendors.anthropic.script([scriptedReply({})]);
+    }
+    const kept = await sut.sendMessage(session, { organizationId, projectId, message: '',
+      answers: [{ questionId: 'priority', choice: 'uncertain', text: NAME.notSure, certain: false }] });
+    expect(kept, JSON.stringify(kept)).toMatchObject({ ok: true });
+    for (const topicId of ['owner', 'info']) {
+      const brief = await liveBrief(sut, session, projectId);
+      expect(await sut.briefAction(session, { organizationId, projectId, action: 'accept', topicId, baseRevision: brief.revision }),
+        'a refused finish confirmed nothing, so the brief still changes').toMatchObject({ ok: true });
+    }
+    const notSure = await liveBrief(sut, session, projectId);
+    expect(notSure.topics.find((topic) => topic.id === 'priority')?.state.kind).toBe('not-sure');
+    expect(await finish(), 'a key topic kept open with I am not sure still blocks Finish').toEqual({
+      ok: false, kind: 'key-topics-open', status: 409, reason: 'Finish needs an agreed answer for: Main priority.',
+    });
+
+    const agreed = await agreeKeyTopics(sut, session, organizationId, projectId);
+    expect(agreed.topics.some((topic) => !topic.key && topic.state.kind !== 'agreed'), 'other topics stay open').toBe(true);
+    expect(await finish(false), 'the open-gaps acknowledgment still applies').toMatchObject({ ok: false, kind: 'open-gaps' });
+    const finished = await finish();
+    expect(finished, JSON.stringify(finished)).toMatchObject({ ok: true, confirmation: { revision: agreed.revision } });
+    if (!finished.ok) return;
+    expect(finished.confirmation?.acceptedGaps.length).toBeGreaterThan(0);
+    for (const key of ['priority', 'info', 'owner']) {
+      expect(finished.confirmation?.acceptedGaps.some((gap) => gap.topicId === key), `${key} is not an open gap`).toBe(false);
+    }
+  },
+});

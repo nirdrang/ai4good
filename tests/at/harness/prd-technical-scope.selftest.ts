@@ -28,6 +28,10 @@ function confirmed(scope: Scope): ConfirmedDiscovery {
     source: { kind: "chat", round: 1 },
     answerMessageId: "answer-1",
   };
+  for (const id of ["info", "owner"]) {
+    const topic = brief.document.topics[id]!;
+    topic.state = { kind: "agreed", answer: topic.suggestion!, source: { kind: "accepted-suggestion" }, answerMessageId: null };
+  }
   const decision = decideFinish(brief, {
     acks: { reviewed: true, openGaps: true, data: true },
     filesReading: false,

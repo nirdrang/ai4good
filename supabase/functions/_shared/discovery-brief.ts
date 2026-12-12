@@ -193,7 +193,7 @@ export type FinishInput = {
 
 export type FinishDecision =
   | { ok: true; confirmation: Confirmation }
-  | { ok: false; kind: 'declined' | 'file-reading' | 'open-gaps' | 'data-ack' | 'invalid-request'; reason: string };
+  | { ok: false; kind: 'declined' | 'file-reading' | 'key-topics-open' | 'open-gaps' | 'data-ack' | 'invalid-request'; reason: string };
 
 export type OpeningTopic = {
   id: string;
@@ -859,7 +859,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
 export function requiredAgreement(version: BriefVersion): { agreed: number; total: number; ready: boolean } {
   const required = version.document.topicOrder
     .map((id) => version.document.topics[id])
-    .filter((topic): topic is StoredTopic => topic !== undefined && topic.required);
+    .filter((topic): topic is StoredTopic => topic !== undefined && (topic.required || isKeyTopic(topic.id)));
   const agreed = required.filter((topic) => topicSettled(topic)).length;
   return { agreed, total: required.length, ready: required.length > 0 && agreed === required.length };
 }
@@ -909,6 +909,10 @@ export function decideFinish(version: BriefVersion, input: FinishInput): FinishD
   }
   if (version.document.fit?.verdict === 'declined') return { ok: false, kind: 'declined', reason: BRIEF_REASONS.declined };
   if (input.filesReading) return { ok: false, kind: 'file-reading', reason: BRIEF_REASONS.fileReading };
+  const missingKey = openTopics(version).filter((topic) => isKeyTopic(topic.id));
+  if (missingKey.length > 0) {
+    return { ok: false, kind: 'key-topics-open', reason: `Finish needs an agreed answer for: ${missingKey.map((topic) => topic.title).join(', ')}.` };
+  }
   if (input.acks.reviewed !== true) return { ok: false, kind: 'invalid-request', reason: 'Finish needs the review acknowledgement.' };
   const open = openTopics(version);
   if (open.length > 0 && !input.acks.openGaps) return { ok: false, kind: 'open-gaps', reason: BRIEF_REASONS.openGaps };

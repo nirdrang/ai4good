@@ -25,6 +25,10 @@ function changedBrief(version: BriefVersion, command: Parameters<typeof evolveBr
   return result.brief;
 }
 
+function withKeyTopics(version: BriefVersion): BriefVersion {
+  return ['priority', 'owner', 'info'].reduce((brief, topicId) => changedBrief(brief, { kind: 'accept-suggestion', topicId }), version);
+}
+
 function finishInput(overrides: Partial<FinishInput> & { existing?: Confirmation | null } = {}): FinishInput {
   return {
     acks: { reviewed: true, openGaps: true, data: false },
@@ -160,15 +164,13 @@ it('applies the same answer twice and bumps once, keeping provenance', () => {
 });
 
 it('returns the same confirmation when finish is repeated at one revision', () => {
-  const version = testOpening(NEED);
+  const version = withKeyTopics(testOpening(NEED));
   const first = decideFinish(version, finishInput());
   expect(first.ok).toBe(true);
   if (!first.ok) return;
   expect(first.confirmation.approver).toBe('Sam Taylor');
-  expect(first.confirmation.revision).toBe(1);
-  expect(first.confirmation.acceptedGaps.map((gap) => gap.topicId)).toEqual([
-    'priority', 'booking', 'measure', 'rules', 'info', 'owner',
-  ]);
+  expect(first.confirmation.revision).toBe(4);
+  expect(first.confirmation.acceptedGaps.map((gap) => gap.topicId)).toEqual(['booking', 'measure', 'rules']);
   const second = decideFinish(version, finishInput({
     filesReading: true,
     at: '2026-10-03T00:00:00.000Z',
@@ -177,11 +179,46 @@ it('returns the same confirmation when finish is repeated at one revision', () =
     existing: first.confirmation,
   }));
   expect(second).toEqual(first);
-  expect(version.revision).toBe(1);
+  expect(version.revision).toBe(4);
+});
+
+it('refuses finish while a key topic has no agreed answer, and names it', () => {
+  const opening = testOpening(NEED);
+  expect(decideFinish(opening, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }))).toEqual({
+    ok: false, kind: 'key-topics-open',
+    reason: 'Finish needs an agreed answer for: Main priority, Information handled, Maintenance owner.',
+  });
+  const twoAgreed = changedBrief(changedBrief(opening, { kind: 'accept-suggestion', topicId: 'priority' }),
+    { kind: 'accept-suggestion', topicId: 'owner' });
+  const keptOpen = changedBrief(twoAgreed, { kind: 'edit', sectionId: 'info', text: NAME.notSure });
+  expect(keptOpen.document.topics.info!.state.kind).toBe('not-sure');
+  expect(decideFinish(keptOpen, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }))).toEqual({
+    ok: false, kind: 'key-topics-open', reason: 'Finish needs an agreed answer for: Information handled.',
+  });
+  const reviewing = withKeyTopics(opening);
+  reviewing.document.topics.owner!.needsReview = true;
+  expect(decideFinish(reviewing, finishInput())).toMatchObject({ ok: false, kind: 'key-topics-open',
+    reason: 'Finish needs an agreed answer for: Maintenance owner.' });
+  const agreed = withKeyTopics(opening);
+  expect(decideFinish(agreed, finishInput({ acks: { reviewed: true, openGaps: false, data: false } })))
+    .toEqual({ ok: false, kind: 'open-gaps', reason: BRIEF_REASONS.openGaps });
+  expect(decideFinish(agreed, finishInput())).toMatchObject({ ok: true, confirmation: { revision: 4 } });
+});
+
+it('counts a key topic as required even when its stored flag says otherwise, and derives key from the id', () => {
+  const version = withKeyTopics(testOpening(NEED));
+  for (const id of ['booking', 'measure', 'rules']) version.document.topics[id]!.required = false;
+  version.document.topics.owner!.required = false;
+  Object.assign(version.document.topics.owner!, { key: false });
+  version.document.topics.owner!.state = { kind: 'open' };
+  expect(requiredAgreement(version)).toEqual({ agreed: 2, total: 3, ready: false });
+  const owner = snapshotOf(version).topics.find((topic) => topic.id === 'owner')!;
+  expect(owner.key).toBe(true);
+  expect(snapshotOf(version).topics.filter((topic) => topic.key).map((topic) => topic.id).sort()).toEqual(['info', 'owner', 'priority']);
 });
 
 it('refuses finish for a file still reading, open gaps, and a missing data acknowledgement', () => {
-  const version = testOpening(NEED);
+  const version = withKeyTopics(testOpening(NEED));
   expect(decideFinish(version, finishInput({ filesReading: true, acks: { reviewed: true, openGaps: false, data: false } })))
     .toEqual({ ok: false, kind: 'file-reading', reason: BRIEF_REASONS.fileReading });
   expect(decideFinish(version, finishInput({ acks: { reviewed: true, openGaps: false, data: false } })))
@@ -358,7 +395,7 @@ it('keeps the guidance and the blocker on the current decision when answers chan
   expect(rebooked.brief.document.questions.rules!.reason).toBe(
     'You changed Who books shifts. Check that this answer still fits. Nobody is named to approve lead-cook training.',
   );
-  const finished = decideFinish(rebooked.brief, {
+  const finished = decideFinish(withKeyTopics(rebooked.brief), {
     acks: { reviewed: true, openGaps: true, data: true }, filesReading: false,
     actor: { id: 'a', displayName: 'Dana' }, at: '2026-10-25T00:00:00Z', existing: null,
   });
@@ -385,7 +422,7 @@ it('replaces stale options when the AI recommends a new answer, and keeps the la
   expect(question.recommendation).toBe('Suggested: Coordinators approve lead training.');
   expect(asked.brief.document.topics.rules?.suggestion).toBe('Coordinators approve lead training');
   expect(question.uncertaintyHelp).toBe('To find out: ask the people who do this work.');
-  const finished = decideFinish(asked.brief, {
+  const finished = decideFinish(withKeyTopics(asked.brief), {
     acks: { reviewed: true, openGaps: true, data: true }, filesReading: false,
     actor: { id: 'a', displayName: 'Dana' }, at: '2026-10-25T00:00:00Z', existing: null,
   });
