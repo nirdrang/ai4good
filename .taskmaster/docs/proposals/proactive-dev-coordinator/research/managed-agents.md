@@ -34,6 +34,8 @@ Note added in review: d104 (2026-10-30) later moved the PRD chats to the OpenAI 
 - Limits: delegation is **one level deep**, and a session has "at most 25 child threads at a time, idle ones included". A subagent list holds up to 20 predefined agents.
 - **"All agents share the same sandbox, filesystem, and vault credentials."**
 - "Dynamic workflows" run many agents in the background as one workflow run, and the agent cannot send follow-ups to those threads. An optional "advisor" model can be consulted.
+- People cannot write into a subagent's thread: "Your client posts no messages there" ([session threads](https://platform.claude.com/docs/en/managed-agents/session-threads)). A volunteer or NGO message reaches a subagent only as a relay from the primary agent. A subagent's custom tool calls and permission requests are cross-posted to the primary stream with its `session_thread_id`, and the answer is routed back.
+- A session budget is "a single shared cap across all of a session's threads", so it cannot cap one item's thread on its own.
 - Thread events (`agent.thread_message_received` and `agent.thread_message_sent`) carry a subagent's "report or question" to the primary agent ([reference](https://platform.claude.com/docs/en/managed-agents/reference)).
 - **An agent creating separate sessions: not found.** For one long-lived coordinator with independent per-item worker sessions, each with its own repository, branch, budget and lifetime, the coordinator needs a custom tool such as `start_thread`. Our backend then creates the session through the API. This is the same "reach back into the backend" shape that d103 rejected for the chats.
 
