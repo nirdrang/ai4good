@@ -472,7 +472,7 @@ export async function expectDocument(
       for (const fact of file.facts) expect(text, `${file.name} keeps what the AI took`).toContain(fact);
     }
   }
-  expect(text, `the document explains the data in plain words`).toContain(TEXT.dataTier[given.tier]);
+  expect(text, 'the document explains the data in plain words').toContain(TEXT.dataTier[given.tier]);
   expect(text, 'the document never says Tier').not.toContain('Tier');
   if (given.tier === 2) expect(text, 'Tier 2 says sample data only').toContain('sample data only');
   else expect(text, 'Tier 1 does not say sample data only').not.toContain('sample data only');
