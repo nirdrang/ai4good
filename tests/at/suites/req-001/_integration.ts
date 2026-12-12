@@ -1854,6 +1854,8 @@ function deactivatedSubject(
       return { route, projectId: '00000000-0000-4000-8000-000000000001' };
     case 'match-volunteer':
       return { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: actors.transferTo.accountId, reason: AUP_REASON };
+    case 'set-volunteer-profile':
+      return { route, skills: [`skill ${tag}`], availabilityHoursPerWeek: 5 };
   }
 }
 
@@ -1892,6 +1894,7 @@ async function snapshotWrite(sut: AccountsSut, session: Session | null, subject:
     case 'prd-message':
     case 'prd-action':
     case 'match-volunteer':
+    case 'set-volunteer-profile':
       return { account: session ? await sut.account(session.accountId) : null };
     case 'complete-signup':
       return { account: session ? await sut.account(session.accountId) : null };
@@ -2145,6 +2148,12 @@ async function provisionActiveControl(
         session: admin,
         subject: { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: admin.accountId, reason: `founder match ${tag}` },
       };
+    }
+    case 'set-volunteer-profile': {
+      const volunteer = await signIn(w.email(`profile-vol-${tag}`));
+      await ensureVerified(sut, volunteer);
+      await completeVolunteer(sut, volunteer, `profile-${tag}-${volunteer.accountId.slice(0, 8)}`);
+      return { session: volunteer, subject: { route, skills: [`skill ${tag}`], availabilityHoursPerWeek: 5 } };
     }
   }
 }

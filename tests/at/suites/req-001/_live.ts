@@ -846,6 +846,13 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
           });
           return answer.ok ? { ok: true } : answer.refusal;
         },
+        'set-volunteer-profile': async () => {
+          if (subject.route !== 'set-volunteer-profile') throw new Error('unreachable');
+          const answer = await postWrite('set-volunteer-profile', session, {
+            skills: subject.skills, availabilityHoursPerWeek: subject.availabilityHoursPerWeek,
+          });
+          return answer.ok ? { ok: true } : answer.refusal;
+        },
       };
       return attempts[subject.route]();
     },
