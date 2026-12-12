@@ -44,6 +44,16 @@
       "implementation": "src/components/org-home/"
     },
     {
+      "id": "project-page",
+      "title": "Project page",
+      "canvas": "https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj",
+      "canvasCopy": "design/canvas/project-page/project/",
+      "audience": "ngo-volunteer-and-public",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/project-page/review.md",
+      "implementation": "src/components/project-page/"
+    },
+    {
       "id": "intake",
       "title": "Project intake",
       "source": "project-intake.html",
@@ -130,6 +140,16 @@
       "status": "ready-for-founder-review",
       "reviewRevision": 13,
       "reviewDocument": "design/canvas/volunteer-invitation/review.md"
+    },
+    {
+      "id": "volunteer-home",
+      "title": "Volunteer home",
+      "canvas": "https://claude.ai/artifact/Am7bTs4hNp8i2U2s4QFhd4",
+      "canvasCopy": "design/canvas/volunteer-home/project/",
+      "audience": "volunteer",
+      "status": "ready-for-founder-review",
+      "reviewRevision": 13,
+      "reviewDocument": "design/canvas/volunteer-home/review.md"
     }
   ]
 }

@@ -34,6 +34,8 @@ import {
 } from "./prd-fixture-port";
 import { OrgHomeScreen } from "@/components/org-home";
 import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
+import { ProjectPageScreen } from "@/components/project-page";
+import { projectPageFixturePort, projectPageSelection } from "./project-page-fixture-port";
 import { IntakeShell } from "./IntakeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
@@ -398,10 +400,17 @@ function Workspace() {
     const chosen = orgHomeSelection();
     return orgHomeFixturePort(chosen.scenario, chosen.pace);
   }, []);
+  const projectPagePort = useMemo(() => projectPageFixturePort(projectPageSelection()), []);
   if (route === "org-home")
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
         <OrgHomeScreen port={orgHomePort} />
+      </div>
+    );
+  if (route === "project-page")
+    return (
+      <div className="project-page-shell" data-runtime="fixtures-only">
+        <ProjectPageScreen port={projectPagePort} />
       </div>
     );
   const nav = [
