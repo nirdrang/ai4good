@@ -530,6 +530,14 @@ it('undoes a used suggestion by restoring the topics and questions of the revisi
   expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'missing', previous: ruled.document })).toEqual(noSuggestion);
 });
 
+it('refuses to undo a suggestion once a later change touched the brief', () => {
+  const used = changedBrief(testOpening(NEED), { kind: 'accept-suggestion', topicId: 'measure' });
+  const edited = changedBrief(used, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
+  expect(edited.document.topics.measure!.needsReview).toBe(true);
+  expect(evolveBrief(edited, { kind: 'undo-suggestion', topicId: 'measure', previous: used.document }))
+    .toEqual({ kind: 'refused', refusal: { kind: 'no-suggestion', reason: BRIEF_REASONS.noUndo } });
+});
+
 it('shapes an undo for the commit and refuses it once finished, without a previous revision, or for a topic not from a suggestion', async () => {
   const opening = testOpening(NEED);
   const used = changedBrief(opening, { kind: 'accept-suggestion', topicId: 'priority' });

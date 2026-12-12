@@ -1,6 +1,6 @@
 import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } from '../../../../supabase/functions/_shared/discovery-brief-write.ts';
 import type { Confirmation } from '../../../../supabase/functions/_shared/discovery-brief.ts';
-import { BRIEF_REASONS, briefVersionFrom, requiredAgreement, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, notSureNote, requiredAgreement, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { dailyAllowanceExhaustedReason } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import { createFixtureAdapter as createNeedsAdapter } from '../req-003/_fixture.ts';
 import { reserveSettings,
@@ -108,7 +108,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     const before = await organizations.readAllowance(actor.session, need.organizationId);
     if (!before.ok) return before;
     const opening = args.p_settings.mode === 'opening';
-    const keptOpen = !opening && args.p_settings.answers.length > 0 && args.p_settings.answers.every((answer) => !answer.certain)
+    const keptOpen = !opening && args.p_settings.answers.length > 0 && args.p_settings.answers.every((answer) => !answer.certain && notSureNote(answer.text) !== null)
       && args.p_settings.note.trim() === '';
     const actual = before.allowance.remaining > 0 ? 'free' : (funding.get(need.projectId)?.fuelMicros ?? 0) >= 100000 ? 'paid' : 'unavailable';
     if (!opening && !keptOpen && actual === 'unavailable') return refuse('daily-limit', dailyAllowanceExhaustedReason(need.organizationId));

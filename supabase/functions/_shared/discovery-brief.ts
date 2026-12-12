@@ -215,7 +215,7 @@ export const NOT_SURE = "I'm not sure yet. Keep it open.";
 export function notSureNote(text: string): string | null {
   const trimmed = text.trim();
   if (!trimmed.startsWith(NOT_SURE)) return null;
-  return trimmed.slice(NOT_SURE.length).replace(/^[.,;:!?]?\s*/, '').trim();
+  return trimmed.slice(NOT_SURE.length).trim();
 }
 
 function notSureState(topicId: string, help: string, note: string): Extract<TopicState, { kind: 'not-sure' }> {
@@ -590,7 +590,9 @@ function applyUndo(version: BriefVersion, command: Extract<BriefCommand, { kind:
   const topic = version.document.topics[command.topicId];
   const before = command.previous.topics[command.topicId];
   const used = topic?.state.kind === 'agreed' && topic.state.source.kind === 'accepted-suggestion';
-  if (!topic || !before || !used || JSON.stringify(before) === JSON.stringify(topic)) return refused('no-suggestion', BRIEF_REASONS.noUndo);
+  const replay = applyAccept({ revision: version.revision - 1, document: command.previous }, { kind: 'accept-suggestion', topicId: command.topicId });
+  const lastChange = replay.kind === 'changed' && JSON.stringify(replay.brief.document.topics) === JSON.stringify(version.document.topics);
+  if (!topic || !before || !used || !lastChange) return refused('no-suggestion', BRIEF_REASONS.noUndo);
   const document = clone(version.document);
   document.topics = clone(command.previous.topics);
   document.questions = clone(command.previous.questions);

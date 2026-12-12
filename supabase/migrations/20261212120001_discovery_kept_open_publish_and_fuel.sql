@@ -47,7 +47,7 @@ begin
   v_available := v_fuel - v_reserved;
   select coalesce(sum(actual_micros), 0) into v_spent_today
     from public.discovery_turns
-   where project_id = p_project_id and billing = 'fuel' and status = 'settled' and utc_day = v_utc_day;
+   where project_id = p_project_id and billing = 'fuel' and status = 'settled' and (settled_at at time zone 'utc')::date = v_utc_day;
   if v_remaining >= 1 then
     v_next := 'free';
   elsif v_fuel >= 100000 then
@@ -242,6 +242,7 @@ begin
       and not exists (
         select 1 from jsonb_array_elements(p_settings->'answers') as a(answer)
          where a.answer->'certain' is distinct from 'false'::jsonb
+            or left(btrim(coalesce(a.answer->>'text', '')), 31) is distinct from 'I''m not sure yet. Keep it open.'
       )
       and p_settings ? 'note' and btrim(coalesce(p_settings->>'note', '')) = '';
     v_usage := public.discovery_usage(p_account_id, p_organization_id, p_project_id);
@@ -295,9 +296,11 @@ revoke execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text,
 grant execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text, jsonb) to service_role;
 
 create table public.discovery_publications (
-  project_id uuid primary key references public.projects (id) on delete cascade,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  revision bigint not null,
   published_at timestamptz not null,
-  published_by uuid not null references public.accounts (id)
+  published_by uuid not null references public.accounts (id),
+  primary key (project_id, revision)
 );
 revoke all on table public.discovery_publications from anon, authenticated, service_role;
 alter table public.discovery_publications enable row level security;
@@ -339,10 +342,9 @@ begin
    where c.project_id = p_project_id and c.revision = v_revision;
   select jsonb_build_object('revision', r.revision, 'document', r.document, 'published_at', p.published_at) into v_published
     from public.discovery_publications p
-    join public.discovery_confirmations c on c.project_id = p.project_id
-    join public.brief_revisions r on r.project_id = c.project_id and r.revision = c.revision
+    join public.brief_revisions r on r.project_id = p.project_id and r.revision = p.revision
    where p.project_id = p_project_id
-   order by c.revision desc
+   order by p.revision desc
    limit 1;
   select jsonb_build_object('revision', r.revision, 'document', r.document) into v_previous
     from public.brief_revisions r
@@ -467,9 +469,9 @@ begin
     if p_document is not null or p_person_line is not null or p_confirmation is not null then
       raise exception 'invalid Discovery publish' using errcode = '22023', detail = 'invalid-request';
     end if;
-    insert into public.discovery_publications (project_id, published_at, published_by)
-    values (p_project_id, clock_timestamp(), p_account_id)
-    on conflict (project_id) do nothing;
+    insert into public.discovery_publications (project_id, revision, published_at, published_by)
+    values (p_project_id, v_revision, clock_timestamp(), p_account_id)
+    on conflict (project_id, revision) do nothing;
     return public.discovery_brief_payload(p_project_id);
   end if;
   if p_action = 'finish' and v_confirmed then
@@ -510,6 +512,11 @@ begin
     end if;
     insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
     values (p_project_id, v_revision, p_account_id, v_email, v_at, v_gaps);
+    if exists (select 1 from public.discovery_publications where project_id = p_project_id)
+       and coalesce((select vetted from public.org_vetting where org_id = p_organization_id), false) then
+      insert into public.discovery_publications (project_id, revision, published_at, published_by)
+      values (p_project_id, v_revision, clock_timestamp(), p_account_id);
+    end if;
     return public.discovery_brief_payload(p_project_id);
   end if;
   if p_confirmation is not null then
