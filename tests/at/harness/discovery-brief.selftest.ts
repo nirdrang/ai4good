@@ -163,6 +163,19 @@ it('applies the same answer twice and bumps once, keeping provenance', () => {
   });
 });
 
+it('keeps a not-sure answer open with the note typed after it', () => {
+  const asked = changedBrief(testOpening(NEED), { kind: 'ask-topic', topicId: 'priority', round: 1 });
+  const answer = (text: string) => ({ kind: 'apply-answers' as const, round: 1, userMessageId: 'msg-1',
+    answers: [{ questionId: 'priority', choice: 'uncertain', text, certain: false }] });
+  const noted = changedBrief(asked, answer(`${NAME.notSure}Ask the kitchen leads first.`));
+  expect(noted.document.topics.priority?.state).toMatchObject({ kind: 'not-sure', note: 'Ask the kitchen leads first.' });
+  expect(evolveBrief(noted, answer(`${NAME.notSure} Ask the kitchen leads first.`)).kind).toBe('unchanged');
+  const plain = changedBrief(noted, answer(NAME.notSure));
+  expect(plain.document.topics.priority?.state).not.toHaveProperty('note');
+  const edited = changedBrief(plain, { kind: 'edit', sectionId: 'priority', text: `${NAME.notSure} Board meets Monday.` });
+  expect(edited.document.topics.priority?.state).toMatchObject({ kind: 'not-sure', note: 'Board meets Monday.' });
+});
+
 it('returns the same confirmation when finish is repeated at one revision', () => {
   const version = withKeyTopics(testOpening(NEED));
   const first = decideFinish(version, finishInput());

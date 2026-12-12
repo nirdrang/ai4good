@@ -214,10 +214,8 @@ export const NOT_SURE = "I'm not sure yet. Keep it open.";
 
 export function notSureNote(text: string): string | null {
   const trimmed = text.trim();
-  if (trimmed === NOT_SURE) return '';
   if (!trimmed.startsWith(NOT_SURE)) return null;
-  const rest = trimmed.slice(NOT_SURE.length);
-  return /^\s+/.test(rest) ? rest.trim() : null;
+  return trimmed.slice(NOT_SURE.length).replace(/^[.,;:!?]?\s*/, '').trim();
 }
 
 function notSureState(topicId: string, help: string, note: string): Extract<TopicState, { kind: 'not-sure' }> {
