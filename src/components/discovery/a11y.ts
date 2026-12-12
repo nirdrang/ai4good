@@ -300,7 +300,7 @@ export const TEXT = {
       "In practice: your NGO decides who can see volunteer details, and the tool stores only what “Information handled” lists.",
     nextTitle: "What happens next",
     nextBody:
-      "ai4good reviews your project, then helps you find a volunteer. The technical plan, the tools and who builds what, is written later in the PRD step, after a volunteer agrees.",
+      "ai4good reviews your project, then helps you find a volunteer. The technical plan, the tools and who builds what, is written later in the detailed plan, after a volunteer agrees.",
     goToFinish: "Go to Finish chat",
     save: "Save",
     cancel: "Cancel",
@@ -314,7 +314,7 @@ export const TEXT = {
         ? "Every question has an answer."
         : `${open === 1 ? "The open question stays" : `The ${open} open questions stay`} in it for the ai4good team and the volunteer.`,
     doneNext:
-      "Next: find a volunteer. ai4good reviews your project first. The PRD step, where the technical plan is written, starts after a volunteer agrees and your project is funded.",
+      "Next: find a volunteer. ai4good reviews your project first. The detailed plan, where the technical plan is written, starts after a volunteer agrees and your project is funded.",
     need: "The need",
     users: "Who uses it, and what they do today",
     success: "How you will know it works",
@@ -322,9 +322,9 @@ export const TEXT = {
     openQuestions: "Open questions",
   },
   dataTier: {
-    0: "Data: Tier 0. The tool keeps no personal information.",
-    1: "Data: Tier 1. The tool keeps ordinary personal information. Keep only what it needs.",
-    2: "Data: Tier 2. The tool handles sensitive personal information. During the build, the volunteer uses sample data only. Your NGO connects real data after handoff.",
+    0: "Data: no personal data. The tool keeps no personal information.",
+    1: "Data: no sensitive personal data. The tool keeps ordinary personal information, such as names and contact details. Keep only what it needs.",
+    2: "Data: sensitive personal data. The tool handles sensitive personal information, such as health, immigration or financial details, or records about many people. During the build, the volunteer uses sample data only. Your NGO connects real data after handoff.",
   },
   fit: {
     fits: "Fit: a staff member can look after this tool by chat after the volunteer leaves.",

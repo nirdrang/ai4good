@@ -293,7 +293,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!charged) {
         return refusal(
           "daily-limit",
-          "Today's free replies are used and the project has no fuel for Discovery.",
+          "Today's free replies are used and the project has no fuel for the planning chat.",
         );
       }
       const userLine = userLineFrom(request, messages);

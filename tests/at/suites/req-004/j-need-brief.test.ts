@@ -172,9 +172,15 @@ atTest(
       await withDiscovery(ctx, { scenario: 'finish-tier-0', viewport: 'desktop' }, async (screen) => {
         const tier0 = GIVEN['finish-tier-0'];
         await screen.review.ready();
+        expect(await screen.steps.text('discovery'), 'the menu names step 2 Planning chat').toMatch(/^2\s*Planning chat$/);
+        expect(await screen.steps.text('discovery-review'), 'the menu names step 3 Review').toMatch(/^3\s*Review$/);
+        expect(await screen.steps.text('publish'), 'Volunteer match is step 4').toMatch(/^4\s*Volunteer match$/);
         const text = await screen.review.text();
         expect(text, 'Tier 0 shows no ordinary data box').not.toContain(TEXT.ack.data);
         expect(text, 'Tier 0 shows no sensitive data box').not.toContain(TEXT.ack.dataSensitive);
+        expect(text, 'What happens next names the detailed plan').toContain('the detailed plan');
+        expect(text, 'the review never says PRD').not.toContain('PRD');
+        expect(text, 'the review never says Discovery').not.toContain('Discovery');
         await screen.review.tick(TEXT.ack.reviewed(tier0.revision));
         await screen.review.tick(TEXT.ack.gaps(tier0.open.length));
         expect(await screen.review.finishDisabled(), 'Tier 0 can finish without a data box').toBe(false);
@@ -285,6 +291,8 @@ atTest('AT-004.65', 'the first reply asks for files while fewer than three exist
         (value) => value.includes('16%') && value.includes('1 of 6'),
       );
       expect(progress, 'one topic agreed is 16 percent').toContain('16%');
+      expect(progress, 'the desktop strip says topics answered, as the phone does').toContain(TEXT.topicsAnswered(1, 6));
+      expect(progress, 'the desktop strip no longer says agreed').not.toContain('agreed');
       expect(
         await screen.chat.question('What weekly scheduling time would count as success?').isAsked(),
         'the next open topic is asked',

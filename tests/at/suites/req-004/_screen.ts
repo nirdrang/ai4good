@@ -475,6 +475,7 @@ export class DiscoveryPage {
 
   readonly steps = {
     done: (label: string): Promise<boolean> => this.page.visible([{ role: 'link', name: `${label}, done` }]),
+    text: (route: string): Promise<string> => this.page.text([{ testId: `nav-${route}` }]),
   };
 
   readonly questions = {

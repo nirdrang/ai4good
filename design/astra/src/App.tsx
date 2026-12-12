@@ -412,9 +412,9 @@ function Workspace() {
   if (route === "project-intake") return <IntakeShell />;
   const projectNav: { route: Route; label: string; step: number }[] = [
     { route: "intake", label: "Intake", step: 1 },
-    { route: "discovery", label: "Discovery", step: 2 },
-    { route: "discovery-review", label: "Discovery review", step: 2 },
-    { route: "publish", label: "Volunteer match", step: 3 },
+    { route: "discovery", label: "Planning chat", step: 2 },
+    { route: "discovery-review", label: "Review", step: 3 },
+    { route: "publish", label: "Volunteer match", step: 4 },
   ];
 
   return (
