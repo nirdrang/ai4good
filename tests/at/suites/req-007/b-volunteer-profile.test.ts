@@ -64,6 +64,9 @@ atTest('AT-007.02', 'profile saves skills, causes, availability and an optional 
     expect(decide({ ...base, bio: 'x'.repeat(1001) })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, skills: [] })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, skills: ['Python', 'python'] })).toMatchObject({ ok: false, kind: 'invalid-request' });
+    expect(decide({ ...base, skills: ['\u0085\u00a0\v'] })).toMatchObject({ ok: false, kind: 'invalid-request' });
+    expect(decide({ ...base, skills: ['Python', 'Python\u00a0'] })).toMatchObject({ ok: false, kind: 'invalid-request' });
+    expect(decide({ ...base, bio: '\u0085\u001c' })).toMatchObject({ ok: true, args: { p_bio: null } });
     expect(decide({ ...base, availabilityHoursPerWeek: 0 })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, availabilityHoursPerWeek: 169 })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, availabilityHoursPerWeek: '6' })).toMatchObject({ ok: false, kind: 'invalid-request' });

@@ -11,6 +11,11 @@ const MAX_SKILLS = 20;
 const MAX_SKILL_LENGTH = 40;
 const MAX_BIO_LENGTH = 1000;
 const MAX_HOURS_PER_WEEK = 168;
+const EDGE_SPACE = /^[\s\u001c-\u001f\u0085]+|[\s\u001c-\u001f\u0085]+$/g;
+
+function trimSpace(text: string): string {
+  return text.replace(EDGE_SPACE, '');
+}
 
 export type VolunteerProfileArgs = {
   readonly p_account_id: string;
@@ -47,7 +52,7 @@ export function decideVolunteerProfile(input: AccountWriteRouteInput): WriteRout
   }
   const rawSkills = stringList(input.body.skills);
   if (rawSkills === null) return refuseWrite('invalid-request', 400, 'skills must be a list of text');
-  const skills = rawSkills.map((skill) => skill.trim());
+  const skills = rawSkills.map(trimSpace);
   const problem = skillsProblem(skills);
   if (problem !== null) return refuseWrite('invalid-request', 400, `the skills are refused: ${problem}`);
 
@@ -61,7 +66,7 @@ export function decideVolunteerProfile(input: AccountWriteRouteInput): WriteRout
 
   const rawBio = input.body.bio ?? null;
   if (rawBio !== null && typeof rawBio !== 'string') return refuseWrite('invalid-request', 400, 'bio must be text');
-  const bio = rawBio === null || rawBio.trim() === '' ? null : rawBio;
+  const bio = rawBio === null || trimSpace(rawBio) === '' ? null : rawBio;
   if (bio !== null && [...bio].length > MAX_BIO_LENGTH) {
     return refuseWrite('invalid-request', 400, `the bio is at most ${MAX_BIO_LENGTH} characters`);
   }

@@ -69,7 +69,7 @@ begin
       using errcode = '55000', detail = 'volunteer-not-linked';
   end if;
 
-  select array_agg(btrim(s, E' \t\r\n\f') order by n) into v_skills
+  select array_agg(regexp_replace(s, '^[[:space:]]+|[[:space:]]+$', '', 'g') order by n) into v_skills
     from unnest(p_skills) with ordinality as u(s, n);
   if v_skills is null or cardinality(v_skills) > 20
      or exists (select 1 from unnest(v_skills) s where s is null or s = '' or char_length(s) > 40)
