@@ -179,6 +179,7 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'github-unavailable',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];

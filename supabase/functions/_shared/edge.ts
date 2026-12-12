@@ -18,7 +18,8 @@ import {
 
 import type { FileRow } from './discovery-files.ts';
 import { requireEnv } from './env.ts';
-import { githubConfig } from './github/app.ts';
+import { githubApp, githubConfig } from './github/app.ts';
+import { readPublicGithubStats, type PublicGithubStatsResult } from './github/public-stats.ts';
 import { githubRepo } from './github/repo.ts';
 import { publishCloseTag, syncRepo } from './prd/git.ts';
 import { prdRelayDeps, type PrdRelayDeps } from './prd/relay.ts';
@@ -252,6 +253,20 @@ export async function publishPrdCloseTag(projectId: string): Promise<void> {
     rpc: callDatabaseFunction,
   });
   if (!published.ok) console.error(`prd close tag: ${published.reason}`);
+}
+
+export async function readLinkedGithubStats(handle: string): Promise<PublicGithubStatsResult> {
+  const apiBase = Deno.env.get('GITHUB_API_URL')?.trim();
+  if (apiBase) return readPublicGithubStats({ handle, fetch, token: null, apiBase });
+  const configured = githubConfig({
+    PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
+    GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
+    GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
+    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
+  });
+  const minted = configured.ok ? await githubApp(configured.config).installationToken(fetch) : null;
+  const token = minted?.ok ? minted.token : null;
+  return readPublicGithubStats({ handle, fetch, token, apiBase: 'https://api.github.com' });
 }
 
 function settledRefusal(value: unknown): string | null {

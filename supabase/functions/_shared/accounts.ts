@@ -1,5 +1,5 @@
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from './acknowledgment-copy.ts';
-import { stubGithubStatsFor, type GithubStats } from './github.ts';
+import type { PublicGithubStats } from './github/public-stats.ts';
 import type { AccountWriteRouteInput, WriteRouteDecision, WriteRouteInput } from './write-routes.ts';
 
 export const PUBLIC_SIGNUP_ACCOUNT_TYPES = ['ngo', 'volunteer'] as const;
@@ -187,21 +187,14 @@ export type SignupCompletionArgs = {
   readonly p_signer_title: string | null;
   readonly p_authority_attestation: string | null;
   readonly p_github_handle?: string;
-  readonly p_github_top_languages?: GithubStats['topLanguages'];
+  readonly p_github_top_languages?: PublicGithubStats['topLanguages'];
   readonly p_github_repository_count?: number;
   readonly p_github_contribution_summary?: string;
 };
 
-type GithubArguments = Pick<
-  SignupCompletionArgs,
-  'p_github_handle' | 'p_github_top_languages' | 'p_github_repository_count' | 'p_github_contribution_summary'
->;
-
-function githubArguments(githubHandle: string | null): GithubArguments {
-  if (githubHandle === null) return {};
-  const stats = stubGithubStatsFor(githubHandle);
+export function withGithubStats(args: SignupCompletionArgs, stats: PublicGithubStats): SignupCompletionArgs {
   return {
-    p_github_handle: githubHandle,
+    ...args,
     p_github_top_languages: stats.topLanguages,
     p_github_repository_count: stats.repositoryCount,
     p_github_contribution_summary: stats.contributionSummary,
@@ -242,7 +235,7 @@ export function decideSignupCompletion(input: WriteRouteInput): WriteRouteDecisi
       p_signer_name: signerName,
       p_signer_title: signerTitle,
       p_authority_attestation: authorityAttestation,
-      ...githubArguments(githubHandle),
+      ...(githubHandle === null ? {} : { p_github_handle: githubHandle }),
     },
   };
 }

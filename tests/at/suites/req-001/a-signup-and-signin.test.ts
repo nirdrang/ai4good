@@ -2,7 +2,7 @@ import { describe, expect } from 'vitest';
 import { atTest } from './_bind.ts';
 import { at00101, at00105, at00106, at00107, at00141 } from './_integration.ts';
 import { identityPermanenceProblems } from './_policy-scan.ts';
-import { stubGithubStatsFor } from '../../../../supabase/functions/_shared/github.ts';
+import { fixtureGithubStatsFor } from './_github-stats.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 
 const TEXT_VERSION = 'tos-2026-01+promise-2026-01';
@@ -300,7 +300,7 @@ describe('AT-REQ-001 A — signup and sign-in', () => {
         const { w, sut } = await open();
   
         const HANDLE = 'riverside-contributor';
-        const expected = stubGithubStatsFor(HANDLE);
+        const expected = fixtureGithubStatsFor(HANDLE);
   
         const session = await sut.registerWithEmailPassword(w.email('volunteer-import'), PASSWORD);
         await sut.linkGithubIdentity(session, HANDLE);

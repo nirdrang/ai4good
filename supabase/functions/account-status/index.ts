@@ -1,19 +1,19 @@
-import { edgeHandler, json, readAccountStatus, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
-import { stubGithubStatsFor } from '../_shared/github.ts';
+import { edgeHandler, json, readAccountStatus, readLinkedGithubStats, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
 
 const SUPABASE_URL = requireEnv('SUPABASE_URL');
 const ANON_KEY = requireEnv('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY');
 
-type Github = { handle: string; languages?: string[]; repositories?: number };
+type Github = { handle: string; languages?: string[]; repositories?: number; contributions?: string };
 
-function githubProfile(github: Github | null) {
-  if (github === null) return null;
-  const stats = stubGithubStatsFor(github.handle);
+async function githubProfile(github: Github | null) {
+  if (github === null || github.languages !== undefined) return github;
+  const read = await readLinkedGithubStats(github.handle);
+  if (!read.ok) return { handle: github.handle };
   return {
     handle: github.handle,
-    languages: github.languages ?? stats.topLanguages,
-    repositories: github.repositories ?? stats.repositoryCount,
-    contributions: 0,
+    languages: read.stats.topLanguages,
+    repositories: read.stats.repositoryCount,
+    contributions: read.stats.contributionSummary,
   };
 }
 
@@ -25,5 +25,5 @@ Deno.serve(edgeHandler('account-status', async (request: Request): Promise<Respo
   if (!status.ok) throw new Error(status.message);
   if (status.value === null) return refusal('authenticate before reading your account', 401);
   const value = status.value as Record<string, unknown> & { github: Github | null };
-  return json({ ok: true, ...value, github: githubProfile(value.github) }, 200);
+  return json({ ok: true, ...value, github: await githubProfile(value.github) }, 200);
 }));
