@@ -64,7 +64,7 @@ Gemini (Tom): round 1 ended with no report (it ran its scripts in the background
 
 ## Lead calls (under the founder's delegation, for review)
 
-Calls marked PRD changed the requirement text (decision d111); the rest stay on the boards.
+Calls marked PRD changed the requirement text (decision d113); the rest stay on the boards.
 
 1. PRD. The brief shows before consent; the reference files, the coordinator's name, the project messages and all access come only after consent and the first-project terms. Reason: informed consent needs the brief, and AT-007.12 fires the terms at the consent click. A second model (Claude Sonnet) preferred showing the brief only after the terms; the lead kept brief first. The earlier text said the terms precede "any project introduction"; it now says any project access or Tier-2 introduction, and the brief shows without Tier-2 data.
 2. The first-project terms are a tick-box dialog at the first Accept, not a separate page. Reason: one action from the invitation, and the volunteer sees what they are agreeing to and why at that moment.
@@ -72,7 +72,7 @@ Calls marked PRD changed the requirement text (decision d111); the rest stay on 
 4. A material change of the terms shows what changed and a "Changed" badge, and asks again.
 5. PRD. A decline takes one of four reasons and an optional note of at most 300 characters (needed for "something else"); only the ai4good team sees it.
 6. PRD. The invitation has an answer-by date seven days after it is sent; then it expires and the expiry is logged.
-7. PRD. Kickoff stays on funding. In the pilot the platform pays, so funding lands at consent and the accepted state is "Accepted · writing the requirements (PRD)" at once. Without funding, the screen shows "Accepted · waiting for the project to start" (added after the adversarial review).
+7. PRD. In the pilot there is no funding step (the pilot match gate, decision d111, merged with the founder's binding match), so the accepted state is "Accepted · writing the requirements (PRD)" at once. When the lifecycle engine returns and kickoff waits for funding, the screen shows "Accepted · waiting for the project to start" (added after the adversarial review).
 8. The volunteer's header in the pilot: My projects, Public projects, Account.
 9. Phone: a bottom bar with the actions; desktop: the actions on top of the side column. Aligned with the volunteer home design: its card "Read the invitation" (`invitation-open`) leads here, and accept and decline happen only here.
 10. The data tier shows in the project facts.
@@ -110,6 +110,5 @@ The screen is complete in both sizes. Both completed lanes ended with ALL WORKS 
 
 ## Known gaps
 
-- The pilot's funding at consent is an operating step of the pilot money mode; REQ-006 and REQ-005.5 do not yet say it.
 - The volunteer IP attestation the PRD names for the first-match disclaimer is not among the board's terms points yet; screen wiring takes the final legal text.
 - The terms text is a sample of the six points the PRD names, not legal text (RM-1).
