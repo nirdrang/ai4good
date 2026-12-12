@@ -23,7 +23,7 @@ import {
 } from './_flows.ts';
 import { fileDigestContext, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
 import { parseReplyInput, screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
+import { presentMessages, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
 import { applyReplyTurn, evolveBrief, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening, TEST_TOPIC_IDS } from '../../harness/discovery-topic-plan.ts';
@@ -859,9 +859,6 @@ atTest(
     },
   },
 );
-const pendingUntilBuilt = (id: string) => async () => {
-  throw new AtPending(id, 'sut-missing', 'the founder rulings of 2026-11-18 land in screen build and screen wiring');
-};
 const pendingUntilWired = (id: string) => async () => {
   throw new AtPending(id, 'sut-missing', 'screen wiring connects the phone redesign to the real route');
 };
@@ -1764,7 +1761,6 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
     expect(small, 'every control on the phone screens is at least 44 px high').toEqual([]);
   },
 });
-atTest('AT-004.80', 'an I am not sure reply uses no free turn and no fuel', pendingUntilBuilt('AT-004.80'));
 
 const KEY_ROTA = {
   title: 'Volunteer rota',
@@ -1774,6 +1770,68 @@ const KEY_USAGE = { inputTokens: 1600, outputTokens: 80 };
 const scriptedReply = (input: Record<string, unknown>) => ({ kind: 'tool' as const, name: 'reply', usage: KEY_USAGE,
   input: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], ...input } });
 const KEY_TITLES = ['Information handled', 'Main priority', 'Maintenance owner'];
+
+atTest('AT-004.80', 'an I am not sure reply uses no free turn and no fuel', {
+  default: async ({ open }) => {
+    const { w, sut, h } = await open();
+    const ngo = await sut.provisionNgo(w.email('kept-open-80'), { emailVerified: true });
+    const { session, organizationId } = ngo;
+    const { projectId } = await sut.startDiscoveryNeed(session, organizationId, KEY_ROTA);
+    if (TIER === 'loop') h.vendors.anthropic.script([scriptedReply({ text: 'Welcome. What should improve first?' })]);
+    expect(await sut.sendMessage(session, { organizationId, projectId, message: '', mode: 'opening', userMessageId: `opening-${projectId}` }))
+      .toMatchObject({ ok: true });
+    const left = async () => {
+      const read = await sut.readAllowance(session, organizationId);
+      if (!read.ok) throw new Error(read.reason);
+      return read.allowance.remaining;
+    };
+    const send = async (topicId: string, answer: { text: string; certain: boolean }, extra: { message?: string; expectedCharge?: 'free' | 'paid' } = {}) => {
+      expect(await sut.briefAction(session, { organizationId, projectId, action: 'ask', topicId })).toMatchObject({ ok: true });
+      if (TIER === 'loop') h.vendors.anthropic.script([scriptedReply({ text: 'Thanks. We can come back to it.' })]);
+      const sent = await sut.sendMessage(session, { organizationId, projectId, message: extra.message ?? '',
+        ...(extra.expectedCharge === undefined ? {} : { expectedCharge: extra.expectedCharge }),
+        answers: [{ questionId: topicId, choice: answer.certain ? 'custom' : 'uncertain', text: answer.text, certain: answer.certain }] });
+      if (!sent.ok) throw new Error(`the answer for ${topicId} was refused: ${sent.kind} ${sent.reason}`);
+      return sent;
+    };
+    const notSure = { text: NAME.notSure, certain: false };
+
+    const before = await left();
+    const kept = await send('priority', notSure);
+    expect(kept.turn, 'the kept-open reply is not billed').toMatchObject({ billing: 'kept-open', reservedCredits: 0, chargedCredits: 0, actualMicros: 0 });
+    expect(kept.reply.length, 'the AI replies').toBeGreaterThan(0);
+    expect(await left(), 'no free turn is used').toBe(before);
+    expect((await liveBrief(sut, session, projectId)).topics.find((topic) => topic.id === 'priority')?.state.kind, 'the topic stays open').toBe('not-sure');
+    const stored = (await sut.turnRows(projectId)).find((turn) => turn.id === kept.turn.id)!;
+    expect(stored.userMessage, 'the sent message is the kept-open text').toBe(NAME.notSure);
+    expect(presentMessages([{ id: stored.userMessageId, role: 'user', parts: [{ type: 'text', text: stored.userMessage }] }])[0]?.receipt)
+      .toBe(TEXT.keptOpenReceipt);
+
+    const answered = await send('owner', { text: 'Our operations lead', certain: true });
+    expect(answered.turn, 'any other answer is a free reply').toMatchObject({ billing: 'free', chargedCredits: 1 });
+    expect(await left()).toBe(before - 1);
+    const noted = await send('info', notSure, { message: 'We will check with the coordinators.' });
+    expect(noted.turn, 'a not-sure answer with a note is a free reply').toMatchObject({ billing: 'free', chargedCredits: 1 });
+    expect(await left()).toBe(before - 2);
+    expect(await sut.spendLedgerInvariantProblems(organizationId), 'every used free turn is one free reply').toEqual([]);
+
+    await sut.drainAllowance(session, organizationId, 0);
+    const spent = await sut.spendRows(organizationId);
+    const drained = await send('info', notSure);
+    expect(drained.turn, 'with no free reply left, kept open still costs nothing').toMatchObject({ billing: 'kept-open', chargedCredits: 0, actualMicros: 0 });
+    expect(await left()).toBe(0);
+    expect(await sut.spendRows(organizationId)).toEqual(spent);
+    if (TIER === 'loop') {
+      await sut.setProjectFundingAsOperator(projectId, { fundedAt: new Date().toISOString(), fuelMicros: 500_000 });
+      const paid = await send('booking', { text: 'Coordinators book shifts', certain: true }, { expectedCharge: 'paid' });
+      expect(paid.turn, 'an answer in paid mode uses fuel').toMatchObject({ billing: 'fuel' });
+      const fuel = (await sut.projectFundingAsOperator(projectId)).fuelMicros;
+      const keptPaid = await send('measure', notSure, { expectedCharge: 'paid' });
+      expect(keptPaid.turn, 'in paid mode kept open uses no fuel').toMatchObject({ billing: 'kept-open', chargedCredits: 0, actualMicros: 0 });
+      expect((await sut.projectFundingAsOperator(projectId)).fuelMicros).toBe(fuel);
+    }
+  },
+});
 
 atTest('AT-004.81', 'finish is refused until the key topics have agreed answers', {
   default: async ({ open }) => {

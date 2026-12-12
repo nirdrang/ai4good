@@ -100,7 +100,7 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
     },
     reserveTurnAsOperator: async (input) => {
       const settings = { ...reserveSettings(), mode: input.mode ?? 'answer', user_message_id: input.userMessageId ?? crypto.randomUUID(),
-        answers: [], expected_charge: input.expectedCharge ?? 'free', assistant_message_id: crypto.randomUUID() };
+        answers: [], note: input.message, expected_charge: input.expectedCharge ?? 'free', assistant_message_id: crypto.randomUUID() };
       try {
         const result = await sql`select public.discovery_turn_reserve(${input.accountId}::uuid, ${input.organizationId}::uuid,
           ${input.projectId}::uuid, ${input.message}::text, ${JSON.stringify(settings)}::text::jsonb) as value` as { value: unknown }[];

@@ -98,10 +98,12 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     const before = await organizations.readAllowance(actor.session, need.organizationId);
     if (!before.ok) return before;
     const opening = args.p_settings.mode === 'opening';
+    const keptOpen = !opening && args.p_settings.answers.length > 0 && args.p_settings.answers.every((answer) => !answer.certain)
+      && args.p_settings.note.trim() === '';
     const actual = before.allowance.remaining > 0 ? 'free' : (funding.get(need.projectId)?.fuelMicros ?? 0) >= 100000 ? 'paid' : 'unavailable';
-    if (!opening && actual === 'unavailable') return refuse('daily-limit', dailyAllowanceExhaustedReason(need.organizationId));
-    if (!opening && actual !== args.p_settings.expected_charge) return refuse('mode-changed', 'The reply cost changed. Review the usage card, then send again.');
-    const billing = opening ? 'opening' as const : actual === 'paid' ? 'fuel' as const : 'free' as const;
+    if (!opening && !keptOpen && actual === 'unavailable') return refuse('daily-limit', dailyAllowanceExhaustedReason(need.organizationId));
+    if (!opening && !keptOpen && actual !== args.p_settings.expected_charge) return refuse('mode-changed', 'The reply cost changed. Review the usage card, then send again.');
+    const billing = opening ? 'opening' as const : keptOpen ? 'kept-open' as const : actual === 'paid' ? 'fuel' as const : 'free' as const;
     const maxOutputTokens = DISCOVERY_REQUEST_SETTINGS.maxOutputTokens;
     const bound = { reservedMicros: 0, reservedCredits: billing === 'free' ? 1 : 0 };
     const utcDay = before.allowance.utcDay;
@@ -277,7 +279,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     reserveTurnAsOperator: async (input) => reserve({
       p_account_id: input.accountId, p_organization_id: input.organizationId, p_project_id: input.projectId,
       p_message: input.message, p_settings: { ...reserveSettings(), mode: input.mode ?? 'answer',
-        user_message_id: input.userMessageId ?? crypto.randomUUID(), answers: [],
+        user_message_id: input.userMessageId ?? crypto.randomUUID(), answers: [], note: input.message,
         assistant_message_id: crypto.randomUUID(), expected_charge: input.expectedCharge ?? 'free' },
     }),
     settleTurnAsOperator: async (input) => {

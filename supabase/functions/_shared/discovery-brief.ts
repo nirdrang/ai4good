@@ -207,7 +207,7 @@ export type OpeningTopic = {
   dependsOn?: readonly string[];
 };
 
-const NOT_SURE = "I'm not sure yet. Keep it open.";
+export const NOT_SURE = "I'm not sure yet. Keep it open.";
 const SECTION_TITLE: Record<string, string> = {
   need: 'The need',
   usersToday: 'Who uses it, and what they do today',
