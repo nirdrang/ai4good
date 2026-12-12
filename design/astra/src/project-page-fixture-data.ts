@@ -16,6 +16,16 @@ export const PROJECT_PAGE_PEOPLE = {
   volunteer: { name: "Maya Chen", email: "maya.chen@example.org", role: "Volunteer developer" },
   "platform-admin": { name: "Sam Reid", email: "sam@ai4good.example", role: "ai4good team" },
   "no-role": { name: "Lee Park", email: "lee.park@example.org", role: "Volunteer developer" },
+  "other-ngo-admin": {
+    name: "Ruth Adeyemi",
+    email: "ruth@riversidefoodbank.org.uk",
+    role: "Admin, Riverside Food Bank",
+  },
+  "unassigned-volunteer": {
+    name: "Tom Becker",
+    email: "tom.becker@example.org",
+    role: "Volunteer developer",
+  },
 } as const satisfies Record<string, Person>;
 
 export const PROJECT_PAGE_IDENTITY: Omit<ProjectIdentity, "volunteer" | "repoUrl"> = {
@@ -61,12 +71,12 @@ export const PROJECT_PAGE_REQUIREMENTS: readonly Requirement[] = [
   {
     title: "Volunteers see the open shifts for the next four weeks",
     priority: "must",
-    status: "not-started",
+    status: "done",
   },
   {
     title: "A volunteer signs up for a shift, or cancels, in two taps",
     priority: "must",
-    status: "not-started",
+    status: "in-progress",
   },
   {
     title: "Each shift shows how many people it still needs",

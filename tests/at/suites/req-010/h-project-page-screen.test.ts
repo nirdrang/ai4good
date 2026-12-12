@@ -1,11 +1,15 @@
 import { expect } from "vitest";
-import type { Viewport } from "../../harness/screen.ts";
+import type { LocatorStep, Viewport } from "../../harness/screen.ts";
 import {
   PROJECT_PAGE_FILES,
   PROJECT_PAGE_IDENTITY,
   PROJECT_PAGE_REQUIREMENTS,
 } from "../../../../design/astra/src/project-page-fixture-data.ts";
-import type { ProjectPageScenario } from "../../../../design/astra/src/project-page-givens.ts";
+import {
+  PROJECT_PAGE_GIVEN,
+  PROJECT_PAGE_SCENARIOS,
+  type ProjectPageScenario,
+} from "../../../../design/astra/src/project-page-givens.ts";
 import { atTest } from "./_bind.ts";
 import { id, projectPageScreens, testIds, TOUCH, type ProjectPage } from "./_screen.ts";
 
@@ -13,38 +17,73 @@ const withPage = projectPageScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
 const UI = { surface: "ui", timeoutMs: { loop: 180_000 } } as const;
 const PARTICIPANTS: readonly ProjectPageScenario[] = ["ngo-prd", "volunteer-prd"];
-const OUTSIDERS: readonly ProjectPageScenario[] = ["public-prd", "public-design", "no-role-design"];
+const ALL_PARTICIPANTS: readonly ProjectPageScenario[] = [
+  "ngo-prd",
+  "ngo-prd-caught-up",
+  "ngo-design",
+  "ngo-design-caught-up",
+  "ngo-looking",
+  "volunteer-prd",
+  "volunteer-design",
+];
+const OUTSIDERS: readonly ProjectPageScenario[] = [
+  "public-prd",
+  "public-design",
+  "no-role-design",
+  "other-ngo-design",
+  "unassigned-volunteer-design",
+];
 const DESIGN_VIEWERS: readonly ProjectPageScenario[] = [
   "ngo-design",
   "volunteer-design",
   "public-design",
   "no-role-design",
+  "other-ngo-design",
+  "unassigned-volunteer-design",
   "platform-admin-design",
 ];
+const PUBLIC_OF = {
+  looking: "public-looking",
+  prd: "public-prd",
+  design: "public-design",
+} as const satisfies Record<string, ProjectPageScenario>;
 const FILE_OPEN = PROJECT_PAGE_FILES.map((file) => `file-open-${file.id}`);
-const SHARED = [
-  testIds.projectTitle,
-  testIds.projectNgo,
-  testIds.projectVolunteer,
-  testIds.projectTier,
-  testIds.projectCauses,
-  testIds.projectSteps,
-  testIds.projectNeed,
-  testIds.requirements,
-  testIds.filesAccessNote,
-] as const;
+const MAIN: LocatorStep[] = [{ role: "main" }];
 
-async function sharedSections(screen: ProjectPage): Promise<string[]> {
-  const texts: string[] = [];
-  for (const testId of SHARED) texts.push(await screen.text(testId));
-  for (const file of PROJECT_PAGE_FILES)
-    texts.push(
-      (await screen.text(`file-${file.id}`))
-        .replace(/\bOpen\b/g, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    );
-  return texts;
+const flat = (text: string) => text.replace(/\s+/g, " ").trim();
+
+async function mainText(screen: ProjectPage): Promise<string> {
+  return flat(await screen.page.text(MAIN));
+}
+
+async function bodyWithoutPrivateParts(screen: ProjectPage, what: string): Promise<string> {
+  let body = await mainText(screen);
+  const cut = (part: string, replacement = "") => {
+    expect(body, `${what}: the page holds ${part.slice(0, 40)}`).toContain(part);
+    body = body.replace(part, replacement);
+  };
+  for (const file of PROJECT_PAGE_FILES) {
+    if ((await screen.count(`file-open-${file.id}`)) === 0) continue;
+    const row = flat(await screen.text(`file-${file.id}`));
+    const open = flat(await screen.text(`file-open-${file.id}`));
+    cut(row, row.replace(open, ""));
+  }
+  for (const testId of [
+    testIds.workspaces,
+    testIds.ngoWaitingJump,
+    testIds.publicPreviewOpen,
+    testIds.publicScopeNote,
+    testIds.filesNgoAdvice,
+  ])
+    if ((await screen.count(testId)) > 0) cut(flat(await screen.text(testId)));
+  return flat(body);
+}
+
+async function fileControls(screen: ProjectPage): Promise<number> {
+  let total = 0;
+  for (const role of ["button", "link"])
+    total += await screen.page.count([{ testId: testIds.referenceFiles }, { role }]);
+  return total;
 }
 
 async function privatePartsAbsent(screen: ProjectPage, what: string): Promise<void> {
@@ -58,6 +97,7 @@ async function privatePartsAbsent(screen: ProjectPage, what: string): Promise<vo
     ...FILE_OPEN,
   ])
     expect(await screen.count(testId), `${what}: no ${testId}`).toBe(0);
+  expect(await fileControls(screen), `${what}: no control of any kind opens a file`).toBe(0);
 }
 
 atTest(
@@ -85,10 +125,20 @@ atTest(
           expect(await screen.count(open), `${scenario}: ${open} is present`).toBe(1);
       });
     }
+    const publicBody: Partial<Record<ProjectPageScenario, string>> = {};
+    const reference: Partial<Record<ProjectPageScenario, string>> = {};
+    for (const scenario of Object.values(PUBLIC_OF))
+      await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
+        publicBody[scenario] = await mainText(screen);
+        reference[scenario] = await bodyWithoutPrivateParts(screen, scenario);
+      });
     for (const scenario of OUTSIDERS) {
       await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
         await privatePartsAbsent(screen, scenario);
         expect(await screen.count(testIds.publicPreviewOpen), `${scenario}: no preview`).toBe(0);
+        expect(await mainText(screen), `${scenario}: the public page, word for word`).toBe(
+          publicBody[PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]],
+        );
       });
     }
     await withPage(
@@ -104,12 +154,12 @@ atTest(
           expect(await screen.count(open), `platform admin: ${open} is present`).toBe(1);
       },
     );
-    let reference: string[] | null = null;
-    for (const scenario of DESIGN_VIEWERS) {
+    for (const scenario of PROJECT_PAGE_SCENARIOS) {
       await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
-        const texts = await sharedSections(screen);
-        if (reference === null) reference = texts;
-        else expect(texts, `${scenario}: the public sections read the same`).toEqual(reference);
+        expect(
+          await bodyWithoutPrivateParts(screen, scenario),
+          `${scenario}: every other section reads the same as for a visitor`,
+        ).toBe(reference[PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]]);
       });
     }
   },
@@ -188,6 +238,7 @@ atTest(
           closer,
         );
         expect(await screen.count(testIds.placeholderDialog), `${scenario}: nothing opens`).toBe(0);
+        expect(await screen.page.popups(), `${scenario}: no new tab or window opens`).toBe(0);
       });
     }
     for (const viewport of SIZES) {
@@ -230,6 +281,8 @@ atTest(
       expect(await screen.text(testIds.designWorkspaceOpen), "volunteer: button").toBe(
         "Open UI Design",
       );
+      await screen.openPlaceholder(testIds.designWorkspaceOpen, "UI Design", "volunteer");
+      await screen.openPlaceholder(testIds.prdReadOpen, "The closed PRD", "volunteer");
     });
   },
 );
@@ -301,15 +354,38 @@ atTest(
           `${scenario}: six steps`,
         ).toBe(6);
         let current = 0;
+        const marks: Record<string, Set<string>> = {};
         for (const [index, step] of STEPS.entries()) {
           const chain = id(`step-${step}`);
           const words = index < now ? ", done" : index === now ? ", now" : ", not yet";
           expect(await screen.page.text(chain), `${scenario}: ${step} says${words}`).toContain(
             words,
           );
+          expect(
+            await screen.page.aria(chain),
+            `${scenario}: a screen reader hears ${step}${words}`,
+          ).toContain(words);
+          const mark = id(`step-${step}-mark`);
+          const state = index < now ? "done" : index === now ? "now" : "not yet";
+          const look = [
+            await screen.page.style(mark, "background-color"),
+            await screen.page.style(mark, "border-color"),
+          ].join(" ");
+          (marks[state] ??= new Set()).add(look);
+          expect(
+            (await screen.page.text(mark)).trim(),
+            `${scenario}: ${step} mark shows ${state === "done" ? "a tick" : "its number"}`,
+          ).toBe(state === "done" ? "" : String(index + 1));
           if ((await screen.page.attribute(chain, "aria-current")) === "step") current += 1;
         }
         expect(current, `${scenario}: exactly one current step`).toBe(1);
+        const looks = Object.values(marks).map((set) => [...set]);
+        for (const set of looks)
+          expect(set.length, `${scenario}: one look per state ${looks.join(" | ")}`).toBe(1);
+        expect(
+          new Set(looks.flat()).size,
+          `${scenario}: each state has its own mark ${looks.join(" | ")}`,
+        ).toBe(looks.length);
         expect(
           await screen.page.attribute(id(`step-${NOW_STEP[stage]}`), "aria-current"),
           `${scenario}: the current step`,
@@ -329,11 +405,24 @@ atTest(
   "a participant previews the page body anyone sees and returns",
   UI,
   async (ctx) => {
-    let publicTexts: string[] = [];
-    await withPage(ctx, { scenario: "public-prd", viewport: "phone" }, async (screen) => {
-      publicTexts = await sharedSections(screen);
-    });
+    const publicMain = new Map<string, string>();
+    for (const viewport of SIZES)
+      for (const scenario of Object.values(PUBLIC_OF))
+        await withPage(ctx, { scenario, viewport }, async (screen) => {
+          publicMain.set(`${scenario} ${viewport}`, await mainText(screen));
+        });
     for (const viewport of SIZES) {
+      for (const scenario of ALL_PARTICIPANTS) {
+        await withPage(ctx, { scenario, viewport }, async (screen) => {
+          const what = `${viewport} ${scenario} preview`;
+          await screen.page.click(id(testIds.publicPreviewOpen));
+          await screen.shows(id(testIds.publicPreviewNotice), `${what}: the notice shows`);
+          await privatePartsAbsent(screen, what);
+          expect(await mainText(screen), `${what}: exactly what a visitor sees`).toBe(
+            publicMain.get(`${PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]} ${viewport}`),
+          );
+        });
+      }
       await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
         expect(await screen.text(testIds.publicScopeNote), `${viewport}: scope note`).toContain(
           "Everything here is public except Your workspaces, the reminder to answer, and opening the files",
@@ -343,11 +432,7 @@ atTest(
         expect(await screen.text(testIds.publicPreviewNotice), `${viewport}: notice`).toContain(
           "The brief, file names and descriptions are public",
         );
-        await privatePartsAbsent(screen, `${viewport} preview`);
         expect(await screen.count(testIds.accountButton), `${viewport}: own account stays`).toBe(1);
-        expect(await sharedSections(screen), `${viewport}: the body anyone sees`).toEqual(
-          publicTexts,
-        );
         await screen.page.click(id(testIds.publicPreviewExit));
         await screen.gone(id(testIds.publicPreviewNotice), `${viewport}: the preview ends`);
         await screen.isFocused(testIds.publicPreviewOpen, `${viewport}: focus returns`);
@@ -372,6 +457,12 @@ atTest(
   },
 );
 
+const STATUS_WORDS = {
+  "not-started": "Not started",
+  "in-progress": "In progress",
+  done: "Done",
+} as const;
+
 atTest(
   "AT-010.30",
   "the requirements list appears after the PRD is closed, with must-have progress",
@@ -385,6 +476,12 @@ atTest(
         expect(await screen.count(testIds.requirementsList), `${scenario}: no list`).toBe(0);
       });
     }
+    const must = PROJECT_PAGE_REQUIREMENTS.filter((item) => item.priority === "must");
+    for (const status of ["done", "in-progress", "not-started"] as const)
+      expect(
+        must.some((item) => item.status === status),
+        `the sample has a ${status} must-have`,
+      ).toBe(true);
     let reference: string | null = null;
     for (const scenario of DESIGN_VIEWERS) {
       await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
@@ -398,10 +495,15 @@ atTest(
           expect(text, `${scenario}: priority in words`).toContain(
             requirement.priority === "must" ? "Must have" : "Nice to have",
           );
-          expect(text, `${scenario}: status`).toContain("Not started");
+          expect(text, `${scenario}: status`).toContain(STATUS_WORDS[requirement.status]);
+          for (const other of Object.values(STATUS_WORDS))
+            if (other !== STATUS_WORDS[requirement.status])
+              expect(text, `${scenario}: ${requirement.title} is not ${other}`).not.toContain(
+                other,
+              );
         }
         expect(await screen.text(testIds.requirementsProgress), `${scenario}: progress`).toBe(
-          "0 of 5 must-haves done",
+          "1 of 5 must-haves done",
         );
         const section = await screen.text(testIds.requirements);
         if (reference === null) reference = section;
@@ -410,6 +512,8 @@ atTest(
     }
   },
 );
+
+const SIZE_WORDS: Readonly<Record<string, string>> = { rota: "240 KB", "signup-photo": "1.1 MB" };
 
 atTest(
   "AT-010.31",
@@ -424,6 +528,7 @@ atTest(
           for (const part of [
             file.name,
             file.type,
+            SIZE_WORDS[file.id],
             file.description,
             "28 November",
             "added by the kitchen",
@@ -435,6 +540,9 @@ atTest(
             scenario in opens ? 1 : 0,
           );
         }
+        expect(await fileControls(screen), `${scenario}: controls in the files section`).toBe(
+          scenario in opens ? PROJECT_PAGE_FILES.length : 0,
+        );
         expect(await screen.text(testIds.filesAccessNote), `${scenario}: who opens`).toContain(
           "Only the kitchen, its volunteer and ai4good can open the files",
         );
@@ -492,24 +600,47 @@ atTest(
   "controls are 44 px, nothing scrolls sideways, and navigation fits each role",
   UI,
   async (ctx) => {
+    const fit: readonly ProjectPageScenario[] = [
+      "ngo-prd",
+      "volunteer-prd",
+      "ngo-design",
+      "ngo-looking",
+      "public-design",
+      "platform-admin-design",
+    ];
     for (const viewport of SIZES) {
-      for (const scenario of [
-        "ngo-prd",
-        "volunteer-prd",
-        "ngo-design",
-        "ngo-looking",
-        "public-design",
-        "platform-admin-design",
-      ] as const) {
+      for (const scenario of PROJECT_PAGE_SCENARIOS) {
         await withPage(ctx, { scenario, viewport }, async (screen) => {
-          await controlsFit(screen, `${viewport} ${scenario}`);
+          const where = `${viewport} ${scenario}`;
+          const scrolled = await screen.page.scrollPage(1000, 0);
+          expect(scrolled.scrollWidth, `${where}: the page is as wide as the screen`).toBe(
+            screen.size.width,
+          );
+          expect(scrolled.scrollX, `${where}: the page does not scroll sideways`).toBe(0);
+          if (!fit.includes(scenario)) return;
+          await controlsFit(screen, where);
           if (scenario === "ngo-prd") {
             await screen.page.click(id(testIds.designWorkspaceOpen));
             await screen.page.click(id(testIds.publicPreviewOpen));
-            await controlsFit(screen, `${viewport} ${scenario} preview`);
+            await controlsFit(screen, `${where} preview`);
           }
         });
       }
+      await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
+        await screen.page.click(id(testIds.accountButton));
+        await screen.shows(id(testIds.accountDialog), `${viewport}: Account opens`);
+        await controlsFit(screen, `${viewport} Account dialog`);
+        await screen.page.press(id(testIds.accountClose), "Escape");
+        await screen.gone(id(testIds.accountDialog), `${viewport}: Account closes`);
+        await screen.page.click(id(FILE_OPEN[0]!));
+        await screen.shows(id(testIds.placeholderDialog), `${viewport}: a placeholder opens`);
+        await controlsFit(screen, `${viewport} placeholder dialog`);
+      });
+      await withPage(ctx, { scenario: "public-design", viewport }, async (screen) => {
+        await screen.page.click(id(testIds.headerSignIn));
+        await screen.shows(id(testIds.placeholderDialog), `${viewport}: sign-in placeholder`);
+        await controlsFit(screen, `${viewport} sign-in placeholder`);
+      });
       for (const [scenario, home] of Object.entries(HOME) as [
         keyof typeof HOME,
         (typeof HOME)[keyof typeof HOME],

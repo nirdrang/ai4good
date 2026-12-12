@@ -12,7 +12,14 @@ import {
   type Destination,
   type ProjectPageView,
 } from "./model";
-import { fileOpenTestId, fileTestId, requirementTestId, stepTestId, testIds } from "./testids";
+import {
+  fileOpenTestId,
+  fileTestId,
+  requirementTestId,
+  stepMarkTestId,
+  stepTestId,
+  testIds,
+} from "./testids";
 import { ACTION, CARD, OUTLINE, SECTION_TITLE, SMALL } from "./ui";
 
 const STEP_WORDS = { done: ", done", now: ", now", "not-yet": ", not yet" } as const;
@@ -42,6 +49,7 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
           >
             <span
               aria-hidden="true"
+              data-testid={stepMarkTestId(step.key)}
               className={cn(
                 "flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold",
                 step.state === "done" && "border-funds-ok bg-funds-ok text-white",

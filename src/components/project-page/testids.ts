@@ -54,6 +54,7 @@ export const testIds = {
 export type TestId = (typeof testIds)[keyof typeof testIds];
 
 export const stepTestId = (key: string) => `step-${key}`;
+export const stepMarkTestId = (key: string) => `step-${key}-mark`;
 export const requirementTestId = (index: number) => `requirement-r${index + 1}`;
 export const fileTestId = (id: string) => `file-${id}`;
 export const fileOpenTestId = (id: string) => `file-open-${id}`;

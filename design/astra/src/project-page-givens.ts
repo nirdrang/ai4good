@@ -10,11 +10,20 @@ export const PROJECT_PAGE_SCENARIOS = [
   "public-prd",
   "public-design",
   "no-role-design",
+  "other-ngo-design",
+  "unassigned-volunteer-design",
   "platform-admin-design",
 ] as const;
 export type ProjectPageScenario = (typeof PROJECT_PAGE_SCENARIOS)[number];
 
-export type ProjectPageWho = "ngo-admin" | "volunteer" | "platform-admin" | "public" | "no-role";
+export type ProjectPageWho =
+  | "ngo-admin"
+  | "volunteer"
+  | "platform-admin"
+  | "public"
+  | "no-role"
+  | "other-ngo-admin"
+  | "unassigned-volunteer";
 
 export type ProjectPageGiven = Readonly<{
   who: ProjectPageWho;
@@ -34,5 +43,7 @@ export const PROJECT_PAGE_GIVEN = {
   "public-prd": { who: "public", stage: "prd", waiting: true },
   "public-design": { who: "public", stage: "design", waiting: true },
   "no-role-design": { who: "no-role", stage: "design", waiting: true },
+  "other-ngo-design": { who: "other-ngo-admin", stage: "design", waiting: true },
+  "unassigned-volunteer-design": { who: "unassigned-volunteer", stage: "design", waiting: true },
   "platform-admin-design": { who: "platform-admin", stage: "design", waiting: true },
 } as const satisfies Record<ProjectPageScenario, ProjectPageGiven>;

@@ -61,7 +61,8 @@ function workspaces(role: Workspaces["role"], given: ProjectPageGiven): Workspac
 }
 
 function viewerOf(who: ProjectPageWho): Viewer {
-  return who === "no-role" ? "public" : who;
+  if (who === "no-role" || who === "other-ngo-admin") return "public";
+  return who === "unassigned-volunteer" ? "volunteer" : who;
 }
 
 export function projectPageView(given: ProjectPageGiven, who: ProjectPageWho): ProjectPageView {
