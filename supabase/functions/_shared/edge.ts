@@ -195,6 +195,10 @@ export function readIntakeHome(accountId: string, organizationId: string): Promi
   return callDatabaseFunction('intake_home', { p_account_id: accountId, p_organization_id: organizationId });
 }
 
+export function readMyOrganizations(accountId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('my_organizations', { p_account_id: accountId });
+}
+
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('account_status', { p_account_id: accountId });
 }

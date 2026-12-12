@@ -1,0 +1,341 @@
+{
+  "requirement": "007",
+  "tiers": {
+    "loop": {
+      "green": [
+        "AT-007.09",
+        "AT-007.10"
+      ],
+      "red": {
+        "AT-007.01": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.02": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.03": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.31": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.04": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.05": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.08": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.32": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.11": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.12": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.13": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.14": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.15": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.16": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.17": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.18": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.19": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.20": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.21": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.22": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.23": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.24": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.25": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.26": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.27": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.28": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.29": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.30": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.33": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.34": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.35": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.36": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.37": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.38": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.39": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.40": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.41": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.42": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.43": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.44": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        }
+      }
+    },
+    "integration": {
+      "green": [
+        "AT-007.09",
+        "AT-007.10"
+      ],
+      "red": {
+        "AT-007.01": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.02": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.03": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.31": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.04": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.05": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.08": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.32": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.11": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.12": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.13": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.14": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.15": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.16": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.17": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.18": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.19": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.20": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.21": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.22": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.23": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.24": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.25": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.26": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.27": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.28": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.29": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.30": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.33": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.34": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.35": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.36": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.37": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.38": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.39": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.40": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.41": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.42": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.43": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-007.44": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        }
+      }
+    }
+  }
+}

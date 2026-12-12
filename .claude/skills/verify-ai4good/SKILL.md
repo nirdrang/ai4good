@@ -9,6 +9,8 @@ The real Discovery route `/discovery/:organizationId/:projectId` mounts the shar
 
 The real intake route `/projects/:organizationId` mounts the intake screen ("New request") behind an edge-function port. Its recipe is [features/intake-screen.md](features/intake-screen.md); `scripts/prepare-intake-page.ts` prepares a signed-up NGO admin for it.
 
+The real organisation home route `/home` mounts the profile form and Your projects behind an edge-function port; an NGO sign-in lands there. Its recipe is [features/org-home-screen.md](features/org-home-screen.md).
+
 The real PRD route `/prd/:organizationId/:projectId` mounts the PRD workspace behind an edge-function port. The assigned volunteer, the Dev, writes. The NGO administrator reads along and answers questions in side chats. Its live recipe is [features/prd-screen.md](features/prd-screen.md), driven by `scripts/drive-prd-screen.ts` on desktop and phone.
 
 All model calls go through `discoveryModelPort()`, except file reads, which always use OpenAI Responses through `fileReadModelPort()` with `OPENAI_API_KEY` and `FILE_READ_MODEL`. `DISCOVERY_PROVIDER` selects Anthropic, OpenAI-compatible Chat Completions, or OpenAI Responses. The chosen adapter reads its model and credential settings from `supabase/functions/.env`. Never print or commit those settings. The write-route registry remains the authority for admission. Acceptance execution and the live screen drive are separate checks.
@@ -97,6 +99,7 @@ bun .claude/skills/verify-ai4good/scripts/drive-discovery-refusals.ts [outDir] #
 bun .claude/skills/verify-ai4good/scripts/drive-discovery-screen.ts [outDir] # wired screen, desktop and phone
 bun .claude/skills/verify-ai4good/scripts/drive-sign-in-screen.ts [outDir]   # wired /sign-in: signup, confirm, finish, reset, volunteer, sign out; desktop and phone
 bun .claude/skills/verify-ai4good/scripts/drive-intake-screen.ts [outDir]    # wired intake screen: draft, post, edit, delete; NEEDS the provider key
+bun .claude/skills/verify-ai4good/scripts/drive-org-home-screen.ts [outDir]  # wired /home: profile, Your projects, next screens, Back, vetting, sign out; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
 ```

@@ -107,10 +107,29 @@
       "reviewDocument": "design/astra/build-review.md"
     },
     {
+      "id": "project-page",
+      "title": "Project page",
+      "canvas": "https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj",
+      "canvasCopy": "design/canvas/project-page/project/",
+      "audience": "ngo, volunteer, public",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/project-page/review.md"
+    },
+    {
       "id": "funding",
       "title": "Project fuel",
       "source": "funding.html",
       "status": "draft"
+    },
+    {
+      "id": "volunteer-invitation",
+      "title": "Volunteer invitation and consent",
+      "canvas": "https://claude.ai/artifact/WfBYBWYPcoc1P6YVmv4zLB",
+      "canvasCopy": "design/canvas/volunteer-invitation/project/",
+      "audience": "volunteer",
+      "status": "ready-for-founder-review",
+      "reviewRevision": 13,
+      "reviewDocument": "design/canvas/volunteer-invitation/review.md"
     },
     {
       "id": "volunteer-home",
@@ -119,6 +138,7 @@
       "canvasCopy": "design/canvas/volunteer-home/project/",
       "audience": "volunteer",
       "status": "ready-for-founder-review",
+      "reviewRevision": 13,
       "reviewDocument": "design/canvas/volunteer-home/review.md"
     }
   ]

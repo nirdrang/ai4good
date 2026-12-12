@@ -22,9 +22,11 @@ export type AdapterModules = CheckedAdapterModules<{
   'req-002': typeof import('../suites/req-002/_fixture.ts');
   'req-003': typeof import('../suites/req-003/_fixture.ts');
   'req-004': typeof import('../suites/req-004/_fixture.ts');
+  'req-010': typeof import('../suites/req-010/_fixture.ts');
   'req-016': typeof import('../suites/req-016/_fixture.ts');
   'req-036': typeof import('../suites/req-036/_fixture.ts');
   'req-032': typeof import('../suites/req-032/_fixture.ts');
+  'req-007': typeof import('../suites/req-007/_fixture.ts');
   'req-014': typeof import('../suites/req-014/_fixture.ts');
 }>;
 
