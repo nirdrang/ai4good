@@ -52,9 +52,11 @@ const DANA: Person = { email: "dana@harborkitchen.org", name: "Dana Okonkwo" };
 const SAM: Person = { email: "sam.rivera@gmail.com", name: "Sam Rivera" };
 const SAM_GITHUB: GithubProfile = {
   handle: "samrivera",
-  languages: ["TypeScript", "Python", "SQL"],
-  repositories: 23,
-  contributions: 412,
+  stats: {
+    languages: ["TypeScript", "Python", "SQL"],
+    repositories: 23,
+    contributions: "37 public GitHub activities in the last 90 days",
+  },
 };
 
 function danaFinished(): Stored {
