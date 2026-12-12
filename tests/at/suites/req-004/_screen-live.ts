@@ -56,12 +56,13 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
       doc.successMeasure = { text: data.success, source: { kind: 'chat', round: data.successRound } };
       doc.topics.measure!.state = { kind: 'agreed', answer: data.success, source: { kind: 'chat', round: 4 }, answerMessageId: null };
       doc.topics.owner!.state = { kind: 'agreed', answer: data.agreed[2].answer, source: { kind: 'chat', round: 5 }, answerMessageId: null };
-      doc.topics.info!.importance = 'needed';
-      doc.questions.info!.importance = 'needed';
       doc.causeLabels = [...data.labels];
       for (const [index, id] of ['info', 'rules'].entries()) {
         doc.topics[id]!.why = data.open[index]!.why;
         doc.topics[id]!.suggestion = null;
+        doc.topics[id]!.importance = data.open[index]!.importance;
+        doc.questions[id]!.importance = data.open[index]!.importance;
+        doc.questions[id]!.reason = data.open[index]!.why;
       }
     }
   }
