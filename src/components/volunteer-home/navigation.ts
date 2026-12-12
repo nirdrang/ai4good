@@ -21,7 +21,7 @@ export type Intent =
   | "account-work"
   | "account-sign-out"
   | "header-home"
-  | "browser-back";
+  | "browser";
 
 export type Note = { readonly text: string; readonly error: boolean };
 
@@ -35,7 +35,7 @@ export type FormState = {
   readonly failed: boolean;
 };
 
-export type HistoryMove = "push" | "back" | "none";
+export type HistoryMove = "push" | "return" | "none";
 
 export type FocusTarget = "heading" | "account-button" | "summary" | "skill-input" | "opener";
 
@@ -47,7 +47,11 @@ export type State = {
   readonly discard: { readonly intent: Intent } | null;
   readonly lockedNoteExpanded: boolean;
   readonly banner: string | null;
-  readonly move: { readonly seq: number; readonly how: HistoryMove };
+  readonly move: {
+    readonly seq: number;
+    readonly how: HistoryMove;
+    readonly page: Page | "loading";
+  };
   readonly focus: {
     readonly seq: number;
     readonly target: FocusTarget;
@@ -88,7 +92,7 @@ export const initialState: State = {
   discard: null,
   lockedNoteExpanded: false,
   banner: null,
-  move: { seq: 0, how: "none" },
+  move: { seq: 0, how: "none", page: "loading" },
   focus: null,
 };
 
@@ -112,8 +116,8 @@ function focus(state: State, target: FocusTarget, toTop = false): State["focus"]
   return { seq: (state.focus?.seq ?? 0) + 1, target, toTop };
 }
 
-function moved(state: State, how: HistoryMove): State["move"] {
-  return { seq: state.move.seq + 1, how };
+function moved(state: State, how: HistoryMove, page: Page): State["move"] {
+  return { seq: state.move.seq + 1, how, page };
 }
 
 function newForm(home: ReadyHome): FormState {
@@ -130,7 +134,7 @@ function goTo(state: State, page: Page, how: HistoryMove, extra: Partial<State> 
     discard: null,
     lockedNoteExpanded: false,
     banner: null,
-    move: how === "none" ? state.move : moved(state, how),
+    move: how === "none" ? state.move : moved(state, how, page),
     focus: focus(state, "heading", true),
     ...extra,
   };
@@ -230,7 +234,7 @@ export function reduce(state: State, event: Event): State {
     case "saved":
       if (event.snapshot.kind === "signed-out")
         return goTo(state, "signed-out", "push", { snapshot: event.snapshot });
-      return goTo(state, "home", "push", {
+      return goTo(state, "home", "return", {
         snapshot: event.snapshot,
         banner: "Your profile is saved.",
       });

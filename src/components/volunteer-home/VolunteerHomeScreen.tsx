@@ -33,13 +33,20 @@ export type VolunteerHomeScreenProps = {
 
 const PAGES: readonly Page[] = ["home", "profile", "signed-out"];
 
+type Entry = { volunteerHome?: unknown; volunteerHomeAt?: unknown } | null;
+
 function pageOf(entry: unknown): Page | null {
-  const page = (entry as { volunteerHome?: unknown } | null)?.volunteerHome;
+  const page = (entry as Entry)?.volunteerHome;
   return PAGES.find((known) => known === page) ?? null;
 }
 
-function remember(page: Page, how: "push" | "replace") {
-  const entry = { ...(history.state as object | null), volunteerHome: page };
+function indexOf(entry: unknown): number {
+  const at = (entry as Entry)?.volunteerHomeAt;
+  return typeof at === "number" ? at : 0;
+}
+
+function remember(page: Page, at: number, how: "push" | "replace") {
+  const entry = { ...(history.state as object | null), volunteerHome: page, volunteerHomeAt: at };
   if (how === "push") history.pushState(entry, "");
   else history.replaceState(entry, "");
 }
@@ -63,6 +70,9 @@ export function VolunteerHomeScreen({
   const latest = useRef<State>(state);
   const opener = useRef<HTMLElement | null>(null);
   const lastField = useRef<HTMLElement | null>(null);
+  const at = useRef(0);
+  const pending = useRef(0);
+  const released = useRef(false);
 
   useEffect(() => {
     latest.current = state;
@@ -75,7 +85,8 @@ export function VolunteerHomeScreen({
       (snapshot) => {
         if (!live) return;
         dispatch({ type: "loaded", snapshot, page, focusHeading });
-        remember(snapshot.kind === "signed-out" ? "signed-out" : page, "replace");
+        at.current = indexOf(history.state);
+        remember(snapshot.kind === "signed-out" ? "signed-out" : page, at.current, "replace");
       },
       () => {
         if (live) setFailed(true);
@@ -86,24 +97,38 @@ export function VolunteerHomeScreen({
     };
   }, [port, startOn, focusHeading]);
 
-  const { move, page } = state;
+  const { move } = state;
   useEffect(() => {
-    if (move.how === "push" && page !== "loading") remember(page, "push");
-    else if (move.how === "back") history.back();
-  }, [move, page]);
+    if (move.page === "loading") return;
+    if (move.how === "push") remember(move.page, ++at.current, "push");
+    else if (move.how === "return" && at.current > 0) history.back();
+    else if (move.how === "return") remember(move.page, at.current, "replace");
+  }, [move]);
 
   useEffect(() => {
     const popped = (event: PopStateEvent) => {
       const target = pageOf(event.state);
       if (!target) return;
+      const to = indexOf(event.state);
+      const from = at.current;
+      if (to === from) return;
       const current = latest.current;
-      if (current.page === "profile" && target !== "profile" && formDirty(current)) {
-        opener.current =
-          document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        history.forward();
-        if (!current.discard) dispatch({ type: "ask-discard", intent: "browser-back" });
+      if (
+        !released.current &&
+        current.page === "profile" &&
+        target !== "profile" &&
+        formDirty(current)
+      ) {
+        if (!current.discard)
+          opener.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        pending.current = to - from;
+        history.go(from - to);
+        if (!current.discard) dispatch({ type: "ask-discard", intent: "browser" });
         return;
       }
+      released.current = false;
+      at.current = to;
       dispatch({ type: "popped", page: target });
     };
     window.addEventListener("popstate", popped);
@@ -144,10 +169,20 @@ export function VolunteerHomeScreen({
   const home = readyHome(state);
   const dirty = formDirty(state);
 
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   function finish(intent: Intent) {
     if (intent === "account-sign-out")
       void port.signOut().then((snapshot) => dispatch({ type: "signed-out", snapshot }));
-    else dispatch({ type: "go-home", how: intent === "browser-back" ? "back" : "push" });
+    else if (intent === "browser") {
+      released.current = true;
+      history.go(pending.current);
+    } else dispatch({ type: "go-home", how: "push" });
   }
 
   function leave(intent: Intent) {
