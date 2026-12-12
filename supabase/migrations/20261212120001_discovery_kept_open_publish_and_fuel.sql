@@ -460,6 +460,10 @@ begin
       raise exception 'Finish the planning chat before you publish the brief.'
         using errcode = 'P0001', detail = 'not-confirmed';
     end if;
+    if not coalesce((select vetted from public.org_vetting where org_id = p_organization_id), false) then
+      raise exception 'ai4good vets your organisation before you can publish the brief.'
+        using errcode = 'P0001', detail = 'not-vetted';
+    end if;
     if p_document is not null or p_person_line is not null or p_confirmation is not null then
       raise exception 'invalid Discovery publish' using errcode = '22023', detail = 'invalid-request';
     end if;

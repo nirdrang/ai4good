@@ -174,6 +174,7 @@ export const WRITE_REFUSAL_KINDS = [
   'follow-up-open',
   'not-ready',
   'not-confirmed',
+  'not-vetted',
   'funds',
   'not-a-volunteer',
   'volunteer-deactivated',

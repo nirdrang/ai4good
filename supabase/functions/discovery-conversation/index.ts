@@ -38,7 +38,8 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   const need = await needIntakeAnswer(reads, projectId);
   if (need.status !== 200) return json(need.body, need.status);
   const filesView = files.rows.map(screenFile);
-  const transcript: unknown[] = [];
+  const intake = need.body.need.description?.trim();
+  const transcript: unknown[] = intake ? [{ id: 'intake', role: 'user', parts: [{ type: 'text', text: `From your request\n\n${intake}` }] }] : [];
   const lines = [...answer.body.lines];
   for (const turn of answer.body.conversation.turns) {
     while (lines.length > 0 && Number(lines[0].id.replace('you-', '')) <= turn.baseRevision) transcript.push(lines.shift());

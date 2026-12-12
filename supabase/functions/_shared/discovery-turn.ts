@@ -1,5 +1,5 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
-import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, NOT_SURE, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type PersonLine, type TopicPlan } from './discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type PersonLine, type TopicPlan } from './discovery-brief.ts';
 import { DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
@@ -200,7 +200,7 @@ function parseAnswers(value: unknown): DiscoveryAnswer[] | null {
 function replyUserText(message: string, answers: readonly DiscoveryAnswer[], opening: boolean): string {
   const lines = answers.map((answer) => {
     const text = answer.text.trim();
-    return answer.certain || text === NOT_SURE ? text : `Not sure. ${text}`.trim();
+    return answer.certain || notSureNote(text) !== null ? text : `Not sure. ${text}`.trim();
   }).filter((line) => line.length > 0);
   if (message.length > 0) lines.push(message);
   if (lines.length > 0) return lines.join('\n');

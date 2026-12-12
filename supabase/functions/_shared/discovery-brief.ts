@@ -28,7 +28,7 @@ export type TopicDefinition = {
 
 export type TopicState =
   | { kind: 'open' }
-  | { kind: 'not-sure'; questionId: string; help: string }
+  | { kind: 'not-sure'; questionId: string; help: string; note?: string }
   | { kind: 'agreed'; answer: string; source: BriefSource; answerMessageId: string | null };
 
 export type StoredTopic = {
@@ -209,6 +209,22 @@ export type OpeningTopic = {
 };
 
 export const NOT_SURE = "I'm not sure yet. Keep it open.";
+
+export function notSureNote(text: string): string | null {
+  const trimmed = text.trim();
+  if (trimmed === NOT_SURE) return '';
+  if (!trimmed.startsWith(NOT_SURE)) return null;
+  const rest = trimmed.slice(NOT_SURE.length);
+  return /^\s+/.test(rest) ? rest.trim() : null;
+}
+
+function notSureState(topicId: string, help: string, note: string): Extract<TopicState, { kind: 'not-sure' }> {
+  return { kind: 'not-sure', questionId: topicId, help, ...(note ? { note } : {}) };
+}
+
+function sameNote(state: TopicState, note: string): boolean {
+  return state.kind === 'not-sure' && (state.note ?? '') === note;
+}
 const SECTION_TITLE: Record<string, string> = {
   need: 'The need',
   usersToday: 'Who uses it, and what they do today',
@@ -503,14 +519,14 @@ function agreedSameText(topic: StoredTopic, text: string): boolean {
 }
 
 function editTopic(topic: StoredTopic, text: string, document: BriefDocument): boolean {
+  const note = notSureNote(text);
   const sameSettled = topic.needsReview !== true && (
-    (topic.state.kind === 'not-sure' && text === NOT_SURE) || agreedSameText(topic, text)
+    (note !== null && sameNote(topic.state, note)) || agreedSameText(topic, text)
   );
   if (sameSettled) return false;
   clearReview(topic);
-  if (text === NOT_SURE) {
-    const question = document.questions[topic.id];
-    topic.state = { kind: 'not-sure', questionId: topic.id, help: question?.uncertaintyHelp ?? '' };
+  if (note !== null) {
+    topic.state = notSureState(topic.id, document.questions[topic.id]?.uncertaintyHelp ?? '', note);
     return true;
   }
   topic.state = { kind: 'agreed', answer: text, source: { kind: 'edit', revision: 0 }, answerMessageId: null };
@@ -639,10 +655,11 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
       changedDocument = true;
       continue;
     }
+    const note = notSureNote(answer.text) ?? '';
     const wasUnsure = topic.state.kind === 'not-sure' && topic.state.questionId === topic.id;
-    if (wasUnsure && topic.needsReview !== true) continue;
+    if (wasUnsure && sameNote(topic.state, note) && topic.needsReview !== true) continue;
     clearReview(topic);
-    topic.state = { kind: 'not-sure', questionId: topic.id, help: question.uncertaintyHelp };
+    topic.state = notSureState(topic.id, question.uncertaintyHelp, note);
     if (!wasUnsure) contentChanged.add(topic.id);
     changedDocument = true;
   }
