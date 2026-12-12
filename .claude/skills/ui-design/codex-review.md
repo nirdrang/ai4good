@@ -14,10 +14,14 @@ The review runs three lanes at once, one model each, with the same prompt: Codex
 
    ```bash
    codex exec -m <model> -c model_reasoning_effort=<effort> -s workspace-write -c sandbox_workspace_write.network_access=true --skip-git-repo-check -C <empty folder> -o <report file> - < <prompt file>
-   (cd <empty folder> && agy --dangerously-skip-permissions --model gemini-4-neon-high -p "$(cat <prompt file>)" > <report file>)
+   (cd <empty folder> && agy --model gemini-4-neon-high -p "$(cat <prompt file>)" > <report file>)
    ```
 
+   Run agy in its default mode. agy runs each command in its own sandbox first. That sandbox does not mount `/opt`, so in the cloud the first `node` call fails. Gemini then asks to run it outside the sandbox, and in print mode agy allows that without a prompt (checked on agy 1.5.29 and 1.5.30, 2026-12-12). Gemini did so in every persona run, but not always in a one-command probe. If a Neon report says it cannot find node or Playwright, start the lane again. Do not add `--mode auto`: default mode is enough, and after agy updated itself on 2026-12-11, auto mode refused every command until a later version. Do not add `--dangerously-skip-permissions`: Claude's auto-mode safety check refuses it.
+
    In PowerShell, pipe `Get-Content <prompt file> -Raw` into the same `codex exec`, and run agy after `Set-Location <empty folder>` with `-p (Get-Content <prompt file> -Raw)`.
+
+   agy writes a line such as "Waiting for the test script to finish." each time it waits for its own script. The report follows those lines in the report file.
 
    The Claude lane is an `Agent` with the `subagent_type` of the native pstack lane for its sheet entry (`pstack:pstack-opus-medium` for `claude:opus@medium`) in the background. Give it the prompt file's text, and tell it to drive the boards with Playwright and to write its final report to its report file.
    If a Codex or agy lane fails to sign in, follow the sign-in rule of the session banner. Do not drop the lane.
