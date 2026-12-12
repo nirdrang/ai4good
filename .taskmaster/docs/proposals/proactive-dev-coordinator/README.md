@@ -39,6 +39,8 @@ A clickable mock (private canvas) shows this shape: https://claude.ai/artifact/6
 
 What this means for the design: the volunteer's commitment moves from pulling one requirement to asking for a push on the project. After that, the coordinator keeps starting unblocked items on both boards as earlier items finish and blockers clear, without a new request from the volunteer. It stops only at a major decision (behavior 8 lists them). REQ-026's sentence "the coordinator never pushes" must change through the doc-sync bundle when this topic becomes a requirement. Attribution goes to the volunteer who asked for the push.
 
+**Rulings on fuel, 2026-12-12:** at 11:04 UTC, "I even not sure about presenting the dollar num fee just progress bar with green yellow red according to threshold". At 11:43 UTC, "There is no fuel per thread this is too much to handle fuel I project wide". So people see one project fuel bar, coloured by threshold, with no amounts and no per-thread budget. A per-session budget may still exist inside our backend as a safety cap against a runaway session. It is never shown or managed as a per-thread fuel, and the metering sections below read in that light.
+
 ## What the coordinator does (draft behavior list)
 
 1. **Role.** It owns the volunteer's attention and goal. It never writes code. It starts, steers and reads threads, and it keeps both boards moving. This merges the coordinator and the executing layer of "Proposed shape" into one agent, as the founder's own PM channel runs. It is one agent with two faces: technical for the volunteer, plain words for the NGO.
