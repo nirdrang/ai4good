@@ -2,7 +2,17 @@
   "requirement": "014",
   "tiers": {
     "loop": {
-      "green": [],
+      "green": [
+        "AT-014.08",
+        "AT-014.09",
+        "AT-014.10",
+        "AT-014.11",
+        "AT-014.12",
+        "AT-014.13",
+        "AT-014.14",
+        "AT-014.15",
+        "AT-014.16"
+      ],
       "red": {
         "AT-014.01": {
           "kind": "pending",
@@ -29,42 +39,6 @@
           "phase": "sut-missing"
         },
         "AT-014.07": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.08": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.09": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.10": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.12": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.13": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.14": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.15": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.16": {
           "kind": "pending",
           "phase": "sut-missing"
         }
