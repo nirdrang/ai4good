@@ -22,6 +22,7 @@ export const PLACEHOLDER = {
   accept: "next-screen-accept",
   decline: "next-screen-decline",
   readAnswers: "next-screen-read-answers",
+  answersRead: "next-screen-answers-read",
   closePrd: "next-screen-close-prd",
 } as const;
 

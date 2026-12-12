@@ -282,6 +282,7 @@ atTest(
           );
           await page.click(id(PLACEHOLDER.readAnswers));
           await screen.gone(id(PLACEHOLDER.readAnswers), `${viewport}: the answers are read`);
+          await screen.shows(id(PLACEHOLDER.answersRead), `${viewport}: the stand-in says so`);
           await screen.backHome();
           expect(
             await screen.text(testIds.projectNgoQuestionsSummary),
@@ -413,6 +414,13 @@ atTest(
             "42 repositories · 1,284 contributions this year · TypeScript, Python",
           );
           expect(form).toContain("You change them on GitHub, not here.");
+          await page.back();
+          await screen.shows(id(testIds.homeHeading), `${viewport}: browser Back returns home`);
+          await page.forward();
+          await screen.shows(
+            id(testIds.profileForm),
+            `${viewport}: browser Forward reopens the editor`,
+          );
 
           await page.fill(id(testIds.profileFormSkillInput), "Figma");
           await page.click(id(testIds.profileFormSkillAdd));
@@ -435,6 +443,15 @@ atTest(
           );
           expect(await screen.text(testIds.profileHours)).toBe("10 hours a week");
           expect(await screen.text(testIds.profileBio)).toBe("I build booking tools.");
+
+          await page.forward();
+          await screen.shows(
+            id(testIds.profileForm),
+            `${viewport}: the save took the editor's place in history, Forward reopens it`,
+          );
+          expect(await page.value(id(testIds.profileFormHours))).toBe("10");
+          await page.back();
+          await screen.shows(id(testIds.homeHeading), `${viewport}: Back returns home`);
 
           await screen.openEditor();
           expect(
@@ -657,6 +674,14 @@ atTest(
           await page.click(id(testIds.profileFormDiscardYes));
           await screen.shows(id(testIds.homeHeading), `${viewport}: Back completes after discard`);
           expect(await screen.text(testIds.profileBio)).toBe(VOLUNTEER_PROFILE.bio);
+          await page.forward();
+          await screen.shows(
+            id(testIds.profileForm),
+            `${viewport}: Forward after the discard reopens the editor`,
+          );
+          expect(await page.value(id(testIds.profileFormBio))).toBe(VOLUNTEER_PROFILE.bio);
+          await page.back();
+          await screen.shows(id(testIds.homeHeading), `${viewport}: Back returns home again`);
 
           await screen.openEditor();
           await page.back();
@@ -665,6 +690,31 @@ atTest(
             `${viewport}: Back with no edits leaves at once`,
           );
           expect(await page.count(id(testIds.profileFormDiscard))).toBe(0);
+        });
+
+        await withHome(ctx, { scenario: "profile", viewport }, async (screen) => {
+          const { page } = screen;
+          await page.click(id(testIds.profileFormCancel));
+          await screen.shows(id(testIds.homeHeading), `${viewport}: Cancel leaves the editor`);
+          await page.back();
+          await screen.shows(id(testIds.profileForm), `${viewport}: Back reopens the editor`);
+          await editBio(screen);
+          await page.forward();
+          await asksFirst(screen, `${viewport} browser Forward`, "You are leaving your profile.");
+          await page.click(id(testIds.profileFormDiscardNo));
+          await screen.gone(
+            id(testIds.profileFormDiscard),
+            `${viewport}: Keep editing after Forward`,
+          );
+          expect(await page.value(id(testIds.profileFormBio))).toBe("A changed bio.");
+          await page.forward();
+          await screen.shows(id(testIds.profileFormDiscard), `${viewport}: Forward asks again`);
+          await page.click(id(testIds.profileFormDiscardYes));
+          await screen.shows(
+            id(testIds.homeHeading),
+            `${viewport}: Forward completes after discard`,
+          );
+          expect(await screen.text(testIds.profileBio)).toBe(VOLUNTEER_PROFILE.bio);
         });
 
         await withHome(ctx, { scenario: "profile", viewport }, async (screen) => {
