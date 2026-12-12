@@ -10,8 +10,6 @@ const screenPending = (id: string) => async () => {
 atTest('AT-010.01', 'the public status projection is identical for every viewer class', pagePending('AT-010.01'));
 atTest('AT-010.02', "the project assistant is present for the project's NGO account only", pagePending('AT-010.02'));
 atTest('AT-010.03', 'no separate developer view of the project page exists', pagePending('AT-010.03'));
-atTest('AT-010.04', 'the page identifies the project with all its attributes', pagePending('AT-010.04'));
-atTest('AT-010.05', 'a pending repo shows a plain-language empty state', pagePending('AT-010.05'));
 atTest('AT-010.06', 'the requirement tree is the primary content with statuses and current work', pagePending('AT-010.06'));
 atTest('AT-010.07', 'progress is the exact P0 ratio from the tree, never GitHub Issues', pagePending('AT-010.07'));
 atTest('AT-010.08', 'the full requirement tree is public to logged-out visitors', pagePending('AT-010.08'));

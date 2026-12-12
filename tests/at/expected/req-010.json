@@ -2,7 +2,10 @@
   "requirement": "010",
   "tiers": {
     "loop": {
-      "green": [],
+      "green": [
+        "AT-010.04",
+        "AT-010.05"
+      ],
       "red": {
         "AT-010.01": {
           "kind": "pending",
@@ -13,14 +16,6 @@
           "phase": "sut-missing"
         },
         "AT-010.03": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-010.04": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-010.05": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -135,7 +130,10 @@
       }
     },
     "integration": {
-      "green": [],
+      "green": [
+        "AT-010.04",
+        "AT-010.05"
+      ],
       "red": {
         "AT-010.01": {
           "kind": "pending",
@@ -146,14 +144,6 @@
           "phase": "sut-missing"
         },
         "AT-010.03": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-010.04": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-010.05": {
           "kind": "pending",
           "phase": "sut-missing"
         },

@@ -6,7 +6,9 @@ import {
   organizationIdField, parseWriteStanding, writePipeline, type AccountWriteRouteInput, type WriteRouteSpec, type WriteRefusalKind,
 } from '../../../../supabase/functions/_shared/write-routes.ts';
 import { createFixtureAdapter as createOrganizationsFixtureAdapter } from '../req-002/_fixture.ts';
-import type { IntakeSnapshotRow, NeedIntakeView, NeedPatch, NeedsSut, NeedWriteOutcome, ProjectNeedRequest, Session } from './_contract.ts';
+import type {
+  IntakeSnapshotRow, NeedIntakeView, NeedPatch, NeedsSut, NeedWriteOutcome, ProjectIdentitySeed, ProjectNeedRequest, Session,
+} from './_contract.ts';
 
 export const requirement = 'req-003' as const;
 const SPEC: WriteRouteSpec<ProjectNeedArgs, AccountWriteRouteInput> = {
@@ -21,6 +23,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createOrganizations
   const emailActors = new Map<string, Actor>();
   const needs = new Map<string, NeedIntakeView>();
   const snapshots: IntakeSnapshotRow[] = [];
+  const identities = new Map<string, ProjectIdentitySeed>();
 
   const start = (args: ProjectNeedArgs): Extract<NeedWriteOutcome, { ok: true }> => {
     const payload = args.p_payload as StartPayload;
@@ -125,8 +128,13 @@ export function createFixtureAdapter(opts: Parameters<typeof createOrganizations
       const need = needs.get(projectId);
       if (need === undefined) return organizations.publicProjectPage(projectId);
       const organization = await organizations.profile(need.organizationId);
+      const identity = identities.get(projectId);
       const result = await publicProjectAnswer(projectId, { source: async () => ({ ok: true, rows: [{
         project_id: projectId, project_name: need.title, organization_name: organization!.name, need_stage: need.stage,
+        assigned_volunteer_id: identity?.volunteer?.accountId ?? null,
+        volunteer_github_handle: identity?.volunteer?.githubHandle ?? null, volunteer_name: identity?.volunteer?.name ?? null,
+        prd_state: identity?.prd?.state ?? null, repo_url: identity?.prd?.repoUrl ?? null,
+        complexity_tier: identity?.scope?.complexityTier ?? null, cause_labels: identity?.scope?.causes ?? [],
       }] }) });
       const answer = { status: result.status, body: JSON.stringify(result.body) };
       return result.status === 200 ? { ok: true, page: result.body, answer } : { ok: false, answer };
@@ -160,10 +168,14 @@ export function createFixtureAdapter(opts: Parameters<typeof createOrganizations
       need.tier2ClassifiedAt ??= new Date(opts.clock.now()).toISOString();
     },
     intakeSnapshots: async (projectId) => structuredClone(snapshots.filter((row) => row.detail.project_id === projectId)),
+    seedProjectIdentityAsOperator: async (projectId, seed) => {
+      if (!needs.has(projectId)) throw new Error('no such project to give an identity');
+      identities.set(projectId, structuredClone(seed));
+    },
   };
   return {
     sut: { needs: sut }, organizations, accounts: inner.accounts, fixtures: inner.fixtures,
-    teardown: async () => { await inner.teardown(); actors.clear(); emailActors.clear(); needs.clear(); snapshots.length = 0; },
+    teardown: async () => { await inner.teardown(); actors.clear(); emailActors.clear(); needs.clear(); snapshots.length = 0; identities.clear(); },
   };
 }
 
