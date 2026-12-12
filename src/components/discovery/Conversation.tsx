@@ -108,6 +108,7 @@ export function Conversation({
   intentRef.current = followRef.current;
   const presented = presentMessages(messages);
   const introAt = presented.findIndex((message) => message.role === "assistant");
+  const request = presented.find((message) => message.role === "user");
   const introLine = intro ? (
     <p data-testid="intro" className="m-0 text-sm text-muted-foreground">
       {intro}
@@ -214,7 +215,7 @@ export function Conversation({
                 </p>
               ))}
               {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
-              {requestChanged && onOpenBrief && message.role === "user" && message.paragraphs[0] === TEXT.source.intake ? (
+              {requestChanged && onOpenBrief && message === request && message.paragraphs[0] === TEXT.source.intake ? (
                 <div data-testid="request-changed" className="mt-2 flex flex-col items-start">
                   <p className="m-0 text-sm text-muted-foreground">{TEXT.requestChanged}</p>
                   <Button

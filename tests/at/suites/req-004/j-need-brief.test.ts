@@ -1003,6 +1003,12 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         await screen.chat.openBriefFromRequest();
         await eventually('Open your brief opens the live brief', () => screen.brief.openVisible(), (open) => open);
         expect(await screen.brief.text(), 'the live brief shows the edited need').toContain(edited);
+        await screen.brief.back();
+        const later = 'Sunday evenings are the priority.';
+        await screen.composer.fill(`${TEXT.source.intake}\n\n${later}`);
+        await screen.composer.press();
+        await eventually('the later reply shows', () => screen.chat.yourText(), (text) => text.includes(later));
+        expect(await screen.chat.requestChangedCount(), 'only the original request points to the brief').toBe(1);
       });
     }
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
