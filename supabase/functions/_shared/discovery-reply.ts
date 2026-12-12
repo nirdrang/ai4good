@@ -340,7 +340,10 @@ export function parseReplyInput(input: unknown, topicIds: readonly string[]): Re
     agreed.push({ topicId, answer });
   }
   const openQuestions = [];
-  for (const item of input.openQuestions) {
+  for (const entry of input.openQuestions) {
+    const item = typeof entry === 'string'
+      ? { topicId: entry, importance: questions.find((question) => question.topicId === entry)?.importance ?? 'needed' }
+      : entry;
     if (!isRecord(item) || !exactKeys(item, ['topicId', 'importance'])) return null;
     const topicId = stringValue(item.topicId);
     if (topicId === null || !known.has(topicId) || !isImportance(item.importance)) return null;
