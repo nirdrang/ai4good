@@ -4,6 +4,8 @@ All Managed Agents pages read today say "status: beta" and need the header `mana
 
 ## What ai4good already decided
 
+Note added in review: d104 (2026-10-30) later moved the PRD chats to the OpenAI Responses format, so any mention below of the chats running on claude-haiku-5-5 describes d103 as first written.
+
 - **Decision d100 (2026-10-23)** in `loop/state/decisions.jsonl` and `loop/items/ai-path/memo.md`: the PRD chats would run as Managed Agents sessions, with the PRD tools on an MCP server that we host as an edge function, and a signed token held in an Anthropic vault. The founder chose this ("I want the harness in the cloud to run the prd tools").
 - **Decision d103 (2026-10-30)** reversed it for the PRD chats. The tool loop now runs in the `prd-message` edge function with the AI SDK and claude-haiku-5-5. Recorded evidence: about 1,800 lines existed only so that Managed Agents could reach back into the backend, and the founder answered "AI sdk". d103 also drops the vault, the MCP tools server, the signed tools token and the tunnel for the chats.
 - The d100 memo kept one point open: "A Managed Agents session can run that job past the 400-second edge function limit". It meant the planning package and long sandbox work. The coordinator and its threads fit that open point, not the PRD chats.

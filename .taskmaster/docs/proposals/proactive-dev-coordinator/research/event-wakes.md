@@ -2,6 +2,8 @@
 
 Research only, 2026-12-12.
 
+Note added in review: this note was written before the runtime was chosen. Where it sets worker budgets in tokens or names other thread runners, the recommended runtime (Managed Agents) uses per-session budgets in US cents instead; see metering.md.
+
 ## What the repo already gives us
 
 - **Turn serialization.** `prd_turns` allows one active turn per chat through a partial unique index (`prd_turns_one_active_idx ... where state in ('admitted','uncertain')`), with a `request_id` unique key for retries (`supabase/migrations/20261024150000_prd_turns.sql`). The coordinator can copy this shape per project.

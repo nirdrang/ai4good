@@ -43,10 +43,10 @@ The repository already tried Managed Agents once. Decision d100 (2026-10-23) put
 | Event wakes | Supabase inbox, one turn per project, pg_cron sweep | Our backend still has to receive every webhook and forward it | Our backend |
 | Ask and resume | Open-asks row; the answer goes to the thread as `user.custom_tool_result` | Same, inside one session | Our own |
 | Fuel stop | Session budget equals the fuel reservation; settle per session | One shared budget per session, no per-thread cap | Our own meter or a gateway |
-| New infrastructure | None beyond Supabase | None, but the callback layer that d103 removed comes back | An always-on host with sandboxes |
+| New infrastructure | Supabase only, plus a GitHub token held in an Anthropic vault so a worker can clone and push | None, but the callback layer that d103 removed comes back; same GitHub token | An always-on host with sandboxes; tokens stay on our host |
 | Risk | Beta APIs on the money path | Beta, one shared sandbox for unrelated items | Most to build and run |
 
-**Recommendation: option A.** It reuses patterns the repo already proved, keeps secrets in edge functions, gives each board item its own sandbox, branch and budget, and uses Managed Agents only where d100 said it fits.
+**Recommendation: option A.** It reuses patterns the repo already proved, gives each board item its own sandbox, branch and budget, and uses Managed Agents only where d100 said it fits. Its cost: a worker that writes code needs a GitHub token inside Managed Agents, which breaks the rule that keys live only in edge functions (decision 8 below). The model key and the fuel ledger stay in edge functions.
 
 ## Recommended first step, pilot sized
 
@@ -54,14 +54,17 @@ The repository already tried Managed Agents once. Decision d100 (2026-10-23) put
 2. **One worker thread type.** Add `start_thread` for one kind of board item, run as a Managed Agents session with a budget equal to its fuel reservation, with the ask tool and resume on answer. Webhooks feed the inbox, and the sweep catches what they drop.
 3. **NGO channel last.** Plain-language questions to the NGO on a phone, capped per week, after the volunteer-facing loop works.
 
-Before step 2, run a spike: one budgeted session that asks, idles, resumes on an answer and reports its list cost. Check that webhook delivery and the session list agree.
+Steps 2 and 3 go past the current pilot, which ends at the confirmed Discovery brief (decision 10). Before step 2, run a spike: one budgeted session that asks, idles, resumes on an answer and reports its list cost. Check that webhook delivery and the session list agree.
 
 ## Decisions the founder owes
 
-1. **Who pays in the pilot.** The 2026-11-27 ruling says the platform pays for pilot AI with no Stripe. This topic assumes NGO-paid fuel. Which holds for the coordinator?
-2. **Provider.** The pilot runs its AI on OpenAI. Managed Agents is Anthropic only. Does the coordinator get an exception, or does it run on OpenAI too?
+1. **Who pays in the pilot.** On 2026-11-27 the founder said "In the pilot the system pays" (recorded in project notes, not yet in `loop/state/decisions.jsonl`). This topic assumes NGO-paid fuel. Which holds for the coordinator?
+2. **Provider.** The same day the founder said "Open AI for the api level since we have free credits." and later "Keep the other ai paths." The PRD chats call their model in the OpenAI format (d104). Managed Agents is Anthropic only. Is the coordinator's worker path one of the other AI paths, or does it run on OpenAI too?
 3. **Runtime shape.** Option A, B or C above.
 4. **Board surface.** Show threads inside Linear through its agent sessions API, only on ai4good's own screens, or both.
 5. **NGO filter.** Does the volunteer or the agent decide what reaches the NGO?
 6. **Disagreement.** Whose side wins when the developer and the NGO disagree?
 7. **Beta on the money path.** Session budgets and Managed Agents are beta, with no zero data retention. Is that acceptable for the pilot?
+8. **A GitHub token at Anthropic.** A Managed Agents worker clones and pushes with a token held in an Anthropic vault. CLAUDE.md says a secret lives only in an edge function's environment, and d102 says "The AI session never pushes to the repository" for the PRD. Allow a narrow, per-repository token for workers, or keep workers read-only and push from our backend?
+9. **Fuel rules.** The PRD's build-fuel design (now parked with RM-66) uses one provider workspace per project, billed figures as truth, and a stop that turns the project's key off. Option A uses one shared workspace, list cost and session budgets. Accept list cost as a provisional figure reconciled later against billed cost? One session per thread, or one per project?
+10. **Pilot scope.** The pilot ends at the confirmed Discovery brief (RM-66 text), and pilot AI cost is bounded by the daily Discovery turn grant. Steps 2 and 3 above go past that. Does the coordinator extend the pilot, or wait for the post-pilot build phase?
