@@ -1,6 +1,6 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
 import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type PersonLine, type TopicPlan } from './discovery-brief.ts';
-import { DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
+import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
@@ -30,7 +30,7 @@ export type DiscoveryModelRequest = {
   reply?: {
     messageId: string; opening: boolean; discoveryFileCount: number;
     answers: DiscoveryAnswer[]; topicIds: string[]; userMessageId: string;
-    fileReports?: string;
+    askedBefore: string[]; fileReports?: string;
   };
 };
 export type DiscoveryModelAnswer =
@@ -282,7 +282,7 @@ async function prepareReply(
       messageId: args.p_settings.assistant_message_id ?? crypto.randomUUID(),
       opening, discoveryFileCount, answers: args.p_settings.answers ?? [], topicIds: [...topicIds],
       userMessageId: args.p_settings.user_message_id ?? '',
-      fileReports,
+      askedBefore: askedQuestionIds(settled.at(-1)?.assistant_ui), fileReports,
     },
   };
   const planning: TopicPlanning | undefined = current === null ? { withTopics, request: {
@@ -406,7 +406,7 @@ async function actReply(
   if (usage === null) return failed('Discovery usage could not be read');
   const declined = plan.brief.document.fit?.verdict === 'declined';
   const tail = replyTail({
-    filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief),
+    filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief, reply),
     ready: declined ? null : plan.ready, brief: snapshotOf(plan.brief), usage,
   });
   const decline = plan.decline === null ? null : discoveryDecline(plan.decline);

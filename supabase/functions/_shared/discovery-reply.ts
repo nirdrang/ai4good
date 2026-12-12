@@ -557,10 +557,22 @@ export function persistedParts(text: string, tail: readonly Record<string, unkno
   return parts;
 }
 
-export function openQuestions(version: BriefVersion): BriefQuestion[] {
+export function askedQuestionIds(ui: unknown): string[] {
+  if (!isRecord(ui) || !Array.isArray(ui.parts)) return [];
+  return ui.parts.flatMap((part) => (
+    isRecord(part) && part.type === 'data-question' && isRecord(part.data) && typeof part.data.id === 'string' ? [part.data.id] : []
+  ));
+}
+
+export function openQuestions(version: BriefVersion, turn: { askedBefore: readonly string[]; answers: readonly DiscoveryAnswer[] }): BriefQuestion[] {
+  const keptOpen = new Set(turn.answers.filter((answer) => !answer.certain).map((answer) => answer.questionId));
   return snapshotOf(version).questions.filter((question) => {
     const topic = version.document.topics[question.topicId];
-    return topic !== undefined && !(topic.state.kind === 'agreed' && topic.needsReview !== true);
+    if (topic === undefined) return false;
+    if (topic.needsReview === true) return true;
+    if (topic.state.kind === 'agreed') return false;
+    if (topic.state.kind !== 'not-sure') return true;
+    return turn.askedBefore.includes(question.id) && !keptOpen.has(question.id);
   });
 }
 
