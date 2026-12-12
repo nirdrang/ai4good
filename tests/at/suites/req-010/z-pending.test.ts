@@ -3,9 +3,6 @@ import { atTest, AtPending } from './_bind.ts';
 const pagePending = (id: string) => async () => {
   throw new AtPending(id, 'sut-missing', 'The project page has not landed.');
 };
-const screenPending = (id: string) => async () => {
-  throw new AtPending(id, 'sut-missing', 'the project page screen design of 2026-12-11 lands in screen build and screen wiring');
-};
 
 atTest('AT-010.01', 'the public status projection is identical for every viewer class', pagePending('AT-010.01'));
 atTest('AT-010.02', "the project assistant is present for the project's NGO account only", pagePending('AT-010.02'));
@@ -30,12 +27,3 @@ atTest('AT-010.20', 'popularity metrics never appear', pagePending('AT-010.20'))
 atTest('AT-010.21', 'fuel and Lovable credit are two distinct displays', pagePending('AT-010.21'));
 atTest('AT-010.22', 'the Lovable credit is read via the monitoring account', pagePending('AT-010.22'));
 atTest('AT-010.23', 'the Lovable slot moves from setup to status, access and top-up', pagePending('AT-010.23'));
-atTest('AT-010.24', 'the workspaces panel shows only for the NGO admin and the assigned volunteer', screenPending('AT-010.24'));
-atTest('AT-010.25', 'during the PRD the NGO sees waiting questions and answers them from the page', screenPending('AT-010.25'));
-atTest('AT-010.26', 'UI Design stays locked with its reason until the PRD is closed, then opens', screenPending('AT-010.26'));
-atTest('AT-010.27', 'before a match the page says no volunteer yet and offers no workspace', screenPending('AT-010.27'));
-atTest('AT-010.28', 'the stage steps mark done, now and not yet for every viewer', screenPending('AT-010.28'));
-atTest('AT-010.29', 'a participant previews the page body anyone sees and returns', screenPending('AT-010.29'));
-atTest('AT-010.30', 'the requirements list appears after the PRD is closed, with must-have progress', screenPending('AT-010.30'));
-atTest('AT-010.31', 'file metadata names the organisation and is the same for every viewer', screenPending('AT-010.31'));
-atTest('AT-010.32', 'controls are 44 px, nothing scrolls sideways, and navigation fits each role', screenPending('AT-010.32'));

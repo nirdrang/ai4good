@@ -1,0 +1,557 @@
+import { expect } from "vitest";
+import type { Viewport } from "../../harness/screen.ts";
+import {
+  PROJECT_PAGE_FILES,
+  PROJECT_PAGE_IDENTITY,
+  PROJECT_PAGE_REQUIREMENTS,
+} from "../../../../design/astra/src/project-page-fixture-data.ts";
+import type { ProjectPageScenario } from "../../../../design/astra/src/project-page-givens.ts";
+import { atTest } from "./_bind.ts";
+import { id, projectPageScreens, testIds, TOUCH, type ProjectPage } from "./_screen.ts";
+
+const withPage = projectPageScreens();
+const SIZES: readonly Viewport[] = ["phone", "desktop"];
+const UI = { surface: "ui", timeoutMs: { loop: 180_000 } } as const;
+const PARTICIPANTS: readonly ProjectPageScenario[] = ["ngo-prd", "volunteer-prd"];
+const OUTSIDERS: readonly ProjectPageScenario[] = ["public-prd", "public-design", "no-role-design"];
+const DESIGN_VIEWERS: readonly ProjectPageScenario[] = [
+  "ngo-design",
+  "volunteer-design",
+  "public-design",
+  "no-role-design",
+  "platform-admin-design",
+];
+const FILE_OPEN = PROJECT_PAGE_FILES.map((file) => `file-open-${file.id}`);
+const SHARED = [
+  testIds.projectTitle,
+  testIds.projectNgo,
+  testIds.projectVolunteer,
+  testIds.projectTier,
+  testIds.projectCauses,
+  testIds.projectSteps,
+  testIds.projectNeed,
+  testIds.requirements,
+  testIds.filesAccessNote,
+] as const;
+
+async function sharedSections(screen: ProjectPage): Promise<string[]> {
+  const texts: string[] = [];
+  for (const testId of SHARED) texts.push(await screen.text(testId));
+  for (const file of PROJECT_PAGE_FILES)
+    texts.push(
+      (await screen.text(`file-${file.id}`))
+        .replace(/\bOpen\b/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    );
+  return texts;
+}
+
+async function privatePartsAbsent(screen: ProjectPage, what: string): Promise<void> {
+  for (const testId of [
+    testIds.workspaces,
+    testIds.ngoWaitingJump,
+    testIds.prdWorkspaceOpen,
+    testIds.prdReadOpen,
+    testIds.designWorkspaceOpen,
+    testIds.filesNgoAdvice,
+    ...FILE_OPEN,
+  ])
+    expect(await screen.count(testId), `${what}: no ${testId}`).toBe(0);
+}
+
+atTest(
+  "AT-010.24",
+  "the workspaces panel shows only for the NGO admin and the assigned volunteer",
+  UI,
+  async (ctx) => {
+    for (const scenario of PARTICIPANTS) {
+      await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
+        expect(await screen.count(testIds.workspaces), `${scenario}: the panel shows`).toBe(1);
+        const panel = await screen.text(testIds.workspaces);
+        expect(panel, `${scenario}: the panel is named`).toContain("Your workspaces");
+        expect(await screen.count(testIds.wsPrd), `${scenario}: the PRD entry`).toBe(1);
+        expect(await screen.count(testIds.wsDesign), `${scenario}: the UI Design entry`).toBe(1);
+        for (const testId of [
+          testIds.wsPrdState,
+          testIds.wsDesignState,
+          testIds.wsPrdLine,
+          testIds.wsDesignLine,
+        ])
+          expect((await screen.text(testId)).trim(), `${scenario}: ${testId} has words`).not.toBe(
+            "",
+          );
+        for (const open of FILE_OPEN)
+          expect(await screen.count(open), `${scenario}: ${open} is present`).toBe(1);
+      });
+    }
+    for (const scenario of OUTSIDERS) {
+      await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
+        await privatePartsAbsent(screen, scenario);
+        expect(await screen.count(testIds.publicPreviewOpen), `${scenario}: no preview`).toBe(0);
+      });
+    }
+    await withPage(
+      ctx,
+      { scenario: "platform-admin-design", viewport: "desktop" },
+      async (screen) => {
+        expect(await screen.count(testIds.workspaces), "platform admin: no panel").toBe(0);
+        expect(
+          await screen.count(testIds.ngoWaitingJump),
+          "platform admin: no waiting control",
+        ).toBe(0);
+        for (const open of FILE_OPEN)
+          expect(await screen.count(open), `platform admin: ${open} is present`).toBe(1);
+      },
+    );
+    let reference: string[] | null = null;
+    for (const scenario of DESIGN_VIEWERS) {
+      await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
+        const texts = await sharedSections(screen);
+        if (reference === null) reference = texts;
+        else expect(texts, `${scenario}: the public sections read the same`).toEqual(reference);
+      });
+    }
+  },
+);
+
+atTest(
+  "AT-010.25",
+  "during the PRD the NGO sees waiting questions and answers them from the page",
+  UI,
+  async (ctx) => {
+    for (const viewport of SIZES) {
+      await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
+        expect(await screen.text(testIds.wsPrdState), `${viewport}: chip`).toBe("Waiting for you");
+        const line = await screen.text(testIds.wsPrdLine);
+        for (const part of ["4 of 9 topics are agreed", "2 questions", "2 days ago"])
+          expect(line, `${viewport}: the PRD line says ${part}`).toContain(part);
+        expect(await screen.text(testIds.prdWorkspaceOpen), `${viewport}: button`).toBe(
+          "Answer Maya's 2 questions",
+        );
+        expect(await screen.text(testIds.ngoWaitingJump), `${viewport}: waiting control`).toContain(
+          "Maya is waiting for 2 answers from you",
+        );
+        await screen.page.click(id(testIds.ngoWaitingJump));
+        await screen.isFocused(testIds.prdWorkspaceOpen, `${viewport}: the control moves focus`);
+        await screen.openPlaceholder(testIds.prdWorkspaceOpen, "The PRD workspace", viewport);
+      });
+    }
+    await withPage(ctx, { scenario: "volunteer-prd", viewport: "phone" }, async (screen) => {
+      expect(await screen.text(testIds.wsPrdState), "volunteer: chip").toBe("Now");
+      const line = await screen.text(testIds.wsPrdLine);
+      expect(line, "volunteer: questions waiting for the NGO").toContain(
+        "2 of your questions wait for Dana",
+      );
+      expect(line, "volunteer: only the volunteer closes").toContain("Only you can close the PRD");
+      expect(await screen.text(testIds.prdWorkspaceOpen), "volunteer: button").toBe(
+        "Open the PRD workspace",
+      );
+      expect(await screen.count(testIds.ngoWaitingJump), "volunteer: no waiting control").toBe(0);
+      await screen.openPlaceholder(testIds.prdWorkspaceOpen, "The PRD workspace", "volunteer");
+    });
+    await withPage(ctx, { scenario: "ngo-prd-caught-up", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.wsPrdState), "caught up: chip").toBe("Now");
+      expect(await screen.text(testIds.wsPrdLine), "caught up: line").toContain(
+        "No question waits for your answer",
+      );
+      expect(await screen.text(testIds.prdWorkspaceOpen), "caught up: button").toBe(
+        "Open the PRD workspace",
+      );
+      expect(await screen.count(testIds.ngoWaitingJump), "caught up: no waiting control").toBe(0);
+    });
+  },
+);
+
+atTest(
+  "AT-010.26",
+  "UI Design stays locked with its reason until the PRD is closed, then opens",
+  UI,
+  async (ctx) => {
+    for (const [scenario, closer] of [
+      ["ngo-prd", "Maya closes the PRD"],
+      ["volunteer-prd", "you close the PRD"],
+    ] as const) {
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        expect(await screen.text(testIds.wsDesignState), `${scenario}: locked`).toBe("Locked");
+        expect(await screen.text(testIds.wsDesignLine), `${scenario}: who opens it`).toContain(
+          closer,
+        );
+        expect(
+          await screen.page.attribute(id(testIds.designWorkspaceOpen), "disabled"),
+          `${scenario}: the locked button stays focusable`,
+        ).toBeNull();
+        expect(await screen.count(testIds.wsDesignLockedNote), `${scenario}: no note yet`).toBe(0);
+        await screen.page.click(id(testIds.designWorkspaceOpen));
+        await screen.shows(id(testIds.wsDesignLockedNote), `${scenario}: pressing explains`);
+        expect(await screen.text(testIds.wsDesignLockedNote), `${scenario}: the reason`).toContain(
+          closer,
+        );
+        expect(await screen.count(testIds.placeholderDialog), `${scenario}: nothing opens`).toBe(0);
+      });
+    }
+    for (const viewport of SIZES) {
+      await withPage(ctx, { scenario: "ngo-design", viewport }, async (screen) => {
+        const design = await screen.page.box(id(testIds.wsDesign));
+        const prd = await screen.page.box(id(testIds.wsPrd));
+        expect(design!.y, `${viewport}: UI Design comes first`).toBeLessThan(prd!.y);
+        expect(await screen.text(testIds.wsDesignState), `${viewport}: chip`).toBe(
+          "Waiting for you",
+        );
+        expect(await screen.text(testIds.wsDesignLine), `${viewport}: screens`).toContain(
+          "2 of 6 screens are signed off",
+        );
+        expect(await screen.text(testIds.designWorkspaceOpen), `${viewport}: button`).toBe(
+          "Review Maya's screens",
+        );
+        expect(await screen.text(testIds.ngoWaitingJump), `${viewport}: waiting control`).toContain(
+          "about 1 screen",
+        );
+        await screen.page.click(id(testIds.ngoWaitingJump));
+        await screen.isFocused(testIds.designWorkspaceOpen, `${viewport}: control moves focus`);
+        expect(await screen.text(testIds.wsPrdState), `${viewport}: PRD closed`).toBe("Closed");
+        expect(await screen.text(testIds.wsPrdLine), `${viewport}: close date`).toContain(
+          "9 December",
+        );
+        await screen.openPlaceholder(testIds.designWorkspaceOpen, "UI Design", viewport);
+        await screen.openPlaceholder(testIds.prdReadOpen, "The closed PRD", viewport);
+      });
+    }
+    await withPage(
+      ctx,
+      { scenario: "ngo-design-caught-up", viewport: "desktop" },
+      async (screen) => {
+        expect(await screen.text(testIds.wsDesignState), "caught up: chip").toBe("Now");
+        expect(await screen.count(testIds.ngoWaitingJump), "caught up: no control").toBe(0);
+      },
+    );
+    await withPage(ctx, { scenario: "volunteer-design", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.wsDesignState), "volunteer: chip").toBe("Now");
+      expect(await screen.text(testIds.designWorkspaceOpen), "volunteer: button").toBe(
+        "Open UI Design",
+      );
+    });
+  },
+);
+
+atTest(
+  "AT-010.27",
+  "before a match the page says no volunteer yet and offers no workspace",
+  UI,
+  async (ctx) => {
+    for (const viewport of SIZES) {
+      await withPage(ctx, { scenario: "ngo-looking", viewport }, async (screen) => {
+        expect(await screen.text(testIds.projectVolunteer), `${viewport}: volunteer slot`).toBe(
+          "Not matched yet",
+        );
+        expect(await screen.count(testIds.projectRepoEmpty), `${viewport}: repo empty`).toBe(1);
+        expect(await screen.count(testIds.projectRepoLink), `${viewport}: no repo link`).toBe(0);
+        for (const button of [
+          testIds.prdWorkspaceOpen,
+          testIds.prdReadOpen,
+          testIds.designWorkspaceOpen,
+        ])
+          expect(await screen.count(button), `${viewport}: no ${button}`).toBe(0);
+        expect(await screen.text(testIds.wsPrdState), `${viewport}: PRD state`).toBe("Not started");
+        expect(await screen.text(testIds.wsPrdLine), `${viewport}: PRD line`).toContain(
+          "when a volunteer accepts",
+        );
+        expect(await screen.text(testIds.wsDesignState), `${viewport}: design state`).toBe(
+          "Locked",
+        );
+        expect(await screen.text(testIds.wsDesignLine), `${viewport}: design line`).toContain(
+          "Opens when your volunteer closes the PRD",
+        );
+        expect(await screen.text(testIds.workspacesPrivateNote), `${viewport}: note`).toContain(
+          "Only you see this part until a volunteer is matched",
+        );
+        expect(await screen.count(testIds.ngoWaitingJump), `${viewport}: no waiting`).toBe(0);
+      });
+    }
+  },
+);
+
+const NOW_STEP = { looking: "matched", prd: "prd", design: "design" } as const;
+const STEPS = ["posted", "discovery", "matched", "prd", "design", "build"] as const;
+const STATUS = {
+  looking: "Looking for a volunteer",
+  prd: "Writing the requirements (PRD)",
+  design: "Designing the screens",
+} as const;
+
+atTest(
+  "AT-010.28",
+  "the stage steps mark done, now and not yet for every viewer",
+  UI,
+  async (ctx) => {
+    const runs: [ProjectPageScenario, keyof typeof NOW_STEP][] = [
+      ["ngo-looking", "looking"],
+      ["public-looking", "looking"],
+      ["ngo-prd", "prd"],
+      ["volunteer-prd", "prd"],
+      ["public-prd", "prd"],
+      ["ngo-design", "design"],
+      ["public-design", "design"],
+    ];
+    for (const [scenario, stage] of runs) {
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        const now = STEPS.indexOf(NOW_STEP[stage]);
+        expect(
+          await screen.page.count([{ testId: testIds.projectSteps }, { role: "listitem" }]),
+          `${scenario}: six steps`,
+        ).toBe(6);
+        let current = 0;
+        for (const [index, step] of STEPS.entries()) {
+          const chain = id(`step-${step}`);
+          const words = index < now ? ", done" : index === now ? ", now" : ", not yet";
+          expect(await screen.page.text(chain), `${scenario}: ${step} says${words}`).toContain(
+            words,
+          );
+          if ((await screen.page.attribute(chain, "aria-current")) === "step") current += 1;
+        }
+        expect(current, `${scenario}: exactly one current step`).toBe(1);
+        expect(
+          await screen.page.attribute(id(`step-${NOW_STEP[stage]}`), "aria-current"),
+          `${scenario}: the current step`,
+        ).toBe("step");
+        const matched = await screen.page.text(id("step-matched"));
+        expect(matched, `${scenario}: the match step`).toContain(
+          stage === "looking" ? "Looking for a volunteer" : "Volunteer matched",
+        );
+        expect(await screen.text(testIds.projectStatus), `${scenario}: chip`).toBe(STATUS[stage]);
+      });
+    }
+  },
+);
+
+atTest(
+  "AT-010.29",
+  "a participant previews the page body anyone sees and returns",
+  UI,
+  async (ctx) => {
+    let publicTexts: string[] = [];
+    await withPage(ctx, { scenario: "public-prd", viewport: "phone" }, async (screen) => {
+      publicTexts = await sharedSections(screen);
+    });
+    for (const viewport of SIZES) {
+      await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
+        expect(await screen.text(testIds.publicScopeNote), `${viewport}: scope note`).toContain(
+          "Everything here is public except Your workspaces, the reminder to answer, and opening the files",
+        );
+        await screen.page.click(id(testIds.publicPreviewOpen));
+        await screen.shows(id(testIds.publicPreviewNotice), `${viewport}: the notice shows`);
+        expect(await screen.text(testIds.publicPreviewNotice), `${viewport}: notice`).toContain(
+          "The brief, file names and descriptions are public",
+        );
+        await privatePartsAbsent(screen, `${viewport} preview`);
+        expect(await screen.count(testIds.accountButton), `${viewport}: own account stays`).toBe(1);
+        expect(await sharedSections(screen), `${viewport}: the body anyone sees`).toEqual(
+          publicTexts,
+        );
+        await screen.page.click(id(testIds.publicPreviewExit));
+        await screen.gone(id(testIds.publicPreviewNotice), `${viewport}: the preview ends`);
+        await screen.isFocused(testIds.publicPreviewOpen, `${viewport}: focus returns`);
+        expect(await screen.count(testIds.workspaces), `${viewport}: own view back`).toBe(1);
+        if (screen.phone) {
+          await screen.page.click(id(testIds.publicPreviewOpen));
+          await screen.shows(id(testIds.publicPreviewNotice), "phone: preview again");
+          await screen.page.click(id(testIds.headerBack));
+          await screen.gone(
+            id(testIds.publicPreviewNotice),
+            "phone: header Back leaves the preview",
+          );
+          await screen.isFocused(testIds.publicPreviewOpen, "phone: focus returns after Back");
+        }
+      });
+    }
+    await withPage(ctx, { scenario: "volunteer-prd", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.publicScopeNote), "volunteer: scope note").toContain(
+        "Everything here is public except Your workspaces and opening the files",
+      );
+    });
+  },
+);
+
+atTest(
+  "AT-010.30",
+  "the requirements list appears after the PRD is closed, with must-have progress",
+  UI,
+  async (ctx) => {
+    for (const scenario of ["ngo-looking", "ngo-prd", "public-prd"] as const) {
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        expect(await screen.text(testIds.requirementsEmpty), `${scenario}: empty state`).toContain(
+          "when the volunteer closes the PRD",
+        );
+        expect(await screen.count(testIds.requirementsList), `${scenario}: no list`).toBe(0);
+      });
+    }
+    let reference: string | null = null;
+    for (const scenario of DESIGN_VIEWERS) {
+      await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
+        const items = [{ testId: testIds.requirementsList }, { role: "listitem" }];
+        expect(await screen.page.count(items), `${scenario}: every requirement`).toBe(
+          PROJECT_PAGE_REQUIREMENTS.length,
+        );
+        for (const [index, requirement] of PROJECT_PAGE_REQUIREMENTS.entries()) {
+          const text = await screen.page.text(id(`requirement-r${index + 1}`));
+          expect(text, `${scenario}: title`).toContain(requirement.title);
+          expect(text, `${scenario}: priority in words`).toContain(
+            requirement.priority === "must" ? "Must have" : "Nice to have",
+          );
+          expect(text, `${scenario}: status`).toContain("Not started");
+        }
+        expect(await screen.text(testIds.requirementsProgress), `${scenario}: progress`).toBe(
+          "0 of 5 must-haves done",
+        );
+        const section = await screen.text(testIds.requirements);
+        if (reference === null) reference = section;
+        else expect(section, `${scenario}: the same for every viewer`).toBe(reference);
+      });
+    }
+  },
+);
+
+atTest(
+  "AT-010.31",
+  "file metadata names the organisation and is the same for every viewer",
+  UI,
+  async (ctx) => {
+    const opens = { "ngo-design": true, "volunteer-design": true, "platform-admin-design": true };
+    for (const scenario of DESIGN_VIEWERS) {
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        for (const file of PROJECT_PAGE_FILES) {
+          const text = await screen.page.text(id(`file-${file.id}`));
+          for (const part of [
+            file.name,
+            file.type,
+            file.description,
+            "28 November",
+            "added by the kitchen",
+          ])
+            expect(text, `${scenario}: ${file.id} shows ${part}`).toContain(part);
+          for (const person of ["Dana", "Okonkwo", "Maya"])
+            expect(text, `${scenario}: ${file.id} names no person`).not.toContain(person);
+          expect(await screen.count(`file-open-${file.id}`), `${scenario}: Open`).toBe(
+            scenario in opens ? 1 : 0,
+          );
+        }
+        expect(await screen.text(testIds.filesAccessNote), `${scenario}: who opens`).toContain(
+          "Only the kitchen, its volunteer and ai4good can open the files",
+        );
+        expect(await screen.text(testIds.projectNeed), `${scenario}: the need`).toContain(
+          PROJECT_PAGE_IDENTITY.need.text,
+        );
+        expect(await screen.count(testIds.discoveryBriefOpen), `${scenario}: brief`).toBe(1);
+        expect(await screen.count(testIds.filesNgoAdvice), `${scenario}: advice`).toBe(
+          scenario === "ngo-design" ? 1 : 0,
+        );
+        if (scenario === "public-design")
+          await screen.openPlaceholder(testIds.discoveryBriefOpen, "The brief", scenario);
+      });
+    }
+    await withPage(ctx, { scenario: "ngo-prd", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.filesNgoAdvice), "the NGO's advice").toContain(
+        "Add only files without real names or private details",
+      );
+      await screen.openPlaceholder("file-open-rota", PROJECT_PAGE_FILES[0]!.name, "file Open");
+    });
+  },
+);
+
+async function controlsFit(screen: ProjectPage, where: string): Promise<void> {
+  for (const role of ["button", "link"]) {
+    await screen.everyRole(role, async (chain, index) => {
+      if (!(await screen.page.visible(chain))) return;
+      const testId = await screen.page.attribute(chain, "data-testid");
+      const box = await screen.page.box(chain);
+      expect(
+        box?.height ?? 0,
+        `${where}: ${role} ${testId ?? index} is ${TOUCH} px high`,
+      ).toBeGreaterThanOrEqual(TOUCH);
+      await screen.withinWidth(chain, `${where}: ${role} ${testId ?? index}`);
+    });
+  }
+  for (const section of [
+    testIds.projectIdentity,
+    testIds.projectSteps,
+    testIds.projectNeed,
+    testIds.requirements,
+    testIds.referenceFiles,
+  ])
+    await screen.withinWidth(id(section), `${where}: ${section}`);
+}
+
+const HOME = {
+  "ngo-prd": { nav: testIds.navProjects, title: "Your projects" },
+  "volunteer-prd": { nav: testIds.navWork, title: "Your work" },
+  "public-design": { nav: testIds.navPublicList, title: "Public projects" },
+} as const;
+
+atTest(
+  "AT-010.32",
+  "controls are 44 px, nothing scrolls sideways, and navigation fits each role",
+  UI,
+  async (ctx) => {
+    for (const viewport of SIZES) {
+      for (const scenario of [
+        "ngo-prd",
+        "volunteer-prd",
+        "ngo-design",
+        "ngo-looking",
+        "public-design",
+        "platform-admin-design",
+      ] as const) {
+        await withPage(ctx, { scenario, viewport }, async (screen) => {
+          await controlsFit(screen, `${viewport} ${scenario}`);
+          if (scenario === "ngo-prd") {
+            await screen.page.click(id(testIds.designWorkspaceOpen));
+            await screen.page.click(id(testIds.publicPreviewOpen));
+            await controlsFit(screen, `${viewport} ${scenario} preview`);
+          }
+        });
+      }
+      for (const [scenario, home] of Object.entries(HOME) as [
+        keyof typeof HOME,
+        (typeof HOME)[keyof typeof HOME],
+      ][]) {
+        await withPage(ctx, { scenario, viewport }, async (screen) => {
+          await screen.openPlaceholder(
+            screen.phone ? testIds.headerBack : home.nav,
+            home.title,
+            `${viewport} ${scenario}`,
+          );
+        });
+      }
+      await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
+        const page = screen.page;
+        await page.click(id(testIds.accountButton));
+        await screen.shows(id(testIds.accountDialog), `${viewport}: Account opens`);
+        await screen.isFocused(testIds.accountSignOut, `${viewport}: focus moves into the dialog`);
+        await page.press(id(testIds.accountClose), "Tab");
+        await screen.isFocused(
+          testIds.accountSignOut,
+          `${viewport}: Tab wraps to the first button`,
+        );
+        await page.press(id(testIds.accountSignOut), "Shift+Tab");
+        await screen.isFocused(testIds.accountClose, `${viewport}: Shift+Tab wraps to the last`);
+        await page.press(id(testIds.accountClose), "Escape");
+        await screen.gone(id(testIds.accountDialog), `${viewport}: Escape closes the dialog`);
+        await screen.isFocused(testIds.accountButton, `${viewport}: focus back on Account`);
+
+        await page.scrollIntoView(id(FILE_OPEN[1]!));
+        await page.click(id(testIds.accountButton));
+        await screen.shows(id(testIds.accountDialog), `${viewport}: Account opens again`);
+        await page.click(id(testIds.accountSignOut));
+        await screen.shows(id(testIds.signedOutNotice), `${viewport}: the signed-out notice`);
+        await screen.isFocused(testIds.headerSignIn, `${viewport}: focus on Sign in`);
+        await privatePartsAbsent(screen, `${viewport} signed out`);
+        expect(await screen.count(testIds.accountDialog), `${viewport}: dialog closed`).toBe(0);
+        const notice = await page.box(id(testIds.signedOutNotice));
+        expect(notice!.y, `${viewport}: the page shows from the top`).toBeLessThan(
+          screen.size.height / 2,
+        );
+        expect(notice!.y, `${viewport}: the notice is on screen`).toBeGreaterThanOrEqual(0);
+      });
+    }
+  },
+);
