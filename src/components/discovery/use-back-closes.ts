@@ -24,7 +24,7 @@ function leave(): void {
   });
 }
 
-if (marker() !== undefined) leave();
+if (typeof history !== "undefined" && marker() !== undefined) leave();
 
 export function leaveTo(hash: string): void {
   if (marker() === undefined) location.hash = hash;
