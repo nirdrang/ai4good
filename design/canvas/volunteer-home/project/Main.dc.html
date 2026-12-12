@@ -26,7 +26,8 @@ button,a,input,textarea,label{scroll-margin:16px}
 
   <header style="{{headerStyle}}">
     <div style="flex:0 0 auto;display:flex;flex-direction:column;gap:1px">
-      <span style="font-size:16px;line-height:20px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}"><button type="button" data-testid="header-home" onClick="{{goHome}}" aria-label="ai4good, Your work" style="min-height:44px;padding:0;border:none;background:transparent;cursor:pointer;text-align:left;font-size:16px;line-height:20px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</button></sc-if>
+      <sc-if value="{{viewSignedOut}}" hint-placeholder-val="{{ false }}"><span style="font-size:16px;line-height:20px;font-weight:700;letter-spacing:.02em;color:#166534">ai4good</span></sc-if>
       <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;line-height:18px;color:#475569">Volunteer</span></sc-if>
     </div>
     <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
@@ -72,7 +73,7 @@ button,a,input,textarea,label{scroll-margin:16px}
                 </div>
                 <span data-testid="invitation-answer-by" style="font-size:15px;font-weight:600;color:#0f172a">Read the brief and answer by 17 December 2026 (6 days left).</span>
                 <span style="font-size:14px;line-height:20px;color:#475569">ai4good matched you on 10 December and emailed you. You accept or decline on the invitation page.</span>
-                <button type="button" data-testid="invitation-open" onClick="{{openInvitation}}" style="{{primaryBtn}}">Read the invitation</button>
+                <button type="button" data-testid="invitation-open" onClick="{{openInvitation}}" style="{{primaryBtn}}">Read and answer the invitation</button>
               </section>
             </sc-if>
 
@@ -80,9 +81,9 @@ button,a,input,textarea,label{scroll-margin:16px}
               <section data-testid="project-card" data-testkey="volunteer-shift-scheduling" aria-labelledby="proj-title" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px">
                 <div style="display:flex;flex-direction:column;gap:4px">
                   <span style="font-size:13px;font-weight:600;color:#475569">Your project</span>
-                  <h2 id="proj-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700">Volunteer shift scheduling</h2>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><h2 id="proj-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700">Volunteer shift scheduling</h2><sc-if value="{{showReadAnswers}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="project-unread-badge" onClick="{{openAnswers}}" aria-label="{{unreadBadgeLabel}}" style="min-height:32px;border:none;cursor:pointer;font-size:13px;font-weight:700;color:#ffffff;background:#1d4ed8;border-radius:999px;padding:3px 12px">{{unreadBadge}}</button></sc-if></div>
                   <span style="font-size:15px;color:#334155">Harbor Community Kitchen</span>
-                  <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/harbor-volunteer-scheduling" target="_blank" rel="noopener" style="{{linkStyle}};align-self:flex-start">Code on GitHub<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
+                  <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/harbor-volunteer-scheduling" target="_blank" rel="noopener" style="{{linkStyle}};align-self:flex-start">Code on GitHub<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
                 </div>
                 <ol data-testid="project-stage" aria-label="Project steps" style="margin:0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap">
                   <li data-testid="project-stage-prd" aria-current="{{prdCurrent}}" style="{{prdStepStyle}}">{{prdStepText}}</li>
@@ -100,13 +101,18 @@ button,a,input,textarea,label{scroll-margin:16px}
                   </sc-if>
                 </div>
                 <div style="{{actionsRow}}">
-                  <button type="button" data-testid="project-open-prd" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdBtnText}}</button>
+                  <sc-if value="{{prdFirst}}" hint-placeholder-val="{{ true }}">
+                    <button type="button" data-testid="project-open-prd" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdBtnText}}</button>
+                  </sc-if>
                   <div style="display:flex;flex-direction:column;gap:4px">
                     <button type="button" data-testid="project-open-design" onClick="{{openDesign}}" aria-disabled="{{designAriaDisabled}}" aria-describedby="design-lock-note" style="{{designBtnStyle}}">Open UI Design</button>
                     <sc-if value="{{designLocked}}" hint-placeholder-val="{{ true }}">
-                      <span id="design-lock-note" data-testid="project-design-locked" style="font-size:13px;line-height:18px;color:#475569">Opens when you close the PRD.</span>
+                      <span id="design-lock-note" data-testid="project-design-locked" role="status" style="{{lockNoteStyle}}">{{lockNoteText}}</span>
                     </sc-if>
                   </div>
+                  <sc-if value="{{inDesignStage}}" hint-placeholder-val="{{ false }}">
+                    <button type="button" data-testid="project-open-prd" onClick="{{openPrd}}" style="{{prdBtnStyle}}">{{prdBtnText}}</button>
+                  </sc-if>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px 16px">
                   <button type="button" data-testid="project-page-link" onClick="{{openProjectPage}}" style="{{linkBtn}}">Project page</button>
@@ -129,7 +135,7 @@ button,a,input,textarea,label{scroll-margin:16px}
               <span aria-hidden="true" style="width:48px;height:48px;border-radius:999px;background:#dcfce7;color:#166534;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto">MC</span>
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
                 <h2 id="profile-title" style="margin:0;font-size:17px;line-height:22px;font-weight:700">Maya Chen</h2>
-                <a data-testid="profile-github" href="https://github.com/mayachen-dev" target="_blank" rel="noopener" style="{{linkStyle}}">github.com/mayachen-dev<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
+                <a data-testid="profile-github" href="https://github.com/mayachen-dev" target="_blank" rel="noopener" style="{{linkStyle}}">github.com/mayachen-dev<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
               </div>
             </div>
             <dl data-testid="profile-github-stats" style="margin:0;display:flex;flex-direction:column;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px">
@@ -152,7 +158,7 @@ button,a,input,textarea,label{scroll-margin:16px}
               <span data-testid="profile-hours" style="font-size:14px">{{hoursText}}</span>
             </div>
             <sc-if value="{{hasBio}}" hint-placeholder-val="{{ true }}">
-              <p data-testid="profile-bio" style="margin:0;font-size:14px;line-height:20px;color:#334155">{{bio}}</p>
+              <p data-testid="profile-bio" style="margin:0;overflow-wrap:anywhere;font-size:14px;line-height:20px;color:#334155">{{bio}}</p>
             </sc-if>
             <span data-testid="profile-private-note" style="font-size:13px;line-height:18px;color:#475569">Only ai4good sees this profile. It is not public.</span>
             <button type="button" data-testid="profile-edit" onClick="{{openProfile}}" style="{{secondaryBtn}}">Edit your profile</button>
@@ -165,7 +171,7 @@ button,a,input,textarea,label{scroll-margin:16px}
         <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
           <button type="button" data-testid="profile-back" onClick="{{goHome}}" style="height:44px;padding:0 10px 0 4px;margin:-4px 0 8px;border:none;background:transparent;color:#0f172a;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Your work</button>
         </sc-if>
-        <form data-testid="profile-form" onSubmit="{{saveProfile}}" novalidate="novalidate" style="{{formCard}}">
+        <form data-testid="profile-form" ref="{{setForm}}" onFocus="{{noteFocus}}" onSubmit="{{saveProfile}}" novalidate="novalidate" style="{{formCard}}">
           <div style="display:flex;flex-direction:column;gap:4px">
             <h1 ref="{{setHeading}}" tabindex="-1" style="{{h1Style}}">Your profile</h1>
             <p style="margin:0;font-size:15px;line-height:22px;color:#475569">ai4good uses this to match you with a project. Only ai4good sees it.</p>
@@ -176,16 +182,16 @@ button,a,input,textarea,label{scroll-margin:16px}
             </div>
           </sc-if>
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
-            <span style="font-size:14px;font-weight:700">From GitHub: mayachen-dev</span>
+            <span style="font-size:14px;font-weight:700">From GitHub: <a data-testid="profile-form-github" href="https://github.com/mayachen-dev" target="_blank" rel="noopener" style="position:relative;display:inline-flex;align-items:center;min-height:44px">mayachen-dev<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a></span>
             <span style="font-size:14px;line-height:20px;color:#334155">42 repositories · 1,284 contributions this year · TypeScript, Python</span>
             <span style="font-size:13px;line-height:18px;color:#475569">We read these from your public GitHub profile. You change them on GitHub, not here.</span>
           </div>
 
-          <fieldset style="border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
+          <fieldset style="border:none;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px">
             <legend style="padding:0;margin-bottom:8px;font-size:15px;font-weight:700">Skills</legend>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <sc-for list="{{draftSkills}}" as="s" hint-placeholder-count="3">
-                <span data-testid="profile-form-skill" data-testkey="{{s.key}}" style="display:inline-flex;align-items:center;gap:2px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:0 2px 0 12px;font-size:14px">{{s.label}}<button type="button" data-testid="profile-form-skill-remove" data-testkey="{{s.key}}" aria-label="{{s.removeLabel}}" onClick="{{s.remove}}" style="width:36px;height:36px;border:none;background:transparent;border-radius:999px;cursor:pointer;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+                <span data-testid="profile-form-skill" data-testkey="{{s.key}}" style="display:inline-flex;align-items:center;gap:2px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;min-width:0;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:0 2px 0 12px;font-size:14px">{{s.label}}<button type="button" data-testid="profile-form-skill-remove" data-testkey="{{s.key}}" aria-label="{{s.removeLabel}}" onClick="{{s.remove}}" style="width:44px;height:44px;border:none;background:transparent;border-radius:999px;cursor:pointer;color:#334155;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
               </sc-for>
             </div>
             <label for="skill-input" style="font-size:14px;color:#334155">Add a skill (up to 40 characters)</label>
@@ -194,14 +200,20 @@ button,a,input,textarea,label{scroll-margin:16px}
               <button type="button" data-testid="profile-form-skill-add" onClick="{{addSkill}}" style="{{secondaryBtn}}">Add</button>
             </div>
             <sc-if value="{{skillNote}}" hint-placeholder-val="{{ false }}">
-              <span id="skills-note" data-testid="profile-form-skill-note" role="status" style="font-size:14px;color:#475569">{{skillNote}}</span>
+              <span id="skills-note" data-testid="profile-form-skill-note" role="status" style="{{skillNoteStyle}}">{{skillNote}}</span>
             </sc-if>
             <sc-if value="{{skillsError}}" hint-placeholder-val="{{ false }}">
               <span id="skills-error" data-testid="profile-form-skills-error" style="font-size:14px;color:#b91c1c">{{skillsError}}</span>
             </sc-if>
           </fieldset>
 
-          <fieldset style="border:none;margin:0;padding:0">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="hours-input" style="font-size:15px;font-weight:700">Hours a week you can give</label>
+            <input id="hours-input" ref="{{setHoursInput}}" data-testid="profile-form-hours" type="number" inputmode="numeric" min="1" max="40" value="{{draftHours}}" onInput="{{typeHours}}" aria-invalid="{{hoursInvalid}}" aria-describedby="hours-help" style="{{hoursInputStyle}}">
+            <span id="hours-help" data-testid="profile-form-hours-help" style="{{hoursHelpStyle}}">{{hoursHelp}}</span>
+          </div>
+
+          <fieldset style="border:none;margin:0;padding:0;min-width:0">
             <legend style="padding:0;margin-bottom:4px;font-size:15px;font-weight:700">Causes you care about (optional)</legend>
             <p style="margin:0 0 8px;font-size:14px;line-height:20px;color:#475569">Pick from the causes our NGOs work on.</p>
             <div style="{{causesGrid}}">
@@ -211,11 +223,6 @@ button,a,input,textarea,label{scroll-margin:16px}
             </div>
           </fieldset>
 
-          <div style="display:flex;flex-direction:column;gap:6px">
-            <label for="hours-input" style="font-size:15px;font-weight:700">Hours a week you can give</label>
-            <input id="hours-input" ref="{{setHoursInput}}" data-testid="profile-form-hours" type="number" inputmode="numeric" min="1" max="40" value="{{draftHours}}" onInput="{{typeHours}}" aria-invalid="{{hoursInvalid}}" aria-describedby="hours-help" style="{{hoursInputStyle}}">
-            <span id="hours-help" data-testid="profile-form-hours-help" style="{{hoursHelpStyle}}">{{hoursHelp}}</span>
-          </div>
 
           <div style="display:flex;flex-direction:column;gap:6px">
             <label for="bio-input" style="font-size:15px;font-weight:700">About you (optional)</label>
@@ -223,17 +230,7 @@ button,a,input,textarea,label{scroll-margin:16px}
             <span id="bio-count" data-testid="profile-form-bio-count" style="font-size:13px;color:#475569">{{bioCount}}</span>
           </div>
 
-          <sc-if value="{{confirmingCancel}}" hint-placeholder-val="{{ false }}">
-            <div data-testid="profile-form-discard" role="alertdialog" aria-labelledby="discard-q" onKeyDown="{{discardKey}}" style="background:#fffbeb;border:1px solid #f59e0b;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px">
-              <span id="discard-q" style="font-size:15px;font-weight:600;color:#78350f">Discard your profile changes?</span>
-              <span style="font-size:14px;line-height:20px;color:#78350f">{{discardText}}</span>
-              <div style="display:flex;flex-wrap:wrap;gap:8px">
-                <button type="button" data-testid="profile-form-discard-yes" onClick="{{discard}}" style="{{secondaryBtn}}">Discard changes</button>
-                <button type="button" data-testid="profile-form-discard-no" ref="{{setKeepEditing}}" onClick="{{keepEditing}}" style="{{primaryBtnSmall}}">Keep editing</button>
-              </div>
-            </div>
-          </sc-if>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <div style="{{saveRowStyle}}">
             <button type="submit" data-testid="profile-form-save" ref="{{setSaveBtn}}" style="{{primaryBtnSmall}}">Save profile</button>
             <button type="button" data-testid="profile-form-cancel" onClick="{{cancelProfile}}" style="{{secondaryBtn}}">Cancel</button>
           </div>
@@ -252,8 +249,15 @@ button,a,input,textarea,label{scroll-margin:16px}
               <button type="button" data-testid="next-screen-decline" onClick="{{simDecline}}" style="{{secondaryBtn}}">Act as if I declined</button>
             </div>
           </sc-if>
-          <sc-if value="{{stubPrdOpen}}" hint-placeholder-val="{{ false }}">
-            <button type="button" data-testid="next-screen-close-prd" onClick="{{simClosePrd}}" style="{{secondaryBtn}}">Act as if I closed the PRD</button>
+          <sc-if value="{{stubPrdActions}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-if value="{{stubReadAnswers}}" hint-placeholder-val="{{ false }}">
+                <button type="button" data-testid="next-screen-read-answers" onClick="{{simReadAnswers}}" style="{{secondaryBtn}}">Act as if I read the answers</button>
+              </sc-if>
+              <sc-if value="{{stubPrdOpen}}" hint-placeholder-val="{{ false }}">
+                <button type="button" data-testid="next-screen-close-prd" onClick="{{simClosePrd}}" style="{{secondaryBtn}}">Act as if I closed the PRD</button>
+              </sc-if>
+            </div>
           </sc-if>
           <button type="button" data-testid="next-screen-back" onClick="{{goHome}}" style="{{secondaryBtn}}">Back to Your work</button>
         </div>
@@ -269,6 +273,17 @@ button,a,input,textarea,label{scroll-margin:16px}
     </div>
   </div>
 
+  <sc-if value="{{confirmingCancel}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{keepEditing}}" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
+    <div data-testid="profile-form-discard" role="alertdialog" aria-modal="true" aria-labelledby="discard-q" tabindex="-1" ref="{{setDiscard}}" onKeyDown="{{discardKey}}" style="{{discardStyle}}">
+      <span id="discard-q" style="font-size:17px;font-weight:700;color:#0f172a">Discard your profile changes?</span>
+      <span style="font-size:15px;line-height:22px;color:#334155">{{discardText}}</span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" data-testid="profile-form-discard-yes" onClick="{{discard}}" style="{{secondaryBtn}}">Discard changes</button>
+        <button type="button" data-testid="profile-form-discard-no" ref="{{setKeepEditing}}" onClick="{{keepEditing}}" style="{{primaryBtnSmall}}">Keep editing</button>
+      </div>
+    </div>
+  </sc-if>
   <sc-if value="{{account}}" hint-placeholder-val="{{ false }}">
     <div onClick="{{closeAccount}}" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
     <div data-testid="account-dialog" role="dialog" aria-modal="true" aria-labelledby="acct-title" ref="{{setDialog}}" onKeyDown="{{dialogKey}}" style="{{dialogStyle}}">
@@ -307,7 +322,7 @@ class Component extends DCLogic {
       view: start === 'profile' ? 'profile' : 'home',
       profile,
       draft: null, errors: {}, submitted: false, skillInput: '',
-      confirmingCancel: false, pending: null, banner: null, stub: null, account: false, signedOut: false, answersSeen: false, skillNote: null,
+      prdStarted: start !== 'invited', confirmingCancel: false, pending: null, banner: null, stub: null, account: false, signedOut: false, answersSeen: false, skillNote: null,
       questions: start === 'design' ? { fresh: 0, waiting: 0, answered: 5 } : start === 'prd' ? { fresh: 2, waiting: 1, answered: 2 } : { fresh: 0, waiting: 0, answered: 0 }
     };
     this.r = {};
@@ -328,6 +343,7 @@ class Component extends DCLogic {
     if (this.focusSummary && this.r.summary) { this.focusSummary = false; this.r.summary.focus(); }
     if (this.focusKeep && this.r.keepEditing) { this.focusKeep = false; this.r.keepEditing.focus(); }
     if (this.focusAccount && this.r.accountButton) { this.focusAccount = false; this.r.accountButton.focus(); }
+    if (this.focusEl) { const el = this.focusEl; this.focusEl = null; el.focus(); }
     if (this.focusAfter) { const el = this.r[this.focusAfter]; this.focusAfter = null; if (el) el.focus(); }
   }
   dirty() {
@@ -379,13 +395,14 @@ class Component extends DCLogic {
       headerStyle: 'flex:0 0 auto;display:flex;align-items:center;gap:12px;' + (desktop ? 'height:64px;padding:0 32px' : 'height:60px;padding:0 12px 0 16px') + ';background:#ffffff;border-bottom:1px solid #e2e8f0',
       colStyle: desktop ? 'box-sizing:border-box;max-width:1080px;margin:0 auto;padding:32px 32px 48px' : 'box-sizing:border-box;padding:16px 16px 32px',
       homeLayout: desktop ? 'display:flex;gap:24px;align-items:flex-start' : 'display:flex;flex-direction:column;gap:16px',
-      asideStyle: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;' + (desktop ? 'flex:0 0 340px' : ''),
+      asideStyle: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;' + (desktop ? 'flex:0 0 340px;width:340px;min-width:0' : ''),
       h1Style: 'margin:0;font-size:' + (desktop ? '28px;line-height:34px' : '24px;line-height:30px') + ';font-weight:700',
       formCard: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:' + (desktop ? '28px;max-width:640px;margin:0 auto' : '18px') + ';display:flex;flex-direction:column;gap:20px',
       causesGrid: 'display:grid;grid-template-columns:repeat(' + (desktop ? 2 : 1) + ',minmax(0,1fr));gap:8px',
+      discardStyle: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:' + (desktop ? '420px' : 'calc(100% - 24px)') + ';box-sizing:border-box;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);outline:none',
       dialogStyle: 'position:absolute;' + (desktop ? 'top:72px;right:32px;width:320px' : 'left:12px;right:12px;top:68px') + ';background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(15,23,42,.18)',
       actionsRow: desktop ? 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap' : 'display:flex;flex-direction:column;gap:10px',
-      chip: 'font-size:13px;font-weight:500;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px',
+      chip: 'font-size:13px;font-weight:500;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere',
       statRow: 'display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px',
       linkStyle: 'position:relative;font-size:14px;min-height:44px;display:inline-flex;align-items:center',
       linkBtn: 'height:44px;padding:0;border:none;background:transparent;color:#0f172a;text-decoration:underline;font-size:14px;cursor:pointer',
@@ -405,18 +422,21 @@ class Component extends DCLogic {
       prdStepStyle: step(!inDesign, inDesign), designStepStyle: step(inDesign, false),
       prdStepText: inDesign ? '1 · PRD closed' : '1 · Write the PRD (now)',
       designStepText: inDesign ? '2 · UI Design (now)' : '2 · UI Design',
-      nextText: inDesign ? 'Next: design the screens in UI Design with the NGO. The pilot ends when the NGO signs off the screens.' : 'Next: keep writing the PRD with the AI. When it is complete, close the PRD to open UI Design.',
+      nextText: inDesign ? 'Next: design the screens in UI Design with the NGO. Your part in the pilot ends when the NGO signs off the screens.' : (s.prdStarted ? 'Next: keep writing the PRD with the AI.' : 'Next: start writing the PRD with the AI.') + ' When it is complete, close the PRD to open UI Design.',
       questionsText: this.questionsText(),
       hasWaiting: s.questions.waiting > 0,
       showReadAnswers: s.questions.fresh > 0,
-      openAnswers: () => this.setState({ view: 'stub', stub: 'prd', banner: null, questions: Object.assign({}, this.state.questions, { fresh: 0 }) }),
+      unreadBadgeLabel: s.questions.fresh + (s.questions.fresh === 1 ? ' unread answer' : ' unread answers') + ', read them in the PRD workspace',
+      unreadBadge: s.questions.fresh + (s.questions.fresh === 1 ? ' unread answer' : ' unread answers'),
+      openAnswers: () => this.setState({ designNudge: false, view: 'stub', stub: 'prd', banner: null }),
+      prdFirst: !inDesign, inDesignStage: inDesign,
       prdBtnText: inDesign ? 'Read the PRD' : 'Open the PRD workspace',
       prdBtnStyle: inDesign ? secondaryBtn : primaryBtn,
       designLocked: !inDesign, designAriaDisabled: inDesign ? null : 'true',
       designBtnStyle: inDesign ? primaryBtn : 'height:48px;padding:0 20px;border-radius:10px;font-size:16px;font-weight:600;border:1px dashed #94a3b8;background:#f1f5f9;color:#475569;align-self:' + (desktop ? 'flex-start' : 'stretch'),
 
       skills: p.skills.map((x) => ({ key: x.toLowerCase().replace(/[^a-z0-9]+/g, '-'), label: x })),
-      causesText: p.causes.length ? p.causes.map(label).join(', ') : 'None picked',
+      causesText: p.causes.length ? this.causeList.filter((c) => p.causes.indexOf(c[0]) >= 0).map((c) => c[1]).join(', ') : 'None picked',
       hoursText: p.hours + (p.hours === '1' ? ' hour a week' : ' hours a week'),
       hasBio: p.bio.trim() !== '', bio: p.bio,
 
@@ -426,7 +446,20 @@ class Component extends DCLogic {
       setSkillInput: this.keep('skillInput'), setHoursInput: this.keep('hoursInput'), setSaveBtn: this.keep('saveBtn'),
       errorLinks: [errors.skills ? { key: 'skills', text: 'Skills: ' + errors.skills, go: () => { if (this.r.skillInput) this.r.skillInput.focus(); } } : null, errors.hours ? { key: 'hours', text: 'Hours a week: ' + errors.hours, go: () => { if (this.r.hoursInput) this.r.hoursInput.focus(); } } : null].filter(Boolean),
       discardText: s.pending === 'signout' ? 'You are signing out.' : 'You are leaving your profile.',
-      discardKey: (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.focusAfter = 'saveBtn'; this.setState({ confirmingCancel: false, pending: null }); } },
+      setForm: this.keep('form'), setDiscard: this.keep('discard'),
+      saveRowStyle: 'display:' + (s.confirmingCancel ? 'none' : 'flex') + ';flex-wrap:wrap;gap:8px',
+      skillNoteStyle: 'font-size:14px;color:' + (s.skillNoteError ? '#b91c1c' : '#475569'),
+      noteFocus: (e) => { const t = e.target; if (t && t.matches && t.matches('input,textarea')) this.lastField = t; },
+      discardKey: (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.keepEditingNow(); return; }
+        if (e.key === 'Tab' && this.r.discard) {
+          const bs = Array.from(this.r.discard.querySelectorAll('button'));
+          const first = bs[0], last = bs[bs.length - 1];
+          if (bs.indexOf(document.activeElement) < 0) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+          else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      },
       causeOptions: this.causeList.map((c) => ({ key: c[0], label: c[1], checked: d.causes.indexOf(c[0]) >= 0, toggle: () => { const cs = this.state.draft.causes; this.setDraft({ causes: cs.indexOf(c[0]) >= 0 ? cs.filter((y) => y !== c[0]) : cs.concat([c[0]]) }); } })),
       draftHours: d.hours, hoursInvalid: errors.hours ? 'true' : null,
       hoursHelp: errors.hours || 'From 1 to 40. A guess is fine.',
@@ -436,22 +469,25 @@ class Component extends DCLogic {
       confirmingCancel: s.confirmingCancel,
 
       stubTitle: st[0], stubText: st[1],
-      stubInvitation: s.stub === 'invitation', stubPrdOpen: s.stub === 'prd' && s.project === 'prd',
+      stubInvitation: s.stub === 'invitation', stubPrdOpen: s.stub === 'prd' && s.project === 'prd', stubReadAnswers: s.stub === 'prd' && s.questions.fresh > 0, stubPrdActions: s.stub === 'prd' && (s.project === 'prd' || s.questions.fresh > 0),
 
       account: signedIn && s.account, dirtyNote: this.dirty(),
 
       goHome: () => this.leave('home'),
       openProfile: () => { if (this.state.view !== 'profile') this.setState({ view: 'profile', stub: null, draft: this.copy(this.state.profile), errors: {}, submitted: false, skillInput: '', confirmingCancel: false, banner: null, skillNote: null }); },
       openInvitation: () => this.setState({ view: 'stub', stub: 'invitation', banner: null }),
-      openPrd: () => this.setState({ view: 'stub', stub: 'prd', banner: null, questions: Object.assign({}, this.state.questions, { fresh: 0 }) }),
-      openDesign: () => { if (this.state.project === 'design') this.setState({ view: 'stub', stub: 'design', banner: null }); },
+      openPrd: () => this.setState({ designNudge: false, view: 'stub', stub: 'prd', banner: null }),
+      simReadAnswers: () => { this.focusAfter = 'heading'; this.setState({ questions: Object.assign({}, this.state.questions, { fresh: 0 }) }); },
+      openDesign: () => { if (this.state.project === 'design') this.setState({ view: 'stub', stub: 'design', banner: null }); else this.setState({ designNudge: true }); },
+      lockNoteText: s.designNudge ? 'UI Design opens when you close the PRD. You close it in the PRD workspace.' : 'Opens when you close the PRD.',
+      lockNoteStyle: 'font-size:13px;line-height:18px;' + (s.designNudge ? 'font-weight:600;color:#78350f' : 'color:#475569'),
       openProjectPage: () => this.setState({ view: 'stub', stub: 'page', banner: null }),
-      simAccept: () => this.setState({ view: 'home', stub: null, invited: false, project: 'prd', questions: { fresh: 0, waiting: 0, answered: 0 }, banner: 'You accepted. Volunteer shift scheduling is your project now, and the PRD workspace is open.' }),
+      simAccept: () => this.setState({ view: 'home', stub: null, invited: false, project: 'prd', prdStarted: false, questions: { fresh: 0, waiting: 0, answered: 0 }, banner: 'You accepted. Volunteer shift scheduling is your project now, and the PRD workspace is open.' }),
       simDecline: () => this.setState({ view: 'home', stub: null, invited: false, project: null, banner: 'You declined the invitation. ai4good will look for another match for you.' }),
       simClosePrd: () => this.setState({ view: 'home', stub: null, project: 'design', banner: 'You closed the PRD. UI Design is open.' }),
       typeSkill: (e) => this.setState({ skillInput: e.target.value, skillNote: null }),
-      skillKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addSkillNow(); } },
-      addSkill: () => this.addSkillNow(),
+      skillKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addSkillClick(); } },
+      addSkill: () => this.addSkillClick(),
       typeHours: (e) => this.setDraft({ hours: e.target.value }),
       typeBio: (e) => this.setDraft({ bio: e.target.value.slice(0, 500) }),
       saveProfile: (e) => {
@@ -459,14 +495,14 @@ class Component extends DCLogic {
         const draft = this.state.skillInput.trim() ? this.withSkill(this.state.draft, this.state.skillInput) : this.state.draft;
         const errs = this.validate(draft);
         if (this.state.skillInput.trim().length > 40) errs.skills = 'Keep each skill to 40 characters.';
-        if (Object.keys(errs).length) { this.focusSummary = true; this.setState({ draft, skillInput: errs.skills && this.state.skillInput.trim().length > 40 ? this.state.skillInput : '', errors: errs, submitted: true }); return; }
+        if (Object.keys(errs).length) { this.focusSummary = true; this.setState({ skillNote: null, draft, skillInput: errs.skills && this.state.skillInput.trim().length > 40 ? this.state.skillInput : '', errors: errs, submitted: true }); return; }
         this.setState({ profile: Object.assign({}, draft, { hours: String(Number(draft.hours)) }), view: 'home', draft: null, errors: {}, submitted: false, skillInput: '', banner: 'Your profile is saved.' });
       },
       cancelProfile: () => this.leave('home'),
       discard: () => this.go(this.state.pending || 'home'),
-      keepEditing: () => { this.focusAfter = 'saveBtn'; this.setState({ confirmingCancel: false, pending: null }); },
+      keepEditing: () => this.keepEditingNow(),
 
-      openAccount: () => { this.dialogFocused = false; this.setState({ account: true }); },
+      openAccount: () => { if (this.state.account) { this.focusAccount = true; this.setState({ account: false }); return; } this.dialogFocused = false; this.setState({ account: true }); },
       closeAccount: () => { this.focusAccount = true; this.setState({ account: false }); },
       dialogKey: (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); this.focusAccount = true; this.setState({ account: false }); return; }
@@ -476,40 +512,53 @@ class Component extends DCLogic {
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       },
-      accountWork: () => { this.setState({ account: false }); this.leave('home'); },
-      accountProfile: () => this.setState({ account: false, view: 'profile', stub: null, banner: null, draft: this.state.view === 'profile' && this.state.draft ? this.state.draft : this.copy(this.state.profile), confirmingCancel: false, pending: null }),
+      accountWork: () => { if (this.state.view === 'home') { this.focusAfter = 'heading'; this.setState({ account: false }); return; } this.setState({ account: false }); this.leave('home'); },
+      accountProfile: () => { if (this.state.view === 'profile') this.focusAfter = 'heading'; this.setState({ account: false, view: 'profile', stub: null, banner: null, draft: this.state.view === 'profile' && this.state.draft ? this.state.draft : this.copy(this.state.profile), confirmingCancel: false, pending: null }); },
       signOut: () => { this.setState({ account: false }); this.leave('signout'); },
       signIn: () => this.setState({ signedOut: false, view: 'home' })
     };
   }
   questionsText() {
     const q = this.state.questions;
-    if (q.answered + q.waiting === 0) return 'No questions yet. You ask the NGO questions in the PRD workspace.';
+    if (q.answered + q.waiting === 0) return this.state.project === 'design' ? 'No questions were asked during the PRD.' : 'No questions yet. You ask the NGO questions in the PRD workspace.';
+    if (q.waiting === 0 && q.fresh === 0) return 'All ' + q.answered + (q.answered === 1 ? ' question' : ' questions') + ' answered.';
     const parts = [];
-    parts.push(q.fresh ? q.fresh + (q.fresh === 1 ? ' new answer' : ' new answers') + ' since your last visit' : 'No new answers');
+    parts.push(q.fresh ? q.fresh + (q.fresh === 1 ? ' new answer' : ' new answers') + ' you have not read' : 'No unread answers');
     parts.push(q.waiting ? q.waiting + (q.waiting === 1 ? ' question' : ' questions') + ' still waiting for the NGO' : 'none waiting');
     return parts.join(' · ') + '. ' + q.answered + ' of ' + (q.answered + q.waiting) + ' answered.';
+  }
+  keepEditingNow() {
+    const el = this.lastField && this.lastField.isConnected ? this.lastField : null;
+    if (el) this.focusEl = el; else this.focusAfter = 'saveBtn';
+    this.setState({ confirmingCancel: false, pending: null });
   }
   leave(target) {
     if (this.dirty()) { this.focusKeep = true; this.setState({ confirmingCancel: true, pending: target }); return; }
     this.go(target);
   }
   go(target) {
-    const reset = { stub: null, banner: null, draft: null, errors: {}, submitted: false, skillInput: '', skillNote: null, confirmingCancel: false, pending: null };
+    const reset = { designNudge: false, stub: null, banner: null, draft: null, errors: {}, submitted: false, skillInput: '', skillNote: null, confirmingCancel: false, pending: null };
     if (target === 'signout') this.setState(Object.assign(reset, { account: false, signedOut: true, view: 'home' }));
-    else this.setState(Object.assign(reset, { view: 'home' }));
+    else {
+      if (this.state.view === 'home' && !this.state.stub && this.r.body) { this.r.body.scrollTop = 0; this.focusAfter = 'heading'; }
+      this.setState(Object.assign(reset, { view: 'home' }));
+    }
   }
   withSkill(draft, raw) {
     const v = raw.trim().replace(/\s+/g, ' ');
     if (!v || v.length > 40 || draft.skills.some((x) => x.toLowerCase() === v.toLowerCase())) return draft;
     return Object.assign({}, draft, { skills: draft.skills.concat([v]) });
   }
+  addSkillClick() {
+    if (!this.state.skillInput.trim()) { this.focusAfter = 'skillInput'; this.setState({ skillNote: 'Type a skill first, then press Add.', skillNoteError: false }); return; }
+    this.addSkillNow();
+  }
   addSkillNow() {
     const v = this.state.skillInput.trim().replace(/\s+/g, ' ');
-    if (v.length > 40) { this.setState({ skillNote: 'Keep each skill to 40 characters. This one has ' + v.length + '.' }); return; }
+    if (v.length > 40) { this.focusAfter = 'skillInput'; this.setState({ skillNote: 'Keep each skill to 40 characters. This one has ' + v.length + '.', skillNoteError: true }); return; }
     const have = v && this.state.draft.skills.find((x) => x.toLowerCase() === v.toLowerCase());
     const draft = this.withSkill(this.state.draft, this.state.skillInput);
-    this.setState({ draft, skillInput: '', skillNote: have ? 'You already have ' + have + '.' : null, errors: this.state.submitted ? this.validate(draft) : {} });
+    this.setState({ draft, skillInput: '', skillNote: have ? 'You already have ' + have + '.' : null, skillNoteError: false, errors: this.state.submitted ? this.validate(draft) : {} });
   }
 }
 </script>

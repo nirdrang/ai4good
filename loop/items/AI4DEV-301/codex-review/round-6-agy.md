@@ -1,0 +1,59 @@
+Waiting for the initial page survey script to finish.
+Waiting for the PRD and Design test script to finish.
+Waiting for the PRD and Design test script to finish.
+Waiting for the Account sheet test script to finish.
+Waiting for the profile validation test script to finish.
+Waiting for the unsaved-changes test script to finish.
+
+Waiting for the state chains test script to finish.
+
+Waiting for the final edge checks script to finish.
+
+As Maya Chen, here is what I found after going through all ten screens on both my phone (390 × 844) and my laptop (1280 × 900).
+
+### 1. Works
+
+- **Seeing an invitation before committing (`Main.dc.html`, `Desktop.dc.html`):** Right at the top of *Your work* I can see the project name (*Volunteer shift scheduling*), NGO and cause (*Harbor Community Kitchen · Food security*), summary, tags (*Web forms*, *Calendars*, *Email reminders*), and the answer deadline (*17 December 2026 — 6 days left*). Clicking **Read and answer the invitation** opens the invitation screen, and **Back to Your work** (or **Your work** / **ai4good**) brings me back with the invitation still untouched.
+- **Accepting or declining an invitation (`Main.dc.html`, `Desktop.dc.html`):** Choosing **Act as if I accepted** returns to *Your work* with a confirmation banner, switches the card to *Your project* in step *1 · Write the PRD (now)*, adds the GitHub link, and unlocks **Open the PRD workspace** while keeping **Open UI Design** locked. Choosing **Act as if I declined** returns to *Your work* with a confirmation banner and switches to the *No project yet* state.
+- **Getting to the PRD workspace (`PhonePrd.dc.html`, `DesktopPrd.dc.html`, and after accepting):** Both **Open the PRD workspace** and **Read the answers in the PRD workspace** open the PRD workspace screen, and **Back to Your work** / **ai4good** / **Your work** return cleanly.
+- **Checking NGO answers at a glance (`PhonePrd.dc.html`, `DesktopPrd.dc.html`):** The *2 unread answers* badge, the *Questions to the NGO* summary (*2 new answers you have not read · 1 question still waiting for the NGO. 2 of 3 answered.*), and the exact waiting question from 9 December are all immediately readable. Clicking **Read the answers in the PRD workspace** marks those answers read right away; opening **Open the PRD workspace** and choosing **Act as if I read the answers** also clears the unread badge and the read-answers prompt once I go back to *Your work*.
+- **Seeing when UI Design opens and getting there (`PhonePrd.dc.html`, `DesktopPrd.dc.html`, `PhoneDesign.dc.html`, `DesktopDesign.dc.html`):** While writing the PRD, **Open UI Design** is clearly disabled with the note *Opens when you close the PRD.*, and clicking it or pressing Enter on it keeps it locked. Choosing **Act as if I closed the PRD** updates the steps to *1 · PRD closed* and *2 · UI Design (now)*, shows a confirmation banner, turns the PRD button into read-only **Read the PRD**, and enables **Open UI Design**, which opens the UI Design screen (same on `PhoneDesign.dc.html` and `DesktopDesign.dc.html`).
+- **Finding the project's code and public page (`PhonePrd.dc.html`, `DesktopPrd.dc.html`, `PhoneDesign.dc.html`, `DesktopDesign.dc.html`, and after accepting):** **Code on GitHub** sits right under the project header and points to `https://github.com/ai4good-projects/harbor-volunteer-scheduling` in a new tab (`target="_blank"`, `rel="noopener"`). **Project page** opens the project page placeholder and returns via **Back to Your work**.
+- **No project yet guidance (`PhoneNew.dc.html`, `DesktopNew.dc.html`):** Clearly explains hand-matching, confirms that invitations will appear here and go to `maya.chen@example.org`, and gives both **Check your profile** and **Edit your profile** (plus **Your profile** in the desktop top bar) to jump into editing.
+- **Updating my profile and keeping the changes (`PhoneProfile.dc.html`, `DesktopProfile.dc.html`, and via **Edit your profile** from any home page):**
+  - Adding `Python` works via both the **Add** button and pressing **Enter** in the skill input (without prematurely submitting the form).
+  - Changing hours to `8` and checking `Housing` (by clicking the checkbox, clicking the label, or pressing **Space**) both update cleanly.
+  - Clicking **Save profile** returns to *Your work* with *"Your profile is saved."*, shows `Python`, `8 hours a week`, and `Housing` on my profile summary card, keeps those values when I reopen **Edit your profile**, and preserves my active project state when editing from `PhonePrd.dc.html` or `DesktopDesign.dc.html`.
+  - Editing *About you* updates the live character count (capped at 500 characters) and saves cleanly, including when cleared; unchecking all causes saves and shows *None picked*; checking all 8 causes saves and displays all of them.
+  - Typing a valid skill (e.g. `GraphQL` or `Rust`) and clicking **Save profile** without clicking **Add** first still includes that skill.
+- **Profile mistake handling (`PhoneProfile.dc.html`, `DesktopProfile.dc.html`):**
+  - Empty or whitespace-only skill on **Add** shows *"Type a skill first, then press Add."*
+  - Duplicate skill (`TypeScript` or `typescript`) on **Add** shows *"You already have TypeScript."* without adding a duplicate.
+  - Skill over 40 characters shows *"Keep each skill to 40 characters. This one has 45."* and blocks saving; 40 characters exactly is accepted.
+  - Removing all skills and clicking **Save profile** blocks saving with *"Add at least one skill."* and a top error summary whose links jump straight to the problem fields.
+  - Bad hours values (empty, `0`, `-5`, `41`, `999`, `6.5`, `6.0`, `1e1`, letters) all block saving with *"Enter a whole number of hours from 1 to 40."*, and on a scrolled phone form the error summary scrolls into view. Boundary values `1` (*"1 hour a week"*) and `40` (*"40 hours a week"*) save cleanly.
+- **Unsaved changes protection (`PhoneProfile.dc.html`, `DesktopProfile.dc.html`):** Editing any field (even just typing an un-added skill) and trying to leave via **Cancel**, **Your work**, **ai4good**, **Account → Your work**, or **Account → Sign out** opens the *"Discard your profile changes?"* dialog (with tailored *"You are signing out."* copy for Sign out). **Keep editing**, **Escape**, and clicking the backdrop keep me on my profile with my edits intact; **Discard changes** leaves and reverts my edits. Reverting a field back to its original value (e.g. `6 → 9 → 6`) or typing only spaces in the skill box lets me leave without a false warning, and clicking **Your profile** while already on my profile keeps my edits intact.
+- **Account drawer, sign out, and sign back in (all 10 pages):** Clicking **Account** opens the Account dialog showing my name, email, and GitHub handle, with working **Your work**, **Your profile**, **Sign out**, and **Close** buttons, plus **Escape** and backdrop close. Signing out takes me to *You are signed out* with a **Sign in** button; signing back in returns me to *Your work* with my current session state preserved.
+- **Keyboard navigation and modal focus trapping (all 10 pages):** Every button, link, and input is reachable in a logical **Tab** order with visible focus rings, **Enter** and **Space** activate controls as expected, and both the **Account** dialog and the **Discard your profile changes?** dialog trap **Tab** and **Shift+Tab** inside the modal.
+
+### 2. Does not work
+
+1. **Keyboard scrolling (`PageDown`, `ArrowDown`, `Space`) does nothing right after loading a page (`DesktopProfile.dc.html` at 1280 × 900, `PhoneProfile.dc.html` at 390 × 844, and the taller phone home pages):**
+   - *Steps:* Open `DesktopProfile.dc.html` (where **Save profile** and **Cancel** are below the fold) or `PhoneProfile.dc.html`, and press **PageDown**, **ArrowDown**, or **Space** to scroll down without clicking the page first.
+   - *What happened:* Nothing scrolls at all. Because scrolling happens inside an inner container rather than the page itself, I have to click inside the content area (or Tab down through fields) before keyboard scrolling works.
+2. **Two stacked inline error messages appear under Skills after an invalid Add followed by Save (`PhoneProfile.dc.html` at 390 × 844 and `DesktopProfile.dc.html` at 1280 × 900):**
+   - *Steps:* Type a 45-character skill into *Add a skill (up to 40 characters)*, click **Add** (shows *"Keep each skill to 40 characters. This one has 45."*), and then click **Save profile**. (Same issue if I remove all skills, click **Add** with the field empty to get *"Type a skill first, then press Add."*, and then click **Save profile**.)
+   - *What happened:* The first error message does not get replaced—two separate inline errors stack directly under the Skills field at the same time (*"Keep each skill to 40 characters. This one has 45."* plus *"Keep each skill to 40 characters."*, or *"Type a skill first, then press Add."* plus *"Add at least one skill."*), on top of the error summary banner.
+3. **Tapping the sticky `ai4good` button while scrolled down on *Your work* does nothing (`Main.dc.html`, `PhoneNew.dc.html`, `PhonePrd.dc.html`, `PhoneDesign.dc.html` at 390 × 844):**
+   - *Steps:* Open `Main.dc.html`, scroll down into my profile summary card at the bottom of the page, and tap the **ai4good** button in the sticky top bar expecting to jump back up to my invitation/project.
+   - *What happened:* Nothing happens—the screen stays scrolled down at the bottom.
+
+### 3. Usability hints
+
+- **Cramped phone header (`Main.dc.html`, `PhoneNew.dc.html`, `PhonePrd.dc.html`, `PhoneDesign.dc.html`, `PhoneProfile.dc.html` at 390 × 844):** On a 390px phone screen, *ai4good* and *Volunteer* stack vertically inside a 61px header, pushing the **ai4good** button slightly past the top edge (`y = -1.5px`) and pushing *Volunteer* right onto the bottom border (`y = 43.5–61.5px`). Putting them side by side (like on desktop) or giving the header a few extra pixels of height would make it feel much cleaner.
+- **No feedback when clicking "Act as if I read the answers" (`PhonePrd.dc.html`, `DesktopPrd.dc.html`):** Unlike *Act as if I accepted*, *Act as if I declined*, and *Act as if I closed the PRD*—which all return to *Your work* with a confirmation banner—clicking **Act as if I read the answers** from **Open the PRD workspace** just makes the button quietly disappear while staying on the placeholder screen. A short status message (e.g. *"Marked the 2 answers as read."*) would reassure me that my click registered.
+- **Focus jump when dismissing the unsaved-changes dialog with keyboard (`PhoneProfile.dc.html`, `DesktopProfile.dc.html`):** If I Tab to **Cancel**, press **Enter**, and then press **Escape** (or **Keep editing**), focus jumps back to whichever form field I last edited (such as *About you* or *Hours a week*) instead of returning to **Cancel**. For a keyboard user, returning focus to the button that opened the dialog is more predictable.
+- **No direct "Your profile" tab on phone (`Main.dc.html`, `PhoneNew.dc.html`, `PhonePrd.dc.html`, `PhoneDesign.dc.html`):** On desktop I have **Your work** and **Your profile** right in the top bar, whereas on phone **Edit your profile** is buried past the full profile summary card (`y ≈ 1134–1424px`) unless I realize it is also inside the **Account** menu. Keeping a quick way to reach profile editing near the top (or noting it in the header) would save scrolling on a phone.
+- **Project page button just below the fold on `PhonePrd.dc.html`:** When there are unread NGO answers, the tall *Questions to the NGO* callout pushes **Project page** just below 844px. The main next actions (**Read the answers in the PRD workspace** and **Open the PRD workspace**) still fit above the fold, which is great, though tightening vertical spacing slightly would keep the whole project card visible on one phone screen.
+
+3 interactions do not work
