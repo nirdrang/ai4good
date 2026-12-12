@@ -42,7 +42,7 @@ const LEAD_END = /^(?:[.,;:!?]|\s|$)/;
 function afterLead(text: string, lead: string): string | null {
   if (!text.startsWith(lead)) return null;
   const rest = text.slice(lead.length);
-  if (!LEAD_END.test(rest)) return null;
+  if (!/[.!?]$/.test(lead) && !LEAD_END.test(rest)) return null;
   return rest.replace(/^[.,;:!?]?\s*/, "").trim();
 }
 
@@ -80,6 +80,15 @@ export function ownStart(draft: Draft | undefined): string {
 
 export function notSureNote(text: string): string | null {
   return afterLead(text.trim(), NAME.notSure);
+}
+
+export function keptNote(draft: Draft | undefined): string | null {
+  if (draft?.kind === "uncertain") return draft.note ?? "";
+  return draft?.kind === "own" ? notSureNote(draft.text) : null;
+}
+
+export function keptOpenText(note: string): string {
+  return withLead(NAME.notSure, note.replace(/\n\s*\n/g, "\n"));
 }
 
 export function draftFromReply(question: BriefQuestion, text: string, before?: Draft): Draft | null {
@@ -121,7 +130,7 @@ export function answerText(question: BriefQuestion, draft: Draft | undefined): s
     const text = draft.text.trim();
     return text.length > 0 ? text : null;
   }
-  return withLead(NAME.notSure, draft.note ?? "");
+  return keptOpenText(draft.note ?? "");
 }
 
 export type AskState = { justAsked: readonly string[]; reopened: readonly string[]; pinned: readonly string[] };
@@ -154,12 +163,15 @@ export function replyTarget(brief: BriefSnapshot, ask: AskState, focusedId: stri
   return latest ?? asked[0] ?? null;
 }
 
+export function stateText(topic: BriefTopic): string | null {
+  if (topic.state.kind === "agreed") return topic.state.answer;
+  return topic.state.kind === "not-sure" ? keptOpenText(topic.state.note ?? "") : null;
+}
+
 export function confirmsUnchanged(brief: BriefSnapshot, question: BriefQuestion, draft: Draft | undefined): boolean {
   const topic = brief.topics.find((item) => item.id === question.topicId);
   if (topic?.needsReview !== true) return false;
-  const text = answerText(question, draft);
-  if (topic.state.kind === "agreed") return text === topic.state.answer;
-  return topic.state.kind === "not-sure" && text === NAME.notSure;
+  return answerText(question, draft) === stateText(topic);
 }
 
 export function reviewReason(brief: BriefSnapshot, topic: BriefTopic | undefined): string | null {
@@ -173,9 +185,7 @@ export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, dra
   if (!text) return false;
   const topic = brief.topics.find((item) => item.id === question.topicId);
   if (!topic || topic.needsReview === true) return true;
-  if (topic.state.kind === "agreed") return topic.state.answer !== text;
-  if (topic.state.kind === "not-sure") return text !== NAME.notSure;
-  return true;
+  return text !== stateText(topic);
 }
 
 export type PresentedMessage = {
@@ -389,7 +399,7 @@ function draftNote(question: BriefQuestion, draft: Draft): string {
     return question.options.find((option) => option.id === draft.optionId)?.label ?? "";
   }
   if (draft.kind === "own") return draft.text.trim();
-  return withLead(NAME.notSure, draft.note ?? "");
+  return keptOpenText(draft.note ?? "");
 }
 
 export function questionRows(

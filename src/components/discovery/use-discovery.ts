@@ -27,6 +27,9 @@ import {
   messageLead,
   newerBrief,
   missingKeyTopics,
+  keptNote,
+  keptOpenText,
+  notSureNote,
   ownStart,
   tap,
   withLead,
@@ -146,21 +149,26 @@ function answersFromDrafts(
       if (!option) return [];
       return [{ questionId: question.id, choice: option.id, text: option.label, certain: true }];
     }
-    if (draft.kind === "own") {
+    if (draft.kind === "own" && notSureNote(draft.text) === null) {
       return [{ questionId: question.id, choice: "custom", text: draft.text.trim(), certain: true }];
     }
-    return [{ questionId: question.id, choice: "uncertain", text: withLead(NAME.notSure, draft.note ?? ""), certain: false }];
+    return [{ questionId: question.id, choice: "uncertain", text: keptOpenText(keptNote(draft) ?? ""), certain: false }];
   });
 }
 
-type ReplyPlan = { answers: DiscoveryAnswer[]; note: string; free: boolean; held: number };
+type ReplyPlan = { answers: DiscoveryAnswer[]; note: string; free: boolean; held: number; noteSent: boolean };
 
 function replyPlan(answers: DiscoveryAnswer[], note: string, nextReply: DiscoveryUsage["nextReply"]): ReplyPlan {
+  const [only] = answers;
+  if (note.length > 0 && answers.length === 1 && only && !only.certain) {
+    const text = keptOpenText([notSureNote(only.text), note].filter((part): part is string => !!part).join(" "));
+    return { ...replyPlan([{ ...only, text }], "", nextReply), noteSent: true };
+  }
   const keptOpen = answers.filter((answer) => !answer.certain);
   if (nextReply === "unavailable") {
-    return { answers: keptOpen, note: "", free: true, held: answers.length - keptOpen.length + (note.length > 0 ? 1 : 0) };
+    return { answers: keptOpen, note: "", free: true, held: answers.length - keptOpen.length + (note.length > 0 ? 1 : 0), noteSent: false };
   }
-  return { answers, note, free: note.length === 0 && answers.length > 0 && keptOpen.length === answers.length, held: 0 };
+  return { answers, note, free: note.length === 0 && answers.length > 0 && keptOpen.length === answers.length, held: 0, noteSent: note.length > 0 };
 }
 
 function inReplyBox(
@@ -174,7 +182,7 @@ function inReplyBox(
 
 function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): boolean {
   if (!draft) return false;
-  if (!answer.certain) return draft.kind === "uncertain";
+  if (!answer.certain) return keptNote(draft) !== null;
   if (answer.choice === "custom") return draft.kind === "own" && draft.text.trim() === answer.text;
   return draft.kind === "option" && draft.optionId === answer.choice;
 }
@@ -277,6 +285,7 @@ function writeReviewEdit(key: string | null, edit: SavedReviewEdit) {
 
 function draftWords(question: BriefQuestion, draft: Draft | undefined): string {
   if (!draft) return "";
+  if (draft.kind === "uncertain") return withLead(NAME.notSure, draft.note ?? "");
   return draft.kind === "own" ? draft.text : (answerText(question, draft) ?? "");
 }
 
@@ -657,12 +666,12 @@ export function useDiscovery(
     const ready = inReplyBox(asked, reopenedRef.current, boundAtSend, oneBox);
     const confirmed = ready.filter((question) => confirmsUnchanged(briefRef.current, question, draftsRef.current[question.id]));
     for (const question of confirmed) await saveChange(question.id);
-    const { answers, note } = replyPlan(
+    const { answers, note, noteSent } = replyPlan(
       answersFromDrafts(draftsRef.current, ready.filter((question) => !confirmed.includes(question))),
       boundAtSend === null ? sentComposer.trim() : "",
       sendableReply(usageRef.current, fuelPickRef.current),
     );
-    const composerSent = boundAtSend === null ? note.length > 0 : answers.some((answer) => answer.questionId === boundAtSend);
+    const composerSent = boundAtSend === null ? noteSent : answers.some((answer) => answer.questionId === boundAtSend);
     const progressNow = progressOf(briefRef.current);
     if (progressNow.total > 0 && progressNow.agreed === progressNow.total && answers.length === 0) return;
     if (answers.length === 0 && note.length === 0) return;

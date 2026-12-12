@@ -1,5 +1,5 @@
 import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
-import { latestAsks, notSureNote, quotedList, topicSettled } from "../../../src/components/discovery/model";
+import { latestAsks, notSureNote, quotedList, stateText, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -420,8 +420,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       } else {
         const topic = next.brief.topics.find((item) => item.id === input.sectionId);
         if (!topic) return refusal("unknown-section", "That part of the brief cannot be edited.");
-        const previous =
-          topic.state.kind === "agreed" ? topic.state.answer : topic.state.kind === "not-sure" ? NAME.notSure : null;
+        const previous = stateText(topic);
         answerChanged = previous !== input.text;
         changed = answerChanged || topic.needsReview === true;
         topic.needsReview = false;
