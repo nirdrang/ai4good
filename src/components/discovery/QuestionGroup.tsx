@@ -3,7 +3,7 @@ import type { BriefQuestion } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BRIEF_STATUS, NAME, TEXT } from "./a11y";
-import { answerText, type Draft } from "./model";
+import { answerText, ownStart, typedOwn, type Draft } from "./model";
 
 export function QuestionGroup({
   question,
@@ -48,7 +48,8 @@ export function QuestionGroup({
   const held = replyBox && !inReplyBox ? answerText(question, draft) : null;
   const chosen = held ? undefined : draft;
   const selected = chosen?.kind === "option" ? chosen.optionId : chosen?.kind === "own" ? (chosen.from ?? null) : null;
-  const writing = chosen?.kind === "own" && chosen.from === undefined;
+  const own = chosen?.kind === "own" ? chosen : undefined;
+  const writing = own !== undefined && own.from === undefined;
   const uncertain = chosen?.kind === "uncertain";
   const about = (
     <>
@@ -137,18 +138,18 @@ export function QuestionGroup({
               return;
             }
             focusOwn.current = !writing;
-            onPick(question.id, writing ? null : { kind: "own", text: "" });
+            onPick(question.id, writing ? null : { kind: "own", text: ownStart(chosen) });
           }}
         >
           {NAME.writeOwn}
         </Button>
-        {writing && !onWriteOwn ? (
+        {own && !onWriteOwn ? (
           <Textarea
             ref={ownField}
             aria-label={NAME.ownAnswer(question.text)}
             rows={2}
-            value={chosen?.kind === "own" ? chosen.text : ""}
-            onChange={(event) => onPick(question.id, { kind: "own", text: event.target.value })}
+            value={own.text}
+            onChange={(event) => onPick(question.id, typedOwn(question, event.target.value, own))}
           />
         ) : null}
         <Button
@@ -162,6 +163,9 @@ export function QuestionGroup({
           {NAME.notSure}
         </Button>
         {uncertain ? <p className="text-sm text-muted-foreground">{question.uncertaintyHelp}</p> : null}
+        {!onWriteOwn && chosen?.kind === "uncertain" && chosen.note ? (
+          <p className="text-sm">{TEXT.withNote(BRIEF_STATUS.notSure, chosen.note)}</p>
+        ) : null}
         {held ? <p className="text-sm text-muted-foreground">{TEXT.heldDraft(held)}</p> : null}
       </div>
       {compact ? about : null}

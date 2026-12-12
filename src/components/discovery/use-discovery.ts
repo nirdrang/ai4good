@@ -27,7 +27,8 @@ import {
   messageLead,
   newerBrief,
   missingKeyTopics,
-  typedWords,
+  ownStart,
+  tap,
   withLead,
   openForReview,
   progressOf,
@@ -480,10 +481,7 @@ export function useDiscovery(
 
   function pick(questionId: string, tapped: Draft | null) {
     const question = briefRef.current.questions.find((item) => item.id === questionId);
-    const keepsTyping = oneBox && question && tapped?.kind !== "own" && boundRef.current === questionId;
-    const typed = keepsTyping ? typedWords(question, composerRef.current) : "";
-    const merged = question && typed ? withLead(tapped ? draftWords(question, tapped) : "", typed) : null;
-    const draft = question && merged !== null ? draftFromReply(question, merged) : tapped;
+    const draft = question ? tap(question, draftsRef.current[questionId], tapped) : tapped;
     setDrafts((current) => {
       const next = { ...current };
       if (draft === null) delete next[questionId];
@@ -491,7 +489,7 @@ export function useDiscovery(
       return next;
     });
     if (oneBox && draft !== null && question) {
-      aim(questionId, merged ?? draftWords(question, draft));
+      aim(questionId, draftWords(question, draft));
     } else if (boundRef.current === questionId) {
       boundRef.current = null;
       setBound(null);
@@ -507,7 +505,7 @@ export function useDiscovery(
       : briefRef.current.questions.find((item) => item.id === boundRef.current);
     if (!question) return;
     const questionId = question.id;
-    const draft = draftFromReply(question, text);
+    const draft = draftFromReply(question, text, draftsRef.current[questionId]);
     setDrafts((current) => {
       const next = { ...current };
       if (draft === null) delete next[questionId];
@@ -811,8 +809,7 @@ export function useDiscovery(
     saving: busy || writes > 0,
     pick,
     writeOwn(questionId) {
-      const draft = draftsRef.current[questionId];
-      pick(questionId, { kind: "own", text: draft?.kind === "own" ? draft.text : "" });
+      pick(questionId, { kind: "own", text: ownStart(draftsRef.current[questionId]) });
     },
     setComposerText: type,
     send,

@@ -37,22 +37,26 @@ export function dataTierOf(brief: BriefSnapshot): 0 | 1 | 2 {
   return tier === 1 || tier === 2 ? tier : 0;
 }
 
-const LEAD_GAP = /^[.,;:!?]?\s+/;
+const LEAD_END = /^(?:[.,;:!?]|\s|$)/;
 
 function afterLead(text: string, lead: string): string | null {
-  if (text === lead) return "";
   if (!text.startsWith(lead)) return null;
   const rest = text.slice(lead.length);
-  return LEAD_GAP.test(rest) ? rest.replace(LEAD_GAP, "").trim() : null;
+  if (!LEAD_END.test(rest)) return null;
+  return rest.replace(/^[.,;:!?]?\s*/, "").trim();
 }
 
-export function typedWords(question: BriefQuestion, text: string): string {
-  const trimmed = text.trim();
-  for (const lead of [...question.options.map((option) => option.label), NAME.notSure]) {
-    const rest = afterLead(trimmed, lead);
-    if (rest !== null) return rest;
-  }
-  return trimmed;
+function tappedOption(question: BriefQuestion, draft: Draft | undefined) {
+  const id = draft?.kind === "option" ? draft.optionId : draft?.kind === "own" ? draft.from : undefined;
+  return question.options.find((option) => option.id === id);
+}
+
+export function typedWords(question: BriefQuestion, draft: Draft | undefined): string {
+  if (!draft || draft.kind === "option") return "";
+  if (draft.kind === "uncertain") return draft.note ?? "";
+  const lead = tappedOption(question, draft);
+  const text = draft.text.trim();
+  return (lead ? afterLead(text, lead.label) : null) ?? text;
 }
 
 export function withLead(lead: string, typed: string): string {
@@ -60,19 +64,37 @@ export function withLead(lead: string, typed: string): string {
   return `${/[.!?]$/.test(lead) ? lead : `${lead}.`} ${typed}`;
 }
 
+export function tap(question: BriefQuestion, current: Draft | undefined, tapped: Draft | null): Draft | null {
+  if (tapped === null || tapped.kind === "own") return tapped;
+  const typed = typedWords(question, current);
+  if (typed.length === 0) return tapped;
+  if (tapped.kind === "uncertain") return { kind: "uncertain", note: typed };
+  const label = question.options.find((option) => option.id === tapped.optionId)?.label ?? "";
+  return { kind: "own", text: withLead(label, typed), from: tapped.optionId };
+}
+
+export function ownStart(draft: Draft | undefined): string {
+  if (draft?.kind === "own") return draft.text;
+  return draft?.kind === "uncertain" ? (draft.note ?? "") : "";
+}
+
 export function notSureNote(text: string): string | null {
   return afterLead(text.trim(), NAME.notSure);
 }
 
-export function draftFromReply(question: BriefQuestion, text: string): Draft | null {
+export function draftFromReply(question: BriefQuestion, text: string, before?: Draft): Draft | null {
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
   const note = notSureNote(trimmed);
   if (note !== null) return note ? { kind: "uncertain", note } : { kind: "uncertain" };
-  const option = question.options.find((item) => item.label === trimmed);
-  if (option) return { kind: "option", optionId: option.id };
-  const from = question.options.find((item) => afterLead(trimmed, item.label));
-  return from ? { kind: "own", text, from: from.id } : { kind: "own", text };
+  const lead = tappedOption(question, before);
+  if (lead && trimmed === lead.label) return { kind: "option", optionId: lead.id };
+  return typedOwn(question, text, before);
+}
+
+export function typedOwn(question: BriefQuestion, text: string, before: Draft | undefined): Draft {
+  const lead = tappedOption(question, before);
+  return lead && afterLead(text.trim(), lead.label) !== null ? { kind: "own", text, from: lead.id } : { kind: "own", text };
 }
 
 function keptOpenSend(text: string): boolean {

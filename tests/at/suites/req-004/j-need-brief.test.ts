@@ -983,6 +983,15 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await screen.composer.press();
       await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const typed = 'Fewer unfilled shifts matter most on Sundays';
+      await screen.composer.fill(typed);
+      await screen.card.tap('option-1');
+      expect(await screen.composer.value(), 'typed words that start like a suggestion stay whole').toBe(`${given.suggested}. ${typed}`);
+      await screen.chat.question(given.questions.booking).pick('Coordinators book shifts');
+      await screen.chat.question(given.questions.priority).pick('Fewer unfilled shifts');
+      expect(await screen.composer.value(), 'the words typed for a question come back with its suggestion').toBe(`Fewer unfilled shifts. ${typed}`);
+    });
     for (const viewport of SIZES) {
       await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
         expect(await screen.chat.logText(), 'the chat shows the request').toContain(TEXT.source.intake);
