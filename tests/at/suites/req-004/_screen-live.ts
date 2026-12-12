@@ -2,10 +2,13 @@ import { authPost, functionPost, stackFromEnv } from '../../harness/live-stack.t
 import { seedFileProject } from '../req-032/_files.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { snapshotOf, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { persistedParts, replyTail, type ScreenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
 import { GIVEN, type ScreenScenario } from '../../../../design/astra/src/givens.ts';
 import type { DiscoverySut } from './_contract.ts';
 import { dailyGrantFor, discoveryTier } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
+
+const KEPT_OPEN_REPLY = 'You can ask the people who schedule shifts how long last week took.';
 
 export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, adminEmail: string | null) {
   const stack = stackFromEnv();
@@ -76,7 +79,7 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
         { message: 'From your intake', reply: 'Discovery has started.', usage: { inputTokens: 100, outputTokens: 20 } },
         { message: 'Less coordination time', reply: 'Main priority saved.', usage: { inputTokens: 100, outputTokens: 20 } },
         { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage: { inputTokens: 100, outputTokens: 20 } },
-        { message: "I'm not sure", reply: 'You can ask the people who schedule shifts how long last week took.', usage: { inputTokens: 100, outputTokens: 20 } },
+        { message: "I'm not sure", reply: KEPT_OPEN_REPLY, usage: { inputTokens: 100, outputTokens: 20 } },
       ]);
       const grant = dailyGrantFor(discoveryTier(adminEmail !== null));
       await sut.writeSpendRowAsOperator({ organizationId: scope.organizationId, utcDay: new Date().toISOString().slice(0, 10), spent: scenario === 'daily-empty' ? grant : 7, granted: grant });
@@ -84,6 +87,12 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
         await tx`alter table public.discovery_turns disable trigger discovery_turns_immutable`;
         await tx`update public.discovery_turns set user_message_id = case seq when 2 then 'seed-priority' when 3 then 'seed-booking' else 'seed-' || seq end,
           base_revision = ${version.revision} where project_id = ${seed.projectId}::uuid`;
+        if (!finish) {
+          const asked = snapshotOf(version).questions.filter((question) => doc.topics[question.topicId]?.state.kind !== 'agreed');
+          const tail = replyTail({ filed: [], charge: { kind: 'free' }, questions: asked, ready: null, brief: snapshotOf(version), usage: null as unknown as ScreenUsage });
+          await tx`update public.discovery_turns set assistant_ui = ${JSON.stringify({ id: 'seed-reply-4', role: 'assistant', parts: persistedParts(KEPT_OPEN_REPLY, tail) })}::text::jsonb
+            where project_id = ${seed.projectId}::uuid and seq = (select max(seq) from public.discovery_turns where project_id = ${seed.projectId}::uuid)`;
+        }
         await tx`alter table public.discovery_turns enable trigger discovery_turns_immutable`;
       });
     }
