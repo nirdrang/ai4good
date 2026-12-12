@@ -29,6 +29,7 @@ export function DiscardDialog(props: {
               ?.focus();
           }}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.detail.originalEvent.preventDefault()}
           className={cn(
             "fixed left-1/2 top-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-[14px] border border-border bg-background p-5 text-foreground shadow-xl outline-none",
             props.phone ? "w-[calc(100%-24px)]" : "w-[420px]",

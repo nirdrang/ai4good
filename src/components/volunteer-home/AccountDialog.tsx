@@ -32,6 +32,7 @@ export function AccountDialog(props: AccountDialogProps) {
           data-testid={testIds.accountDialog}
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.detail.originalEvent.preventDefault()}
           className={cn(
             "fixed z-50 flex flex-col gap-2.5 rounded-[14px] border border-border bg-background p-4 text-foreground shadow-xl outline-none [overflow-wrap:anywhere]",
             props.phone ? "inset-x-3 top-[68px]" : "right-8 top-[72px] w-80",
