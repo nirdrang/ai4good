@@ -1241,21 +1241,18 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
           if (!organization) return { ok: true, rows: [] };
           return {
             ok: true,
-            rows: [{ project_id: project.id, project_name: project.name, organization_name: organization.name, need_stage: null }],
+            rows: [{
+              project_id: project.id, project_name: project.name, organization_name: organization.name, need_stage: null,
+              assigned_volunteer_id: null, volunteer_github_handle: null, volunteer_name: null,
+              prd_state: null, repo_url: null, complexity_tier: null, cause_labels: [],
+            }],
           };
         },
       });
       const answer = { status: result.status, body: JSON.stringify(result.body) };
       if (result.status !== 200) return { ok: false, answer };
-      return {
-        ok: true,
-        page: {
-          projectId: result.body.projectId,
-          projectName: result.body.projectName,
-          organizationName: result.body.organizationName,
-        },
-        answer,
-      };
+      const { ok: _ok, ...page } = result.body;
+      return { ok: true, page, answer };
     },
   };
 
