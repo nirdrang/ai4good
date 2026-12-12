@@ -129,7 +129,8 @@
       "audience": "volunteer",
       "status": "ready-for-founder-review",
       "reviewRevision": 13,
-      "reviewDocument": "design/canvas/volunteer-invitation/review.md"
+      "reviewDocument": "design/canvas/volunteer-invitation/review.md",
+      "implementation": "src/components/volunteer-invitation/"
     }
   ]
 }
