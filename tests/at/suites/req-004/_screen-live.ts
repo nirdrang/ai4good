@@ -23,6 +23,12 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
   doc.topics.info!.importance = finish ? 'needed' : 'later';
   doc.topics.rules!.why = given.open[0].why;
   doc.dependsOn.measure = ['priority'];
+  if (finish && !confirmed) {
+    const measure = doc.topics.measure!;
+    const suggested = given.open.find((item) => item.title === measure.title)!.suggested;
+    measure.suggestion = suggested;
+    measure.definition.options[0] = { ...measure.definition.options[0]!, label: suggested, answer: suggested };
+  }
   if (!first) {
     version.revision = finish ? 6 : 4;
     for (const [id, round] of [['priority', 2], ['booking', 3], ...(finish ? [['owner', 4], ['info', 5]] as const : [])] as const) {
