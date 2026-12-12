@@ -41,6 +41,7 @@ export type StoredTopic = {
   plannedQuestion: string;
   state: TopicState;
   needsReview?: boolean;
+  reviewBecause?: string;
   definition: TopicDefinition;
 };
 
@@ -134,6 +135,7 @@ export type BriefTopic = {
   plannedQuestion: string;
   state: TopicState;
   needsReview?: boolean;
+  reviewBecause?: string;
 };
 
 export type BriefSnapshot = {
@@ -407,6 +409,7 @@ function topicSnapshot(topic: StoredTopic): BriefTopic {
     state: clone(topic.state),
   };
   if (topic.needsReview === true) projected.needsReview = true;
+  if (topic.needsReview === true && topic.reviewBecause !== undefined) projected.reviewBecause = topic.reviewBecause;
   return projected;
 }
 
@@ -481,6 +484,7 @@ function ensureQuestion(document: BriefDocument, topic: StoredTopic, round: numb
 
 function clearReview(topic: StoredTopic): void {
   delete topic.needsReview;
+  delete topic.reviewBecause;
 }
 
 function markDependents(document: BriefDocument, topicId: string, skip: ReadonlySet<string>): void {
@@ -489,6 +493,7 @@ function markDependents(document: BriefDocument, topicId: string, skip: Readonly
     const dependent = document.topics[dependentId];
     if (!dependent || !hasAnswer(dependent)) continue;
     dependent.needsReview = true;
+    dependent.reviewBecause = topicId;
     const question = document.questions[dependentId];
     const prerequisite = document.topics[topicId];
     if (!question || !prerequisite) continue;
