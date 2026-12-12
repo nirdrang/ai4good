@@ -17,7 +17,7 @@ The review runs three lanes at once, one model each, with the same prompt: Codex
    (cd <empty folder> && agy --model gemini-4-neon-high -p "$(cat <prompt file>)" > <report file>)
    ```
 
-   Run agy in its default mode. agy runs each command in its own sandbox first. That sandbox does not mount `/opt`, so in the cloud the first `node` call fails. Gemini then asks to run it outside the sandbox, and in print mode agy allows that without a prompt (checked on agy 1.5.29 and 1.5.30, 2026-12-12). Gemini did so in every persona run, but not always in a one-command probe. If a Neon report says it cannot find node or Playwright, start the lane again. Do not add `--mode auto`: default mode is enough, and after agy updated itself on 2026-12-11, auto mode refused every command for a day. Do not add `--dangerously-skip-permissions`: Claude's auto-mode safety check refuses it.
+   Run agy in its default mode. agy runs each command in its own sandbox first. That sandbox does not mount `/opt`, so in the cloud the first `node` call fails. Gemini then asks to run it outside the sandbox, and in print mode agy allows that without a prompt (checked on agy 1.5.29 and 1.5.30, 2026-12-12). Gemini did so in every persona run, but not always in a one-command probe. If a Neon report says it cannot find node or Playwright, start the lane again. Do not add `--mode auto`: default mode is enough, and after agy updated itself on 2026-12-11, auto mode refused every command until a later version. Do not add `--dangerously-skip-permissions`: Claude's auto-mode safety check refuses it.
 
    In PowerShell, pipe `Get-Content <prompt file> -Raw` into the same `codex exec`, and run agy after `Set-Location <empty folder>` with `-p (Get-Content <prompt file> -Raw)`.
 
