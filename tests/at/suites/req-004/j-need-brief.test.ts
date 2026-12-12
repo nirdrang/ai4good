@@ -984,6 +984,25 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const note = 'check with the Saturday coordinator';
+      expect(await screen.usage.line(), 'an empty box shows the usual free count').toBe(TEXT.usageLine.free(10, 10));
+      await screen.composer.fill(note);
+      await screen.card.tap('not-sure');
+      expect(await screen.composer.value(), 'I am not sure goes first and the typed words stay as a note').toBe(`${NAME.notSure} ${note}`);
+      expect(await screen.usage.line(), 'the usage line says the kept-open send has no charge').toBe(TEXT.usageLine.freeNoCharge(10, 10));
+      await screen.composer.press();
+      const kept = await eventually('the kept-open answer and its note show', () => screen.chat.yourText(), (text) => text.includes(note));
+      expect(kept, 'a kept-open send with a note says it is free').toContain(TEXT.keptOpenReceipt);
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      expect(await screen.usage.line(), 'the kept-open send with a note used no free reply').toBe(TEXT.usageLine.free(10, 10));
+      const row = await screen.questions.row(given.questions.priority);
+      expect(row, 'the topic stays open as Not sure').toContain(QUESTION_STATUS.notSure);
+      expect(row, 'Questions shows the note').toContain(`Note: ${note}`);
+      await screen.questions.close();
+      await screen.brief.open();
+      expect(await screen.brief.text(), 'the brief shows Not sure yet with the note').toContain(TEXT.withNote(BRIEF_STATUS.notSure, note));
+    });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
       await screen.card.tap('option-1');
       await screen.card.tap('option-2');
       expect(await screen.composer.value(), 'with no typed words, a suggestion replaces the earlier suggestion').toBe('Fewer unfilled shifts');

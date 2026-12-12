@@ -64,7 +64,7 @@ export type DiscoveryController = {
   ask: AskState;
   composerText: string;
   canSend: boolean;
-  paidSend: boolean;
+  charged: boolean;
   fuelGate: FuelGate;
   chooseFuel(choice: FuelChoice): void;
   heldBack: number;
@@ -148,7 +148,7 @@ function answersFromDrafts(
     if (draft.kind === "own") {
       return [{ questionId: question.id, choice: "custom", text: draft.text.trim(), certain: true }];
     }
-    return [{ questionId: question.id, choice: "uncertain", text: NAME.notSure, certain: false }];
+    return [{ questionId: question.id, choice: "uncertain", text: withLead(NAME.notSure, draft.note ?? ""), certain: false }];
   });
 }
 
@@ -480,7 +480,7 @@ export function useDiscovery(
 
   function pick(questionId: string, tapped: Draft | null) {
     const question = briefRef.current.questions.find((item) => item.id === questionId);
-    const keepsTyping = oneBox && question && tapped?.kind !== "own" && tapped?.kind !== "uncertain" && boundRef.current === questionId;
+    const keepsTyping = oneBox && question && tapped?.kind !== "own" && boundRef.current === questionId;
     const typed = keepsTyping ? typedWords(question, composerRef.current) : "";
     const merged = question && typed ? withLead(tapped ? draftWords(question, tapped) : "", typed) : null;
     const draft = question && merged !== null ? draftFromReply(question, merged) : tapped;
@@ -786,7 +786,7 @@ export function useDiscovery(
     ask,
     composerText,
     canSend,
-    paidSend: usage.nextReply === "paid" && !changing && !savesOnly && !plan.free,
+    charged: !changing && !savesOnly && !plan.free,
     fuelGate: fuelGateOf(usage, fuelPick),
     chooseFuel(choice) {
       const pick = { day: utcDay(), choice };

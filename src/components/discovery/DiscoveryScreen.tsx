@@ -216,7 +216,7 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
-  const line = usageLine(discovery.usage, discovery.paidSend, discovery.fuelGate === "wait");
+  const line = usageLine(discovery.usage, discovery.charged, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
     setAccountOpen(false);

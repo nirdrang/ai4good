@@ -14,7 +14,7 @@ import { BRIEF_STATUS, IMPORTANCE, NAME, QUESTION_STATUS, TEXT, type QuestionSta
 export type Draft =
   | { kind: "option"; optionId: string }
   | { kind: "own"; text: string; from?: string }
-  | { kind: "uncertain" };
+  | { kind: "uncertain"; note?: string };
 
 export function newerBrief(current: BriefSnapshot, incoming: BriefSnapshot): BriefSnapshot {
   return incoming.revision > current.revision ? incoming : current;
@@ -60,10 +60,15 @@ export function withLead(lead: string, typed: string): string {
   return `${/[.!?]$/.test(lead) ? lead : `${lead}.`} ${typed}`;
 }
 
+export function notSureNote(text: string): string | null {
+  return afterLead(text.trim(), NAME.notSure);
+}
+
 export function draftFromReply(question: BriefQuestion, text: string): Draft | null {
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
-  if (trimmed === NAME.notSure) return { kind: "uncertain" };
+  const note = notSureNote(trimmed);
+  if (note !== null) return note ? { kind: "uncertain", note } : { kind: "uncertain" };
   const option = question.options.find((item) => item.label === trimmed);
   if (option) return { kind: "option", optionId: option.id };
   const from = question.options.find((item) => afterLead(trimmed, item.label));
@@ -71,7 +76,8 @@ export function draftFromReply(question: BriefQuestion, text: string): Draft | n
 }
 
 function keptOpenSend(text: string): boolean {
-  return text.trim() === NAME.notSure;
+  const paragraphs = paragraphsOf(text);
+  return paragraphs.length > 0 && paragraphs.every((paragraph) => notSureNote(paragraph) !== null);
 }
 
 export function missingKeyTopics(brief: BriefSnapshot): BriefTopic[] {
@@ -93,7 +99,7 @@ export function answerText(question: BriefQuestion, draft: Draft | undefined): s
     const text = draft.text.trim();
     return text.length > 0 ? text : null;
   }
-  return NAME.notSure;
+  return withLead(NAME.notSure, draft.note ?? "");
 }
 
 export type AskState = { justAsked: readonly string[]; reopened: readonly string[]; pinned: readonly string[] };
@@ -361,7 +367,7 @@ function draftNote(question: BriefQuestion, draft: Draft): string {
     return question.options.find((option) => option.id === draft.optionId)?.label ?? "";
   }
   if (draft.kind === "own") return draft.text.trim();
-  return NAME.notSure;
+  return withLead(NAME.notSure, draft.note ?? "");
 }
 
 export function questionRows(
@@ -401,7 +407,12 @@ export function questionRows(
         questionId,
         text: question?.text ?? topic.plannedQuestion,
         status: "notSure",
-        note: topic.needsReview === true ? BRIEF_STATUS.needsReview : "Stays open in your brief",
+        note:
+          topic.needsReview === true
+            ? BRIEF_STATUS.needsReview
+            : topic.state.note
+              ? TEXT.withNote("Stays open in your brief", topic.state.note)
+              : "Stays open in your brief",
         canAnswer: brief.questions.some((item) => item.id === questionId),
         canView: false,
       };
@@ -518,7 +529,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
       sections.push({
         id: topic.id,
         title: topic.title,
-        status: BRIEF_STATUS.notSure,
+        status: topic.state.note ? TEXT.withNote(BRIEF_STATUS.notSure, topic.state.note) : BRIEF_STATUS.notSure,
         text: topic.state.help,
         detail: `${importance}. Question: ${question?.text ?? topic.plannedQuestion}`,
         questionId: topic.state.questionId,
@@ -542,7 +553,7 @@ export function briefSections(brief: BriefSnapshot): BriefSectionView[] {
 export type UsageTone = "green" | "yellow" | "red";
 
 export type UsageLine =
-  | { kind: "free"; left: number; grant: number }
+  | { kind: "free"; left: number; grant: number; charged: boolean }
   | { kind: "free-none" }
   | { kind: "fuel-wait" }
   | { kind: "fuel"; fuelLeft: string; fill: number; tone: UsageTone; charged: boolean };
@@ -554,7 +565,7 @@ export function usageLine(usage: DiscoveryUsage, charged: boolean, waiting: bool
     return { kind: "fuel", fuelLeft: formatUsd(usage.availableMicros), fill: fuelFill(usage), tone: gaugeTone(consumed), charged };
   }
   if (usage.dailyLeft <= 0 || usage.nextReply === "unavailable") return { kind: "free-none" };
-  return { kind: "free", left: usage.dailyLeft, grant: usage.dailyGrant };
+  return { kind: "free", left: usage.dailyLeft, grant: usage.dailyGrant, charged };
 }
 
 function gaugeTone(consumed: number): UsageTone {
@@ -674,6 +685,7 @@ export function openForReview(brief: BriefSnapshot): OpenReviewItem[] {
         why: [
           topic.why,
           topic.state.kind === "agreed" ? `Current answer: ${topic.state.answer.replace(/[.\s]+$/, "")}.` : null,
+          topic.state.kind === "not-sure" && topic.state.note ? `Note: ${topic.state.note.replace(/[.\s]+$/, "")}.` : null,
           question && question.reason !== topic.why ? question.reason : null,
         ].filter((part): part is string => part !== null).join(" "),
         suggestion: topic.suggestion,

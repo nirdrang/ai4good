@@ -106,6 +106,7 @@ export const TEXT = {
   thinking: { next: "Preparing your next question…", brief: "Updating your brief…" },
   topicsAnswered: (agreed: number, total: number) => `${agreed} of ${total} topics answered`,
   keptOpenCount: (count: number) => `${count} kept open`,
+  withNote: (status: string, note: string) => `${status} · Note: ${note}`,
   readyToReview: "Ready to review",
   headerReview: "Review",
   account: "Account",
@@ -113,6 +114,7 @@ export const TEXT = {
   accountLimits: (left: number) => `Reply limits · ${left} free today`,
   usageLine: {
     free: (left: number, grant: number) => `Free reply · ${left} of ${grant} left today`,
+    freeNoCharge: (left: number, grant: number) => `No charge · ${left} of ${grant} free replies left today`,
     freeNone: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`

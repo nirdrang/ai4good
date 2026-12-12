@@ -1,5 +1,5 @@
 import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
-import { latestAsks, quotedList, topicSettled } from "../../../src/components/discovery/model";
+import { latestAsks, notSureNote, quotedList, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -331,11 +331,12 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
           };
         }
         kept.push({ id: topic.id, title: topic.title });
+        const note = notSureNote(answer.text);
         return {
           ...topic,
           needsReview: false,
           reviewBecause: undefined,
-          state: { kind: "not-sure" as const, questionId: question.id, help: question.uncertaintyHelp },
+          state: { kind: "not-sure" as const, questionId: question.id, help: question.uncertaintyHelp, ...(note ? { note } : {}) },
         };
       });
       if (changed) brief = { ...brief, revision: brief.revision + 1, topics };
@@ -425,12 +426,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         changed = answerChanged || topic.needsReview === true;
         topic.needsReview = false;
         delete topic.reviewBecause;
-        if (input.text === NAME.notSure) {
+        const note = notSureNote(input.text);
+        if (note !== null) {
           const question = next.brief.questions.find((item) => item.topicId === topic.id);
           topic.state = {
             kind: "not-sure",
             questionId: question?.id ?? topic.id,
             help: question?.uncertaintyHelp ?? "",
+            ...(note ? { note } : {}),
           };
         } else {
           topic.state = { kind: "agreed", answer: input.text, source, answerMessageId: null };
