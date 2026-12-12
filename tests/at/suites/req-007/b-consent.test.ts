@@ -113,7 +113,7 @@ atTest('AT-007.11', 'nothing is granted before consent', { timeoutMs: { integrat
     expect((await functionPost(stack, 'project-file', { fileId }, vol.bearer)).status).toBe(404);
     const opened = await functionPost(stack, 'prd-open', { organizationId: ngo.organizationId, projectId }, vol.bearer);
     expect(opened.json.ok, JSON.stringify(opened.json)).toBe(false);
-    expect(await termsRows(stack, vol.accountId)).toEqual([]);
+    expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
     expect(await assignedVolunteer(stack, projectId)).toBeNull();
 
     const accepted = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
@@ -143,7 +143,7 @@ atTest('AT-007.12', 'first consent fires the first-project disclaimer', { timeou
     const refused = await answer(stack, vol.bearer, { matchId, answer: 'accept' });
     expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'terms-required' } });
     expect((await matchRow(stack, matchId)).state).toBe('invited');
-    expect(await termsRows(stack, vol.accountId)).toEqual([]);
+    expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
     expect(await assignedVolunteer(stack, projectId)).toBeNull();
 
     const accepted = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
@@ -239,7 +239,7 @@ atTest('AT-007.16', 'a decline is recorded with time and reason', { timeoutMs: {
     expect(row).toMatchObject({ state: 'declined', decline_reason: 'skills', decline_note: 'Not my stack right now.' });
     expect(row.answered_at).not.toBeNull();
     expect(await assignedVolunteer(stack, projectId)).toBeNull();
-    expect(await termsRows(stack, vol.accountId)).toEqual([]);
+    expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
 
     const late = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
     expect(late).toMatchObject({ status: 409, json: { ok: false, kind: 'already-answered' } });
