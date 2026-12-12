@@ -120,6 +120,16 @@
       "title": "Project fuel",
       "source": "funding.html",
       "status": "draft"
+    },
+    {
+      "id": "volunteer-invitation",
+      "title": "Volunteer invitation and consent",
+      "canvas": "https://claude.ai/artifact/WfBYBWYPcoc1P6YVmv4zLB",
+      "canvasCopy": "design/canvas/volunteer-invitation/project/",
+      "audience": "volunteer",
+      "status": "ready-for-founder-review",
+      "reviewRevision": 13,
+      "reviewDocument": "design/canvas/volunteer-invitation/review.md"
     }
   ]
 }
