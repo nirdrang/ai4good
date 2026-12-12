@@ -1,6 +1,6 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
-import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type PersonLine, type TopicPlan } from './discovery-brief.ts';
-import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
+import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
+import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
@@ -60,7 +60,7 @@ export function turnViewFromSql(row: DiscoveryTurnSqlRow) {
 export type DiscoveryTurnView = ReturnType<typeof turnViewFromSql>;
 const PREPARED_REQUEST = Symbol('discovery prepared request');
 const PREPARED_PLANNING = Symbol('discovery prepared topic planning');
-type TopicPlanning = { request: DiscoveryModelRequest; withTopics(topicIds: readonly string[]): Pick<DiscoveryModelRequest, 'system' | 'tools'> };
+type TopicPlanning = { request: DiscoveryModelRequest; withTopics(topicIds: readonly string[], planned?: readonly OpeningTopic[]): Pick<DiscoveryModelRequest, 'system' | 'tools'> };
 export type ReplyReserveFields = {
   mode: 'answer' | 'opening'; user_message_id: string;
   answers: DiscoveryAnswer[]; note: string; expected_charge: 'free' | 'paid'; assistant_message_id: string;
@@ -267,10 +267,10 @@ async function prepareReply(
   const shown = settled.map((turn) => turn.assistant_message ?? '').join('\n');
   const fileReports = files.rows.filter((file) => file.status === 'read' && !shown.includes(fileReport(file))).map(fileReport).join('\n\n');
   const intake: DiscoveryNeed = { title: need.body.need.title, description: need.body.need.description, urgency: need.body.need.urgency };
-  const context = `\nCause-label vocabulary: ${JSON.stringify(isRecord(briefRead.value) ? briefRead.value.vocabulary ?? [] : [])}\nCurrent brief: ${JSON.stringify(current)}${currentAnswersText(current)}\nThe NGO can add files: ${discoveryFileCount < DISCOVERY_FILE_LIMIT ? 'yes' : 'no'}`;
-  const withTopics = (topicIds: readonly string[]) => {
+  const context = `\nCause-label vocabulary: ${JSON.stringify(isRecord(briefRead.value) ? briefRead.value.vocabulary ?? [] : [])}\nCurrent brief: ${JSON.stringify(current)}${currentAnswersText(current)}\nThe NGO can add files: ${discoveryFileCount < DISCOVERY_FILE_LIMIT ? 'yes' : 'no'}${opening ? `\n${OPENING_TEXT_RULE}` : ''}`;
+  const withTopics = (topicIds: readonly string[], planned?: readonly OpeningTopic[]) => {
     const system = replySystemPrompt(intake, topicIds, skills);
-    system[1].text += context;
+    system[1].text += context + (planned ? `\nPlanned topics: ${JSON.stringify(planned)}` : '');
     return { system, tools: [replyTool(topicIds)] };
   };
   const messages: DiscoveryModelRequest['messages'] = [...contextMessagesFrom(settled), ...fileDigestContext(files.rows), { role: 'user', content: args.p_message }];
@@ -366,8 +366,9 @@ async function actReply(
     if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
     planUsage.inputTokens = planned.usage.inputTokens;
     planUsage.outputTokens = planned.usage.outputTokens;
-    const topicIds = plannedOpeningTopics(topicPlan).map((topic) => topic.id);
-    request = { ...request, ...planning.withTopics(topicIds), reply: { ...prepared.reply, topicIds } };
+    const openingTopics = plannedOpeningTopics(topicPlan);
+    const topicIds = openingTopics.map((topic) => topic.id);
+    request = { ...request, ...planning.withTopics(topicIds, openingTopics), reply: { ...prepared.reply, topicIds } };
   }
   const answer = onDelta
     ? await port.stream(request, onDelta, signal ?? new AbortController().signal)
