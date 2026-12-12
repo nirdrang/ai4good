@@ -1735,7 +1735,8 @@ body:has(.discovery-content) {
     scroll-behavior: auto !important;
   }
 }
-.org-home-shell :is(h1, h2, h3, p, a, button, :focus-visible) {
+.org-home-shell :is(h1, h2, h3, p, a, button, :focus-visible),
+.volunteer-home-shell :is(h1, h2, h3, p, a, button, :focus-visible) {
   margin: revert-layer;
   font-size: revert-layer;
   font-weight: revert-layer;

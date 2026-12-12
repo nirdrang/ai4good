@@ -35,6 +35,7 @@ import {
 import { OrgHomeScreen } from "@/components/org-home";
 import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
 import { IntakeShell } from "./IntakeShell";
+import { VolunteerHomeShell } from "./VolunteerHomeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
@@ -402,6 +403,12 @@ function Workspace() {
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
         <OrgHomeScreen port={orgHomePort} />
+      </div>
+    );
+  if (route === "volunteer-home")
+    return (
+      <div data-runtime="fixtures-only">
+        <VolunteerHomeShell />
       </div>
     );
   const nav = [

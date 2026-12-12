@@ -1,0 +1,256 @@
+import {
+  addSkill,
+  cleanSkill,
+  draftFromProfile,
+  noticeText,
+  profileInput,
+  sameDraft,
+  SKILL_MAX,
+  skillNote,
+  type ProfileDraft,
+  type ProfileInput,
+} from "./model";
+import type { HomeSnapshot, ReadyHome } from "./port";
+
+export type Page = "home" | "profile" | "signed-out";
+
+export type Intent =
+  | "cancel"
+  | "back"
+  | "nav-work"
+  | "account-work"
+  | "account-sign-out"
+  | "header-home"
+  | "browser-back";
+
+export type Note = { readonly text: string; readonly error: boolean };
+
+export type FormState = {
+  readonly saved: ProfileDraft;
+  readonly draft: ProfileDraft;
+  readonly typed: string;
+  readonly note: Note | null;
+  readonly tried: boolean;
+  readonly saving: boolean;
+  readonly failed: boolean;
+};
+
+export type HistoryMove = "push" | "back" | "none";
+
+export type FocusTarget = "heading" | "account-button" | "summary" | "skill-input" | "opener";
+
+export type State = {
+  readonly snapshot: HomeSnapshot | null;
+  readonly page: Page | "loading";
+  readonly form: FormState | null;
+  readonly account: boolean;
+  readonly discard: { readonly intent: Intent } | null;
+  readonly lockedNoteExpanded: boolean;
+  readonly banner: string | null;
+  readonly move: { readonly seq: number; readonly how: HistoryMove };
+  readonly focus: {
+    readonly seq: number;
+    readonly target: FocusTarget;
+    readonly toTop: boolean;
+  } | null;
+};
+
+export type Event =
+  | {
+      readonly type: "loaded";
+      readonly snapshot: HomeSnapshot;
+      readonly page: "home" | "profile";
+      readonly focusHeading: boolean;
+    }
+  | { readonly type: "open-profile"; readonly how: HistoryMove }
+  | { readonly type: "go-home"; readonly how: HistoryMove }
+  | { readonly type: "ask-discard"; readonly intent: Intent }
+  | { readonly type: "keep-editing" }
+  | { readonly type: "draft"; readonly patch: Partial<ProfileDraft> }
+  | { readonly type: "typed"; readonly text: string }
+  | { readonly type: "add-skill" }
+  | { readonly type: "remove-skill"; readonly skill: string }
+  | { readonly type: "save-refused"; readonly draft: ProfileDraft; readonly typed: string }
+  | { readonly type: "save-started"; readonly draft: ProfileDraft }
+  | { readonly type: "saved"; readonly snapshot: HomeSnapshot }
+  | { readonly type: "save-failed" }
+  | { readonly type: "account"; readonly open: boolean }
+  | { readonly type: "locked-pressed" }
+  | { readonly type: "signed-out"; readonly snapshot: HomeSnapshot }
+  | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
+  | { readonly type: "popped"; readonly page: Page };
+
+export const initialState: State = {
+  snapshot: null,
+  page: "loading",
+  form: null,
+  account: false,
+  discard: null,
+  lockedNoteExpanded: false,
+  banner: null,
+  move: { seq: 0, how: "none" },
+  focus: null,
+};
+
+export function readyHome(state: State): ReadyHome | null {
+  return state.snapshot?.kind === "ready" ? state.snapshot : null;
+}
+
+export function formDirty(state: State): boolean {
+  const form = state.form;
+  if (state.page !== "profile" || !form) return false;
+  return !sameDraft(form.draft, form.saved) || form.typed.trim() !== "";
+}
+
+export function savePlan(form: FormState): { draft: ProfileDraft; input: ProfileInput | null } {
+  const added = form.typed.trim() ? addSkill(form.draft, form.typed) : null;
+  const draft = added?.kind === "added" ? added.draft : form.draft;
+  return { draft, input: cleanSkill(form.typed).length > SKILL_MAX ? null : profileInput(draft) };
+}
+
+function focus(state: State, target: FocusTarget, toTop = false): State["focus"] {
+  return { seq: (state.focus?.seq ?? 0) + 1, target, toTop };
+}
+
+function moved(state: State, how: HistoryMove): State["move"] {
+  return { seq: state.move.seq + 1, how };
+}
+
+function newForm(home: ReadyHome): FormState {
+  const saved = draftFromProfile(home.profile);
+  return { saved, draft: saved, typed: "", note: null, tried: false, saving: false, failed: false };
+}
+
+function goTo(state: State, page: Page, how: HistoryMove, extra: Partial<State> = {}): State {
+  return {
+    ...state,
+    page,
+    form: null,
+    account: false,
+    discard: null,
+    lockedNoteExpanded: false,
+    banner: null,
+    move: how === "none" ? state.move : moved(state, how),
+    focus: focus(state, "heading", true),
+    ...extra,
+  };
+}
+
+function withForm(
+  state: State,
+  change: (form: FormState) => FormState,
+  extra: Partial<State> = {},
+): State {
+  if (!state.form || state.page !== "profile") return state;
+  return { ...state, form: change(state.form), ...extra };
+}
+
+export function reduce(state: State, event: Event): State {
+  switch (event.type) {
+    case "loaded": {
+      const snapshot = event.snapshot;
+      const heading = event.focusHeading ? focus(initialState, "heading", true) : null;
+      if (snapshot.kind === "signed-out")
+        return { ...initialState, snapshot, page: "signed-out", focus: heading };
+      const banner = snapshot.notice ? noticeText(snapshot.notice, snapshot.project) : null;
+      const base: State = { ...initialState, snapshot, page: "home", banner, focus: heading };
+      return event.page === "profile"
+        ? { ...base, page: "profile", banner: null, form: newForm(snapshot) }
+        : base;
+    }
+    case "open-profile": {
+      const home = readyHome(state);
+      if (!home) return state;
+      if (state.page === "profile")
+        return { ...state, account: false, focus: focus(state, "heading") };
+      return goTo(state, "profile", event.how, { form: newForm(home) });
+    }
+    case "go-home":
+      if (state.page === "signed-out" || state.page === "loading") return state;
+      if (state.page === "home")
+        return {
+          ...state,
+          account: false,
+          lockedNoteExpanded: false,
+          focus: focus(state, "heading", true),
+        };
+      return goTo(state, "home", event.how);
+    case "ask-discard":
+      return { ...state, account: false, discard: { intent: event.intent } };
+    case "keep-editing":
+      return { ...state, discard: null, focus: focus(state, "opener") };
+    case "draft":
+      return withForm(state, (form) => ({ ...form, draft: { ...form.draft, ...event.patch } }));
+    case "typed":
+      return withForm(state, (form) => ({ ...form, typed: event.text, note: null }));
+    case "add-skill":
+      return withForm(
+        state,
+        (form) => {
+          const result = addSkill(form.draft, form.typed);
+          if (result.kind === "added")
+            return { ...form, draft: result.draft, typed: "", note: null };
+          const note = skillNote(result);
+          return result.kind === "duplicate" ? { ...form, typed: "", note } : { ...form, note };
+        },
+        { focus: focus(state, "skill-input") },
+      );
+    case "remove-skill":
+      return withForm(
+        state,
+        (form) => ({
+          ...form,
+          draft: {
+            ...form.draft,
+            skills: form.draft.skills.filter((skill) => skill !== event.skill),
+          },
+        }),
+        { focus: focus(state, "skill-input") },
+      );
+    case "save-refused":
+      return withForm(
+        state,
+        (form) => ({
+          ...form,
+          draft: event.draft,
+          typed: cleanSkill(event.typed).length > SKILL_MAX ? event.typed : "",
+          note: null,
+          tried: true,
+        }),
+        { focus: focus(state, "summary") },
+      );
+    case "save-started":
+      return withForm(state, (form) => ({
+        ...form,
+        draft: event.draft,
+        typed: "",
+        saving: true,
+        failed: false,
+      }));
+    case "saved":
+      if (event.snapshot.kind === "signed-out")
+        return goTo(state, "signed-out", "push", { snapshot: event.snapshot });
+      return goTo(state, "home", "push", {
+        snapshot: event.snapshot,
+        banner: "Your profile is saved.",
+      });
+    case "save-failed":
+      return withForm(state, (form) => ({ ...form, saving: false, failed: true }));
+    case "account":
+      if (event.open) return { ...state, account: true };
+      return { ...state, account: false, focus: focus(state, "account-button") };
+    case "locked-pressed":
+      return { ...state, lockedNoteExpanded: true };
+    case "signed-out":
+      return goTo(state, "signed-out", "push", { snapshot: event.snapshot });
+    case "signed-in":
+      if (event.snapshot.kind === "signed-out") return state;
+      return goTo(state, "home", "push", { snapshot: event.snapshot });
+    case "popped":
+      if (state.page === "signed-out" || state.page === "loading" || event.page === state.page)
+        return state;
+      if (event.page === "profile") return reduce(state, { type: "open-profile", how: "none" });
+      if (event.page === "home") return reduce(state, { type: "go-home", how: "none" });
+      return state;
+  }
+}
