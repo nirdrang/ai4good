@@ -5,6 +5,7 @@ import {
   briefViewFromRead,
   decideFinish,
   evolveBrief,
+  revisionNumber,
   type AcceptedGap,
   type BriefCommand,
   type BriefDocument,
@@ -43,7 +44,7 @@ export type DiscoveryBriefCommitArgs = {
   acks?: { reviewed: true; openGaps: boolean; data: boolean };
 };
 
-const ACTIONS = ['edit', 'accept', 'ask', 'remove-label', 'finish'] as const;
+const ACTIONS = ['edit', 'accept', 'ask', 'remove-label', 'finish', 'publish', 'undo'] as const;
 type BriefAction = (typeof ACTIONS)[number];
 
 function isAction(value: string | null): value is BriefAction {
@@ -89,7 +90,7 @@ export function decideDiscoveryBrief(input: AccountWriteRouteInput): WriteRouteD
   const projectId = uuidField(input.body.projectId);
   const action = stringField(input.body.action);
   if (projectId === null || !isAction(action)) {
-    return refuseWrite('invalid-request', 400, 'the Discovery brief action must name the project and be edit, accept, ask, remove-label or finish');
+    return refuseWrite('invalid-request', 400, 'the Discovery brief action must name the project and be edit, accept, ask, remove-label, finish, publish or undo');
   }
 
   const held: DiscoveryBriefCommitArgs = {
@@ -134,6 +135,17 @@ export function decideDiscoveryBrief(input: AccountWriteRouteInput): WriteRouteD
     return { ok: true, args: { ...held, clientBase: base, label } };
   }
 
+  if (action === 'publish' || action === 'undo') {
+    const revision = integerField(input.body.revision);
+    const topicId = action === 'undo' ? stringField(input.body.topicId) : null;
+    if (revision === null || revision < 1 || (action === 'undo' && topicId === null)) {
+      return refuseWrite('invalid-request', 400, action === 'undo'
+        ? 'an undo must name the topic and the revision the suggestion made'
+        : 'publishing must name the finished revision');
+    }
+    return { ok: true, args: { ...held, clientBase: revision, ...(topicId === null ? {} : { topicId }) } };
+  }
+
   const revision = integerField(input.body.revision);
   const acks = input.body.acks;
   const openGaps = isRecord(acks) ? booleanField(acks.openGaps) : null;
@@ -156,8 +168,12 @@ export async function prepareDiscoveryBrief(
   const stored = briefViewFromRead(read.value);
   const confirmed = stored.confirmation !== null && stored.confirmation.revision === version.revision;
   const action = args.p_action;
-  if (confirmed && (action === 'accept' || action === 'ask' || action === 'remove-label')) {
+  if (confirmed && (action === 'accept' || action === 'ask' || action === 'remove-label' || action === 'undo')) {
     return ruleRefusal('finished', BRIEF_REASONS.finished);
+  }
+  if (action === 'publish') {
+    if (!confirmed || args.clientBase !== version.revision) return ruleRefusal('not-confirmed', BRIEF_REASONS.notConfirmed);
+    return { ok: true, args: commitArgs(args, version.revision, null, null, null) };
   }
   const base = args.clientBase ?? version.revision;
   if (base !== version.revision) return { ok: true, args: commitArgs(args, base, null, null, null) };
@@ -198,8 +214,14 @@ export async function prepareDiscoveryBrief(
   } else if (action === 'remove-label') {
     if (args.label === undefined) return refuseWrite('invalid-request', 400, 'removing a label must name the label');
     command = { kind: 'remove-label', label: args.label };
+  } else if (action === 'undo') {
+    if (args.topicId === undefined) return refuseWrite('invalid-request', 400, 'the Discovery brief action must name the topic');
+    const previous = isRecord(read.value) && isRecord(read.value.previous)
+      ? briefVersionFrom(read.value.previous.revision, read.value.previous.document) : null;
+    if (previous === null || previous.revision !== version.revision - 1) return ruleRefusal('no-suggestion', BRIEF_REASONS.noUndo);
+    command = { kind: 'undo-suggestion', topicId: args.topicId, previous: previous.document };
   } else {
-    return refuseWrite('invalid-request', 400, 'the Discovery brief action must be edit, accept, ask, remove-label or finish');
+    return refuseWrite('invalid-request', 400, 'the Discovery brief action must be edit, accept, ask, remove-label, finish, publish or undo');
   }
 
   const transition = evolveBrief(version, command);
@@ -211,8 +233,12 @@ export async function prepareDiscoveryBrief(
   };
 }
 
-export function renderDiscoveryBrief(value: unknown): { brief: NonNullable<ReturnType<typeof briefViewFromRead>['brief']>; confirmation: ReturnType<typeof briefViewFromRead>['confirmation']; lines: PersonLine[] } {
+export function renderDiscoveryBrief(value: unknown): {
+  brief: NonNullable<ReturnType<typeof briefViewFromRead>['brief']>; confirmation: ReturnType<typeof briefViewFromRead>['confirmation'];
+  lines: PersonLine[]; published: { revision: number } | null;
+} {
   const view = briefViewFromRead(value);
   if (view.brief === null) throw new Error('discovery brief commit returned no brief');
-  return { brief: view.brief, confirmation: view.confirmation, lines: view.lines };
+  const published = isRecord(value) && isRecord(value.published) ? revisionNumber(value.published.revision) : null;
+  return { brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : { revision: published } };
 }

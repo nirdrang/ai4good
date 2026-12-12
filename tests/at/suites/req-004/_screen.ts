@@ -810,7 +810,7 @@ export function discoveryScreens() {
   ): Promise<void> {
     if (TIER !== 'loop' && TIER !== 'integration') throw new CapabilityPending([AWAITED.discoverySurface]);
     const { w, sut } = await ctx.open();
-    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, given.vetted ? w.email('screen-admin') : null) : null;
+    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, { email: w.email('screen-admin'), vetted: given.vetted === true }) : null;
     const start = GIVEN[given.scenario].start === 'review' ? 'review' : 'chat';
     const route = start === 'review' ? 'discovery-review' : 'discovery';
     const opened = await driver.open({
@@ -830,8 +830,8 @@ export function discoveryScreens() {
           }
           return state;
         }, (state) => state.brief !== null, 180_000);
-        const ready = start === 'review' ? SCREEN.review : SCREEN.progress;
-        await eventually('the real Discovery screen renders', () => opened.page.visible([landmark(ready.role, ready.name)]), (visible) => visible, 30_000);
+        const ready = start === 'review' ? { testId: 'review' } : landmark(SCREEN.progress.role, SCREEN.progress.name);
+        await eventually('the real Discovery screen renders', () => opened.page.visible([ready]), (visible) => visible, 30_000);
       }
       await body(new DiscoveryPage(seed ? { ...opened.page, modelCalls: seed.modelCalls } : opened.page, given.viewport, seed ?? undefined));
     } finally {

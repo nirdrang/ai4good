@@ -1,7 +1,7 @@
 import type { BriefVersion } from './discovery-brief.ts';
 
 export const DISCOVERY_STOP_RULE =
-  'If the NGO asks to stop, keep unresolved questions in the live brief and invite them to Finish Discovery. Do not generate a closing scope.';
+  'If the NGO asks to stop, keep unresolved questions in the live brief. Invite them to Finish Discovery only when the key topics (Main priority, Information handled, Maintenance owner) are agreed; otherwise keep the stop request and ask for the missing key topic. Do not generate a closing scope.';
 export type DiscoveryNeed = { title: string; description: string | null; urgency: string | null };
 export type SystemBlock = { text: string; cached: boolean };
 /** The settled transcript as model messages; a turn whose reply was tool-only (empty text) is skipped, because the API refuses an empty assistant message before the last one. */

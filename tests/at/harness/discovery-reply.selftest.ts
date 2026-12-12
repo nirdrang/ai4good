@@ -36,6 +36,17 @@ it('parses a reply and rejects an unknown topic, a missing field and an extra fi
   expect(parseReplyInput({ ...valid, openQuestions: [{ topicId: 'measure', importance: 'urgent' }] }, TOPICS)).toBeNull();
 });
 
+it('reads an open question sent as a bare topic id, taking its importance from the question card', () => {
+  const parsed = parseReplyInput({
+    text: 'Let us start with the main goal.',
+    questions: [{ topicId: 'booking', suggestion: 'Volunteers book themselves', suggested: 'o1', importance: 'later', reason: 'This decides who needs access.' }],
+    agreed: [],
+    openQuestions: ['booking', 'measure'],
+  }, TOPICS);
+  expect(parsed?.openQuestions).toEqual([{ topicId: 'booking', importance: 'later' }, { topicId: 'measure', importance: 'needed' }]);
+  expect(parseReplyInput({ text: 'x', questions: [], agreed: [], openQuestions: ['nope'] }, TOPICS)).toBeNull();
+});
+
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {
   const current = askedBrief();
   const planned = planReplyTurn({

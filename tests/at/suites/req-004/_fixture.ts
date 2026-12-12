@@ -1,6 +1,6 @@
 import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } from '../../../../supabase/functions/_shared/discovery-brief-write.ts';
 import type { Confirmation } from '../../../../supabase/functions/_shared/discovery-brief.ts';
-import { briefVersionFrom, requiredAgreement, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, notSureNote, requiredAgreement, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { dailyAllowanceExhaustedReason } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import { createFixtureAdapter as createNeedsAdapter } from '../req-003/_fixture.ts';
 import { reserveSettings,
@@ -35,6 +35,12 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   const turns = new Map<string, DiscoveryTurnSqlRow[]>();
   const confirmations = new Map<string, Confirmation>();
   const briefs = new Map<string, BriefVersion>();
+  const history = new Map<string, Map<number, BriefDocument>>();
+  const publications = new Map<string, string>();
+  const keepBrief = (projectId: string, version: BriefVersion) => {
+    briefs.set(projectId, version);
+    history.set(projectId, (history.get(projectId) ?? new Map()).set(version.revision, version.document));
+  };
   const vocabulary = new Map<string, { label: string; firstProjectId: string | null }>();
   const needCauseLabels = new Map<string, string[]>();
   const funding = new Map<string, { fundedAt: string | null; fuelMicros: number }>();
@@ -53,9 +59,13 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   const usageOf = async (session: Session, org: string, project: string) => {
     const read = await organizations.readAllowance(session, org);
     if (!read.ok) throw new Error(read.reason);
+    const fuelTurns = (turns.get(project) ?? []).filter((row) => row.billing === 'fuel');
+    const reserved = fuelTurns.filter((row) => row.status === 'open').reduce((sum, row) => sum + row.reserved_micros, 0);
+    const spentToday = fuelTurns.filter((row) => row.status === 'settled' && row.utc_day === read.allowance.utcDay)
+      .reduce((sum, row) => sum + (row.actual_micros ?? 0), 0);
     return { daily_left: read.allowance.remaining, daily_grant: read.allowance.dailyGrant,
-      available_micros: funding.get(project)?.fuelMicros ?? 0, reserved_micros: 0, allocation_micros: 0,
-      settled_micros: 0, hold_micros: 100000, next_reply: read.allowance.remaining > 0 ? 'free' : 'unavailable',
+      available_micros: (funding.get(project)?.fuelMicros ?? 0) - reserved, reserved_micros: reserved, allocation_micros: 0,
+      settled_micros: 0, hold_micros: 100000, spent_today_micros: spentToday, next_reply: read.allowance.remaining > 0 ? 'free' : 'unavailable',
       next_reset_at: new Date(Date.parse(read.allowance.utcDay) + 86400000).toISOString() };
   };
   const refuse = (kind: Parameters<typeof import('../../../../supabase/functions/_shared/write-routes.ts').refuseWrite>[0], reason: string) =>
@@ -98,12 +108,14 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     const before = await organizations.readAllowance(actor.session, need.organizationId);
     if (!before.ok) return before;
     const opening = args.p_settings.mode === 'opening';
+    const keptOpen = !opening && args.p_settings.answers.length > 0 && args.p_settings.answers.every((answer) => !answer.certain && notSureNote(answer.text) !== null)
+      && args.p_settings.note.trim() === '';
     const actual = before.allowance.remaining > 0 ? 'free' : (funding.get(need.projectId)?.fuelMicros ?? 0) >= 100000 ? 'paid' : 'unavailable';
-    if (!opening && actual === 'unavailable') return refuse('daily-limit', dailyAllowanceExhaustedReason(need.organizationId));
-    if (!opening && actual !== args.p_settings.expected_charge) return refuse('mode-changed', 'The reply cost changed. Review the usage card, then send again.');
-    const billing = opening ? 'opening' as const : actual === 'paid' ? 'fuel' as const : 'free' as const;
+    if (!opening && !keptOpen && actual === 'unavailable') return refuse('daily-limit', dailyAllowanceExhaustedReason(need.organizationId));
+    if (!opening && !keptOpen && actual !== args.p_settings.expected_charge) return refuse('mode-changed', 'The reply cost changed. Review the usage card, then send again.');
+    const billing = opening ? 'opening' as const : keptOpen ? 'kept-open' as const : actual === 'paid' ? 'fuel' as const : 'free' as const;
     const maxOutputTokens = DISCOVERY_REQUEST_SETTINGS.maxOutputTokens;
-    const bound = { reservedMicros: 0, reservedCredits: billing === 'free' ? 1 : 0 };
+    const bound = { reservedMicros: billing === 'fuel' ? 100000 : 0, reservedCredits: billing === 'free' ? 1 : 0 };
     const utcDay = before.allowance.utcDay;
     let debitAllowance = sqlAllowance(before.allowance);
     if (billing === 'free') {
@@ -149,7 +161,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         actual_micros: result.actualMicros, charged_credits: result.chargedCredits, overrun_micros: result.overrunMicros });
       if (args.p_elicitation?.document) {
         const brief = briefVersionFrom(briefs.get(row.project_id) ? briefs.get(row.project_id)!.revision + 1 : 1, args.p_elicitation.document);
-        if (brief) briefs.set(row.project_id, brief);
+        if (brief) keepBrief(row.project_id, brief);
         if (brief?.document.dataTier?.tier === 2) await needs.classifyTier2AsOperator(row.project_id);
       }
       const decline = args.p_decline;
@@ -247,14 +259,26 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: true,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
       if (!decision.ok) return decision;
-      const payload = () => ({ revision: briefs.get(request.projectId)?.revision ?? null, document: briefs.get(request.projectId)?.document ?? null,
-        confirmation: confirmations.get(request.projectId) ?? null, lines: [] });
+      const payload = () => {
+        const latest = briefs.get(request.projectId);
+        const confirmation = confirmations.get(request.projectId) ?? null;
+        const publishedAt = publications.get(request.projectId);
+        const previous = latest === undefined ? undefined : history.get(request.projectId)?.get(latest.revision - 1);
+        return { revision: latest?.revision ?? null, document: latest?.document ?? null, confirmation, lines: [],
+          published: publishedAt === undefined || confirmation === null ? null : { revision: confirmation.revision,
+            document: history.get(request.projectId)?.get(confirmation.revision) ?? null, published_at: publishedAt },
+          previous: latest === undefined || previous === undefined ? null : { revision: latest.revision - 1, document: previous } };
+      };
       const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true, value: payload() }) });
       if (!prepared.ok) return prepared;
       const current = briefs.get(request.projectId);
       if (!current) return refuse('invalid-request', 'Discovery has no brief yet.');
       if (prepared.args.p_base_revision !== current.revision) return refuse('stale-revision', 'The brief changed.');
-      if (prepared.args.p_document) briefs.set(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
+      if (prepared.args.p_action === 'publish') {
+        if (confirmations.get(request.projectId)?.revision !== current.revision) return refuse('not-confirmed', BRIEF_REASONS.notConfirmed);
+        if (!publications.has(request.projectId)) publications.set(request.projectId, now());
+      }
+      if (prepared.args.p_document) keepBrief(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
       if (prepared.args.p_confirmation) {
         confirmations.set(request.projectId, { ...prepared.args.p_confirmation, approver: session.email });
         const labels = current.document.causeLabels;
@@ -277,7 +301,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     reserveTurnAsOperator: async (input) => reserve({
       p_account_id: input.accountId, p_organization_id: input.organizationId, p_project_id: input.projectId,
       p_message: input.message, p_settings: { ...reserveSettings(), mode: input.mode ?? 'answer',
-        user_message_id: input.userMessageId ?? crypto.randomUUID(), answers: [],
+        user_message_id: input.userMessageId ?? crypto.randomUUID(), answers: [], note: input.message,
         assistant_message_id: crypto.randomUUID(), expected_charge: input.expectedCharge ?? 'free' },
     }),
     settleTurnAsOperator: async (input) => {

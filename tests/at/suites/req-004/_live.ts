@@ -75,7 +75,8 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
     briefAction: async (session, request) => {
       const answer = await functionPost(opts.stack, 'discovery-brief', request, inner.bearerOf(session));
       if (answer.json.ok !== true) return { ok: false, status: answer.status, kind: parseWriteRefusalKind(answer.json.kind), reason: String(answer.json.reason) };
-      return { ok: true, brief: answer.json.brief as import('../../../../supabase/functions/_shared/discovery-brief.ts').BriefSnapshot, confirmation: answer.json.confirmation as import('../../../../supabase/functions/_shared/discovery-brief.ts').Confirmation | null, lines: [] };
+      return { ok: true, brief: answer.json.brief as import('../../../../supabase/functions/_shared/discovery-brief.ts').BriefSnapshot, confirmation: answer.json.confirmation as import('../../../../supabase/functions/_shared/discovery-brief.ts').Confirmation | null, lines: [],
+        published: (answer.json.published ?? null) as { revision: number } | null };
     },
     seedCauseLabelsAsOperator: async (labels) => {
       for (const raw of labels) {
@@ -100,7 +101,7 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
     },
     reserveTurnAsOperator: async (input) => {
       const settings = { ...reserveSettings(), mode: input.mode ?? 'answer', user_message_id: input.userMessageId ?? crypto.randomUUID(),
-        answers: [], expected_charge: input.expectedCharge ?? 'free', assistant_message_id: crypto.randomUUID() };
+        answers: [], note: input.message, expected_charge: input.expectedCharge ?? 'free', assistant_message_id: crypto.randomUUID() };
       try {
         const result = await sql`select public.discovery_turn_reserve(${input.accountId}::uuid, ${input.organizationId}::uuid,
           ${input.projectId}::uuid, ${input.message}::text, ${JSON.stringify(settings)}::text::jsonb) as value` as { value: unknown }[];

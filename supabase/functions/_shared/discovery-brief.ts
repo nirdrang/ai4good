@@ -28,7 +28,7 @@ export type TopicDefinition = {
 
 export type TopicState =
   | { kind: 'open' }
-  | { kind: 'not-sure'; questionId: string; help: string }
+  | { kind: 'not-sure'; questionId: string; help: string; note?: string }
   | { kind: 'agreed'; answer: string; source: BriefSource; answerMessageId: string | null };
 
 export type StoredTopic = {
@@ -41,6 +41,7 @@ export type StoredTopic = {
   plannedQuestion: string;
   state: TopicState;
   needsReview?: boolean;
+  reviewBecause?: string;
   definition: TopicDefinition;
 };
 
@@ -134,6 +135,7 @@ export type BriefTopic = {
   plannedQuestion: string;
   state: TopicState;
   needsReview?: boolean;
+  reviewBecause?: string;
 };
 
 export type BriefSnapshot = {
@@ -163,7 +165,8 @@ export type BriefCommand =
   | { kind: 'ask-topic'; topicId: string; round?: number }
   | { kind: 'remove-label'; label: string }
   | { kind: 'apply-answers'; answers: readonly DiscoveryAnswer[]; round: number; userMessageId: string }
-  | { kind: 'apply-file-facts'; fileId: string; fileName: string; facts: readonly FileFact[] };
+  | { kind: 'apply-file-facts'; fileId: string; fileName: string; facts: readonly FileFact[] }
+  | { kind: 'undo-suggestion'; topicId: string; previous: BriefDocument };
 
 export type PersonLine = { id: string; role: 'user'; parts: [{ type: 'text'; text: string }] };
 
@@ -193,7 +196,7 @@ export type FinishInput = {
 
 export type FinishDecision =
   | { ok: true; confirmation: Confirmation }
-  | { ok: false; kind: 'declined' | 'file-reading' | 'open-gaps' | 'data-ack' | 'invalid-request'; reason: string };
+  | { ok: false; kind: 'declined' | 'file-reading' | 'key-topics-open' | 'open-gaps' | 'data-ack' | 'invalid-request'; reason: string };
 
 export type OpeningTopic = {
   id: string;
@@ -207,7 +210,21 @@ export type OpeningTopic = {
   dependsOn?: readonly string[];
 };
 
-const NOT_SURE = "I'm not sure yet. Keep it open.";
+export const NOT_SURE = "I'm not sure yet. Keep it open.";
+
+export function notSureNote(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith(NOT_SURE)) return null;
+  return trimmed.slice(NOT_SURE.length).trim();
+}
+
+function notSureState(topicId: string, help: string, note: string): Extract<TopicState, { kind: 'not-sure' }> {
+  return { kind: 'not-sure', questionId: topicId, help, ...(note ? { note } : {}) };
+}
+
+function sameNote(state: TopicState, note: string): boolean {
+  return state.kind === 'not-sure' && (state.note ?? '') === note;
+}
 const SECTION_TITLE: Record<string, string> = {
   need: 'The need',
   usersToday: 'Who uses it, and what they do today',
@@ -224,6 +241,8 @@ export const BRIEF_REASONS = {
   unknownSection: 'That part of the brief cannot be edited.',
   unknownTopic: 'That topic is not in the brief.',
   noSuggestion: 'This topic has no suggestion to accept.',
+  noUndo: 'There is no used suggestion to undo.',
+  notConfirmed: 'Finish the planning chat before you publish the brief.',
 } as const;
 
 function option(id: string, label: string): SuggestedAnswer {
@@ -388,6 +407,7 @@ function topicSnapshot(topic: StoredTopic): BriefTopic {
     state: clone(topic.state),
   };
   if (topic.needsReview === true) projected.needsReview = true;
+  if (topic.needsReview === true && topic.reviewBecause !== undefined) projected.reviewBecause = topic.reviewBecause;
   return projected;
 }
 
@@ -462,6 +482,7 @@ function ensureQuestion(document: BriefDocument, topic: StoredTopic, round: numb
 
 function clearReview(topic: StoredTopic): void {
   delete topic.needsReview;
+  delete topic.reviewBecause;
 }
 
 function markDependents(document: BriefDocument, topicId: string, skip: ReadonlySet<string>): void {
@@ -470,6 +491,7 @@ function markDependents(document: BriefDocument, topicId: string, skip: Readonly
     const dependent = document.topics[dependentId];
     if (!dependent || !hasAnswer(dependent)) continue;
     dependent.needsReview = true;
+    dependent.reviewBecause = topicId;
     const question = document.questions[dependentId];
     const prerequisite = document.topics[topicId];
     if (!question || !prerequisite) continue;
@@ -500,14 +522,14 @@ function agreedSameText(topic: StoredTopic, text: string): boolean {
 }
 
 function editTopic(topic: StoredTopic, text: string, document: BriefDocument): boolean {
+  const note = notSureNote(text);
   const sameSettled = topic.needsReview !== true && (
-    (topic.state.kind === 'not-sure' && text === NOT_SURE) || agreedSameText(topic, text)
+    (note !== null && sameNote(topic.state, note)) || agreedSameText(topic, text)
   );
   if (sameSettled) return false;
   clearReview(topic);
-  if (text === NOT_SURE) {
-    const question = document.questions[topic.id];
-    topic.state = { kind: 'not-sure', questionId: topic.id, help: question?.uncertaintyHelp ?? '' };
+  if (note !== null) {
+    topic.state = notSureState(topic.id, document.questions[topic.id]?.uncertaintyHelp ?? '', note);
     return true;
   }
   topic.state = { kind: 'agreed', answer: text, source: { kind: 'edit', revision: 0 }, answerMessageId: null };
@@ -562,6 +584,21 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
   clearBlocker(document, next);
   markDependents(document, next.id, new Set());
   return changed(document, revision, line, []);
+}
+
+function applyUndo(version: BriefVersion, command: Extract<BriefCommand, { kind: 'undo-suggestion' }>): BriefTransition {
+  const topic = version.document.topics[command.topicId];
+  const before = command.previous.topics[command.topicId];
+  const used = topic?.state.kind === 'agreed' && topic.state.source.kind === 'accepted-suggestion';
+  const replay = applyAccept({ revision: version.revision - 1, document: command.previous }, { kind: 'accept-suggestion', topicId: command.topicId });
+  const lastChange = replay.kind === 'changed' && JSON.stringify(replay.brief.document.topics) === JSON.stringify(version.document.topics);
+  if (!topic || !before || !used || !lastChange) return refused('no-suggestion', BRIEF_REASONS.noUndo);
+  const document = clone(version.document);
+  document.topics = clone(command.previous.topics);
+  document.questions = clone(command.previous.questions);
+  document.questionOrder = [...command.previous.questionOrder];
+  const revision = version.revision + 1;
+  return changed(document, revision, personLine(revision, `You undid the suggestion for ${topic.title}`), []);
 }
 
 function applyAsk(version: BriefVersion, command: Extract<BriefCommand, { kind: 'ask-topic' }>): BriefTransition {
@@ -623,10 +660,11 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
       changedDocument = true;
       continue;
     }
+    const note = notSureNote(answer.text) ?? '';
     const wasUnsure = topic.state.kind === 'not-sure' && topic.state.questionId === topic.id;
-    if (wasUnsure && topic.needsReview !== true) continue;
+    if (wasUnsure && sameNote(topic.state, note) && topic.needsReview !== true) continue;
     clearReview(topic);
-    topic.state = { kind: 'not-sure', questionId: topic.id, help: question.uncertaintyHelp };
+    topic.state = notSureState(topic.id, question.uncertaintyHelp, note);
     if (!wasUnsure) contentChanged.add(topic.id);
     changedDocument = true;
   }
@@ -859,7 +897,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
 export function requiredAgreement(version: BriefVersion): { agreed: number; total: number; ready: boolean } {
   const required = version.document.topicOrder
     .map((id) => version.document.topics[id])
-    .filter((topic): topic is StoredTopic => topic !== undefined && topic.required);
+    .filter((topic): topic is StoredTopic => topic !== undefined && (topic.required || isKeyTopic(topic.id)));
   const agreed = required.filter((topic) => topicSettled(topic)).length;
   return { agreed, total: required.length, ready: required.length > 0 && agreed === required.length };
 }
@@ -878,6 +916,8 @@ export function evolveBrief(current: BriefVersion, command: BriefCommand): Brief
       return applyAnswers(current, command);
     case 'apply-file-facts':
       return applyFileFacts(current, command);
+    case 'undo-suggestion':
+      return applyUndo(current, command);
     default: {
       const unreachable: never = command;
       return unreachable;
@@ -909,6 +949,10 @@ export function decideFinish(version: BriefVersion, input: FinishInput): FinishD
   }
   if (version.document.fit?.verdict === 'declined') return { ok: false, kind: 'declined', reason: BRIEF_REASONS.declined };
   if (input.filesReading) return { ok: false, kind: 'file-reading', reason: BRIEF_REASONS.fileReading };
+  const missingKey = openTopics(version).filter((topic) => isKeyTopic(topic.id));
+  if (missingKey.length > 0) {
+    return { ok: false, kind: 'key-topics-open', reason: `Finish needs an agreed answer for: ${missingKey.map((topic) => topic.title).join(', ')}.` };
+  }
   if (input.acks.reviewed !== true) return { ok: false, kind: 'invalid-request', reason: 'Finish needs the review acknowledgement.' };
   const open = openTopics(version);
   if (open.length > 0 && !input.acks.openGaps) return { ok: false, kind: 'open-gaps', reason: BRIEF_REASONS.openGaps };

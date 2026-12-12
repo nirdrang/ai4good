@@ -44,6 +44,22 @@ export function stopRulePinProblems(): string[] {
   if (!generated.includes(DISCOVERY_STOP_RULE)) problems.push('the generated skills module does not carry the stop rule');
   return problems;
 }
+export function keyTopicPromptProblems(): string[] {
+  const reply = readFileSync(join(REPO_ROOT, 'supabase/functions/_shared/discovery-reply.ts'), 'utf8');
+  const skill = readFileSync(join(REPO_ROOT, 'supabase/functions/_shared/discovery-skills/04-complete-the-record.md'), 'utf8');
+  const problems: string[] = [];
+  for (const old of ['The NGO may still finish with open topics', 'Never say open topics prevent finishing']) {
+    if (reply.includes(old)) problems.push(`the reply prompt still says: ${old}`);
+  }
+  if (!reply.includes('Only an open key topic prevents finishing')) problems.push('the reply prompt does not say an open key topic prevents finishing');
+  for (const title of ['Main priority', 'Information handled', 'Maintenance owner']) {
+    if (!reply.includes(title)) problems.push(`the reply prompt does not name the key topic ${title}`);
+    if (!DISCOVERY_STOP_RULE.includes(title)) problems.push(`the stop rule does not name the key topic ${title}`);
+  }
+  if (!DISCOVERY_STOP_RULE.includes('only when the key topics')) problems.push('the stop rule invites Finish with a key topic open');
+  if (!skill.includes('Invite the NGO to Finish Discovery only when the key topics are agreed')) problems.push('the complete-the-record skill invites Finish with a key topic open');
+  return [...problems, ...stopRulePinProblems()];
+}
 const TIER_WRITERS = new Set(['supabase/functions/_shared/discovery-brief.ts', 'supabase/functions/_shared/discovery-reply.ts']);
 const TIER_ASSIGNMENT = [/\.dataTier\s*=(?!=)/g, /\bdataTier\s*:\s*\{\s*tier\b/g, /jsonb_set\s*\([^;]*dataTier/gi, /jsonb_build_object\s*\([^;]*'dataTier'/gi];
 const BACKGROUND_REVIEW = /background[\s_-]?review/i;
