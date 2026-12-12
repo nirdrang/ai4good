@@ -26,6 +26,7 @@ import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
 import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 
@@ -130,6 +131,10 @@ function Loaded({
   const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [reviewAfterReply, setReviewAfterReply] = useState(false);
+  useBackCloses(phone && (discovery.panel !== null || accountOpen), () => {
+    setAccountOpen(false);
+    discovery.closePanel();
+  });
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;

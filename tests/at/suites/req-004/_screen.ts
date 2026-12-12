@@ -628,6 +628,14 @@ export class DiscoveryPage {
     return this.page.reload();
   }
 
+  browserBack(): Promise<void> {
+    return this.page.back();
+  }
+
+  url(): Promise<string> {
+    return this.page.url();
+  }
+
   async nextUtcDay(): Promise<void> {
     await this.page.installClock();
     const now = Date.now();

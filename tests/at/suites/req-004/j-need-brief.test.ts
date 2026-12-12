@@ -849,6 +849,14 @@ atTest(
               expect(await screen.modelCalls(), 'an edit in the brief makes no model call').toEqual(calls);
               await screen.brief.back();
               expect(await screen.usage.line(), 'an edit in the brief uses no free reply').toBe(line);
+              const chatUrl = await screen.url();
+              await screen.brief.open();
+              await screen.browserBack();
+              await eventually('the phone Back closes the brief', () => screen.brief.openVisible(), (open) => open === false);
+              expect(await screen.url(), 'Back keeps the chat page').toBe(chatUrl);
+              expect((await screen.conversationBox()).height, 'the chat shows after Back').toBeGreaterThan(0);
+              await screen.browserBack();
+              await eventually('closing the brief left no extra Back step', () => screen.url(), (url) => url !== chatUrl);
             }
           });
         }
