@@ -3,7 +3,7 @@ import { seedFileProject } from '../req-032/_files.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { snapshotOf, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { persistedParts, replyTail, type ScreenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { GIVEN, type ScreenScenario } from '../../../../design/astra/src/givens.ts';
+import { GIVEN, SAMPLE_ACCOUNT, type ScreenScenario } from '../../../../design/astra/src/givens.ts';
 import type { DiscoverySut } from './_contract.ts';
 import { dailyGrantFor, discoveryTier } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
@@ -70,6 +70,10 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
     description: doc.need.text });
   const scope = { organizationId: seed.ngo.organizationId, projectId: seed.projectId };
   try {
+    await seed.sql`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || ${JSON.stringify({ full_name: SAMPLE_ACCOUNT.name })}::text::jsonb
+      where id = ${seed.ngo.accountId}::uuid`;
+    const named = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: 'correct horse battery staple' });
+    if (typeof named.json.access_token !== 'string') throw new Error('The screen seed could not sign in with the account name.');
     if (adminEmail !== null) await sut.vetOrganizationAsAdmin(await sut.provisionPlatformAdmin(adminEmail), scope.organizationId);
     if (scenario === 'three-files-funded') await sut.setProjectFundingAsOperator(seed.projectId, { fundedAt: new Date().toISOString(), fuelMicros: 0 });
     if (finish || scenario.includes('three-files')) {
@@ -131,6 +135,6 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
         join public.discovery_files f on f.id = p.file_id where f.project_id = ${seed.projectId}::uuid order by f.created_at, p.part_index` as { kind: string; at: Date }[];
       return [...turns, ...parts].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()).map((row) => row.kind);
     }
-    return { ...seed, scope, read, post, modelCalls, snapshot: snapshotOf(version) };
+    return { ...seed, authSession: named.json, email, scope, read, post, modelCalls, snapshot: snapshotOf(version) };
   } catch (error) { await seed.sql.close(); throw error; }
 }

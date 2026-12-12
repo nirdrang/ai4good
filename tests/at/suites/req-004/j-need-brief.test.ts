@@ -1718,9 +1718,8 @@ async function expectPublish(
   expect(status).toContain(TEXT.review.statusPublishedChip);
 }
 
-atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', { surface: 'ui', timeoutMs: { loop: 180_000 } }, {
-  default: pendingUntilWired('AT-004.79'),
-  loop: async (ctx) => {
+atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', { surface: 'ui', timeoutMs: { loop: 180_000, integration: 900_000 } }, {
+  default: async (ctx) => {
     const small: string[] = [];
     const scan = async (screen: DiscoveryPage, where: string, root: LocatorStep[]) => {
       for (const found of await screen.smallControls(root)) small.push(`${where}: ${found}`);
@@ -1729,7 +1728,10 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
       await scan(screen, 'the chat', [screen.chatRoot()]);
       await screen.account.open();
       const account = await screen.account.text();
-      for (const part of [SAMPLE_ACCOUNT.name, SAMPLE_ACCOUNT.email, SAMPLE_PROJECT.organizationName]) {
+      const parts = screen.backend
+        ? [SAMPLE_ACCOUNT.name, screen.backend.email, (await screen.backend.read()).project.organizationName]
+        : [SAMPLE_ACCOUNT.name, SAMPLE_ACCOUNT.email, SAMPLE_PROJECT.organizationName];
+      for (const part of parts) {
         expect(account, `Account shows ${part}`).toContain(part);
       }
       expect(await screen.header.visible('sign-out'), 'Account offers Sign out').toBe(true);
