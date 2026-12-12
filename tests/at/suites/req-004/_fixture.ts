@@ -53,9 +53,13 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   const usageOf = async (session: Session, org: string, project: string) => {
     const read = await organizations.readAllowance(session, org);
     if (!read.ok) throw new Error(read.reason);
+    const fuelTurns = (turns.get(project) ?? []).filter((row) => row.billing === 'fuel');
+    const reserved = fuelTurns.filter((row) => row.status === 'open').reduce((sum, row) => sum + row.reserved_micros, 0);
+    const spentToday = fuelTurns.filter((row) => row.status === 'settled' && row.utc_day === read.allowance.utcDay)
+      .reduce((sum, row) => sum + (row.actual_micros ?? 0), 0);
     return { daily_left: read.allowance.remaining, daily_grant: read.allowance.dailyGrant,
-      available_micros: funding.get(project)?.fuelMicros ?? 0, reserved_micros: 0, allocation_micros: 0,
-      settled_micros: 0, hold_micros: 100000, next_reply: read.allowance.remaining > 0 ? 'free' : 'unavailable',
+      available_micros: (funding.get(project)?.fuelMicros ?? 0) - reserved, reserved_micros: reserved, allocation_micros: 0,
+      settled_micros: 0, hold_micros: 100000, spent_today_micros: spentToday, next_reply: read.allowance.remaining > 0 ? 'free' : 'unavailable',
       next_reset_at: new Date(Date.parse(read.allowance.utcDay) + 86400000).toISOString() };
   };
   const refuse = (kind: Parameters<typeof import('../../../../supabase/functions/_shared/write-routes.ts').refuseWrite>[0], reason: string) =>
@@ -105,7 +109,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     if (!opening && !keptOpen && actual !== args.p_settings.expected_charge) return refuse('mode-changed', 'The reply cost changed. Review the usage card, then send again.');
     const billing = opening ? 'opening' as const : keptOpen ? 'kept-open' as const : actual === 'paid' ? 'fuel' as const : 'free' as const;
     const maxOutputTokens = DISCOVERY_REQUEST_SETTINGS.maxOutputTokens;
-    const bound = { reservedMicros: 0, reservedCredits: billing === 'free' ? 1 : 0 };
+    const bound = { reservedMicros: billing === 'fuel' ? 100000 : 0, reservedCredits: billing === 'free' ? 1 : 0 };
     const utcDay = before.allowance.utcDay;
     let debitAllowance = sqlAllowance(before.allowance);
     if (billing === 'free') {
