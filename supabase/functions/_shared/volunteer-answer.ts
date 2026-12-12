@@ -61,7 +61,7 @@ export function parseMatchAnswer(body: Record<string, unknown>): { ok: true; val
   if (!isDeclineReason(body.reason)) return { ok: false, reason: `a decline reason is one of ${DECLINE_REASONS.join(', ')}` };
   if (body.note !== undefined && typeof body.note !== 'string') return { ok: false, reason: 'the decline note must be text' };
   const note = stringField(body.note);
-  if (note !== null && note.length > DECLINE_NOTE_MAX) {
+  if (note !== null && [...note].length > DECLINE_NOTE_MAX) {
     return { ok: false, reason: `the decline note holds at most ${DECLINE_NOTE_MAX} characters` };
   }
   if (body.reason === 'other' && note === null) return { ok: false, reason: 'a decline for another reason needs a note' };

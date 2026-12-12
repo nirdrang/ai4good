@@ -212,6 +212,8 @@ atTest('AT-007.16', 'a decline is recorded with time and reason', { timeoutMs: {
       },
     });
     expect(decide({ matchId: MATCH, answer: 'decline', reason: 'no-time' })).toMatchObject({ ok: true, args: { p_decline_note: null } });
+    expect(decide({ matchId: MATCH, answer: 'decline', reason: 'other', note: '😀'.repeat(300) })).toMatchObject({ ok: true });
+    expect(decide({ matchId: MATCH, answer: 'decline', reason: 'other', note: '😀'.repeat(301) })).toMatchObject({ ok: false, kind: 'invalid-request' });
     for (const body of [
       { matchId: MATCH, answer: 'decline' },
       { matchId: MATCH, answer: 'decline', reason: 'bored' },

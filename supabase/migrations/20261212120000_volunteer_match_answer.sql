@@ -62,6 +62,7 @@ begin
   end if;
 
   if p_answer = 'accept' then
+    perform 1 from public.accounts where id = p_account_id for update;
     if not exists (
       select 1 from public.acknowledgments
        where account_id = p_account_id and kind = 'volunteer_terms' and text_version = p_terms_version
