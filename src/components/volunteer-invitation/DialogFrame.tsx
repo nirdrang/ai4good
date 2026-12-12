@@ -23,7 +23,6 @@ function tabStops(root: HTMLElement): HTMLElement[] {
   return all.filter((element) => element.getAttribute("role") !== "radio" || element === stop);
 }
 
-// Radix roving focus keeps Shift+Tab on a radio group that is the first stop of a FocusScope.
 function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
   if (event.key !== "Tab") return;
   const stops = tabStops(event.currentTarget);
