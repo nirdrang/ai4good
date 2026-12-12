@@ -83,7 +83,7 @@ button,a,input,textarea,label{scroll-margin:16px}
                   <span style="font-size:13px;font-weight:600;color:#475569">Your project</span>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><h2 id="proj-title" style="margin:0;font-size:20px;line-height:26px;font-weight:700">Volunteer shift scheduling</h2><sc-if value="{{showReadAnswers}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="project-unread-badge" onClick="{{openAnswers}}" aria-label="{{unreadBadgeLabel}}" style="min-height:32px;border:none;cursor:pointer;font-size:13px;font-weight:700;color:#ffffff;background:#1d4ed8;border-radius:999px;padding:3px 12px">{{unreadBadge}}</button></sc-if></div>
                   <span style="font-size:15px;color:#334155">Harbor Community Kitchen</span>
-                  <a data-testid="project-repo-link" href="https://github.com/ai4good-projects/harbor-volunteer-scheduling" target="_blank" rel="noopener" style="{{linkStyle}};align-self:flex-start">Code on GitHub<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a>
+                  <sc-if value="{{repoReady}}" hint-placeholder-val="{{ true }}"><a data-testid="project-repo-link" href="https://github.com/ai4good-projects/harbor-volunteer-scheduling" target="_blank" rel="noopener" style="{{linkStyle}};align-self:flex-start">Code on GitHub<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left:4px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"> (opens a new tab)</span></a></sc-if><sc-if value="{{repoPending}}" hint-placeholder-val="{{ false }}"><span data-testid="project-repo-pending" style="font-size:14px;line-height:20px;color:#475569">Code on GitHub: the repository is created when you first open the PRD workspace.</span></sc-if>
                 </div>
                 <ol data-testid="project-stage" aria-label="Project steps" style="margin:0;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap">
                   <li data-testid="project-stage-prd" aria-current="{{prdCurrent}}" style="{{prdStepStyle}}">{{prdStepText}}</li>
@@ -94,7 +94,7 @@ button,a,input,textarea,label{scroll-margin:16px}
                   <span style="font-size:14px;font-weight:700">Questions to the NGO</span>
                   <span data-testid="project-ngo-questions-summary" style="font-size:14px;line-height:20px;color:#334155">{{questionsText}}</span>
                   <sc-if value="{{hasWaiting}}" hint-placeholder-val="{{ true }}">
-                    <span data-testid="project-ngo-question-waiting" style="font-size:14px;line-height:20px;color:#334155">Waiting since 9 December: “Who approves a shift swap, the coordinator or the two volunteers?”</span>
+                    <span data-testid="project-ngo-question-waiting" style="font-size:14px;line-height:20px;color:#334155">{{waitingLead}} “Who approves a shift swap, the coordinator or the two volunteers?”</span>
                   </sc-if>
                   <sc-if value="{{showReadAnswers}}" hint-placeholder-val="{{ true }}">
                     <button type="button" data-testid="project-ngo-answers-open" onClick="{{openAnswers}}" style="{{linkBtn}};align-self:flex-start">Read the answers in the PRD workspace</button>
@@ -286,7 +286,7 @@ button,a,input,textarea,label{scroll-margin:16px}
   </sc-if>
   <sc-if value="{{account}}" hint-placeholder-val="{{ false }}">
     <div onClick="{{closeAccount}}" style="position:absolute;inset:0;background:rgba(15,23,42,.35)"></div>
-    <div data-testid="account-dialog" role="dialog" aria-modal="true" aria-labelledby="acct-title" ref="{{setDialog}}" onKeyDown="{{dialogKey}}" style="{{dialogStyle}}">
+    <div data-testid="account-dialog" role="dialog" aria-modal="true" aria-labelledby="acct-title" tabindex="-1" ref="{{setDialog}}" onKeyDown="{{dialogKey}}" style="{{dialogStyle}}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <h2 id="acct-title" style="margin:0;font-size:17px;font-weight:700">Account</h2>
         <button type="button" data-testid="account-close" onClick="{{closeAccount}}" aria-label="Close" style="width:44px;height:44px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
@@ -322,7 +322,7 @@ class Component extends DCLogic {
       view: start === 'profile' ? 'profile' : 'home',
       profile,
       draft: null, errors: {}, submitted: false, skillInput: '',
-      prdStarted: start !== 'invited', confirmingCancel: false, pending: null, banner: null, stub: null, account: false, signedOut: false, answersSeen: false, skillNote: null,
+      prdStarted: start !== 'invited', repoReady: start !== 'invited', confirmingCancel: false, pending: null, banner: null, stub: null, account: false, signedOut: false, answersSeen: false, skillNote: null,
       questions: start === 'design' ? { fresh: 0, waiting: 0, answered: 5 } : start === 'prd' ? { fresh: 2, waiting: 1, answered: 2 } : { fresh: 0, waiting: 0, answered: 0 }
     };
     this.r = {};
@@ -349,18 +349,20 @@ class Component extends DCLogic {
   dirty() {
     const s = this.state;
     if (s.view !== 'profile' || !s.draft) return false;
-    return JSON.stringify(s.draft) !== JSON.stringify(this.copy(s.profile)) || s.skillInput.trim() !== '';
+    const norm = (p) => JSON.stringify(Object.assign(this.copy(p), { causes: p.causes.slice().sort() }));
+    return norm(s.draft) !== norm(s.profile) || s.skillInput.trim() !== '';
   }
-  validate(d) {
+  validate(d, typed) {
     const e = {};
     if (d.skills.length === 0) e.skills = 'Add at least one skill.';
+    if ((typed || '').trim().replace(/\s+/g, ' ').length > 40) e.skills = 'Keep each skill to 40 characters.';
     const h = String(d.hours).trim();
     if (!/^\d+$/.test(h) || Number(h) < 1 || Number(h) > 40) e.hours = 'Enter a whole number of hours from 1 to 40.';
     return e;
   }
   setDraft(patch) {
     const draft = Object.assign({}, this.state.draft, patch);
-    this.setState({ draft, errors: this.state.submitted ? this.validate(draft) : {} });
+    this.setState({ draft, errors: this.state.submitted ? this.validate(draft, this.state.skillInput) : {} });
   }
   renderVals() {
     const s = this.state;
@@ -384,7 +386,7 @@ class Component extends DCLogic {
     const stubs = {
       invitation: ['Invitation and consent', 'The invitation page is designed on its own canvas. There you read the NGO\'s brief, sign the first-project disclaimer once, and accept or decline. Pick an outcome to see how Your work changes.'],
       prd: ['PRD workspace', s.project === 'design' ? 'The PRD is closed and read-only now. The PRD workspace has its own canvas.' : 'The PRD workspace has its own canvas. You write the PRD there with the AI, ask the NGO questions and read their answers.'],
-      design: ['UI Design', 'UI Design has its own canvas. You and the NGO sign off the screens there.'],
+      design: ['UI Design', 'UI Design has its own canvas. You design the screens there with the NGO, and you sign off each screen.'],
       page: ['Project page', 'The project page has its own canvas. It is the public page of the project, the same for everyone.']
     };
     const st = stubs[s.stub] || ['', ''];
@@ -400,7 +402,7 @@ class Component extends DCLogic {
       formCard: 'background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:' + (desktop ? '28px;max-width:640px;margin:0 auto' : '18px') + ';display:flex;flex-direction:column;gap:20px',
       causesGrid: 'display:grid;grid-template-columns:repeat(' + (desktop ? 2 : 1) + ',minmax(0,1fr));gap:8px',
       discardStyle: 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:' + (desktop ? '420px' : 'calc(100% - 24px)') + ';box-sizing:border-box;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);outline:none',
-      dialogStyle: 'position:absolute;' + (desktop ? 'top:72px;right:32px;width:320px' : 'left:12px;right:12px;top:68px') + ';background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(15,23,42,.18)',
+      dialogStyle: 'position:absolute;' + (desktop ? 'top:72px;right:32px;width:320px' : 'left:12px;right:12px;top:68px') + ';background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(15,23,42,.18);outline:none',
       actionsRow: desktop ? 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap' : 'display:flex;flex-direction:column;gap:10px',
       chip: 'font-size:13px;font-weight:500;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:3px 10px;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere',
       statRow: 'display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:20px',
@@ -422,13 +424,15 @@ class Component extends DCLogic {
       prdStepStyle: step(!inDesign, inDesign), designStepStyle: step(inDesign, false),
       prdStepText: inDesign ? '1 · PRD closed' : '1 · Write the PRD (now)',
       designStepText: inDesign ? '2 · UI Design (now)' : '2 · UI Design',
-      nextText: inDesign ? 'Next: design the screens in UI Design with the NGO. Your part in the pilot ends when the NGO signs off the screens.' : (s.prdStarted ? 'Next: keep writing the PRD with the AI.' : 'Next: start writing the PRD with the AI.') + ' When it is complete, close the PRD to open UI Design.',
+      nextText: inDesign ? 'Next: design the screens in UI Design with the NGO. Your part in the pilot ends when you have signed off every screen.' : (s.prdStarted ? 'Next: keep writing the PRD with the AI.' : 'Next: start writing the PRD with the AI.') + ' When it is complete, close the PRD to open UI Design.',
       questionsText: this.questionsText(),
+      repoReady: s.repoReady, repoPending: !s.repoReady,
+      waitingLead: s.project === 'design' ? 'Asked on 9 December, not answered before the PRD closed:' : 'Waiting since 9 December:',
       hasWaiting: s.questions.waiting > 0,
       showReadAnswers: s.questions.fresh > 0,
       unreadBadgeLabel: s.questions.fresh + (s.questions.fresh === 1 ? ' unread answer' : ' unread answers') + ', read them in the PRD workspace',
       unreadBadge: s.questions.fresh + (s.questions.fresh === 1 ? ' unread answer' : ' unread answers'),
-      openAnswers: () => this.setState({ designNudge: false, view: 'stub', stub: 'prd', banner: null }),
+      openAnswers: () => this.setState({ designNudge: false, repoReady: true, view: 'stub', stub: 'prd', banner: null }),
       prdFirst: !inDesign, inDesignStage: inDesign,
       prdBtnText: inDesign ? 'Read the PRD' : 'Open the PRD workspace',
       prdBtnStyle: inDesign ? secondaryBtn : primaryBtn,
@@ -476,16 +480,16 @@ class Component extends DCLogic {
       goHome: () => this.leave('home'),
       openProfile: () => { if (this.state.view !== 'profile') this.setState({ view: 'profile', stub: null, draft: this.copy(this.state.profile), errors: {}, submitted: false, skillInput: '', confirmingCancel: false, banner: null, skillNote: null }); },
       openInvitation: () => this.setState({ view: 'stub', stub: 'invitation', banner: null }),
-      openPrd: () => this.setState({ designNudge: false, view: 'stub', stub: 'prd', banner: null }),
+      openPrd: () => this.setState({ designNudge: false, repoReady: true, view: 'stub', stub: 'prd', banner: null }),
       simReadAnswers: () => { this.focusAfter = 'heading'; this.setState({ questions: Object.assign({}, this.state.questions, { fresh: 0 }) }); },
       openDesign: () => { if (this.state.project === 'design') this.setState({ view: 'stub', stub: 'design', banner: null }); else this.setState({ designNudge: true }); },
       lockNoteText: s.designNudge ? 'UI Design opens when you close the PRD. You close it in the PRD workspace.' : 'Opens when you close the PRD.',
       lockNoteStyle: 'font-size:13px;line-height:18px;' + (s.designNudge ? 'font-weight:600;color:#78350f' : 'color:#475569'),
       openProjectPage: () => this.setState({ view: 'stub', stub: 'page', banner: null }),
-      simAccept: () => this.setState({ view: 'home', stub: null, invited: false, project: 'prd', prdStarted: false, questions: { fresh: 0, waiting: 0, answered: 0 }, banner: 'You accepted. Volunteer shift scheduling is your project now, and the PRD workspace is open.' }),
+      simAccept: () => this.setState({ view: 'home', stub: null, invited: false, project: 'prd', prdStarted: false, repoReady: false, questions: { fresh: 0, waiting: 0, answered: 0 }, banner: 'You accepted. Volunteer shift scheduling is your project now, and the PRD workspace is open.' }),
       simDecline: () => this.setState({ view: 'home', stub: null, invited: false, project: null, banner: 'You declined the invitation. ai4good will look for another match for you.' }),
       simClosePrd: () => this.setState({ view: 'home', stub: null, project: 'design', banner: 'You closed the PRD. UI Design is open.' }),
-      typeSkill: (e) => this.setState({ skillInput: e.target.value, skillNote: null }),
+      typeSkill: (e) => this.setState({ skillInput: e.target.value, skillNote: null, errors: this.state.submitted ? this.validate(this.state.draft, e.target.value) : this.state.errors }),
       skillKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addSkillClick(); } },
       addSkill: () => this.addSkillClick(),
       typeHours: (e) => this.setDraft({ hours: e.target.value }),
@@ -493,9 +497,8 @@ class Component extends DCLogic {
       saveProfile: (e) => {
         e.preventDefault();
         const draft = this.state.skillInput.trim() ? this.withSkill(this.state.draft, this.state.skillInput) : this.state.draft;
-        const errs = this.validate(draft);
-        if (this.state.skillInput.trim().length > 40) errs.skills = 'Keep each skill to 40 characters.';
-        if (Object.keys(errs).length) { this.focusSummary = true; this.setState({ skillNote: null, draft, skillInput: errs.skills && this.state.skillInput.trim().length > 40 ? this.state.skillInput : '', errors: errs, submitted: true }); return; }
+        const errs = this.validate(draft, this.state.skillInput);
+        if (Object.keys(errs).length) { this.focusSummary = true; this.setState({ skillNote: null, draft, skillInput: errs.skills && this.state.skillInput.trim().replace(/\s+/g, ' ').length > 40 ? this.state.skillInput : '', errors: errs, submitted: true }); return; }
         this.setState({ profile: Object.assign({}, draft, { hours: String(Number(draft.hours)) }), view: 'home', draft: null, errors: {}, submitted: false, skillInput: '', banner: 'Your profile is saved.' });
       },
       cancelProfile: () => this.leave('home'),
@@ -509,7 +512,8 @@ class Component extends DCLogic {
         if (e.key !== 'Tab' || !this.r.dialog) return;
         const bs = Array.from(this.r.dialog.querySelectorAll('button'));
         const first = bs[0], last = bs[bs.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        if (bs.indexOf(document.activeElement) < 0) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       },
       accountWork: () => { if (this.state.view === 'home') { this.focusAfter = 'heading'; this.setState({ account: false }); return; } this.setState({ account: false }); this.leave('home'); },
@@ -524,16 +528,18 @@ class Component extends DCLogic {
     if (q.waiting === 0 && q.fresh === 0) return 'All ' + q.answered + (q.answered === 1 ? ' question' : ' questions') + ' answered.';
     const parts = [];
     parts.push(q.fresh ? q.fresh + (q.fresh === 1 ? ' new answer' : ' new answers') + ' you have not read' : 'No unread answers');
-    parts.push(q.waiting ? q.waiting + (q.waiting === 1 ? ' question' : ' questions') + ' still waiting for the NGO' : 'none waiting');
+    const closed = this.state.project === 'design';
+    parts.push(q.waiting ? q.waiting + (q.waiting === 1 ? ' question' : ' questions') + (closed ? ' not answered before the PRD closed' : ' still waiting for the NGO') : 'none waiting');
     return parts.join(' · ') + '. ' + q.answered + ' of ' + (q.answered + q.waiting) + ' answered.';
   }
   keepEditingNow() {
-    const el = this.lastField && this.lastField.isConnected ? this.lastField : null;
+    const opener = this.opener && this.opener.isConnected && this.r.form && this.r.form.contains(this.opener) ? this.opener : null;
+    const el = opener || (this.lastField && this.lastField.isConnected ? this.lastField : null);
     if (el) this.focusEl = el; else this.focusAfter = 'saveBtn';
     this.setState({ confirmingCancel: false, pending: null });
   }
   leave(target) {
-    if (this.dirty()) { this.focusKeep = true; this.setState({ confirmingCancel: true, pending: target }); return; }
+    if (this.dirty()) { this.opener = document.activeElement; this.focusKeep = true; this.setState({ confirmingCancel: true, pending: target }); return; }
     this.go(target);
   }
   go(target) {

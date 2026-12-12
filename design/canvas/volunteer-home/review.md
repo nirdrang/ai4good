@@ -1,7 +1,7 @@
 # Volunteer home: review record
 
 Requirement: REQ-014 (the volunteer dashboard), with REQ-007 for the invitation and the profile fields and REQ-036 for the PRD workspace and UI Design. Screen: the volunteer home, the first screen of the volunteer dashboard, and its profile editor, on a phone (390 by 844) and on desktop (1280 by 900).
-Canvas: https://claude.ai/artifact/Am7bTs4hNp8i2U2s4QFhd4, version 13 (1797063480-5fa8, published 2026-12-12).
+Canvas: https://claude.ai/artifact/Am7bTs4hNp8i2U2s4QFhd4, version 15 (1797065185-00d4, published 2026-12-12).
 Copy for screen build: `design/canvas/volunteer-home/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
@@ -25,7 +25,7 @@ Sample: Maya Chen, volunteer developer in Lisbon, GitHub mayachen-dev. Project: 
 2. An open invitation shows first, as a card with a green border: "Invitation · waiting for your answer", the project title, the NGO and its cause, the public summary, the skills it needs, "Read the brief and answer by 17 December 2026 (6 days left)" and "ai4good matched you on 10 December and emailed you". One button, "Read and answer the invitation", opens the invitation page. Accept and decline are on that page, not on the home.
 3. After accepting, the home shows "Your project": title, NGO, "Code on GitHub", two step chips "1 · Write the PRD (now)" and "2 · UI Design", one line on what to do next, a "Questions to the NGO" box, "Open the PRD workspace", a locked "Open UI Design" with "Opens when you close the PRD." (pressing it opens nothing and the note says that UI Design opens when the PRD is closed in the PRD workspace), and "Project page". Right after accepting, the next line says "start writing the PRD"; later it says "keep writing". After declining, the home says ai4good will look for another match.
 4. The questions box gives new answers since the last visit, questions still waiting and answered of total, quotes the oldest waiting question with its date, and links to the answers in the PRD workspace. A blue badge beside the title ("2 unread answers") opens the answers too. The new-answer count clears only when the volunteer reads the answers in the PRD workspace (on the board, "Act as if I read the answers"); opening the workspace, coming back, or closing the PRD leaves the counts as they were. A new project says no questions yet.
-5. When the PRD is closed, the chips read "1 · PRD closed" and "2 · UI Design (now)", "Open UI Design" becomes the main button and comes first, and "Read the PRD" opens the read-only PRD. The next line says the pilot ends when the NGO signs off the screens.
+5. When the PRD is closed, the chips read "1 · PRD closed" and "2 · UI Design (now)", "Open UI Design" becomes the main button and comes first, and "Read the PRD" opens the read-only PRD. The next line says the volunteer's part in the pilot ends when they have signed off every screen (only the developer signs off, REQ-036).
 6. With no invitation and no project, the home explains that ai4good matches by hand, that the invitation will show here and arrive by email, and that matching uses the profile, with "Check your profile".
 7. The profile card (right column on desktop, below the work on a phone) shows the name, the GitHub link, public repositories, contributions this year and top languages from GitHub, skills, causes, hours a week, the bio and "Only ai4good sees this profile. It is not public."
 8. The profile editor shows the GitHub figures read-only, then skills (chips with remove buttons and an add field, up to 40 characters each, duplicates noted), causes from the platform's existing set as checkboxes, hours a week (whole number 1 to 40), and the bio (up to 500 characters with a counter). Save checks every field; the error summary names each problem as a link to its field. Save returns to the home with "Your profile is saved."
@@ -60,6 +60,11 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 21 | Enter in an empty skill field says "Type a skill first, then press Add.", like the button; a failed Add note gives way to the save error. | agy rounds 5 and 6. | round-5-agy.md, round-6-agy.md. | Fixed. |
 | 22 | The next line says "start writing the PRD" right after accepting. | agy round 5 hint. | round-5-agy.md. | Applied. |
 | 23 | The logo on Your work scrolls to the top and focuses the heading. | agy round 6: the logo did nothing while scrolled down. | round-6-agy.md. | Fixed. |
+| 24 | The volunteer signs off the screens; the NGO does not. The next line says the volunteer's part ends when they have signed off every screen. | The board said the NGO signs off, which REQ-036 forbids. | Interrogate, Claude adversary. | Fixed. |
+| 25 | After the PRD closes, a question still waiting reads "not answered before the PRD closed". | The closed workspace marks it as an open point the NGO can no longer answer. | Interrogate, Codex adversary; REQ-036 after close. | Fixed; AT-014.11 restated. |
+| 26 | "Code on GitHub" appears once the PRD workspace has opened, because the first open creates the repository. | REQ-036 creates the repository on first open; the link pointed at nothing before that. | Interrogate, Codex adversary. | Fixed; AT-014.09 restated. |
+| 27 | Keep editing returns focus to the control that opened the question; edits put back to the saved values leave without asking; Add and Save use the same skill length check; Escape works in the Account dialog after a click on its text. | Codex round 10; interrogate adversaries. | round-10-codex.md; interrogate reports. | Fixed. |
+| 28 | Until the PRD workspace first opens, the card says "the repository is created when you first open the PRD workspace" in place of the link. | Round 11: both lanes found the link missing after accepting, with no reason given. | round-11-claude.md, round-11-codex.md. | Fixed; AT-014.09 restated. |
 
 ### Hints declined
 
@@ -85,6 +90,11 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | "Nothing to save" when saving with no change | Claude rounds 8 and 9 | Saving an unchanged profile is harmless and the confirmation is still true. |
 | Keep the typed text after a duplicate skill | Claude round 9 | The note names the existing skill; retyping a variant is one step. |
 
+### Known gaps
+
+- The PRD workspace must show the NGO's answers, and mark them read, also after the PRD is closed; today's read-only workspace shows only the side chat (interrogate, Codex adversary). The wiring leaf names this dependency on REQ-036.
+- The pilot home shows one project. When the full dashboard ships, AT-014.01 (all current projects) and REQ-007's open candidacies need a place on this screen.
+
 ### Limits of separate boards, carried to screen build
 
 - Keyboard scrolling (Page Down, Space) needs a click first, because each board scrolls an inner box (agy round 6). The real screen scrolls the page.
@@ -105,9 +115,11 @@ Each round ran three lanes on the same prompt (`loop/items/AI4DEV-301/codex-revi
 | 7 | 10 | ALL WORKS | 3 defects (2 are browser Back) | 1 defect | Answers readable after the PRD closes (row 15); row 18; browser Back put out of the prompt's scope. |
 | 8 | 11 | ALL WORKS | 1 defect | ALL WORKS | Row 16. |
 | 9 | 12 | ALL WORKS | ALL WORKS | quota reached, no run | Row 19 (hint). |
-| 10 | 13 | ALL WORKS | CODEX10 | not run (quota) | None. |
+| 10 | 13 | ALL WORKS | 2 defects (1 is the board scrolling limit) | not run (quota) | Row 27. |
+| 11 | 14 | 1 defect | 1 defect (the same) | not run (quota) | After interrogate (rows 24 to 27); row 28. |
+| 12 | 15 | ALL WORKS | ALL WORKS | not run (quota) | None. |
 
-agy's last run (round 8, canvas 11) ended ALL WORKS. Its Gemini quota then ran out (resets about 3.5 hours later), so it did not see canvases 12 and 13. Those two changes are the badge button (row 16) and the button order (row 19); Claude and Codex passed both.
+agy's last run (round 8, canvas 11) ended ALL WORKS. Its Gemini quota then ran out (resets about 3.5 hours later), so it did not see canvases 12 and 13. Claude and Codex reviewed every later canvas.
 
 ## Completion
 
