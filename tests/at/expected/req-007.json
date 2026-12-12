@@ -3,14 +3,11 @@
   "tiers": {
     "loop": {
       "green": [
+        "AT-007.01",
         "AT-007.09",
         "AT-007.10"
       ],
       "red": {
-        "AT-007.01": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.02": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -176,8 +173,10 @@
       ],
       "red": {
         "AT-007.01": {
-          "kind": "pending",
-          "phase": "sut-missing"
+          "kind": "capability-pending",
+          "capabilities": [
+            "vendors.github-public-statistics"
+          ]
         },
         "AT-007.02": {
           "kind": "pending",
