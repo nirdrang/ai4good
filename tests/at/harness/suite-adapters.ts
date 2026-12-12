@@ -26,6 +26,7 @@ export type AdapterModules = CheckedAdapterModules<{
   'req-016': typeof import('../suites/req-016/_fixture.ts');
   'req-036': typeof import('../suites/req-036/_fixture.ts');
   'req-032': typeof import('../suites/req-032/_fixture.ts');
+  'req-007': typeof import('../suites/req-007/_fixture.ts');
 }>;
 
 export type SuiteId = keyof AdapterModules & string;
