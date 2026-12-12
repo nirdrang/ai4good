@@ -50,5 +50,6 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   transcript.push(...lines);
   return json({ ...answer.body, ...(usage === null ? {} : { usage }), files: filesView,
     state: { project: { title: source.name, organizationName: organization.rows[0].name, funded: source.funded_at != null },
-      transcript, brief: answer.body.brief, files: filesView, usage, confirmation: answer.body.confirmation } }, answer.status);
+      transcript, brief: answer.body.brief, files: filesView, usage, confirmation: answer.body.confirmation,
+      published: answer.body.published !== null, ...(answer.body.published === null ? {} : { publishedBrief: answer.body.published }) } }, answer.status);
 }));

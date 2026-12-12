@@ -10,7 +10,7 @@ import {
   type Confirmation,
   type FinishInput,
 } from '../../../supabase/functions/_shared/discovery-brief.ts';
-import { decideDiscoveryBrief, prepareDiscoveryBrief } from '../../../supabase/functions/_shared/discovery-brief-write.ts';
+import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } from '../../../supabase/functions/_shared/discovery-brief-write.ts';
 import type { Caller } from '../../../supabase/functions/_shared/caller.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 import { testOpening } from './discovery-topic-plan.ts';
@@ -496,4 +496,79 @@ it('refuses a suggestion on a finished brief before it compares the base revisio
     discoveryBriefOf: async () => ({ ok: true, value: { revision: null, document: null, confirmation: null, lines: [] } }),
   });
   expect(missing).toMatchObject({ ok: false, kind: 'invalid-request', status: 409, reason: 'Discovery has no brief yet.' });
+});
+
+it('undoes a used suggestion by restoring the topics and questions of the revision before it', () => {
+  const ruled = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'rules', text: 'Weekly shift limit' });
+  const used = changedBrief(ruled, { kind: 'accept-suggestion', topicId: 'booking' });
+  expect(used.document.topics.rules!.needsReview).toBe(true);
+  const undone = evolveBrief(used, { kind: 'undo-suggestion', topicId: 'booking', previous: ruled.document });
+  expect(undone.kind).toBe('changed');
+  if (undone.kind !== 'changed') return;
+  expect(undone.brief.revision).toBe(used.revision + 1);
+  expect(undone.brief.document.topics).toEqual(ruled.document.topics);
+  expect(undone.brief.document.questions).toEqual(ruled.document.questions);
+  expect(undone.brief.document.questionOrder).toEqual(ruled.document.questionOrder);
+  expect(undone.personLine).toEqual({ id: `you-${used.revision + 1}`, role: 'user',
+    parts: [{ type: 'text', text: 'You undid the suggestion for Who books shifts' }] });
+  const noSuggestion = { kind: 'refused', refusal: { kind: 'no-suggestion', reason: BRIEF_REASONS.noUndo } };
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'rules', previous: ruled.document })).toEqual(noSuggestion);
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'booking', previous: used.document })).toEqual(noSuggestion);
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'missing', previous: ruled.document })).toEqual(noSuggestion);
+});
+
+it('shapes an undo for the commit and refuses it once finished, without a previous revision, or for a topic not from a suggestion', async () => {
+  const opening = testOpening(NEED);
+  const used = changedBrief(opening, { kind: 'accept-suggestion', topicId: 'priority' });
+  const decided = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', topicId: 'priority', revision: used.revision }));
+  expect(decided.ok).toBe(true);
+  if (!decided.ok) return;
+  const withPrevious = { ...storedBrief(used), previous: { revision: opening.revision, document: opening.document } };
+  const prepared = await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) });
+  expect(prepared).toMatchObject({ ok: true, args: { p_action: 'undo', p_base_revision: used.revision,
+    p_person_line: { id: `you-${used.revision + 1}` } } });
+  if (!prepared.ok) return;
+  expect(prepared.args.p_document?.topics).toEqual(opening.document.topics);
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: storedBrief(used) }) }))
+    .toMatchObject({ ok: false, kind: 'no-suggestion', status: 409, reason: BRIEF_REASONS.noUndo });
+  const owner = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', topicId: 'owner', revision: used.revision }));
+  if (!owner.ok) throw new Error(owner.reason);
+  expect(await prepareDiscoveryBrief(CALLER, owner.args, { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) }))
+    .toMatchObject({ ok: false, kind: 'no-suggestion' });
+  const finished = { ...withPrevious, confirmation: { revision: used.revision, actor_name: 'sam@example.com',
+    confirmed_at: '2026-10-02T12:00:00.000Z', accepted_gaps: [] } };
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: finished }) }))
+    .toMatchObject({ ok: false, kind: 'finished', status: 409 });
+  const stale = await prepareDiscoveryBrief(CALLER, { ...decided.args, clientBase: used.revision - 1 },
+    { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) });
+  expect(stale).toMatchObject({ ok: true, args: { p_base_revision: used.revision - 1, p_document: null } });
+  expect(decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', revision: 2 }))).toMatchObject({ ok: false, kind: 'invalid-request' });
+});
+
+it('publishes only the finished revision and reads the published revision back', async () => {
+  const version = withKeyTopics(testOpening(NEED));
+  const decided = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision }));
+  expect(decided.ok).toBe(true);
+  if (!decided.ok) return;
+  const notConfirmed = { ok: false, kind: 'not-confirmed', status: 409, reason: BRIEF_REASONS.notConfirmed };
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: storedBrief(version) }) }))
+    .toMatchObject(notConfirmed);
+  const confirmation = { revision: version.revision, actor_name: 'sam@example.com', confirmed_at: '2026-10-02T12:00:00.000Z', accepted_gaps: [] };
+  const confirmed = storedBrief(version, confirmation);
+  const prepared = await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: confirmed }) });
+  expect(prepared).toMatchObject({ ok: true, args: { p_action: 'publish', p_base_revision: version.revision,
+    p_document: null, p_person_line: null, p_confirmation: null } });
+  const older = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision - 1 }));
+  if (!older.ok) throw new Error(older.reason);
+  expect(await prepareDiscoveryBrief(CALLER, older.args, { discoveryBriefOf: async () => ({ ok: true, value: confirmed }) }))
+    .toMatchObject(notConfirmed);
+  const edited = { ...storedBrief({ ...version, revision: version.revision + 1 }), confirmation };
+  const later = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision + 1 }));
+  if (!later.ok) throw new Error(later.reason);
+  expect(await prepareDiscoveryBrief(CALLER, later.args, { discoveryBriefOf: async () => ({ ok: true, value: edited }) }))
+    .toMatchObject(notConfirmed);
+  expect(decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish' }))).toMatchObject({ ok: false, kind: 'invalid-request' });
+  expect(renderDiscoveryBrief({ ...confirmed, published: { revision: version.revision, document: version.document, published_at: '2026-10-03T00:00:00Z' } }).published)
+    .toEqual({ revision: version.revision });
+  expect(renderDiscoveryBrief({ ...confirmed, published: null }).published).toBeNull();
 });

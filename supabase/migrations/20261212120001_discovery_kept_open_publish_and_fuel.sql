@@ -293,3 +293,249 @@ end;
 $$;
 revoke execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text, jsonb) to service_role;
+
+create table public.discovery_publications (
+  project_id uuid primary key references public.projects (id) on delete cascade,
+  published_at timestamptz not null,
+  published_by uuid not null references public.accounts (id)
+);
+revoke all on table public.discovery_publications from anon, authenticated, service_role;
+alter table public.discovery_publications enable row level security;
+create trigger discovery_publications_immutable
+  before update or delete on public.discovery_publications
+  for each row execute function public.discovery_brief_row_immutable();
+
+create or replace function public.discovery_brief_payload(p_project_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_revision bigint;
+  v_document jsonb;
+  v_confirmation jsonb;
+  v_lines jsonb;
+  v_published jsonb;
+  v_previous jsonb;
+begin
+  select revision, document into v_revision, v_document
+    from public.brief_revisions
+   where project_id = p_project_id
+   order by revision desc
+   limit 1;
+  if v_revision is null then
+    return jsonb_build_object('revision', null, 'document', null, 'confirmation', null, 'lines', '[]'::jsonb, 'vocabulary', (select coalesce(jsonb_agg(label order by label), '[]'::jsonb) from public.cause_labels),
+      'published', null, 'previous', null);
+  end if;
+  select jsonb_build_object(
+    'revision', c.revision,
+    'actor_id', c.actor_id,
+    'actor_name', c.actor_name,
+    'confirmed_at', c.confirmed_at,
+    'accepted_gaps', c.accepted_gaps
+  ) into v_confirmation
+    from public.discovery_confirmations c
+   where c.project_id = p_project_id and c.revision = v_revision;
+  select jsonb_build_object('revision', r.revision, 'document', r.document, 'published_at', p.published_at) into v_published
+    from public.discovery_publications p
+    join public.discovery_confirmations c on c.project_id = p.project_id
+    join public.brief_revisions r on r.project_id = c.project_id and r.revision = c.revision
+   where p.project_id = p_project_id
+   order by c.revision desc
+   limit 1;
+  select jsonb_build_object('revision', r.revision, 'document', r.document) into v_previous
+    from public.brief_revisions r
+   where r.project_id = p_project_id and r.revision = v_revision - 1;
+  select coalesce(jsonb_agg(m.message order by m.revision), '[]'::jsonb) into v_lines
+    from public.discovery_brief_messages m
+   where m.project_id = p_project_id;
+  return jsonb_build_object(
+    'revision', v_revision,
+    'document', v_document,
+    'confirmation', v_confirmation,
+    'lines', coalesce(v_lines, '[]'::jsonb),
+    'vocabulary', (select coalesce(jsonb_agg(label order by label), '[]'::jsonb) from public.cause_labels),
+    'published', v_published,
+    'previous', v_previous
+  );
+end;
+$$;
+revoke execute on function public.discovery_brief_payload(uuid) from public, anon, authenticated, service_role;
+
+create or replace function public.discovery_brief_commit(
+  p_account_id uuid,
+  p_organization_id uuid,
+  p_project_id uuid,
+  p_base_revision bigint,
+  p_action text,
+  p_document jsonb,
+  p_person_line jsonb,
+  p_confirmation jsonb,
+  p_turn_deadline_seconds integer
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role public.org_role;
+  v_need public.need_intakes;
+  v_open public.discovery_turns;
+  v_revision bigint;
+  v_document jsonb;
+  v_confirmed boolean;
+  v_next bigint;
+  v_email text;
+  v_gaps jsonb;
+  v_at timestamptz;
+  v_hint text;
+begin
+  perform public.assert_account_active(p_account_id);
+  if p_action is null or p_action not in ('edit', 'accept', 'ask', 'remove-label', 'finish', 'publish', 'undo')
+     or p_turn_deadline_seconds is null or p_turn_deadline_seconds < 1
+     or p_base_revision is null or p_base_revision < 1 then
+    raise exception 'invalid Discovery brief request' using errcode = '22023', detail = 'invalid-request';
+  end if;
+  perform 1 from public.organizations where id = p_organization_id for share;
+  if not found then
+    raise exception 'no such organisation' using errcode = '23503', detail = 'no-such-organisation';
+  end if;
+  select role into v_role from public.org_memberships
+    where org_id = p_organization_id and account_id = p_account_id for share;
+  if v_role is null then
+    raise exception 'the caller holds no membership in this organisation' using errcode = '42501', detail = 'not-a-member';
+  end if;
+  if v_role <> 'admin' then
+    raise exception 'only the organisation admin may change the Discovery brief' using errcode = '42501', detail = 'not-an-admin';
+  end if;
+  if exists (
+    select 1 from public.organizations
+     where id = p_organization_id and discovery_disabled_at is not null
+  ) then
+    raise exception 'a platform admin switched Discovery off for this organisation'
+      using errcode = 'P0001', detail = 'discovery-disabled';
+  end if;
+  if not exists (select 1 from auth.users where id = p_account_id and email_confirmed_at is not null) then
+    raise exception 'a Discovery brief change needs a verified email address — this account is email-unverified. Use the verification link sent to the account address, then try again'
+      using errcode = '42501', detail = 'email-unverified';
+  end if;
+  perform 1 from public.projects where id = p_project_id and org_id = p_organization_id and deleted_at is null for update;
+  if not found then
+    raise exception 'no such project in this organisation' using errcode = '23503', detail = 'no-such-project';
+  end if;
+  select * into v_need from public.need_intakes where project_id = p_project_id for share;
+  if not found or v_need.stage <> 'discovery_in_progress' then
+    raise exception 'the need is not in Discovery' using errcode = 'P0001', detail = 'need-not-in-discovery';
+  end if;
+  select revision, document into v_revision, v_document
+    from public.brief_revisions
+   where project_id = p_project_id
+   order by revision desc
+   limit 1
+   for update;
+  v_confirmed := v_revision is not null and exists (
+    select 1 from public.discovery_confirmations
+     where project_id = p_project_id and revision = v_revision
+  );
+  if v_confirmed and p_action in ('accept', 'ask', 'remove-label', 'undo') then
+    raise exception 'Discovery is finished. No further reply is charged.'
+      using errcode = 'P0001', detail = 'finished';
+  end if;
+  if v_revision is null then
+    raise exception 'Discovery has no brief yet.' using errcode = 'P0001', detail = 'invalid-request';
+  end if;
+  if p_base_revision is distinct from v_revision then
+    v_hint := jsonb_build_object('revision', v_revision, 'document', v_document)::text;
+    raise exception 'The brief changed. Review the latest revision.'
+      using errcode = 'P0001', detail = 'stale-revision', hint = v_hint;
+  end if;
+  select * into v_open from public.discovery_turns
+   where project_id = p_project_id and status = 'open' for update;
+  if found and v_open.opened_at > clock_timestamp() - make_interval(secs => p_turn_deadline_seconds) then
+    raise exception 'a Discovery turn is in flight' using errcode = 'P0001', detail = 'turn-in-flight';
+  end if;
+  if p_action = 'publish' then
+    if not v_confirmed then
+      raise exception 'Finish the planning chat before you publish the brief.'
+        using errcode = 'P0001', detail = 'not-confirmed';
+    end if;
+    if p_document is not null or p_person_line is not null or p_confirmation is not null then
+      raise exception 'invalid Discovery publish' using errcode = '22023', detail = 'invalid-request';
+    end if;
+    insert into public.discovery_publications (project_id, published_at, published_by)
+    values (p_project_id, clock_timestamp(), p_account_id)
+    on conflict (project_id) do nothing;
+    return public.discovery_brief_payload(p_project_id);
+  end if;
+  if p_action = 'finish' and v_confirmed then
+    return public.discovery_brief_payload(p_project_id);
+  end if;
+  if p_action = 'finish' then
+    if p_document is not null or p_person_line is not null
+       or p_confirmation is null or jsonb_typeof(p_confirmation) is distinct from 'object' then
+      raise exception 'invalid Discovery finish' using errcode = '22023', detail = 'invalid-request';
+    end if;
+    if jsonb_typeof(p_confirmation->'acceptedGaps') = 'array' then
+      v_gaps := p_confirmation->'acceptedGaps';
+    elsif jsonb_typeof(p_confirmation->'accepted_gaps') = 'array' then
+      v_gaps := p_confirmation->'accepted_gaps';
+    else
+      raise exception 'a Discovery finish must name the accepted gaps' using errcode = '22023', detail = 'invalid-request';
+    end if;
+    if p_confirmation->>'at' is null
+       or (p_confirmation->>'revision') !~ '^[0-9]+$'
+       or (p_confirmation->>'revision')::bigint is distinct from v_revision then
+      raise exception 'a Discovery finish confirms the current revision' using errcode = '22023', detail = 'invalid-request';
+    end if;
+    begin
+      v_at := (p_confirmation->>'at')::timestamptz;
+    exception
+      when invalid_datetime_format or datetime_field_overflow then
+        raise exception 'a Discovery finish must name when it was confirmed'
+          using errcode = '22023', detail = 'invalid-request';
+    end;
+    if v_at is null then
+      raise exception 'a Discovery finish must name when it was confirmed'
+        using errcode = '22023', detail = 'invalid-request';
+    end if;
+    select email into v_email from auth.users where id = p_account_id;
+    if v_email is null or btrim(v_email) = '' then
+      raise exception 'the account has no email address to record as the approver'
+        using errcode = 'P0001', detail = 'invalid-request';
+    end if;
+    insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
+    values (p_project_id, v_revision, p_account_id, v_email, v_at, v_gaps);
+    return public.discovery_brief_payload(p_project_id);
+  end if;
+  if p_confirmation is not null then
+    raise exception 'only finish records a confirmation' using errcode = '22023', detail = 'invalid-request';
+  end if;
+  if p_document is null then
+    if p_person_line is not null then
+      raise exception 'a person line belongs to a new revision' using errcode = '22023', detail = 'invalid-request';
+    end if;
+    return public.discovery_brief_payload(p_project_id);
+  end if;
+  if jsonb_typeof(p_document) is distinct from 'object' or (p_document->>'schemaVersion') is distinct from '1' then
+    raise exception 'invalid Discovery brief document' using errcode = '22023', detail = 'invalid-request';
+  end if;
+  v_next := v_revision + 1;
+  if p_person_line is not null and (
+    jsonb_typeof(p_person_line) is distinct from 'object'
+    or p_person_line->>'role' is distinct from 'user'
+    or p_person_line->>'id' is distinct from 'you-' || v_next::text
+  ) then
+    raise exception 'invalid Discovery brief person line' using errcode = '22023', detail = 'invalid-request';
+  end if;
+  insert into public.brief_revisions (project_id, revision, document, created_by)
+  values (p_project_id, v_next, p_document, p_account_id);
+  if p_person_line is not null then
+    insert into public.discovery_brief_messages (project_id, revision, message_id, message)
+    values (p_project_id, v_next, p_person_line->>'id', p_person_line);
+  end if;
+  return public.discovery_brief_payload(p_project_id);
+end;
+$$;
+revoke execute on function public.discovery_brief_commit(uuid, uuid, uuid, bigint, text, jsonb, jsonb, jsonb, integer) from public, anon, authenticated, service_role;
+grant execute on function public.discovery_brief_commit(uuid, uuid, uuid, bigint, text, jsonb, jsonb, jsonb, integer) to service_role;

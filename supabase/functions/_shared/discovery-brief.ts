@@ -163,7 +163,8 @@ export type BriefCommand =
   | { kind: 'ask-topic'; topicId: string; round?: number }
   | { kind: 'remove-label'; label: string }
   | { kind: 'apply-answers'; answers: readonly DiscoveryAnswer[]; round: number; userMessageId: string }
-  | { kind: 'apply-file-facts'; fileId: string; fileName: string; facts: readonly FileFact[] };
+  | { kind: 'apply-file-facts'; fileId: string; fileName: string; facts: readonly FileFact[] }
+  | { kind: 'undo-suggestion'; topicId: string; previous: BriefDocument };
 
 export type PersonLine = { id: string; role: 'user'; parts: [{ type: 'text'; text: string }] };
 
@@ -224,6 +225,8 @@ export const BRIEF_REASONS = {
   unknownSection: 'That part of the brief cannot be edited.',
   unknownTopic: 'That topic is not in the brief.',
   noSuggestion: 'This topic has no suggestion to accept.',
+  noUndo: 'There is no used suggestion to undo.',
+  notConfirmed: 'Finish the planning chat before you publish the brief.',
 } as const;
 
 function option(id: string, label: string): SuggestedAnswer {
@@ -564,6 +567,19 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
   return changed(document, revision, line, []);
 }
 
+function applyUndo(version: BriefVersion, command: Extract<BriefCommand, { kind: 'undo-suggestion' }>): BriefTransition {
+  const topic = version.document.topics[command.topicId];
+  const before = command.previous.topics[command.topicId];
+  const used = topic?.state.kind === 'agreed' && topic.state.source.kind === 'accepted-suggestion';
+  if (!topic || !before || !used || JSON.stringify(before) === JSON.stringify(topic)) return refused('no-suggestion', BRIEF_REASONS.noUndo);
+  const document = clone(version.document);
+  document.topics = clone(command.previous.topics);
+  document.questions = clone(command.previous.questions);
+  document.questionOrder = [...command.previous.questionOrder];
+  const revision = version.revision + 1;
+  return changed(document, revision, personLine(revision, `You undid the suggestion for ${topic.title}`), []);
+}
+
 function applyAsk(version: BriefVersion, command: Extract<BriefCommand, { kind: 'ask-topic' }>): BriefTransition {
   const topic = version.document.topics[command.topicId];
   if (!topic) return refused('unknown-topic', BRIEF_REASONS.unknownTopic);
@@ -878,6 +894,8 @@ export function evolveBrief(current: BriefVersion, command: BriefCommand): Brief
       return applyAnswers(current, command);
     case 'apply-file-facts':
       return applyFileFacts(current, command);
+    case 'undo-suggestion':
+      return applyUndo(current, command);
     default: {
       const unreachable: never = command;
       return unreachable;

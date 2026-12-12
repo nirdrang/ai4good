@@ -92,6 +92,25 @@ describe('Discovery polling and writes', () => {
     expect(listener).toHaveBeenCalledWith(state);
     unsubscribe();
   });
+  it('posts publish and undo to the brief route and reads their fields', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: state.brief, published: { revision: 4 } })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: state.brief, published: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state })));
+    vi.stubGlobal('fetch', fetcher);
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    expect(await port.publish({ revision: 4 })).toEqual({ ok: true, value: { revision: 4 } });
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ organizationId: 'org', projectId: 'project', action: 'publish', revision: 4 });
+    expect(await port.undoSuggestion({ topicId: 'owner', revision: 5 })).toEqual({ ok: true, value: state.brief });
+    expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({ organizationId: 'org', projectId: 'project', action: 'undo', topicId: 'owner', revision: 5 });
+  });
+  it('returns the refusal when publish is refused', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, kind: 'not-confirmed', reason: 'Finish first.' }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state })));
+    vi.stubGlobal('fetch', fetcher);
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    expect(await port.publish({ revision: 2 })).toEqual({ ok: false, refusal: { kind: 'not-confirmed', reason: 'Finish first.' } });
+  });
   it('refreshes a stale revision before returning its refusal', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, kind: 'stale-revision', reason: 'Reload' }), { status: 409 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state })));

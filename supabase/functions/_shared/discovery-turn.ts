@@ -134,7 +134,7 @@ export type DiscoveryConversationAnswer = {
   status: 200;
   body: {
     ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null;
-    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[];
+    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null;
   };
 } | typeof TENANT_NOT_FOUND | typeof TENANT_READ_FAILED;
 export async function conversationAnswer(
@@ -158,9 +158,11 @@ export async function conversationAnswer(
     const scopes = [...scopeRows.rows].sort((a, b) => a.version - b.version).map(scopeViewFromSql);
     const scope = scopes.find((row) => row.status === 'current') ?? null;
     const view = briefViewFromRead(briefRead.value);
+    const published = isRecord(briefRead.value) && isRecord(briefRead.value.published)
+      ? briefVersionFrom(briefRead.value.published.revision, briefRead.value.published.document) : null;
     return { status: 200, body: { ok: true, conversation: { projectId, turns, elicitation, scopes, scope },
       allowance: allowance.ok ? renderDiscoveryAllowance(allowance.value) : null,
-      brief: view.brief, confirmation: view.confirmation, lines: view.lines } };
+      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published) } };
   } catch {
     return TENANT_READ_FAILED;
   }

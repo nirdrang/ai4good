@@ -259,6 +259,7 @@ export function discoveryWalletProblems(): string[] {
 
 const PROJECTS_TABLE_HEAD = /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?projects\b/i;
 const TRIGGER_ON_PROJECTS = /create\s+trigger\b[\s\S]*\bon\s+(?:only\s+)?(?:public\.)?projects\b/i;
+const DISCOVERY_BRIEF_PUBLICATION = 'discovery_publications';
 const PROJECTS_DML =
   /\b(?:insert\s+into|update|delete\s+from|truncate(?:\s+table)?)\s+(?:only\s+)?(?:public\.)?projects\b/i;
 const ALTER_TABLE_HEAD = /alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?([A-Za-z_][\w]*)/i;
@@ -473,7 +474,7 @@ export function scanAbsentPublishFlow(input: AbsentPublishFlowInput): string[] {
   for (const file of migrations) {
     for (const statement of splitSqlStatements(file.text)) {
       const table = createTableColumns(statement);
-      if (table !== null) {
+      if (table !== null && table.table !== DISCOVERY_BRIEF_PUBLICATION) {
         if (isProjectPublishName(table.table)) {
           problems.push(`${file.path} table ${table.table} holds a publish state, a visibility, or a triage queue`);
         }

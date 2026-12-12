@@ -1,6 +1,6 @@
 import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } from '../../../../supabase/functions/_shared/discovery-brief-write.ts';
 import type { Confirmation } from '../../../../supabase/functions/_shared/discovery-brief.ts';
-import { briefVersionFrom, requiredAgreement, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, requiredAgreement, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { dailyAllowanceExhaustedReason } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import { createFixtureAdapter as createNeedsAdapter } from '../req-003/_fixture.ts';
 import { reserveSettings,
@@ -35,6 +35,12 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   const turns = new Map<string, DiscoveryTurnSqlRow[]>();
   const confirmations = new Map<string, Confirmation>();
   const briefs = new Map<string, BriefVersion>();
+  const history = new Map<string, Map<number, BriefDocument>>();
+  const publications = new Map<string, string>();
+  const keepBrief = (projectId: string, version: BriefVersion) => {
+    briefs.set(projectId, version);
+    history.set(projectId, (history.get(projectId) ?? new Map()).set(version.revision, version.document));
+  };
   const vocabulary = new Map<string, { label: string; firstProjectId: string | null }>();
   const needCauseLabels = new Map<string, string[]>();
   const funding = new Map<string, { fundedAt: string | null; fuelMicros: number }>();
@@ -155,7 +161,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         actual_micros: result.actualMicros, charged_credits: result.chargedCredits, overrun_micros: result.overrunMicros });
       if (args.p_elicitation?.document) {
         const brief = briefVersionFrom(briefs.get(row.project_id) ? briefs.get(row.project_id)!.revision + 1 : 1, args.p_elicitation.document);
-        if (brief) briefs.set(row.project_id, brief);
+        if (brief) keepBrief(row.project_id, brief);
         if (brief?.document.dataTier?.tier === 2) await needs.classifyTier2AsOperator(row.project_id);
       }
       const decline = args.p_decline;
@@ -253,14 +259,26 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: true,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
       if (!decision.ok) return decision;
-      const payload = () => ({ revision: briefs.get(request.projectId)?.revision ?? null, document: briefs.get(request.projectId)?.document ?? null,
-        confirmation: confirmations.get(request.projectId) ?? null, lines: [] });
+      const payload = () => {
+        const latest = briefs.get(request.projectId);
+        const confirmation = confirmations.get(request.projectId) ?? null;
+        const publishedAt = publications.get(request.projectId);
+        const previous = latest === undefined ? undefined : history.get(request.projectId)?.get(latest.revision - 1);
+        return { revision: latest?.revision ?? null, document: latest?.document ?? null, confirmation, lines: [],
+          published: publishedAt === undefined || confirmation === null ? null : { revision: confirmation.revision,
+            document: history.get(request.projectId)?.get(confirmation.revision) ?? null, published_at: publishedAt },
+          previous: latest === undefined || previous === undefined ? null : { revision: latest.revision - 1, document: previous } };
+      };
       const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true, value: payload() }) });
       if (!prepared.ok) return prepared;
       const current = briefs.get(request.projectId);
       if (!current) return refuse('invalid-request', 'Discovery has no brief yet.');
       if (prepared.args.p_base_revision !== current.revision) return refuse('stale-revision', 'The brief changed.');
-      if (prepared.args.p_document) briefs.set(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
+      if (prepared.args.p_action === 'publish') {
+        if (confirmations.get(request.projectId)?.revision !== current.revision) return refuse('not-confirmed', BRIEF_REASONS.notConfirmed);
+        if (!publications.has(request.projectId)) publications.set(request.projectId, now());
+      }
+      if (prepared.args.p_document) keepBrief(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
       if (prepared.args.p_confirmation) {
         confirmations.set(request.projectId, { ...prepared.args.p_confirmation, approver: session.email });
         const labels = current.document.causeLabels;
