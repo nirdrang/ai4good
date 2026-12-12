@@ -66,6 +66,7 @@ function Entry(props: {
           {props.lockedTried ? (
             <p
               role="status"
+              ref={(note) => note?.scrollIntoView({ block: "nearest" })}
               data-testid={testIds.wsDesignLockedNote}
               className="text-[13px] leading-[18px] text-actor-ngo"
             >

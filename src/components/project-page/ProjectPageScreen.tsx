@@ -133,7 +133,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
           >
             <span className="text-sm leading-5 text-actor-dev">
               Public preview: this is what anyone sees, signed in or not. The brief, file names and
-              descriptions are public.
+              descriptions are public. Only you see your account at the top.
             </span>
             <Button
               type="button"
