@@ -17,7 +17,7 @@ atTest('AT-014.07', 'the volunteer never sees their own satisfaction scores', da
 atTest('AT-014.08', 'an open invitation shows as a card with its answer-by date and leads to the invitation page', homePending('AT-014.08'));
 atTest('AT-014.09', 'after accept the home shows the project at the PRD step, after decline it shows no project', homePending('AT-014.09'));
 atTest('AT-014.10', 'the PRD workspace opens from the home and UI Design stays locked until the PRD is closed', homePending('AT-014.10'));
-atTest('AT-014.11', 'NGO question counts and the oldest waiting question, new answers clear after a visit', homePending('AT-014.11'));
+atTest('AT-014.11', 'NGO question counts and the oldest waiting question, new answers clear once read', homePending('AT-014.11'));
 atTest('AT-014.12', 'with no project the home explains the hand match and links to the profile', homePending('AT-014.12'));
 atTest('AT-014.13', 'the private profile card shows the GitHub account, stats, skills, causes, hours and bio', homePending('AT-014.13'));
 atTest('AT-014.14', 'editing the profile saves, refuses invalid values with a summary of links, and notes duplicates', homePending('AT-014.14'));
