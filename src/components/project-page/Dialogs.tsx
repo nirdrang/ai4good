@@ -8,6 +8,8 @@ import { testIds } from "./testids";
 import { ACTION, OUTLINE } from "./ui";
 
 const keepFocus = (event: Event) => event.preventDefault();
+const keepFocusOnOutsidePress = (event: { detail: { originalEvent: Event } }) =>
+  event.detail.originalEvent.preventDefault();
 
 export function AccountDialog(props: {
   open: boolean;
@@ -24,6 +26,7 @@ export function AccountDialog(props: {
           data-testid={testIds.accountDialog}
           aria-describedby={undefined}
           onCloseAutoFocus={keepFocus}
+          onPointerDownOutside={keepFocusOnOutsidePress}
           className={cn(
             "fixed z-50 flex flex-col gap-2.5 rounded-[14px] bg-background p-[18px] text-foreground shadow-xl outline-none [overflow-wrap:anywhere]",
             props.phone ? "inset-x-4 top-16" : "right-8 top-[72px] w-80",
@@ -69,6 +72,7 @@ export function PlaceholderDialog(props: {
         <DialogPrimitive.Content
           data-testid={testIds.placeholderDialog}
           onCloseAutoFocus={keepFocus}
+          onPointerDownOutside={keepFocusOnOutsidePress}
           className="fixed left-1/2 top-1/2 z-50 flex w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-[14px] bg-background p-5 text-foreground shadow-xl outline-none [overflow-wrap:anywhere]"
         >
           <DialogTitle className="text-lg font-bold leading-6">{copy?.title}</DialogTitle>
