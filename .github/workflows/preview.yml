@@ -19,15 +19,16 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD }}
+      PREVIEW_OPENAI_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
       PROJECT_REF: ihsysfetxfpjwggbodon
     steps:
       - name: Skip until the preview secrets exist
         id: ready
         run: |
-          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ]; then
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ] && [ -n "$PREVIEW_OPENAI_API_KEY" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "PREVIEW_SUPABASE_ACCESS_TOKEN or PREVIEW_SUPABASE_DB_PASSWORD is not set; nothing deployed" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "PREVIEW_SUPABASE_ACCESS_TOKEN, PREVIEW_SUPABASE_DB_PASSWORD or PREVIEW_OPENAI_API_KEY is not set; nothing deployed" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - if: steps.ready.outputs.go == 'true'
