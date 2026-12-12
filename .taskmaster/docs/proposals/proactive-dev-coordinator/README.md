@@ -54,7 +54,7 @@ The repository already tried Managed Agents once. Decision d100 (2026-10-23) put
 2. **One worker thread type.** Add `start_thread` for one kind of board item, run as a Managed Agents session with a budget equal to its fuel reservation, with the ask tool and resume on answer. Webhooks feed the inbox, and the sweep catches what they drop.
 3. **NGO channel last.** Plain-language questions to the NGO on a phone, capped per week, after the volunteer-facing loop works.
 
-Steps 2 and 3 go past the current pilot, which ends at the confirmed Discovery brief (decision 10). Before step 2, run a spike: one budgeted session that asks, idles, resumes on an answer and reports its list cost. Check that webhook delivery and the session list agree.
+Steps 2 and 3 need decision 10. Before step 2, run a spike: one budgeted session that asks, idles, resumes on an answer and reports its list cost. Check that webhook delivery and the session list agree.
 
 ## Decisions the founder owes
 
@@ -67,4 +67,4 @@ Steps 2 and 3 go past the current pilot, which ends at the confirmed Discovery b
 7. **Beta on the money path.** Session budgets and Managed Agents are beta, with no zero data retention. Is that acceptable for the pilot?
 8. **A GitHub token at Anthropic.** A Managed Agents worker clones and pushes with a token held in an Anthropic vault. CLAUDE.md says a secret lives only in an edge function's environment, and d102 says "The AI session never pushes to the repository" for the PRD. Allow a narrow, per-repository token for workers, or keep workers read-only and push from our backend?
 9. **Fuel rules.** The PRD's build-fuel design (now parked with RM-66) uses one provider workspace per project, billed figures as truth, and a stop that turns the project's key off. Option A uses one shared workspace, list cost and session budgets. Accept list cost as a provisional figure reconciled later against billed cost? One session per thread, or one per project?
-10. **Pilot scope.** The pilot ends at the confirmed Discovery brief (RM-66 text), and pilot AI cost is bounded by the daily Discovery turn grant. Steps 2 and 3 above go past that. Does the coordinator extend the pilot, or wait for the post-pilot build phase?
+10. **Pilot scope.** On 2026-12-11 the founder extended the pilot past Discovery (project notes, thread "Plan the path to pilot"). The repo text still says the pilot ends at the confirmed Discovery brief (RM-66), and pilot AI cost is bounded by the daily Discovery turn grant. Do worker threads and the NGO channel (steps 2 and 3) belong in the extended pilot, and what bounds their cost?
