@@ -11,6 +11,7 @@ import {
 import { stopRulePinProblems } from './_source-pins.ts';
 import { GRANT_TRACKER, GRANT_TRACKER_ELICITATION } from './fixtures/grant-tracker.ts';
 import type { DiscoverySut } from './_contract.ts';
+import { agreeKeyTopics } from './_brief.ts';
 
 const USAGE = { inputTokens: 900, outputTokens: 400 };
 const MESSAGE = 'Hello';
@@ -69,8 +70,9 @@ atTest('AT-004.14', 'the NGO can stop at any time and Discovery records what it 
     if (!read.ok || !read.value.brief) throw new Error('The stop turn left no live brief.');
     const brief = read.value.brief;
     expect(brief.topics.filter((topic) => topic.state.kind !== 'agreed').length).toBeGreaterThan(0);
+    const agreed = await agreeKeyTopics(sut, ngo.session, ngo.organizationId, projectId);
     expect(await sut.briefAction(ngo.session, {
-      organizationId: ngo.organizationId, projectId, action: 'finish', revision: brief.revision,
+      organizationId: ngo.organizationId, projectId, action: 'finish', revision: agreed.revision,
       acks: { reviewed: true, openGaps: true, data: true },
     })).toMatchObject({ ok: true });
   },

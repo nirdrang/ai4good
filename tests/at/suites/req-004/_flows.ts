@@ -4,6 +4,7 @@ import { SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import type { DiscoveryPage } from './_screen.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { KEY_TOPICS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 
 export async function fileReady(screen: DiscoveryPage, name: string): Promise<void> {
   if (!screen.backend) throw new Error('A backend file check needs the real route.');
@@ -459,6 +460,10 @@ export async function expectDocument(
   for (let index = 0; index < given.open.length; index += 1) {
     const item = given.open[index];
     expect(text, `${item.title} stays in the document`).toContain(item.title);
+    if (screen.backend && KEY_TOPICS.some((topic) => topic.title === item.title)) {
+      expect(text, `the real server confirms only with ${item.title} agreed`).not.toContain(`${item.title}. ${openImportance[index]}`);
+      continue;
+    }
     expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(`${item.title}. ${openImportance[index]}. ${item.why}`);
   }
   for (const file of given.files) {

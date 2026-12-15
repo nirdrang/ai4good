@@ -103,7 +103,11 @@ const ops = {
       });
     }
     const id = next++;
-    pages.set(id, { page, context, calls });
+    const found = { page, context, calls, popups: 0 };
+    context.on('page', () => {
+      found.popups += 1;
+    });
+    pages.set(id, found);
     try {
       await page.goto(url, { waitUntil: 'load' });
     } catch (error) {
@@ -155,6 +159,21 @@ const ops = {
   async scrollIntoView({ page, chain }) {
     await locate(entry(page).page, chain).scrollIntoViewIfNeeded();
     return null;
+  },
+  async aria({ page, chain }) {
+    return locate(entry(page).page, chain).ariaSnapshot();
+  },
+  async scrollPage({ page, x, y }) {
+    return entry(page).page.evaluate(
+      ([left, top]) => {
+        window.scrollTo(left, top);
+        return { scrollX: window.scrollX, scrollY: window.scrollY, scrollWidth: document.documentElement.scrollWidth };
+      },
+      [Number(x ?? 0), Number(y ?? 0)],
+    );
+  },
+  async popups({ page }) {
+    return entry(page).popups;
   },
   async focused({ page, chain }) {
     return locate(entry(page).page, chain).evaluate((element) => element === document.activeElement);

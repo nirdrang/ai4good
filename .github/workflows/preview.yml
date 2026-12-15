@@ -19,15 +19,16 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.PREVIEW_SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.PREVIEW_SUPABASE_DB_PASSWORD }}
+      PREVIEW_OPENAI_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
       PROJECT_REF: ihsysfetxfpjwggbodon
     steps:
       - name: Skip until the preview secrets exist
         id: ready
         run: |
-          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ]; then
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ] && [ -n "$PREVIEW_OPENAI_API_KEY" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
-            echo "PREVIEW_SUPABASE_ACCESS_TOKEN or PREVIEW_SUPABASE_DB_PASSWORD is not set; nothing deployed" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "PREVIEW_SUPABASE_ACCESS_TOKEN, PREVIEW_SUPABASE_DB_PASSWORD or PREVIEW_OPENAI_API_KEY is not set; nothing deployed" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
       - if: steps.ready.outputs.go == 'true'
@@ -53,10 +54,10 @@ jobs:
         if: steps.ready.outputs.go == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.PREVIEW_ANTHROPIC_API_KEY }}
-          DISCOVERY_API_KEY: ${{ secrets.PREVIEW_DISCOVERY_API_KEY }}
-          DISCOVERY_PROVIDER: openai-compatible
-          DISCOVERY_MODEL: deepseek-v4.1-flash
-          DISCOVERY_BASE_URL: https://opencode.ai/zen/go/v1
+          DISCOVERY_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
+          DISCOVERY_PROVIDER: openai-responses
+          DISCOVERY_MODEL: gpt-6-luna
+          DISCOVERY_BASE_URL: https://api.openai.com/v1
           DISCOVERY_REASONING_EFFORT: low
           OPENAI_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
           FILE_READ_MODEL: gpt-6-luna
