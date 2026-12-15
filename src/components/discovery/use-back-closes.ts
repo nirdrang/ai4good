@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 type Marked = { backCloses?: number } | null;
 
 let settling: Promise<void> | null = null;
-let last = 0;
+let last = Date.now();
+const owned = new Set<number>();
 
 function marker(): number | undefined {
   return (history.state as Marked)?.backCloses;
@@ -24,11 +25,14 @@ function leave(): void {
   });
 }
 
-if (typeof history !== "undefined" && marker() !== undefined) leave();
+function dropStray(): void {
+  const id = marker();
+  if (id !== undefined && !owned.has(id)) leave();
+}
 
-export function leaveTo(hash: string): void {
-  if (marker() === undefined) location.hash = hash;
-  else location.replace(`#${hash}`);
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", dropStray);
+  dropStray();
 }
 
 export function useBackCloses(open: boolean, close: () => void): void {
@@ -48,12 +52,14 @@ export function useBackCloses(open: boolean, close: () => void): void {
       if (!live) return;
       history.pushState({ ...(history.state as object | null), backCloses: id }, "");
       pushed = true;
+      owned.add(id);
       window.addEventListener("popstate", onPop);
     };
     if (settling) void settling.then(enter);
     else enter();
     return () => {
       live = false;
+      owned.delete(id);
       window.removeEventListener("popstate", onPop);
       if (pushed && marker() === id) leave();
     };

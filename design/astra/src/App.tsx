@@ -22,7 +22,7 @@ import { initialState, readState, refreshDay, storageKey, type MockState } from 
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
-import { leaveTo, useBackCloses } from "@/components/discovery/use-back-closes";
+import { useBackCloses } from "@/components/discovery/use-back-closes";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import { fixturePort, fixtureSelection } from "./fixture-port";
 import { openFixtureWorld } from "./fixture-world";
@@ -263,7 +263,7 @@ function DiscoveryRoutes({
 const SIGNED_IN = {
   ...SAMPLE_ACCOUNT,
   onSignOut: () => {
-    leaveTo("auth/sign-in");
+    location.hash = "auth/sign-in";
   },
 };
 
@@ -363,7 +363,7 @@ function Workspace() {
     if (location.hash === `#${next}`) {
       setMobileNav(false);
       window.scrollTo(0, 0);
-    } else leaveTo(next);
+    } else location.hash = next;
   }
   const props = { state, setState, navigate, notify: setNotice };
   const selection = fixtureSelection();
