@@ -155,10 +155,8 @@ export function VolunteerHomeScreen({
       case "skill-input":
         return document.getElementById(FIELD_ID.skills);
       case "opener": {
-        const form = byTestId(testIds.profileForm);
-        const back = byTestId(testIds.profileBack);
         const usable = (element: HTMLElement | null) =>
-          element?.isConnected && (form?.contains(element) || element === back) ? element : null;
+          element?.isConnected && element !== document.body ? element : null;
         return (
           usable(opener.current) ?? usable(lastField.current) ?? byTestId(testIds.profileFormSave)
         );
@@ -190,7 +188,12 @@ export function VolunteerHomeScreen({
       finish(intent);
       return;
     }
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    opener.current =
+      intent === "account-work" || intent === "account-sign-out"
+        ? document.querySelector<HTMLElement>(`[data-testid="${testIds.accountButton}"]`)
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
     dispatch({ type: "ask-discard", intent });
   }
 

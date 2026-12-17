@@ -677,6 +677,31 @@ atTest(
           });
         }
 
+        await withHome(ctx, { scenario: "profile", viewport }, async (screen) => {
+          const { page } = screen;
+          await editBio(screen);
+          const openers: TestId[] = [
+            testIds.profileFormCancel,
+            screen.phone ? testIds.profileBack : testIds.navWork,
+            testIds.headerHome,
+          ];
+          for (const opener of openers) {
+            await page.press(id(opener), "Enter");
+            await screen.shows(id(testIds.profileFormDiscard), `${viewport} ${opener}: asks`);
+            await page.click(id(testIds.profileFormDiscardNo));
+            await screen.gone(id(testIds.profileFormDiscard), `${viewport} ${opener}: kept`);
+            await screen.isFocused(id(opener), `${viewport}: Keep editing returns to ${opener}`);
+          }
+          await screen.openAccount();
+          await page.click(id(testIds.accountWork));
+          await page.click(id(testIds.profileFormDiscardNo));
+          await screen.gone(id(testIds.profileFormDiscard), `${viewport} Account: kept`);
+          await screen.isFocused(
+            id(testIds.accountButton),
+            `${viewport}: Keep editing after Account > Your work returns to the Account button`,
+          );
+        });
+
         await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
           const { page } = screen;
           await screen.openEditor();
