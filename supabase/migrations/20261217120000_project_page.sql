@@ -90,12 +90,13 @@ as $$
       select jsonb_build_object(
         'name', public.person_display_name(u.id),
         'email', coalesce(u.email, ''),
-        'accountType', a.account_type,
-        'isOrgAdmin', exists (
+        'accountType', case when a.lifecycle = 'active' then a.account_type end,
+        'isOrgAdmin', coalesce(a.lifecycle = 'active', false) and exists (
           select 1 from public.org_memberships m
            where m.org_id = p.org_id and m.account_id = u.id and m.role = 'admin'
         ),
-        'isAssignedVolunteer', p.assigned_volunteer_id = u.id and a.account_type = 'volunteer',
+        'isAssignedVolunteer', coalesce(a.lifecycle = 'active', false)
+          and p.assigned_volunteer_id = u.id and a.account_type = 'volunteer',
         'adminOf', (
           select co.name from public.org_memberships m join public.organizations co on co.id = m.org_id
            where m.account_id = u.id and m.role = 'admin' order by m.created_at, m.org_id limit 1
