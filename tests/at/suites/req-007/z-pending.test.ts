@@ -12,8 +12,6 @@ atTest('AT-007.13', 'the disclaimer re-fires only on a material text change', as
 atTest('AT-007.14', 'a consented match is kickoff ready at funding', async () => { throw new AtPending('AT-007.14', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
 atTest('AT-007.15', 'a consented unfunded match grants nothing', async () => { throw new AtPending('AT-007.15', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
 atTest('AT-007.16', 'a decline is recorded with time and reason', async () => { throw new AtPending('AT-007.16', 'sut-missing', 'Volunteer decline has not landed.'); });
-atTest('AT-007.17', 'the admin reads every match event in the log', async () => { throw new AtPending('AT-007.17', 'sut-missing', 'The concierge match log has not landed.'); });
-atTest('AT-007.18', 'the match log is denied to everyone but the admin', async () => { throw new AtPending('AT-007.18', 'sut-missing', 'The concierge match log has not landed.'); });
 atTest('AT-007.19', 'first consent adds the volunteer to the GitHub org', async () => { throw new AtPending('AT-007.19', 'sut-missing', 'GitHub org membership has not landed.'); });
 atTest('AT-007.20', 'no GitHub org membership before consent', async () => { throw new AtPending('AT-007.20', 'sut-missing', 'GitHub org membership has not landed.'); });
 atTest('AT-007.21', 'voluntary deactivation removes org membership only', async () => { throw new AtPending('AT-007.21', 'sut-missing', 'GitHub org removal has not landed.'); });
