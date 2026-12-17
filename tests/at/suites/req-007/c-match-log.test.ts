@@ -3,10 +3,11 @@ import { atTest, AtPending } from './_bind.ts';
 import { authPost, functionPost, functionPostRaw, restGet, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { matchLogAnswer } from '../../../../supabase/functions/_shared/match-log.ts';
+import { VOLUNTEER_TERMS_VERSION } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 
 const PASSWORD = 'correct horse battery staple';
-const UNBUILT_KINDS = 'consented, declined, expired and released have no producer yet: consent and decline wait for the consent gate, expiry for the invitation wiring, release for the release requirement.';
+const UNBUILT_KINDS = 'expired and released have no producer yet: expiry waits for the invitation wiring, release for the release requirement.';
 const EVENT = {
   match_id: '3b8e1f62-2c4d-4e7a-9f10-5a6b7c8d9e01', project_id: '7c2d9e41-8a3b-4c5d-8e6f-1a2b3c4d5e6f',
   volunteer_id: '0f1d6a2e-6d1c-4a3b-9a7e-2c5b8d4f1a90', kind: 'invited', reason: 'pilot match',
@@ -50,29 +51,47 @@ async function matchedWorld(open: () => Promise<{ w: { email(label: string): str
   const made = await functionPost(stack, 'match-volunteer', { projectId, volunteerId: volunteer.accountId, reason }, adminBearer);
   const after = Date.now();
   expect(made, JSON.stringify(made.json)).toMatchObject({ status: 200, json: { ok: true, changed: true } });
-  return { stack, adminBearer, ngoBearer, volunteerBearer, projectId, volunteerId: volunteer.accountId, matchId: String(made.json.matchId), reason, before, after };
+  return { w, sut, stack, adminBearer, ngoBearer, volunteerBearer, projectId, volunteerId: volunteer.accountId, matchId: String(made.json.matchId), reason, before, after };
 }
 
 atTest('AT-007.17', 'the admin reads every match event in the log', { timeoutMs: { integration: 120_000 } }, {
   loop: async ({ open }) => {
     await open();
     expect(matchLogAnswer({ ok: true, value: [EVENT] })).toEqual({ status: 200, body: { ok: true, events: [EVENT] } });
-    throw new AtPending('AT-007.17', 'sut-missing', `The log carries the invitation. ${UNBUILT_KINDS}`);
+    throw new AtPending('AT-007.17', 'sut-missing', `The log carries invitation, consent and decline. ${UNBUILT_KINDS}`);
   },
   integration: async ({ open }) => {
     const world = await matchedWorld(open);
     const replay = await functionPost(world.stack, 'match-volunteer', { projectId: world.projectId, volunteerId: world.volunteerId, reason: world.reason }, world.adminBearer);
     expect(replay.json).toMatchObject({ ok: true, changed: false });
+    const accepted = await functionPost(world.stack, 'answer-match', { matchId: world.matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION }, world.volunteerBearer);
+    expect(accepted.status, JSON.stringify(accepted.json)).toBe(200);
+
+    const { w, sut } = world;
+    const second = await seedConfirmedProject(world.stack, sut.needs, w.email('ngo-2'));
+    const declinerEmail = w.email('volunteer-2');
+    const decliner = await sut.needs.provisionVolunteer(declinerEmail);
+    const declinerBearer = await bearer(world.stack, declinerEmail);
+    const invited = await functionPost(world.stack, 'match-volunteer', { projectId: second.projectId, volunteerId: decliner.accountId, reason: 'second pilot match' }, world.adminBearer);
+    const declinedMatch = String(invited.json.matchId);
+    const declined = await functionPost(world.stack, 'answer-match', { matchId: declinedMatch, answer: 'decline', reason: 'skills', note: 'not my stack' }, declinerBearer);
+    expect(declined.status, JSON.stringify(declined.json)).toBe(200);
 
     const log = await functionPost(world.stack, 'match-log', {}, world.adminBearer);
     expect(log.status, JSON.stringify(log.json)).toBe(200);
-    const events = (log.json.events as Record<string, unknown>[]).filter((event) => event.match_id === world.matchId);
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ kind: 'invited', reason: world.reason, project_id: world.projectId, volunteer_id: world.volunteerId });
-    const occurredAt = Date.parse(String(events[0]!.occurred_at));
-    expect(occurredAt).toBeGreaterThanOrEqual(world.before - 5_000);
-    expect(occurredAt).toBeLessThanOrEqual(world.after + 5_000);
-    throw new AtPending('AT-007.17', 'sut-missing', `The log carries the invitation. ${UNBUILT_KINDS}`);
+    const events = log.json.events as Record<string, unknown>[];
+    const first = events.filter((event) => event.match_id === world.matchId);
+    expect(first.map((event) => event.kind).sort()).toEqual(['consented', 'invited']);
+    expect(first.find((event) => event.kind === 'invited')).toMatchObject({ reason: world.reason, project_id: world.projectId, volunteer_id: world.volunteerId });
+    expect(first.find((event) => event.kind === 'consented')).toMatchObject({ actor_id: world.volunteerId });
+    const invitedAt = Date.parse(String(first.find((event) => event.kind === 'invited')!.occurred_at));
+    expect(invitedAt).toBeGreaterThanOrEqual(world.before - 5_000);
+    expect(invitedAt).toBeLessThanOrEqual(world.after + 5_000);
+    const secondEvents = events.filter((event) => event.match_id === declinedMatch);
+    expect(secondEvents.map((event) => event.kind).sort()).toEqual(['declined', 'invited']);
+    expect(secondEvents.find((event) => event.kind === 'declined')).toMatchObject({ reason: 'skills: not my stack', actor_id: decliner.accountId });
+    for (const event of [...first, ...secondEvents]) expect(Number.isNaN(Date.parse(String(event.occurred_at)))).toBe(false);
+    throw new AtPending('AT-007.17', 'sut-missing', `The log carries invitation, consent and decline. ${UNBUILT_KINDS}`);
   },
   default: async () => { throw new AtPending('AT-007.17', 'sut-missing', 'The drill stack has not been configured.'); },
 });

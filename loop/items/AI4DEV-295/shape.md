@@ -26,9 +26,13 @@ release (REQ-027). Candidacy is not in the pilot.
 
 ## Writes
 
-`match_volunteer` inserts the `invited` event (reason = the match reason, actor = the admin)
-when it creates a match, and not on the idempotent replay. Existing invited matches are
-backfilled once by the migration.
+One `after insert or update of state` trigger on `volunteer_matches` logs every state the
+match enters, in the same transaction, with `kind = new.state`. Reason and actor per kind:
+invited = the match reason and the admin; consented = a fixed sentence and the volunteer;
+declined = `decline_reason: decline_note` and the volunteer. A later state (expired,
+released) has no reason in the trigger yet, so its producer fails on the not-null reason
+until it extends the trigger: it cannot forget the log. `match_volunteer` and
+`answer_volunteer_match` stay unchanged. Existing rows are backfilled once.
 
 ## Read
 
@@ -46,6 +50,6 @@ admin.
 - AT-007.18 green: NGO, volunteer and unauthenticated calls to `match-log` are refused with
   no events in the body; a direct REST read of `volunteer_match_events` returns nothing for
   each of them.
-- AT-007.17: drives a real match, reads the log through `match-log` as the admin, asserts the
-  invitation with its timestamp and reason, then stays pending for the kinds whose producers
-  have not landed. Founder decision pending on how the pilot counts it.
+- AT-007.17: drives a real invite + accept and a second invite + decline, reads the log
+  through `match-log` as the admin, asserts each event with its timestamp, reason and actor,
+  then stays pending for expiry and release. Founder decision pending on how the pilot counts it.
