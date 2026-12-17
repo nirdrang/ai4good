@@ -1,4 +1,4 @@
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -335,5 +335,13 @@ describe('the rebuild is proven against the migration set, and an empty set is v
       rmSync(planted, { force: true });
     }
     expect(expectedMigrations(), 'removing the planted file did not return the answer to the baseline').toEqual(baseline);
+  });
+
+  it('gives every migration in this tree its own version, because a fresh stack stops on the second insert of one', () => {
+    const files = readdirSync(`${REPO_ROOT}/supabase/migrations`).filter((name) => /^\d{14}_.*\.sql$/.test(name)).sort();
+    const shared = files.flatMap((name, i) =>
+      i > 0 && name.slice(0, 14) === files[i - 1]!.slice(0, 14) ? [`${files[i - 1]} and ${name}`] : [],
+    );
+    expect(shared, 'two migrations share one version; give the newer one the next free version').toEqual([]);
   });
 });
