@@ -156,6 +156,26 @@ atTest(
             "ai4good will look for another match",
           );
         });
+
+        await withHome(ctx, { scenario: "invited", viewport }, async (screen) => {
+          const { page } = screen;
+          await screen.opensPlaceholder(
+            id(testIds.invitationOpen),
+            "Invitation and consent",
+            viewport,
+          );
+          await page.reload();
+          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: a reload keeps the page`);
+          await screen.backHome();
+          await screen.opensPlaceholder(
+            id(testIds.invitationOpen),
+            "Invitation and consent",
+            `${viewport}: reopened after the reload`,
+          );
+          await screen.backHome(PLACEHOLDER.accept);
+          await screen.shows(id(testIds.projectCard), `${viewport}: accepted after the reload`);
+          expect(await screen.text(testIds.homeBanner)).toContain("You accepted.");
+        });
       }
     },
   },
@@ -700,6 +720,51 @@ atTest(
             id(testIds.accountButton),
             `${viewport}: Keep editing after Account > Your work returns to the Account button`,
           );
+        });
+
+        await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
+          const { page } = screen;
+          await screen.openEditor();
+          await page.click(id(testIds.profileFormCancel));
+          await screen.opensPlaceholder(id(testIds.projectOpenPrd), "PRD workspace", viewport);
+          await screen.backHome();
+          await page.back();
+          await screen.shows(id(testIds.profileForm), `${viewport}: Back reopens the editor`);
+          await editBio(screen);
+          await page.go(2);
+          await asksFirst(screen, `${viewport} a jump to the workspace`, "You are leaving");
+          await page.click(id(testIds.profileFormDiscardNo));
+          await screen.gone(id(testIds.profileFormDiscard), `${viewport}: kept after the jump`);
+          expect(await page.count(id(PLACEHOLDER.screen))).toBe(0);
+          expect(await page.value(id(testIds.profileFormBio))).toBe("A changed bio.");
+          await page.go(2);
+          await screen.shows(id(testIds.profileFormDiscard), `${viewport}: the jump asks again`);
+          await page.click(id(testIds.profileFormDiscardYes));
+          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: Discard completes the jump`);
+        });
+
+        await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
+          const { page } = screen;
+          await screen.openAccount();
+          await page.click(id(testIds.accountSignOut));
+          await page.click(id(testIds.signedOutSignIn));
+          await screen.shows(id(testIds.homeHeading), `${viewport}: signed in again`);
+          await page.back();
+          await screen.openEditor();
+          await editBio(screen);
+          await page.back();
+          await asksFirst(screen, `${viewport} Back to the signed-out entry`, "You are leaving");
+          await page.click(id(testIds.profileFormDiscardYes));
+          await screen.gone(id(testIds.profileFormDiscard), `${viewport}: the question closes`);
+          await screen.shows(id(testIds.homeHeading), `${viewport}: signed in, so the home shows`);
+          expect(await screen.text(testIds.profileBio)).toBe(VOLUNTEER_PROFILE.bio);
+          await page.forward();
+          await screen.shows(id(testIds.profileForm), `${viewport}: Forward reopens the editor`);
+          await editBio(screen);
+          await page.click(id(testIds.profileFormSave));
+          await screen.textBecomes(testIds.homeBanner, "Your profile is saved.", `${viewport}`);
+          await screen.gone(id(testIds.profileForm), `${viewport}: Save stays on the home`);
+          expect(await screen.text(testIds.profileBio)).toBe("A changed bio.");
         });
 
         await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {

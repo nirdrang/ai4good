@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { VolunteerHomeScreen, type OpenTarget } from "@/components/volunteer-home";
+import { awayTarget, VolunteerHomeScreen, type OpenTarget } from "@/components/volunteer-home";
 import {
   openVolunteerWorld,
   volunteerHomeSelection,
@@ -134,10 +134,9 @@ function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWo
 export function VolunteerHomeShell() {
   const [selection] = useState(volunteerHomeSelection);
   const world = useMemo(() => openVolunteerWorld(selection.scenario, selection.pace), [selection]);
-  const [outside, setOutside] = useState<OpenTarget | null>(null);
+  const [outside, setOutside] = useState(() => awayTarget(history.state));
   const [visit, setVisit] = useState(0);
-  const away = useRef(false);
-  away.current = outside !== null;
+  const away = outside !== null;
 
   useEffect(() => {
     document.body.classList.add("volunteer-home-shell");
@@ -145,20 +144,16 @@ export function VolunteerHomeShell() {
   }, []);
 
   useEffect(() => {
+    if (!away) return;
     const popped = (event: PopStateEvent) => {
-      const target =
-        (event.state as { volunteerHomeOutside?: OpenTarget } | null)?.volunteerHomeOutside ?? null;
-      if (target) setOutside(target);
-      else if (away.current) {
-        setOutside(null);
-        setVisit((count) => count + 1);
-      }
+      setOutside(awayTarget(event.state));
+      setVisit((count) => count + 1);
     };
     window.addEventListener("popstate", popped);
     return () => window.removeEventListener("popstate", popped);
-  }, []);
+  }, [away]);
 
-  if (outside) return <Placeholder key={outside.kind} target={outside} world={world} />;
+  if (outside) return <Placeholder key={visit} target={outside} world={world} />;
   return (
     <VolunteerHomeScreen
       key={visit}
@@ -167,8 +162,8 @@ export function VolunteerHomeShell() {
       startOn={visit === 0 ? VOLUNTEER_HOME_GIVEN[selection.scenario].startOn : "home"}
       focusHeading={visit > 0}
       onOpen={(target) => {
-        history.pushState({ volunteerHomeOutside: target }, "");
         setOutside(target);
+        setVisit((count) => count + 1);
       }}
     />
   );

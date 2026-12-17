@@ -6,6 +6,7 @@ import { useIsPhone } from "../discovery/use-is-phone";
 import { AccountDialog } from "./AccountDialog";
 import { DiscardDialog } from "./DiscardDialog";
 import { Header } from "./Header";
+import { readEntry, writeEntry } from "./history";
 import { HomeView } from "./HomeView";
 import {
   formDirty,
@@ -13,9 +14,9 @@ import {
   readyHome,
   reduce,
   savePlan,
+  shownPage,
   type FocusTarget,
   type Intent,
-  type Page,
   type State,
 } from "./navigation";
 import type { OpenTarget, VolunteerHomePort } from "./port";
@@ -30,26 +31,6 @@ export type VolunteerHomeScreenProps = {
   startOn?: "home" | "profile";
   focusHeading?: boolean;
 };
-
-const PAGES: readonly Page[] = ["home", "profile", "signed-out"];
-
-type Entry = { volunteerHome?: unknown; volunteerHomeAt?: unknown } | null;
-
-function pageOf(entry: unknown): Page | null {
-  const page = (entry as Entry)?.volunteerHome;
-  return PAGES.find((known) => known === page) ?? null;
-}
-
-function indexOf(entry: unknown): number {
-  const at = (entry as Entry)?.volunteerHomeAt;
-  return typeof at === "number" ? at : 0;
-}
-
-function remember(page: Page, at: number, how: "push" | "replace") {
-  const entry = { ...(history.state as object | null), volunteerHome: page, volunteerHomeAt: at };
-  if (how === "push") history.pushState(entry, "");
-  else history.replaceState(entry, "");
-}
 
 function localToday(): string {
   const now = new Date();
@@ -73,20 +54,23 @@ export function VolunteerHomeScreen({
   const at = useRef(0);
   const pending = useRef(0);
   const released = useRef(false);
+  const opened = useRef(onOpen);
 
   useEffect(() => {
     latest.current = state;
+    opened.current = onOpen;
   });
 
   useEffect(() => {
     let live = true;
-    const page = pageOf(history.state) === "profile" ? "profile" : startOn;
     port.load().then(
       (snapshot) => {
         if (!live) return;
+        const entry = readEntry(history.state);
+        const page = entry && "page" in entry ? entry.page : startOn;
         dispatch({ type: "loaded", snapshot, page, focusHeading });
-        at.current = indexOf(history.state);
-        remember(snapshot.kind === "signed-out" ? "signed-out" : page, at.current, "replace");
+        at.current = entry?.at ?? 0;
+        writeEntry({ at: at.current, page: shownPage(page, snapshot) }, "replace");
       },
       () => {
         if (live) setFailed(true);
@@ -100,25 +84,21 @@ export function VolunteerHomeScreen({
   const { move } = state;
   useEffect(() => {
     if (move.page === "loading") return;
-    if (move.how === "push") remember(move.page, ++at.current, "push");
+    if (move.how === "push") writeEntry({ at: ++at.current, page: move.page }, "push");
     else if (move.how === "return" && at.current > 0) history.back();
-    else if (move.how === "return") remember(move.page, at.current, "replace");
+    else if (move.how === "return") writeEntry({ at: at.current, page: move.page }, "replace");
   }, [move]);
 
   useEffect(() => {
     const popped = (event: PopStateEvent) => {
-      const target = pageOf(event.state);
-      if (!target) return;
-      const to = indexOf(event.state);
+      const entry = readEntry(event.state);
+      if (!entry) return;
+      const to = entry.at;
       const from = at.current;
       if (to === from) return;
       const current = latest.current;
-      if (
-        !released.current &&
-        current.page === "profile" &&
-        target !== "profile" &&
-        formDirty(current)
-      ) {
+      const toEditor = "page" in entry && entry.page === "profile";
+      if (!released.current && !toEditor && formDirty(current)) {
         if (!current.discard)
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -129,7 +109,8 @@ export function VolunteerHomeScreen({
       }
       released.current = false;
       at.current = to;
-      dispatch({ type: "popped", page: target });
+      if ("away" in entry) opened.current(entry.away);
+      else dispatch({ type: "popped", page: entry.page });
     };
     window.addEventListener("popstate", popped);
     return () => window.removeEventListener("popstate", popped);
@@ -249,7 +230,10 @@ export function VolunteerHomeScreen({
             phone={phone}
             banner={state.banner}
             lockedNoteExpanded={state.lockedNoteExpanded}
-            onOpen={onOpen}
+            onOpen={(target) => {
+              writeEntry({ at: ++at.current, away: target }, "push");
+              onOpen(target);
+            }}
             onLocked={() => dispatch({ type: "locked-pressed" })}
             onProfile={() => dispatch({ type: "open-profile", how: "push" })}
           />

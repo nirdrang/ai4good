@@ -63,7 +63,7 @@ export type Event =
   | {
       readonly type: "loaded";
       readonly snapshot: HomeSnapshot;
-      readonly page: "home" | "profile";
+      readonly page: Page;
       readonly focusHeading: boolean;
     }
   | { readonly type: "open-profile"; readonly how: HistoryMove }
@@ -98,6 +98,11 @@ export const initialState: State = {
 
 export function readyHome(state: State): ReadyHome | null {
   return state.snapshot?.kind === "ready" ? state.snapshot : null;
+}
+
+export function shownPage(named: Page, snapshot: HomeSnapshot): Page {
+  if (snapshot.kind === "signed-out") return "signed-out";
+  return named === "signed-out" ? "home" : named;
 }
 
 export function formDirty(state: State): boolean {
@@ -257,11 +262,13 @@ export function reduce(state: State, event: Event): State {
     case "signed-in":
       if (event.snapshot.kind === "signed-out") return state;
       return goTo(state, "home", "push", { snapshot: event.snapshot });
-    case "popped":
-      if (state.page === "signed-out" || state.page === "loading" || event.page === state.page)
-        return state;
-      if (event.page === "profile") return reduce(state, { type: "open-profile", how: "none" });
-      if (event.page === "home") return reduce(state, { type: "go-home", how: "none" });
-      return state;
+    case "popped": {
+      if (!state.snapshot) return state;
+      const page = shownPage(event.page, state.snapshot);
+      if (page === state.page) return state;
+      const home = readyHome(state);
+      if (page === "profile" && home) return goTo(state, page, "none", { form: newForm(home) });
+      return goTo(state, page, "none");
+    }
   }
 }
