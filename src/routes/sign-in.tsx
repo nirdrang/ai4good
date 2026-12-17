@@ -21,14 +21,22 @@ export const Route = createFileRoute("/sign-in")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { step?: Step; return?: string } => ({
     ...(typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {}),
-    ...(typeof search.return === "string" && isLocalPath(search.return)
+    ...(typeof search.return === "string" && isReturnPath(search.return)
       ? { return: search.return }
       : {}),
   }),
   component: SignInPage,
 });
 
-const isLocalPath = (path: string) => /^\/(?![/\\])/.test(path);
+const HERE = "http://return.invalid";
+
+function isReturnPath(path: string): boolean {
+  if (!path.startsWith("/") || path.startsWith("//")) return false;
+  if ([...path].some((char) => char === "\\" || char <= "\u001f" || char === "\u007f"))
+    return false;
+  const target = new URL(path, HERE);
+  return target.origin === HERE && target.pathname.replace(/\/+$/, "") !== "/sign-in";
+}
 
 type AuthRoute = { step: Step; depth: number };
 
@@ -43,11 +51,15 @@ function SignInPage() {
   const [route, setRoute] = useState(() => readRoute(router.history.location));
   const [returnTo] = useState(() => {
     const path = new URLSearchParams(router.history.location.search).get("return");
-    return path !== null && isLocalPath(path) ? path : null;
+    return path !== null && isReturnPath(path) ? path : null;
   });
   const current = useRef(route);
   const [port] = useState(() =>
-    authPort(getSupabase(), { redirectTo: `${window.location.origin}/sign-in` }),
+    authPort(getSupabase(), {
+      redirectTo: `${window.location.origin}/sign-in${
+        returnTo === null ? "" : `?${new URLSearchParams({ return: returnTo })}`
+      }`,
+    }),
   );
   const [signedOut, setSignedOut] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -88,7 +100,7 @@ function SignInPage() {
       if (leaving.current) return;
       leaving.current = true;
       setFinished(justFinished);
-      if (returnTo !== null) return router.history.push(returnTo);
+      if (returnTo !== null) return router.history.replace(returnTo);
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
