@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -22,6 +22,7 @@ import { initialState, readState, refreshDay, storageKey, type MockState } from 
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
+import { useBackCloses } from "@/components/discovery/use-back-closes";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import { fixturePort, fixtureSelection } from "./fixture-port";
 import { openFixtureWorld } from "./fixture-world";
@@ -289,6 +290,7 @@ function Workspace() {
   const [mobileNav, setMobileNav] = useState(false);
   const navToggleRef = useRef<HTMLButtonElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  useBackCloses(mobileNav, () => setMobileNav(false));
   const [limitsRequest, setLimitsRequest] = useState<{ route: Route; nonce: number } | null>(null);
   const [previewRequest, setPreviewRequest] = useState(false);
   const [dark, setDark] = useState(() => {
@@ -346,6 +348,17 @@ function Workspace() {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [mobileNav]);
+  function followFromMenu(event: MouseEvent<HTMLElement>) {
+    const hash = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+    if (!mobileNav || !hash?.startsWith("#")) return;
+    event.preventDefault();
+    if (hash === location.hash) {
+      setMobileNav(false);
+      return;
+    }
+    history.replaceState(null, "", hash);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
   function navigate(next: Route) {
     if (location.hash === `#${next}`) {
       setMobileNav(false);
@@ -421,9 +434,9 @@ function Workspace() {
   if (route === "project-intake") return <IntakeShell />;
   const projectNav: { route: Route; label: string; step: number }[] = [
     { route: "intake", label: "Intake", step: 1 },
-    { route: "discovery", label: "Discovery", step: 2 },
-    { route: "discovery-review", label: "Discovery review", step: 2 },
-    { route: "publish", label: "Volunteer match", step: 3 },
+    { route: "discovery", label: "Planning chat", step: 2 },
+    { route: "discovery-review", label: "Review", step: 3 },
+    { route: "publish", label: "Volunteer match", step: 4 },
   ];
 
   return (
@@ -497,7 +510,7 @@ function Workspace() {
         </div>
       </header>
       <div className="app-body">
-        <aside className={`sidebar ${mobileNav ? "is-open" : ""}`}>
+        <aside className={`sidebar ${mobileNav ? "is-open" : ""}`} onClick={followFromMenu}>
           <div className="organisation">
             <span className="organisation-icon">
               <Leaf size={18} />
