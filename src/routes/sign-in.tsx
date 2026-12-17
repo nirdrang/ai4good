@@ -19,10 +19,16 @@ declare module "@tanstack/history" {
 
 export const Route = createFileRoute("/sign-in")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { step?: Step } =>
-    typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {},
+  validateSearch: (search: Record<string, unknown>): { step?: Step; return?: string } => ({
+    ...(typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {}),
+    ...(typeof search.return === "string" && isLocalPath(search.return)
+      ? { return: search.return }
+      : {}),
+  }),
   component: SignInPage,
 });
+
+const isLocalPath = (path: string) => /^\/(?![/\\])/.test(path);
 
 type AuthRoute = { step: Step; depth: number };
 
@@ -35,6 +41,10 @@ function SignInPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const [route, setRoute] = useState(() => readRoute(router.history.location));
+  const [returnTo] = useState(() => {
+    const path = new URLSearchParams(router.history.location.search).get("return");
+    return path !== null && isLocalPath(path) ? path : null;
+  });
   const current = useRef(route);
   const [port] = useState(() =>
     authPort(getSupabase(), { redirectTo: `${window.location.origin}/sign-in` }),
@@ -63,9 +73,14 @@ function SignInPage() {
       const authDepth = replace || opts?.fresh === true ? 0 : current.current.depth + 1;
       current.current = { step: next, depth: authDepth };
       setRoute(current.current);
-      void navigate({ to: "/sign-in", search: { step: next }, replace, state: { authDepth } });
+      void navigate({
+        to: "/sign-in",
+        search: { step: next, ...(returnTo === null ? {} : { return: returnTo }) },
+        replace,
+        state: { authDepth },
+      });
     },
-    [navigate],
+    [navigate, returnTo],
   );
 
   const onSignedIn = useCallback(
@@ -73,12 +88,13 @@ function SignInPage() {
       if (leaving.current) return;
       leaving.current = true;
       setFinished(justFinished);
+      if (returnTo !== null) return router.history.push(returnTo);
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
       void navigate({ to: "/home", replace: opts.replace });
     },
-    [port, go, navigate],
+    [port, go, navigate, router, returnTo],
   );
 
   async function signOut() {

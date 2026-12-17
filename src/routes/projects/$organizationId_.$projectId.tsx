@@ -23,7 +23,8 @@ function ProjectPage() {
     projectPagePort({
       organizationId,
       projectId,
-      onSignIn: () => void navigate({ to: "/sign-in" }),
+      onSignIn: () =>
+        void navigate({ to: "/sign-in", search: { return: router.history.location.pathname } }),
     }),
   );
   const [resume] = useState(() => router.history.location.state.projectPageBack ?? null);

@@ -16,12 +16,13 @@ control (the route stores it in the history entry as `projectPageBack`):
 - Your projects (NGO admin): `/home`.
 - Public projects: `/projects/<org>?view=list`.
 - Read the full brief, for the NGO admin only: `/discovery/<org>/<project>#review`.
-- Sign in: the Sign in dialog's first button goes to `/sign-in`, which lands on `/home` after a
-  sign-in, not back on the page.
+- Sign in: the Sign in dialog's first button goes to `/sign-in?return=<this path>`, which comes
+  back to the page after a sign-in.
 
 These still open the screen's placeholder dialog, because no screen exists for them yet: UI
-Design, Your work (the volunteer home), the brief for anyone but the NGO admin, and a file's Open
-(the page does not download files yet; `project-file` serves the bytes).
+Design, Your work (the volunteer home), and the brief for anyone but the NGO admin. A file's Open
+opens a dialog whose `file-download` button fetches the file from `project-file` with the
+caller's session and saves it.
 
 ## Prepare and reach the screen
 
@@ -37,7 +38,8 @@ stage and prints the URL and the sign-in emails (never the password).
 prepares the data. Then, at 1440 by 1000 and at 390 by 844:
 
 1. Open the printed URL signed out. `project-title` shows, no `workspaces`, no `file-open-*`.
-2. Sign in as the printed NGO admin on `/sign-in`, then open the URL again. At `prd`,
+2. Press Sign in, then "Sign in and come back", and sign in as the printed NGO admin: the page
+   comes back. At `prd`,
    `ws-prd-state` reads "Waiting for you" and `prd-workspace-open` reads "Answer Maya's 2
    questions".
 3. Press `prd-workspace-open`. The URL is `/prd/<org>/<project>`. Browser Back: the page shows
@@ -55,5 +57,8 @@ each move, and screenshots. The acceptance suite's integration tier drives every
 
 ## Gotchas
 
-- An NGO admin's `/sign-in` lands on `/home`, not on the project page; open the URL again.
-- The "In this sample" sentence in the Sign in dialog is the screen's copy from the design stage.
+- The seed stores no file bytes. To prove a download, upload bytes first to
+  `storage/v1/object/discovery-files/<project>/<file>` with the service role key, or
+  `project-file` answers 500.
+- A sign-in by email link or OAuth lands on `/sign-in` without the return path, so it ends on
+  `/home`; only the password sign-in comes back to the page.
