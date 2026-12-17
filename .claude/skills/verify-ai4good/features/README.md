@@ -59,6 +59,7 @@ project is still operator SQL (see `project-workspace.md`).
 | Set organization Discovery (admin per-NGO switch, audited) | [set-organization-discovery.md](set-organization-discovery.md) |
 | PRD technical scope (confirmed Discovery source) | [discovery-scope.md](discovery-scope.md) |
 | Wired Discovery screen (desktop and phone) | [discovery-screen.md](discovery-screen.md) |
+| Discovery brief (edit, suggestion, finish, publish, undo) | [discovery-brief.md](discovery-brief.md) |
 | Wired sign-in screen (sign up, confirm, finish, reset, sign out) | [sign-in-screen.md](sign-in-screen.md) |
 | Account status (the caller's own account read) | [account-status.md](account-status.md) |
 | Wired intake screen (New request, desktop and phone) | [intake-screen.md](intake-screen.md) |

@@ -61,6 +61,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'match_volunteer' },
     standing: { kind: 'account-required', admits: ['platform_admin'] },
   },
+  'set-volunteer-profile': {
+    surface: { kind: 'edge', rpc: 'set_volunteer_profile' },
+    standing: { kind: 'account-required', admits: ['volunteer'] },
+  },
   'discovery-allowance': {
     surface: { kind: 'edge', rpc: 'discovery_allowance' },
     standing: { kind: 'account-required', admits: ['ngo'] },
@@ -160,6 +164,7 @@ export const WRITE_REFUSAL_KINDS = [
   'unsupported-file-type',
   'no-such-file',
   'open-gaps',
+  'key-topics-open',
   'data-ack',
   'declined',
   'discovery-declined',
@@ -173,12 +178,14 @@ export const WRITE_REFUSAL_KINDS = [
   'follow-up-open',
   'not-ready',
   'not-confirmed',
+  'not-vetted',
   'funds',
   'not-a-volunteer',
   'volunteer-deactivated',
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'unknown-cause',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];
@@ -378,6 +385,7 @@ export function organizationIdField(body: Record<string, unknown>): string | nul
 export function typeRefusalKind(admits: readonly AccountType[]): WriteRefusalKind {
   if (admits.length === 1 && admits[0] === 'platform_admin') return 'not-a-platform-admin';
   if (admits.length === 1 && admits[0] === 'ngo') return 'not-an-ngo-account';
+  if (admits.length === 1 && admits[0] === 'volunteer') return 'not-a-volunteer';
   return 'refused';
 }
 

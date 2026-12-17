@@ -1,6 +1,6 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
-import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type PersonLine, type TopicPlan } from './discovery-brief.ts';
-import { DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
+import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
+import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
@@ -30,7 +30,7 @@ export type DiscoveryModelRequest = {
   reply?: {
     messageId: string; opening: boolean; discoveryFileCount: number;
     answers: DiscoveryAnswer[]; topicIds: string[]; userMessageId: string;
-    fileReports?: string;
+    askedBefore: string[]; fileReports?: string;
   };
 };
 export type DiscoveryModelAnswer =
@@ -60,10 +60,10 @@ export function turnViewFromSql(row: DiscoveryTurnSqlRow) {
 export type DiscoveryTurnView = ReturnType<typeof turnViewFromSql>;
 const PREPARED_REQUEST = Symbol('discovery prepared request');
 const PREPARED_PLANNING = Symbol('discovery prepared topic planning');
-type TopicPlanning = { request: DiscoveryModelRequest; withTopics(topicIds: readonly string[]): Pick<DiscoveryModelRequest, 'system' | 'tools'> };
+type TopicPlanning = { request: DiscoveryModelRequest; withTopics(topicIds: readonly string[], planned?: readonly OpeningTopic[]): Pick<DiscoveryModelRequest, 'system' | 'tools'> };
 export type ReplyReserveFields = {
   mode: 'answer' | 'opening'; user_message_id: string;
-  answers: DiscoveryAnswer[]; expected_charge: 'free' | 'paid'; assistant_message_id: string;
+  answers: DiscoveryAnswer[]; note: string; expected_charge: 'free' | 'paid'; assistant_message_id: string;
 };
 export type DiscoveryReserveArgs = {
   p_account_id: string; p_organization_id: string; p_project_id: string; p_message: string;
@@ -134,7 +134,7 @@ export type DiscoveryConversationAnswer = {
   status: 200;
   body: {
     ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null;
-    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[];
+    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null;
   };
 } | typeof TENANT_NOT_FOUND | typeof TENANT_READ_FAILED;
 export async function conversationAnswer(
@@ -158,9 +158,11 @@ export async function conversationAnswer(
     const scopes = [...scopeRows.rows].sort((a, b) => a.version - b.version).map(scopeViewFromSql);
     const scope = scopes.find((row) => row.status === 'current') ?? null;
     const view = briefViewFromRead(briefRead.value);
+    const published = isRecord(briefRead.value) && isRecord(briefRead.value.published)
+      ? briefVersionFrom(briefRead.value.published.revision, briefRead.value.published.document) : null;
     return { status: 200, body: { ok: true, conversation: { projectId, turns, elicitation, scopes, scope },
       allowance: allowance.ok ? renderDiscoveryAllowance(allowance.value) : null,
-      brief: view.brief, confirmation: view.confirmation, lines: view.lines } };
+      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published) } };
   } catch {
     return TENANT_READ_FAILED;
   }
@@ -198,7 +200,7 @@ function parseAnswers(value: unknown): DiscoveryAnswer[] | null {
 function replyUserText(message: string, answers: readonly DiscoveryAnswer[], opening: boolean): string {
   const lines = answers.map((answer) => {
     const text = answer.text.trim();
-    return answer.certain ? text : `Not sure. ${text}`.trim();
+    return answer.certain || notSureNote(text) !== null ? text : `Not sure. ${text}`.trim();
   }).filter((line) => line.length > 0);
   if (message.length > 0) lines.push(message);
   if (lines.length > 0) return lines.join('\n');
@@ -236,7 +238,7 @@ function decideReplyMessage(input: AccountWriteRouteInput): WriteRouteDecision<D
     p_message: composed,
     p_settings: {
       ...reserveSettings(), mode,
-      user_message_id: userMessageId, answers, expected_charge: expectedCharge,
+      user_message_id: userMessageId, answers, note: message, expected_charge: expectedCharge,
       assistant_message_id: crypto.randomUUID(),
     },
   } };
@@ -265,10 +267,10 @@ async function prepareReply(
   const shown = settled.map((turn) => turn.assistant_message ?? '').join('\n');
   const fileReports = files.rows.filter((file) => file.status === 'read' && !shown.includes(fileReport(file))).map(fileReport).join('\n\n');
   const intake: DiscoveryNeed = { title: need.body.need.title, description: need.body.need.description, urgency: need.body.need.urgency };
-  const context = `\nCause-label vocabulary: ${JSON.stringify(isRecord(briefRead.value) ? briefRead.value.vocabulary ?? [] : [])}\nCurrent brief: ${JSON.stringify(current)}${currentAnswersText(current)}\nThe NGO can add files: ${discoveryFileCount < DISCOVERY_FILE_LIMIT ? 'yes' : 'no'}`;
-  const withTopics = (topicIds: readonly string[]) => {
+  const context = `\nCause-label vocabulary: ${JSON.stringify(isRecord(briefRead.value) ? briefRead.value.vocabulary ?? [] : [])}\nCurrent brief: ${JSON.stringify(current)}${currentAnswersText(current)}\nThe NGO can add files: ${discoveryFileCount < DISCOVERY_FILE_LIMIT ? 'yes' : 'no'}${opening ? `\n${OPENING_TEXT_RULE}` : ''}`;
+  const withTopics = (topicIds: readonly string[], planned?: readonly OpeningTopic[]) => {
     const system = replySystemPrompt(intake, topicIds, skills);
-    system[1].text += context;
+    system[1].text += context + (planned ? `\nPlanned topics: ${JSON.stringify(planned)}` : '');
     return { system, tools: [replyTool(topicIds)] };
   };
   const messages: DiscoveryModelRequest['messages'] = [...contextMessagesFrom(settled), ...fileDigestContext(files.rows), { role: 'user', content: args.p_message }];
@@ -280,7 +282,7 @@ async function prepareReply(
       messageId: args.p_settings.assistant_message_id ?? crypto.randomUUID(),
       opening, discoveryFileCount, answers: args.p_settings.answers ?? [], topicIds: [...topicIds],
       userMessageId: args.p_settings.user_message_id ?? '',
-      fileReports,
+      askedBefore: askedQuestionIds(settled.at(-1)?.assistant_ui), fileReports,
     },
   };
   const planning: TopicPlanning | undefined = current === null ? { withTopics, request: {
@@ -364,8 +366,9 @@ async function actReply(
     if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
     planUsage.inputTokens = planned.usage.inputTokens;
     planUsage.outputTokens = planned.usage.outputTokens;
-    const topicIds = plannedOpeningTopics(topicPlan).map((topic) => topic.id);
-    request = { ...request, ...planning.withTopics(topicIds), reply: { ...prepared.reply, topicIds } };
+    const openingTopics = plannedOpeningTopics(topicPlan);
+    const topicIds = openingTopics.map((topic) => topic.id);
+    request = { ...request, ...planning.withTopics(topicIds, openingTopics), reply: { ...prepared.reply, topicIds } };
   }
   const answer = onDelta
     ? await port.stream(request, onDelta, signal ?? new AbortController().signal)
@@ -404,7 +407,7 @@ async function actReply(
   if (usage === null) return failed('Discovery usage could not be read');
   const declined = plan.brief.document.fit?.verdict === 'declined';
   const tail = replyTail({
-    filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief),
+    filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief, reply),
     ready: declined ? null : plan.ready, brief: snapshotOf(plan.brief), usage,
   });
   const decline = plan.decline === null ? null : discoveryDecline(plan.decline);

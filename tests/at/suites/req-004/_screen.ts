@@ -121,6 +121,10 @@ export class DiscoveryPage {
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
+    requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
+    requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
+    openBriefFromRequest: (): Promise<void> =>
+      this.page.click([{ testId: 'request-changed' }, landmark('button', TEXT.openYourBrief)]),
     oneAtATime: (): Promise<void> =>
       this.page.click([
         landmark(SCREEN.conversation.role, SCREEN.conversation.name),
@@ -475,6 +479,7 @@ export class DiscoveryPage {
 
   readonly steps = {
     done: (label: string): Promise<boolean> => this.page.visible([{ role: 'link', name: `${label}, done` }]),
+    text: (route: string): Promise<string> => this.page.text([{ testId: `nav-${route}` }]),
   };
 
   readonly questions = {
@@ -625,6 +630,14 @@ export class DiscoveryPage {
 
   reload(): Promise<void> {
     return this.page.reload();
+  }
+
+  browserBack(): Promise<void> {
+    return this.page.back();
+  }
+
+  url(): Promise<string> {
+    return this.page.url();
   }
 
   async nextUtcDay(): Promise<void> {
@@ -810,7 +823,7 @@ export function discoveryScreens() {
   ): Promise<void> {
     if (TIER !== 'loop' && TIER !== 'integration') throw new CapabilityPending([AWAITED.discoverySurface]);
     const { w, sut } = await ctx.open();
-    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, given.vetted ? w.email('screen-admin') : null) : null;
+    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, { email: w.email('screen-admin'), vetted: given.vetted === true }) : null;
     const start = GIVEN[given.scenario].start === 'review' ? 'review' : 'chat';
     const route = start === 'review' ? 'discovery-review' : 'discovery';
     const opened = await driver.open({
@@ -830,8 +843,8 @@ export function discoveryScreens() {
           }
           return state;
         }, (state) => state.brief !== null, 180_000);
-        const ready = start === 'review' ? SCREEN.review : SCREEN.progress;
-        await eventually('the real Discovery screen renders', () => opened.page.visible([landmark(ready.role, ready.name)]), (visible) => visible, 30_000);
+        const ready = start === 'review' ? { testId: 'review' } : landmark(SCREEN.progress.role, SCREEN.progress.name);
+        await eventually('the real Discovery screen renders', () => opened.page.visible([ready]), (visible) => visible, 30_000);
       }
       await body(new DiscoveryPage(seed ? { ...opened.page, modelCalls: seed.modelCalls } : opened.page, given.viewport, seed ?? undefined));
     } finally {

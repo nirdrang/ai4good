@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
+import { NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
 const projectId = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +44,16 @@ it('accepts an answer with an empty note and refuses an empty submission', () =>
   expect(decision({ ...body, message: '', answers: [{ questionId: 'priority', choice: 'own', text: 'Track deadlines', certain: true }] }).ok).toBe(true);
   expect(decision({ ...body, message: '' })).toMatchObject({ ok: false, kind: 'invalid-request' });
   expect(decision({ ...body, mode: 'opening', message: '', expectedCharge: undefined }).ok).toBe(true);
+});
+
+it('stores a kept-open answer as its own text and passes the note to the reserve', () => {
+  const keptOpen = { questionId: 'priority', choice: 'uncertain', text: NOT_SURE, certain: false };
+  const kept = decision({ ...body, message: '', answers: [keptOpen] });
+  expect(kept).toMatchObject({ ok: true, args: { p_message: NOT_SURE, p_settings: { note: '', answers: [keptOpen] } } });
+  const noted = decision({ ...body, message: 'We will ask.', answers: [keptOpen] });
+  expect(noted).toMatchObject({ ok: true, args: { p_message: `${NOT_SURE}\nWe will ask.`, p_settings: { note: 'We will ask.' } } });
+  const other = decision({ ...body, message: '', answers: [{ ...keptOpen, text: 'Maybe the coordinators' }] });
+  expect(other).toMatchObject({ ok: true, args: { p_message: 'Not sure. Maybe the coordinators' } });
 });
 
 it('prepares a forced reply without a provider call and skips an empty assistant message', async () => {
