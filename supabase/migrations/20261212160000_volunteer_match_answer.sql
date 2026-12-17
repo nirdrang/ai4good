@@ -26,30 +26,36 @@ set search_path = ''
 as $$
 declare
   v_match public.volunteer_matches%rowtype;
+  v_project uuid;
   v_assigned uuid;
   v_state text;
   v_handle text;
   v_note text;
   v_terms_signed boolean := false;
 begin
-  perform 1 from public.accounts where id = p_account_id for update;
-  perform public.assert_account_active(p_account_id);
-
   if p_answer is null or p_answer not in ('accept', 'decline') then
     raise exception 'answer_volunteer_match refuses answer %: a match is accepted or declined', coalesce(p_answer, '<null>')
       using errcode = '22023', detail = 'invalid-request';
   end if;
   v_state := case p_answer when 'accept' then 'consented' else 'declined' end;
 
-  select * into v_match from public.volunteer_matches where id = p_match_id for update;
-  if not found or v_match.volunteer_id is distinct from p_account_id or not exists (
-    select 1 from public.projects where id = v_match.project_id and deleted_at is null
-  ) then
+  select project_id into v_project from public.volunteer_matches where id = p_match_id;
+  select assigned_volunteer_id into v_assigned from public.projects
+   where id = v_project and deleted_at is null
+     for update;
+  if not found then
     raise exception 'answer_volunteer_match refuses %: no such match', p_match_id
       using errcode = 'P0002', detail = 'no-such-match';
   end if;
 
-  select assigned_volunteer_id into v_assigned from public.projects where id = v_match.project_id for update;
+  perform 1 from public.accounts where id = p_account_id for update;
+  perform public.assert_account_active(p_account_id);
+
+  select * into v_match from public.volunteer_matches where id = p_match_id for update;
+  if not found or v_match.volunteer_id is distinct from p_account_id then
+    raise exception 'answer_volunteer_match refuses %: no such match', p_match_id
+      using errcode = 'P0002', detail = 'no-such-match';
+  end if;
 
   if v_match.state <> 'invited' then
     if v_match.state = v_state then
