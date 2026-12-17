@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { testIds, type TestId } from "./testids";
@@ -28,7 +28,11 @@ function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
   const stops = tabStops(event.currentTarget);
   const first = stops[0];
   const last = stops[stops.length - 1];
-  if (!first || !last) return;
+  if (!first || !last) {
+    event.preventDefault();
+    event.currentTarget.focus();
+    return;
+  }
   const active = document.activeElement;
   const current =
     active?.getAttribute("role") === "radio"
@@ -46,6 +50,9 @@ function keepTabInside(event: KeyboardEvent<HTMLDivElement>) {
 
 export function DialogFrame(props: DialogFrameProps) {
   const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (props.locked) content.current?.focus();
+  }, [props.locked]);
   const hold = (event: Event) => {
     if (props.locked) event.preventDefault();
   };
@@ -63,6 +70,7 @@ export function DialogFrame(props: DialogFrameProps) {
         />
         <DialogPrimitive.Content
           ref={content}
+          tabIndex={-1}
           data-testid={props.testId}
           {...(props.described ? {} : { "aria-describedby": undefined })}
           onOpenAutoFocus={(event) => {

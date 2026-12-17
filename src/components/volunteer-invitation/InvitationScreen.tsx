@@ -35,7 +35,7 @@ function reveal(body: HTMLElement, element: HTMLElement) {
   }
   const frame = body.getBoundingClientRect();
   const box = element.getBoundingClientRect();
-  if (box.top >= frame.top + MARGIN && box.bottom <= frame.bottom - MARGIN) return;
+  if (box.top >= frame.top && box.bottom <= frame.bottom) return;
   body.scrollTop += box.top - frame.top - Math.max(MARGIN, (frame.height - box.height) / 2);
 }
 

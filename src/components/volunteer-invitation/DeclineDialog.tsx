@@ -119,6 +119,7 @@ export function DeclineDialog(props: DeclineDialogProps) {
         data-testid={testIds.declineNote}
         rows={3}
         value={draft.note}
+        maxLength={textLength(draft.note) >= NOTE_MAX ? draft.note.length : undefined}
         disabled={saving}
         aria-describedby={noteDescribedBy}
         onChange={(event) => props.onNote(event.target.value)}

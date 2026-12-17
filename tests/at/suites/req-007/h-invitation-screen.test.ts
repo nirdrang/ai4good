@@ -569,6 +569,11 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
             await page.attribute(id(locked), "disabled"),
             `${locked} is locked`,
           ).not.toBeNull();
+        await screen.isFocused(id(testIds.declineDialog), "focus stays in the decline dialog while saving");
+        for (const key of ["Tab", "Shift+Tab"]) {
+          await page.press(id(testIds.declineDialog), key);
+          await screen.isFocused(id(testIds.declineDialog), `${key} stays in the decline dialog while saving`);
+        }
         await page.press(id(testIds.declineDialog), "Escape");
         await screen.tapOutside();
         expect(await page.count(id(testIds.declineDialog)), "the decline stays open").toBe(1);
@@ -605,6 +610,11 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
             await page.attribute(id(locked), "disabled"),
             `${locked} is locked`,
           ).not.toBeNull();
+        await screen.isFocused(id(testIds.termsDialog), "focus stays in the terms dialog while saving");
+        for (const key of ["Tab", "Shift+Tab"]) {
+          await page.press(id(testIds.termsDialog), key);
+          await screen.isFocused(id(testIds.termsDialog), `${key} stays in the terms dialog while saving`);
+        }
         await page.press(id(testIds.termsDialog), "Escape");
         await screen.tapOutside();
         expect(await page.count(id(testIds.termsDialog)), "the terms stay open").toBe(1);
