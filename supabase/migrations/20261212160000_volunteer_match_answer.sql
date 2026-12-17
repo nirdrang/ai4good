@@ -32,6 +32,7 @@ declare
   v_note text;
   v_terms_signed boolean := false;
 begin
+  perform 1 from public.accounts where id = p_account_id for update;
   perform public.assert_account_active(p_account_id);
 
   if p_answer is null or p_answer not in ('accept', 'decline') then
@@ -41,7 +42,7 @@ begin
   v_state := case p_answer when 'accept' then 'consented' else 'declined' end;
 
   select * into v_match from public.volunteer_matches where id = p_match_id for update;
-  if not found or v_match.volunteer_id <> p_account_id or not exists (
+  if not found or v_match.volunteer_id is distinct from p_account_id or not exists (
     select 1 from public.projects where id = v_match.project_id and deleted_at is null
   ) then
     raise exception 'answer_volunteer_match refuses %: no such match', p_match_id
@@ -62,7 +63,6 @@ begin
   end if;
 
   if p_answer = 'accept' then
-    perform 1 from public.accounts where id = p_account_id for update;
     if not exists (
       select 1 from public.acknowledgments
        where account_id = p_account_id and kind = 'volunteer_terms' and text_version = p_terms_version
