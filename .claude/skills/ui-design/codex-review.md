@@ -25,6 +25,7 @@ The review runs three lanes at once, one model each, with the same prompt: Codex
 
    The Claude lane is an `Agent` with the `subagent_type` of the native pstack lane for its sheet entry (`pstack:pstack-opus-medium` for `claude:opus@medium`) in the background. Give it the prompt file's text, and tell it to drive the boards with Playwright and to write its final report to its report file.
    If a Codex or agy lane fails to sign in, follow the sign-in rule of the session banner. Do not drop the lane.
+   If the agy lane stops on its Gemini quota ("quota reached … Resets in …"), pause the persona review until the quota resets, then run the round again with all three lanes. Do not run the round without agy (founder ruling, 2026-12-17). `agy usage` gives the reset time of the five-hour and the weekly limit; tell the founder that time.
 
 4. When all three lanes have finished, stop the server. Its background task then reports exit code 255; that is expected.
 5. Save the reports as `loop/items/<item>/codex-review/round-<n>-<lane>.md`. Merge their lists into one list, and mark each defect with the lanes that found it.
