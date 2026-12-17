@@ -12,7 +12,7 @@ Every write route (a row of `WRITE_ROUTES` in `supabase/functions/_shared/write-
 fifteen today) runs the same pipeline (`writeRoute` in `supabase/functions/_shared/edge.ts`),
 in this order. The reads (`organization-dashboard`, `project-workspace`, `public-project`,
 `need-intake`, `discovery-conversation`, `project-intake`, `public-projects`, `account-status`,
-`my-organizations`) do not run it. 405 for a method other than POST. 401
+`my-organizations`, `project-page`) do not run it. 405 for a method other than POST. 401
 when no `Authorization` header reaches the function. 400 for a body that is not a JSON object.
 400 `invalid-request` for an organization, account or from id that is not a uuid. Then one
 `write_standing` read. Then the gate. The gate answers 502 `refused` when the standing is
@@ -67,6 +67,8 @@ project is still operator SQL (see `project-workspace.md`).
 | Public project list (token-free card list) | [public-projects.md](public-projects.md) |
 | Wired organisation home screen (profile and Your projects, desktop and phone) | [org-home-screen.md](org-home-screen.md) |
 | My organisations (the caller's own organisations read) | [my-organizations.md](my-organizations.md) |
+| Wired project page screen (every viewer, desktop and phone) | [project-page-screen.md](project-page-screen.md) |
+| Project page (the page snapshot read, anonymous allowed) | [project-page.md](project-page.md) |
 | Wired PRD workspace (desktop and phone) | [prd-screen.md](prd-screen.md) |
 | Open the PRD | [prd-open.md](prd-open.md) |
 | Read the PRD snapshot | [prd-snapshot.md](prd-snapshot.md) |
