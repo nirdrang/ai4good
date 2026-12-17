@@ -338,10 +338,12 @@ describe('the rebuild is proven against the migration set, and an empty set is v
   });
 
   it('gives every migration in this tree its own version, because a fresh stack stops on the second insert of one', () => {
-    const files = readdirSync(`${REPO_ROOT}/supabase/migrations`).filter((name) => /^\d{14}_.*\.sql$/.test(name)).sort();
-    const shared = files.flatMap((name, i) =>
-      i > 0 && name.slice(0, 14) === files[i - 1]!.slice(0, 14) ? [`${files[i - 1]} and ${name}`] : [],
-    );
+    const byVersion = new Map<string, string[]>();
+    for (const entry of readdirSync(`${REPO_ROOT}/supabase/migrations`, { withFileTypes: true })) {
+      const version = /^(\d+)_.*\.sql$/.exec(entry.name)?.[1];
+      if (entry.isFile() && version) byVersion.set(version, [...(byVersion.get(version) ?? []), entry.name].sort());
+    }
+    const shared = [...byVersion.values()].filter((names) => names.length > 1).map((names) => names.join(' and '));
     expect(shared, 'two migrations share one version; give the newer one the next free version').toEqual([]);
   });
 });
