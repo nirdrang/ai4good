@@ -18,6 +18,11 @@ export type IntakeSnapshotRow = {
   id: string; occurredAt: string; actorAccountId: string | null; actorLabel: string;
   subjectOrgId: string; reason: string; detail: IntakeSnapshot;
 };
+export type ProjectIdentitySeed = {
+  volunteer: { accountId: string; name: string | null; githubHandle: string } | null;
+  scope: { complexityTier: string; causes: string[] } | null;
+  prd: { state: 'pending' | 'open' | 'closed' | 'diverged'; repoUrl: string | null } | null;
+};
 export type NeedsSut = {
   provisionNgo(email: string, opts: { emailVerified: boolean }): Promise<NgoActor>;
   provisionVolunteer(email: string): Promise<Session>;
@@ -33,4 +38,5 @@ export type NeedsSut = {
   attemptNeedDefinerAsOperator(input: { accountId: string; request: ProjectNeedRequest }): Promise<{ ok: true } | { ok: false; kind: WriteRefusalKind; reason: string }>;
   classifyTier2AsOperator(projectId: string): Promise<void>;
   intakeSnapshots(projectId: string): Promise<IntakeSnapshotRow[]>;
+  seedProjectIdentityAsOperator(projectId: string, seed: ProjectIdentitySeed): Promise<void>;
 };

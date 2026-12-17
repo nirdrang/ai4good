@@ -19,6 +19,7 @@ import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
 import { AccountLimits, LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
+import { useBackCloses } from "./use-back-closes";
 import { useIsPhone } from "./use-is-phone";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
 
@@ -98,6 +99,11 @@ function Loaded({
   const [seenRevision, setSeenRevision] = useState<number | null>(null);
   const [previewing, setPreviewing] = useState(showPreview);
   const [limitsOpen, setLimitsOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  useBackCloses(phone && (limitsOpen || accountOpen), () => {
+    setAccountOpen(false);
+    setLimitsOpen(false);
+  });
   useEffect(() => {
     if (showLimits !== null) setLimitsOpen(true);
   }, [showLimits]);
@@ -107,6 +113,8 @@ function Loaded({
       account={account}
       organizationName={review.project.organizationName}
       freeLeft={review.usage.dailyLeft}
+      open={accountOpen}
+      onOpenChange={setAccountOpen}
       onOpenLimits={() => setLimitsOpen(true)}
     />
   );
@@ -153,26 +161,29 @@ function AccountMenu({
   account,
   organizationName,
   freeLeft,
+  open,
+  onOpenChange,
   onOpenLimits,
 }: {
   account: DiscoveryAccount;
   organizationName: string;
   freeLeft: number;
+  open: boolean;
+  onOpenChange(open: boolean): void;
   onOpenLimits(): void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
     <AccountDialog
       viewer={{ name: account.name, email: account.email, orgName: organizationName }}
       open={open}
       disabled={false}
-      onOpenChange={setOpen}
+      onOpenChange={onOpenChange}
       onSignOut={account.onSignOut}
     >
       <AccountLimits
         left={freeLeft}
         onOpen={() => {
-          setOpen(false);
+          onOpenChange(false);
           onOpenLimits();
         }}
       />

@@ -44,6 +44,9 @@ export type ScreenPage = {
   scroll(chain: LocatorStep[], top?: number): Promise<void>;
   scrollIntoView(chain: LocatorStep[]): Promise<void>;
   focused(chain: LocatorStep[]): Promise<boolean>;
+  aria(chain: LocatorStep[]): Promise<string>;
+  scrollPage(x: number, y: number): Promise<{ scrollX: number; scrollY: number; scrollWidth: number }>;
+  popups(): Promise<number>;
   value(chain: LocatorStep[]): Promise<string>;
   setFiles(chain: LocatorStep[], files: ScreenFile[]): Promise<void>;
   modelCalls(): Promise<readonly string[]>;
@@ -354,6 +357,9 @@ function pageApi(host: ScreenHost, pageId: number): ScreenPage {
     scroll: (chain, top = 0) => host.call('scroll', args(chain, { top }), 10_000),
     scrollIntoView: (chain) => host.call('scrollIntoView', args(chain), 10_000),
     focused: (chain) => host.call('focused', args(chain), 10_000),
+    aria: (chain) => host.call('aria', args(chain), 10_000),
+    scrollPage: (x, y) => host.call('scrollPage', { page: pageId, x, y }, 10_000),
+    popups: () => host.call('popups', { page: pageId }, 10_000),
     value: (chain) => host.call('value', args(chain), 10_000),
     setFiles: (chain, files) => host.call('setFiles', args(chain, { files }), 10_000),
     modelCalls: () => host.call('modelCalls', { page: pageId }, 10_000),

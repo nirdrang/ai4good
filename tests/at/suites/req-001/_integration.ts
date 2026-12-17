@@ -84,7 +84,7 @@ async function registerConfirmAndSignIn(
 
 const SERVICE_ROLE_SELECT = new Set(['accounts', 'org_memberships']);
 const VIEWER_FUNCTIONS = new Set(['viewer_is_org_member', 'viewer_project_is_live', 'viewer_is_platform_admin', 'viewer_is_volunteer', 'viewer_discovery_allowance', 'viewer_discovery_brief', 'viewer_discovery_files', 'viewer_may_read_project_files', 'viewer_project_file', 'prd_can_listen']);
-const PUBLIC_PAGE_KEYS = ['ok', 'organizationName', 'projectId', 'projectName'];
+const PUBLIC_PAGE_KEYS = ['causes', 'complexityTier', 'ok', 'organizationName', 'projectId', 'projectName', 'repository', 'status', 'volunteer'];
 
 async function assertTenantCatalog(sut: Awaited<ReturnType<Ctx['open']>>['sut']): Promise<void> {
   expect(tenantCatalogProblems(), 'the static catalog scan found a problem').toEqual([]);
@@ -1041,6 +1041,7 @@ export async function at00122(ctx: Ctx): Promise<void> {
     projectId: project.id,
     projectName: 'Riverside Shelter Website 22',
     organizationName: 'Riverside Shelter 22',
+    status: 'planning_chat', volunteer: null, repository: { state: 'pending' }, complexityTier: null, causes: [],
   });
   expect(publicPageKeys(asVisitor.answer.body)).toEqual(PUBLIC_PAGE_KEYS);
 
@@ -1856,6 +1857,8 @@ function deactivatedSubject(
       return { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: actors.transferTo.accountId, reason: AUP_REASON };
     case 'answer-match':
       return { route, matchId: '00000000-0000-4000-8000-000000000001' };
+    case 'set-volunteer-profile':
+      return { route, skills: [`skill ${tag}`], availabilityHoursPerWeek: 5 };
   }
 }
 
@@ -1895,6 +1898,7 @@ async function snapshotWrite(sut: AccountsSut, session: Session | null, subject:
     case 'prd-action':
     case 'match-volunteer':
     case 'answer-match':
+    case 'set-volunteer-profile':
       return { account: session ? await sut.account(session.accountId) : null };
     case 'complete-signup':
       return { account: session ? await sut.account(session.accountId) : null };
@@ -2157,6 +2161,12 @@ async function provisionActiveControl(
         session: volunteer,
         subject: { route, matchId: '00000000-0000-4000-8000-000000000001' },
       };
+    }
+    case 'set-volunteer-profile': {
+      const volunteer = await signIn(w.email(`profile-vol-${tag}`));
+      await ensureVerified(sut, volunteer);
+      await completeVolunteer(sut, volunteer, `profile-${tag}-${volunteer.accountId.slice(0, 8)}`);
+      return { session: volunteer, subject: { route, skills: [`skill ${tag}`], availabilityHoursPerWeek: 5 } };
     }
   }
 }
