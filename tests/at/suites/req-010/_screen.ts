@@ -17,9 +17,13 @@ import {
   type ProjectPageWho,
 } from "../../../../design/astra/src/project-page-givens.ts";
 import type { NeedsSut, World } from "../req-003/_contract.ts";
-import { testIds } from "../../../../src/components/project-page/testids.ts";
+import {
+  fileOpenTestId,
+  fileTestId,
+  testIds,
+} from "../../../../src/components/project-page/testids.ts";
 import { AtPending } from "./_bind.ts";
-import { PASSWORD, seedCast, seedProject, type Cast } from "./_page-seed.ts";
+import { PASSWORD, seedCast, seedProject, type Cast, type SeededProject } from "./_page-seed.ts";
 
 export { testIds };
 
@@ -137,9 +141,8 @@ const PENDING_AT_INTEGRATION: Partial<
   },
 };
 
-type Seeded = {
+type Seeded = SeededProject & {
   organizationId: string;
-  projectId: string;
   session: Record<string, unknown> | null;
 };
 
@@ -153,16 +156,42 @@ async function seedScenario(
   cast ??= seedCast(stack, world.sut, (label) => world.w.email(label));
   const people = await cast;
   const given = PROJECT_PAGE_GIVEN[scenario];
-  const projectId = await seedProject(stack, people, given);
+  const project = await seedProject(stack, people, given);
   if (given.who === "public")
-    return { organizationId: people.organizationId, projectId, session: null };
+    return { ...project, organizationId: people.organizationId, session: null };
   const login = await authPost(stack, "/auth/v1/token?grant_type=password", {
     email: people[given.who].email,
     password: PASSWORD,
   });
   if (typeof login.json.access_token !== "string")
     throw new Error(`signing ${given.who} in answered ${login.status}`);
-  return { organizationId: people.organizationId, projectId, session: login.json };
+  return { ...project, organizationId: people.organizationId, session: login.json };
+}
+
+function withSeededFiles(page: ScreenPage, fileIds: ReadonlyMap<string, string>): ScreenPage {
+  const seededTestId = new Map(
+    [...fileIds].flatMap(([fixture, seeded]): [string, string][] => [
+      [fileTestId(fixture), fileTestId(seeded)],
+      [fileOpenTestId(fixture), fileOpenTestId(seeded)],
+    ]),
+  );
+  const step = (item: LocatorStep): LocatorStep => {
+    const testId = item.testId === undefined ? undefined : seededTestId.get(item.testId);
+    return testId === undefined ? item : { ...item, testId };
+  };
+  return new Proxy(page, {
+    get(target, key) {
+      const value: unknown = Reflect.get(target, key);
+      if (typeof value !== "function") return value;
+      return (...args: unknown[]) => {
+        const [chain, ...rest] = args;
+        return value.apply(
+          target,
+          Array.isArray(chain) ? [(chain as LocatorStep[]).map(step), ...rest] : args,
+        );
+      };
+    },
+  });
 }
 
 function realRoutes(seeded: Seeded, who: ProjectPageWho): (title: string) => RegExp | null {
@@ -235,7 +264,7 @@ function useProjectPageScreens() {
     });
     try {
       const screen = new ProjectPage(
-        opened.page,
+        seeded ? withSeededFiles(opened.page, seeded.fileIds) : opened.page,
         given.viewport,
         seeded ? realRoutes(seeded, PROJECT_PAGE_GIVEN[given.scenario].who) : undefined,
       );

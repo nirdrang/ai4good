@@ -16,9 +16,10 @@ const adapter = await createLiveAdapter({ stack });
 try {
   const run = randomUUID().slice(0, 8);
   const cast = await seedCast(stack, adapter.sut.needs, (label) => `${label}-${run}@example.test`);
-  const projectId = await seedProject(stack, cast, { who: 'ngo-admin', stage, waiting: true });
+  const { projectId, fileIds } = await seedProject(stack, cast, { who: 'ngo-admin', stage, waiting: true });
   console.log(JSON.stringify({
     path: `/projects/${cast.organizationId}/${projectId}`,
+    fileIds: [...fileIds.values()],
     signIn: Object.fromEntries(
       (['ngo-admin', 'volunteer', 'other-ngo-admin', 'platform-admin'] as const).map((who) => [who, cast[who].email]),
     ),

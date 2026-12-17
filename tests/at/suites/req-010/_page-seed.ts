@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { testOpening } from "../../harness/discovery-topic-plan.ts";
 import { sqlClient, type Stack } from "../../harness/live-stack.ts";
 import {
@@ -92,11 +93,16 @@ export async function seedCast(
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
+export type SeededProject = {
+  projectId: string;
+  fileIds: ReadonlyMap<string, string>;
+};
+
 export async function seedProject(
   stack: Stack,
   cast: Cast,
   given: ProjectPageGiven,
-): Promise<string> {
+): Promise<SeededProject> {
   const sql = sqlClient(stack);
   const identity = PROJECT_PAGE_IDENTITY;
   const org = cast.organizationId;
@@ -117,17 +123,18 @@ export async function seedProject(
       values (${projectId}::uuid, ${org}::uuid, 1, 'current', ${dana}::uuid, '{}'::jsonb,
         ${JSON.stringify({ complexity: { tier: "small" } })}::text::jsonb, '',
         array(select jsonb_array_elements_text(${JSON.stringify(identity.causes)}::text::jsonb)), 'page-seed', now())`;
-    for (const [index, file] of PROJECT_PAGE_FILES.entries()) {
-      await sql`delete from public.discovery_files where id = ${file.id}::uuid`;
+    const files = PROJECT_PAGE_FILES.map((file) => ({ ...file, seededId: randomUUID() }));
+    const seeded = { projectId, fileIds: new Map(files.map((file) => [file.id, file.seededId])) };
+    for (const [index, file] of files.entries()) {
       const digest = { facts: [{ sectionId: "context", text: file.description }], questions: [] };
       await sql`insert into public.discovery_files (id, project_id, name, media_type, size_bytes, content_hash, status,
           digest, created_by, created_at)
-        values (${file.id}::uuid, ${projectId}::uuid, ${file.name},
+        values (${file.seededId}::uuid, ${projectId}::uuid, ${file.name},
           ${file.type === "PDF" ? "application/pdf" : "image/jpeg"}, ${file.sizeBytes},
           ${String(index + 1).padStart(64, "0")}, 'read', ${JSON.stringify(digest)}::text::jsonb,
           ${dana}::uuid, ${file.addedAt}::timestamptz)`;
     }
-    if (given.stage === "looking") return projectId;
+    if (given.stage === "looking") return seeded;
 
     await sql`update public.projects set assigned_volunteer_id = ${maya}::uuid where id = ${projectId}::uuid`;
     await sql`update public.projects set volunteer_assigned_at = ${PROJECT_PAGE_VOLUNTEER.acceptedAt}::timestamptz
@@ -160,9 +167,9 @@ export async function seedProject(
         values (${projectId}::uuid, 1, ${brief.revision}, '{}'::jsonb, ${SHA})`;
       await sql`insert into public.prd_closes (project_id, revision, manifest, commit_sha, actor_id, closed_anyway, created_at)
         values (${projectId}::uuid, 1, '{}'::jsonb, ${SHA}, ${maya}::uuid, false, ${PROJECT_PAGE_PRD.closedAt}::timestamptz)`;
-      return projectId;
+      return seeded;
     }
-    if (!given.waiting) return projectId;
+    if (!given.waiting) return seeded;
     const [chat] =
       (await sql`insert into public.prd_chats (project_id, kind) values (${projectId}::uuid, 'main')
       returning id`) as { id: string }[];
@@ -182,7 +189,7 @@ export async function seedProject(
           ${message.created_at}::timestamptz
           from public.prd_sections s where s.project_id = ${projectId}::uuid and s.ordinal = ${PROJECT_PAGE_PRD.topicsAgreed + index + 1}`;
     }
-    return projectId;
+    return seeded;
   } finally {
     await sql.close();
   }
