@@ -198,7 +198,11 @@ export function VolunteerHomeScreen({
     const form = state.form;
     if (!form || form.saving) return;
     const plan = savePlan(form);
-    if (!plan.input) {
+    if (plan.kind === "duplicate") {
+      dispatch({ type: "add-skill" });
+      return;
+    }
+    if (plan.kind === "refused") {
       dispatch({ type: "save-refused", draft: plan.draft, typed: form.typed });
       return;
     }

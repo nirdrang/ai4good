@@ -106,10 +106,17 @@ export function formDirty(state: State): boolean {
   return !sameDraft(form.draft, form.saved) || form.typed.trim() !== "";
 }
 
-export function savePlan(form: FormState): { draft: ProfileDraft; input: ProfileInput | null } {
+export type SavePlan =
+  | { readonly kind: "save"; readonly draft: ProfileDraft; readonly input: ProfileInput }
+  | { readonly kind: "refused"; readonly draft: ProfileDraft }
+  | { readonly kind: "duplicate" };
+
+export function savePlan(form: FormState): SavePlan {
   const added = form.typed.trim() ? addSkill(form.draft, form.typed) : null;
+  if (added?.kind === "duplicate") return { kind: "duplicate" };
   const draft = added?.kind === "added" ? added.draft : form.draft;
-  return { draft, input: cleanSkill(form.typed).length > SKILL_MAX ? null : profileInput(draft) };
+  const input = cleanSkill(form.typed).length > SKILL_MAX ? null : profileInput(draft);
+  return input ? { kind: "save", draft, input } : { kind: "refused", draft };
 }
 
 function focus(state: State, target: FocusTarget, toTop = false): State["focus"] {

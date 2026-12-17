@@ -484,6 +484,23 @@ atTest(
           ).toBe("You already have TypeScript.");
           expect(await page.count(id(testIds.profileFormSkill)), `${viewport}: not added`).toBe(4);
 
+          await page.fill(id(testIds.profileFormSkillInput), "rEaCt");
+          await page.click(id(testIds.profileFormSave));
+          await screen.textBecomes(
+            testIds.profileFormSkillNote,
+            "You already have React.",
+            `${viewport}: Save with a duplicate in the field notes it`,
+          );
+          await screen.isFocused(
+            id(testIds.profileFormSkillInput),
+            `${viewport}: the duplicate note keeps focus on the skill field`,
+          );
+          expect(
+            await page.count(id(testIds.homeHeading)),
+            `${viewport}: the duplicate keeps the editor open`,
+          ).toBe(0);
+          expect(await page.count(id(testIds.profileFormSkill))).toBe(4);
+
           for (let left = 4; left > 0; left -= 1)
             await page.click([{ testId: testIds.profileFormSkillRemove, position: 0 }]);
           await page.fill(id(testIds.profileFormHours), "0");
