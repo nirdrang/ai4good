@@ -15,7 +15,7 @@ import { id, projectPageScreens, testIds, TOUCH, type ProjectPage } from "./_scr
 
 const withPage = projectPageScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
-const UI = { surface: "ui", timeoutMs: { loop: 180_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 180_000, integration: 300_000 } } as const;
 const PARTICIPANTS: readonly ProjectPageScenario[] = ["ngo-prd", "volunteer-prd"];
 const ALL_PARTICIPANTS: readonly ProjectPageScenario[] = [
   "ngo-prd",
@@ -513,7 +513,10 @@ atTest(
   },
 );
 
-const SIZE_WORDS: Readonly<Record<string, string>> = { rota: "240 KB", "signup-photo": "1.1 MB" };
+const SIZE_WORDS: Readonly<Record<string, string>> = {
+  [PROJECT_PAGE_FILES[0]!.id]: "240 KB",
+  [PROJECT_PAGE_FILES[1]!.id]: "1.1 MB",
+};
 
 atTest(
   "AT-010.31",
@@ -561,7 +564,7 @@ atTest(
       expect(await screen.text(testIds.filesNgoAdvice), "the NGO's advice").toContain(
         "Add only files without real names or private details",
       );
-      await screen.openPlaceholder("file-open-rota", PROJECT_PAGE_FILES[0]!.name, "file Open");
+      await screen.openPlaceholder(FILE_OPEN[0]!, PROJECT_PAGE_FILES[0]!.name, "file Open");
     });
   },
 );
