@@ -203,6 +203,10 @@ export function readVolunteerProfile(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('volunteer_profile', { p_account_id: accountId });
 }
 
+export function readMatchLog(accountId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('match_log', { p_account_id: accountId });
+}
+
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('account_status', { p_account_id: accountId });
 }
