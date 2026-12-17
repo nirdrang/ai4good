@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ProjectPageScreen } from "@/components/project-page";
-import type { Destination } from "@/components/project-page/model";
+import type { Destination, Viewer } from "@/components/project-page/model";
 import { projectPagePort } from "@/lib/project-page-port";
 
 declare module "@tanstack/history" {
@@ -17,6 +17,22 @@ export const Route = createFileRoute("/projects/$organizationId_/$projectId")({
 
 function ProjectPage() {
   const { organizationId, projectId } = Route.useParams();
+  return (
+    <ProjectPageAt
+      key={`${organizationId}/${projectId}`}
+      organizationId={organizationId}
+      projectId={projectId}
+    />
+  );
+}
+
+function ProjectPageAt({
+  organizationId,
+  projectId,
+}: {
+  organizationId: string;
+  projectId: string;
+}) {
   const navigate = useNavigate();
   const router = useRouter();
   const [port] = useState(() =>
@@ -29,8 +45,8 @@ function ProjectPage() {
   );
   const [resume] = useState(() => router.history.location.state.projectPageBack ?? null);
 
-  function leave(to: Destination, returnTo: string): boolean {
-    const target = realRoute(to);
+  function leave(to: Destination, returnTo: string, as: Viewer): boolean {
+    const target = realRoute(to, as);
     if (target === null) return false;
     const here = router.history.location;
     router.history.replace(here.href, { ...here.state, projectPageBack: returnTo });
@@ -39,7 +55,7 @@ function ProjectPage() {
     return true;
   }
 
-  function realRoute(to: Destination): (() => void) | null {
+  function realRoute(to: Destination, as: Viewer): (() => void) | null {
     switch (to) {
       case "prd":
       case "prd-read":
@@ -49,7 +65,7 @@ function ProjectPage() {
             params: { organizationId, projectId },
           });
       case "brief":
-        return port.viewer() === "ngo-admin"
+        return as === "ngo-admin"
           ? () =>
               void navigate({
                 to: "/discovery/$organizationId/$projectId",
@@ -60,12 +76,14 @@ function ProjectPage() {
       case "your-projects":
         return () => void navigate({ to: "/home" });
       case "public-list":
-        return () =>
-          void navigate({
-            to: "/projects/$organizationId",
-            params: { organizationId },
-            search: { view: "list" },
-          });
+        return port.viewer() === "ngo-admin" || !port.signedIn()
+          ? () =>
+              void navigate({
+                to: "/projects/$organizationId",
+                params: { organizationId },
+                search: { view: "list" },
+              })
+          : null;
       default:
         return null;
     }

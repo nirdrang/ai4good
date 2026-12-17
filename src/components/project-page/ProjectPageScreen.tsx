@@ -26,7 +26,7 @@ import { WorkspacesPanel } from "./Workspaces";
 
 export type ProjectPageScreenProps = {
   port: ProjectPagePort;
-  leave?: (to: Destination, returnTo: string) => boolean;
+  leave?: (to: Destination, returnTo: string, as: Viewer) => boolean;
   resume?: string | null;
 };
 
@@ -101,7 +101,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
   const participant = snapshot.page.workspaces !== null;
   const home = homeOf(snapshot.viewer);
   const open = (to: Destination, returnTo: string) => {
-    if (leave?.(to, returnTo)) return;
+    if (leave?.(to, returnTo, state.preview ? "public" : snapshot.viewer)) return;
     dispatch({ type: "open", to, returnTo });
   };
   const onJump = (target: WaitingJump) => {

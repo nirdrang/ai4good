@@ -22,8 +22,9 @@ export function projectPagePort(opts: {
   organizationId: string;
   projectId: string;
   onSignIn: () => void;
-}): ProjectPagePort & { viewer(): Viewer } {
+}): ProjectPagePort & { viewer(): Viewer; signedIn(): boolean } {
   let viewer: Viewer = "public";
+  let signedIn = false;
 
   async function post(fn: string, body: Record<string, string>): Promise<Response> {
     const { data } = await getSupabase().auth.getSession();
@@ -49,11 +50,13 @@ export function projectPagePort(opts: {
       throw new Error(`project-page answered ${response.status}`);
     const { ok: _ok, ...answer } = body;
     viewer = answer.viewer;
+    signedIn = answer.person !== null;
     return fitsTheScreen(answer);
   }
 
   return {
     viewer: () => viewer,
+    signedIn: () => signedIn,
     load,
     async signOut() {
       await getSupabase().auth.signOut();
