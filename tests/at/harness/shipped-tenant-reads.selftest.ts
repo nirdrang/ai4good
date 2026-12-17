@@ -61,6 +61,13 @@ const SOURCE: PublicProjectSource = {
   project_id: PROJECT_A,
   project_name: 'Website',
   organization_name: 'Riverside Shelter',
+  assigned_volunteer_id: null,
+  volunteer_github_handle: null,
+  volunteer_name: null,
+  prd_state: null,
+  repo_url: null,
+  complexity_tier: null,
+  cause_labels: null,
 };
 
 describe('organizationDashboard and projectWorkspace', () => {
@@ -136,14 +143,21 @@ describe('publicProjectAnswer', () => {
     expect(JSON.stringify(failed.body)).not.toContain(PROJECT_A);
   });
 
-  it('projects exactly three fields for a public source, with organizationId and assignedVolunteerId absent by name', async () => {
+  it('projects the public identity fields for a public source, with organizationId and assignedVolunteerId absent by name', async () => {
     const page = publicProjectView(SOURCE);
     expect(page).toEqual({
       projectId: PROJECT_A,
       projectName: 'Website',
       organizationName: 'Riverside Shelter',
+      status: 'planning_chat',
+      volunteer: null,
+      repository: { state: 'pending' },
+      complexityTier: null,
+      causes: [],
     });
-    expect(Object.keys(page).sort()).toEqual(['organizationName', 'projectId', 'projectName']);
+    expect(Object.keys(page).sort()).toEqual([
+      'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'status', 'volunteer',
+    ]);
     expect('organizationId' in page).toBe(false);
     expect('assignedVolunteerId' in page).toBe(false);
 

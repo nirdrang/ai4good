@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DiscoveryReview, DiscoveryScreen } from "@/components/discovery";
 import { PasswordSignIn } from "@/components/password-sign-in";
@@ -12,6 +12,7 @@ export const Route = createFileRoute("/discovery/$organizationId/$projectId")({
 
 function DiscoveryPage() {
   const { organizationId, projectId } = Route.useParams();
+  const navigate = useNavigate();
   const [session, setSession] = useState<"unknown" | "signed-out" | "signed-in">("unknown");
   const [person, setPerson] = useState({ name: "", email: "" });
   const [review, setReview] = useState(() => location.hash === "#review");
@@ -37,7 +38,7 @@ function DiscoveryPage() {
 
   if (session === "unknown") return null;
   if (session === "signed-out") return <PasswordSignIn />;
-  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut(); } };
+  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut().then(() => navigate({ to: "/sign-in" })); } };
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

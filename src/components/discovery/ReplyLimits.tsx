@@ -12,7 +12,7 @@ const FULL_SCREEN =
 function lineText(line: Line, reset: string): string {
   switch (line.kind) {
     case "free":
-      return TEXT.usageLine.free(line.left, line.grant);
+      return line.charged ? TEXT.usageLine.free(line.left, line.grant) : TEXT.usageLine.freeNoCharge(line.left, line.grant);
     case "free-none":
       return TEXT.usageLine.freeNone(reset);
     case "fuel-wait":

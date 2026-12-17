@@ -10,7 +10,7 @@ import {
   type Confirmation,
   type FinishInput,
 } from '../../../supabase/functions/_shared/discovery-brief.ts';
-import { decideDiscoveryBrief, prepareDiscoveryBrief } from '../../../supabase/functions/_shared/discovery-brief-write.ts';
+import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } from '../../../supabase/functions/_shared/discovery-brief-write.ts';
 import type { Caller } from '../../../supabase/functions/_shared/caller.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 import { testOpening } from './discovery-topic-plan.ts';
@@ -23,6 +23,10 @@ function changedBrief(version: BriefVersion, command: Parameters<typeof evolveBr
   expect(result.kind).toBe('changed');
   if (result.kind !== 'changed') throw new Error('expected a changed brief');
   return result.brief;
+}
+
+function withKeyTopics(version: BriefVersion): BriefVersion {
+  return ['priority', 'owner', 'info'].reduce((brief, topicId) => changedBrief(brief, { kind: 'accept-suggestion', topicId }), version);
 }
 
 function finishInput(overrides: Partial<FinishInput> & { existing?: Confirmation | null } = {}): FinishInput {
@@ -159,16 +163,27 @@ it('applies the same answer twice and bumps once, keeping provenance', () => {
   });
 });
 
+it('keeps a not-sure answer open with the note typed after it', () => {
+  const asked = changedBrief(testOpening(NEED), { kind: 'ask-topic', topicId: 'priority', round: 1 });
+  const answer = (text: string) => ({ kind: 'apply-answers' as const, round: 1, userMessageId: 'msg-1',
+    answers: [{ questionId: 'priority', choice: 'uncertain', text, certain: false }] });
+  const noted = changedBrief(asked, answer(`${NAME.notSure}Ask the kitchen leads first.`));
+  expect(noted.document.topics.priority?.state).toMatchObject({ kind: 'not-sure', note: 'Ask the kitchen leads first.' });
+  expect(evolveBrief(noted, answer(`${NAME.notSure} Ask the kitchen leads first.`)).kind).toBe('unchanged');
+  const plain = changedBrief(noted, answer(NAME.notSure));
+  expect(plain.document.topics.priority?.state).not.toHaveProperty('note');
+  const edited = changedBrief(plain, { kind: 'edit', sectionId: 'priority', text: `${NAME.notSure} Board meets Monday.` });
+  expect(edited.document.topics.priority?.state).toMatchObject({ kind: 'not-sure', note: 'Board meets Monday.' });
+});
+
 it('returns the same confirmation when finish is repeated at one revision', () => {
-  const version = testOpening(NEED);
+  const version = withKeyTopics(testOpening(NEED));
   const first = decideFinish(version, finishInput());
   expect(first.ok).toBe(true);
   if (!first.ok) return;
   expect(first.confirmation.approver).toBe('Sam Taylor');
-  expect(first.confirmation.revision).toBe(1);
-  expect(first.confirmation.acceptedGaps.map((gap) => gap.topicId)).toEqual([
-    'priority', 'booking', 'measure', 'rules', 'info', 'owner',
-  ]);
+  expect(first.confirmation.revision).toBe(4);
+  expect(first.confirmation.acceptedGaps.map((gap) => gap.topicId)).toEqual(['booking', 'measure', 'rules']);
   const second = decideFinish(version, finishInput({
     filesReading: true,
     at: '2026-10-03T00:00:00.000Z',
@@ -177,11 +192,46 @@ it('returns the same confirmation when finish is repeated at one revision', () =
     existing: first.confirmation,
   }));
   expect(second).toEqual(first);
-  expect(version.revision).toBe(1);
+  expect(version.revision).toBe(4);
+});
+
+it('refuses finish while a key topic has no agreed answer, and names it', () => {
+  const opening = testOpening(NEED);
+  expect(decideFinish(opening, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }))).toEqual({
+    ok: false, kind: 'key-topics-open',
+    reason: 'Finish needs an agreed answer for: Main priority, Information handled, Maintenance owner.',
+  });
+  const twoAgreed = changedBrief(changedBrief(opening, { kind: 'accept-suggestion', topicId: 'priority' }),
+    { kind: 'accept-suggestion', topicId: 'owner' });
+  const keptOpen = changedBrief(twoAgreed, { kind: 'edit', sectionId: 'info', text: NAME.notSure });
+  expect(keptOpen.document.topics.info!.state.kind).toBe('not-sure');
+  expect(decideFinish(keptOpen, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }))).toEqual({
+    ok: false, kind: 'key-topics-open', reason: 'Finish needs an agreed answer for: Information handled.',
+  });
+  const reviewing = withKeyTopics(opening);
+  reviewing.document.topics.owner!.needsReview = true;
+  expect(decideFinish(reviewing, finishInput())).toMatchObject({ ok: false, kind: 'key-topics-open',
+    reason: 'Finish needs an agreed answer for: Maintenance owner.' });
+  const agreed = withKeyTopics(opening);
+  expect(decideFinish(agreed, finishInput({ acks: { reviewed: true, openGaps: false, data: false } })))
+    .toEqual({ ok: false, kind: 'open-gaps', reason: BRIEF_REASONS.openGaps });
+  expect(decideFinish(agreed, finishInput())).toMatchObject({ ok: true, confirmation: { revision: 4 } });
+});
+
+it('counts a key topic as required even when its stored flag says otherwise, and derives key from the id', () => {
+  const version = withKeyTopics(testOpening(NEED));
+  for (const id of ['booking', 'measure', 'rules']) version.document.topics[id]!.required = false;
+  version.document.topics.owner!.required = false;
+  Object.assign(version.document.topics.owner!, { key: false });
+  version.document.topics.owner!.state = { kind: 'open' };
+  expect(requiredAgreement(version)).toEqual({ agreed: 2, total: 3, ready: false });
+  const owner = snapshotOf(version).topics.find((topic) => topic.id === 'owner')!;
+  expect(owner.key).toBe(true);
+  expect(snapshotOf(version).topics.filter((topic) => topic.key).map((topic) => topic.id).sort()).toEqual(['info', 'owner', 'priority']);
 });
 
 it('refuses finish for a file still reading, open gaps, and a missing data acknowledgement', () => {
-  const version = testOpening(NEED);
+  const version = withKeyTopics(testOpening(NEED));
   expect(decideFinish(version, finishInput({ filesReading: true, acks: { reviewed: true, openGaps: false, data: false } })))
     .toEqual({ ok: false, kind: 'file-reading', reason: BRIEF_REASONS.fileReading });
   expect(decideFinish(version, finishInput({ acks: { reviewed: true, openGaps: false, data: false } })))
@@ -358,7 +408,7 @@ it('keeps the guidance and the blocker on the current decision when answers chan
   expect(rebooked.brief.document.questions.rules!.reason).toBe(
     'You changed Who books shifts. Check that this answer still fits. Nobody is named to approve lead-cook training.',
   );
-  const finished = decideFinish(rebooked.brief, {
+  const finished = decideFinish(withKeyTopics(rebooked.brief), {
     acks: { reviewed: true, openGaps: true, data: true }, filesReading: false,
     actor: { id: 'a', displayName: 'Dana' }, at: '2026-10-25T00:00:00Z', existing: null,
   });
@@ -385,7 +435,7 @@ it('replaces stale options when the AI recommends a new answer, and keeps the la
   expect(question.recommendation).toBe('Suggested: Coordinators approve lead training.');
   expect(asked.brief.document.topics.rules?.suggestion).toBe('Coordinators approve lead training');
   expect(question.uncertaintyHelp).toBe('To find out: ask the people who do this work.');
-  const finished = decideFinish(asked.brief, {
+  const finished = decideFinish(withKeyTopics(asked.brief), {
     acks: { reviewed: true, openGaps: true, data: true }, filesReading: false,
     actor: { id: 'a', displayName: 'Dana' }, at: '2026-10-25T00:00:00Z', existing: null,
   });
@@ -459,4 +509,87 @@ it('refuses a suggestion on a finished brief before it compares the base revisio
     discoveryBriefOf: async () => ({ ok: true, value: { revision: null, document: null, confirmation: null, lines: [] } }),
   });
   expect(missing).toMatchObject({ ok: false, kind: 'invalid-request', status: 409, reason: 'Discovery has no brief yet.' });
+});
+
+it('undoes a used suggestion by restoring the topics and questions of the revision before it', () => {
+  const ruled = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'rules', text: 'Weekly shift limit' });
+  const used = changedBrief(ruled, { kind: 'accept-suggestion', topicId: 'booking' });
+  expect(used.document.topics.rules!.needsReview).toBe(true);
+  const undone = evolveBrief(used, { kind: 'undo-suggestion', topicId: 'booking', previous: ruled.document });
+  expect(undone.kind).toBe('changed');
+  if (undone.kind !== 'changed') return;
+  expect(undone.brief.revision).toBe(used.revision + 1);
+  expect(undone.brief.document.topics).toEqual(ruled.document.topics);
+  expect(undone.brief.document.questions).toEqual(ruled.document.questions);
+  expect(undone.brief.document.questionOrder).toEqual(ruled.document.questionOrder);
+  expect(undone.personLine).toEqual({ id: `you-${used.revision + 1}`, role: 'user',
+    parts: [{ type: 'text', text: 'You undid the suggestion for Who books shifts' }] });
+  const noSuggestion = { kind: 'refused', refusal: { kind: 'no-suggestion', reason: BRIEF_REASONS.noUndo } };
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'rules', previous: ruled.document })).toEqual(noSuggestion);
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'booking', previous: used.document })).toEqual(noSuggestion);
+  expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'missing', previous: ruled.document })).toEqual(noSuggestion);
+});
+
+it('refuses to undo a suggestion once a later change touched the brief', () => {
+  const used = changedBrief(testOpening(NEED), { kind: 'accept-suggestion', topicId: 'measure' });
+  const edited = changedBrief(used, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
+  expect(edited.document.topics.measure!.needsReview).toBe(true);
+  expect(evolveBrief(edited, { kind: 'undo-suggestion', topicId: 'measure', previous: used.document }))
+    .toEqual({ kind: 'refused', refusal: { kind: 'no-suggestion', reason: BRIEF_REASONS.noUndo } });
+});
+
+it('shapes an undo for the commit and refuses it once finished, without a previous revision, or for a topic not from a suggestion', async () => {
+  const opening = testOpening(NEED);
+  const used = changedBrief(opening, { kind: 'accept-suggestion', topicId: 'priority' });
+  const decided = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', topicId: 'priority', revision: used.revision }));
+  expect(decided.ok).toBe(true);
+  if (!decided.ok) return;
+  const withPrevious = { ...storedBrief(used), previous: { revision: opening.revision, document: opening.document } };
+  const prepared = await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) });
+  expect(prepared).toMatchObject({ ok: true, args: { p_action: 'undo', p_base_revision: used.revision,
+    p_person_line: { id: `you-${used.revision + 1}` } } });
+  if (!prepared.ok) return;
+  expect(prepared.args.p_document?.topics).toEqual(opening.document.topics);
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: storedBrief(used) }) }))
+    .toMatchObject({ ok: false, kind: 'no-suggestion', status: 409, reason: BRIEF_REASONS.noUndo });
+  const owner = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', topicId: 'owner', revision: used.revision }));
+  if (!owner.ok) throw new Error(owner.reason);
+  expect(await prepareDiscoveryBrief(CALLER, owner.args, { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) }))
+    .toMatchObject({ ok: false, kind: 'no-suggestion' });
+  const finished = { ...withPrevious, confirmation: { revision: used.revision, actor_name: 'sam@example.com',
+    confirmed_at: '2026-10-02T12:00:00.000Z', accepted_gaps: [] } };
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: finished }) }))
+    .toMatchObject({ ok: false, kind: 'finished', status: 409 });
+  const stale = await prepareDiscoveryBrief(CALLER, { ...decided.args, clientBase: used.revision - 1 },
+    { discoveryBriefOf: async () => ({ ok: true, value: withPrevious }) });
+  expect(stale).toMatchObject({ ok: true, args: { p_base_revision: used.revision - 1, p_document: null } });
+  expect(decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'undo', revision: 2 }))).toMatchObject({ ok: false, kind: 'invalid-request' });
+});
+
+it('publishes only the finished revision and reads the published revision back', async () => {
+  const version = withKeyTopics(testOpening(NEED));
+  const decided = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision }));
+  expect(decided.ok).toBe(true);
+  if (!decided.ok) return;
+  const notConfirmed = { ok: false, kind: 'not-confirmed', status: 409, reason: BRIEF_REASONS.notConfirmed };
+  expect(await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: storedBrief(version) }) }))
+    .toMatchObject(notConfirmed);
+  const confirmation = { revision: version.revision, actor_name: 'sam@example.com', confirmed_at: '2026-10-02T12:00:00.000Z', accepted_gaps: [] };
+  const confirmed = storedBrief(version, confirmation);
+  const prepared = await prepareDiscoveryBrief(CALLER, decided.args, { discoveryBriefOf: async () => ({ ok: true, value: confirmed }) });
+  expect(prepared).toMatchObject({ ok: true, args: { p_action: 'publish', p_base_revision: version.revision,
+    p_document: null, p_person_line: null, p_confirmation: null } });
+  const older = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision - 1 }));
+  if (!older.ok) throw new Error(older.reason);
+  expect(await prepareDiscoveryBrief(CALLER, older.args, { discoveryBriefOf: async () => ({ ok: true, value: confirmed }) }))
+    .toMatchObject(notConfirmed);
+  const edited = { ...storedBrief({ ...version, revision: version.revision + 1 }), confirmation };
+  const later = decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish', revision: version.revision + 1 }));
+  if (!later.ok) throw new Error(later.reason);
+  expect(await prepareDiscoveryBrief(CALLER, later.args, { discoveryBriefOf: async () => ({ ok: true, value: edited }) }))
+    .toMatchObject(notConfirmed);
+  expect(decideDiscoveryBrief(briefInput({ projectId: PROJECT_ID, action: 'publish' }))).toMatchObject({ ok: false, kind: 'invalid-request' });
+  expect(renderDiscoveryBrief({ ...confirmed, published: { revision: version.revision, document: version.document, published_at: '2026-10-03T00:00:00Z' } }).published)
+    .toEqual({ revision: version.revision });
+  expect(renderDiscoveryBrief({ ...confirmed, published: null }).published).toBeNull();
 });

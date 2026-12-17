@@ -1,6 +1,7 @@
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { intakeSnapshotFromDetail, needViewFromSql, type NeedIntakeSqlRow } from '../../../../supabase/functions/_shared/need-intake.ts';
 import { parseWriteRefusalKind } from '../../../../supabase/functions/_shared/write-routes.ts';
+import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { authPost, followLink, functionPost, functionPostRaw, sqlClient, verifyLinksFor, type Stack } from '../../harness/live-stack.ts';
 import { createLiveAdapter as createOrganizationsLiveAdapter } from '../req-002/_live.ts';
 import type { NeedIntakeView, NeedsSut, NeedWriteOutcome, Session, TenantReadOutcome } from './_contract.ts';
@@ -142,6 +143,37 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
           subjectOrgId: event.subject_org_id, reason: event.reason, detail,
         };
       });
+    },
+    seedProjectIdentityAsOperator: async (projectId, seed) => {
+      const projects = await sql`select p.org_id, n.description, (select m.account_id from public.org_memberships m
+          where m.org_id = p.org_id order by m.account_id limit 1) as admin_id
+        from public.projects p join public.need_intakes n on n.project_id = p.id where p.id = ${projectId}::uuid` as
+        { org_id: string; description: string | null; admin_id: string }[];
+      const project = projects[0];
+      if (project === undefined) throw new Error('no such project to give an identity');
+      if (seed.volunteer !== null) {
+        const { accountId, name, githubHandle } = seed.volunteer;
+        await sql`update public.projects set assigned_volunteer_id = ${accountId}::uuid where id = ${projectId}::uuid`;
+        await sql`update public.volunteer_profiles set github_handle = ${githubHandle} where account_id = ${accountId}::uuid`;
+        await sql`update auth.identities set identity_data = (identity_data - 'full_name' - 'name')
+            || jsonb_strip_nulls(jsonb_build_object('full_name', ${name}::text))
+          where user_id = ${accountId}::uuid and provider = 'github'`;
+      }
+      if (seed.scope !== null) {
+        const contract = JSON.stringify({ complexity: { tier: seed.scope.complexityTier } });
+        await sql`insert into public.discovery_scopes (project_id, org_id, version, status, requested_by, elicitation,
+            contract, markdown, cause_labels, served_model, settled_at)
+          values (${projectId}::uuid, ${project.org_id}::uuid, 1, 'current', ${project.admin_id}::uuid, '{}'::jsonb,
+            ${contract}::text::jsonb, '', array(select jsonb_array_elements_text(${JSON.stringify(seed.scope.causes)}::text::jsonb)), 'operator-seed', clock_timestamp())`;
+      }
+      if (seed.prd !== null) {
+        const brief = testOpening(project.description ?? 'A project need.');
+        await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+          values (${projectId}::uuid, ${brief.revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${project.admin_id}::uuid)`;
+        const revision = seed.prd.state === 'pending' ? 0 : 1;
+        await sql`insert into public.prd_records (project_id, discovery_revision, state, current_revision, snapshot_sequence, repo_name, repo_url)
+          values (${projectId}::uuid, ${brief.revision}, ${seed.prd.state}, ${revision}, 0, 'project-prd', ${seed.prd.repoUrl})`;
+      }
     },
   };
   return {

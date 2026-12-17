@@ -1,0 +1,63 @@
+[
+  {
+    "operator": "Sanctioned operator bypass: a platform administrator has no product path. The auth user came from the admin users API, then one operator insert into public.accounts (account_type platform_admin) over DB_URL. It is used only to vet each organisation before Publish.",
+    "adminUsersStatus": 200,
+    "adminAccountId": "5aac6984-1705-4672-9cbe-172dbcdd54fc"
+  },
+  {
+    "viewport": "desktop",
+    "exit": 0,
+    "stdout": "PASS desktop: signed in and the first reply is free; usage carries the fuel hold and the fuel spent today\nPASS desktop: the transcript starts with the request line \"From your request\"\nPASS desktop: answer saved, brief revision rose and one free reply was used\nPASS desktop: kept \"Information handled\" open: daily replies unchanged at 9, topic not sure, receipt shown\nPASS desktop: file reached read with facts and unchanged usage\nPASS desktop: review page opened\nPASS desktop: review shows Information handled, Maintenance owner as Needed to finish\nPASS desktop: refusal key-topics-open from discovery-brief finish\nPASS desktop: refusal not-confirmed from discovery-brief publish\nPASS desktop: refusal no-suggestion from discovery-brief undo\nPASS desktop: Use the suggestion agreed Information handled\nPASS desktop: refusal stale-revision from discovery-brief undo\nPASS desktop: Undo returned Information handled to not-sure at revision 6, no charge\nPASS desktop: Use the suggestion agreed Information handled\nPASS desktop: Use the suggestion agreed Maintenance owner\nPASS desktop: every key topic is agreed\nPASS desktop: finish allowed once the key topics are agreed, recorded, and survived reload without charge\nPASS desktop: refusal not-vetted from discovery-brief publish\nOPERATOR desktop: the platform administrator vets the organisation through set-organization-vetting (the administrator account comes from the sanctioned operator bypass)\nPASS desktop: organisation vetted by the platform administrator\nPASS desktop: Publish after Finish on the vetted organisation: published revision 8, survives reload\nPASS desktop: refusal finished from discovery-message\nPASS desktop: refusal finished from discovery-brief undo\nPASS desktop: refusal stale-revision from discovery-brief edit\nPASS desktop: refusal invalid-request from discovery-brief finish\nPASS desktop: refusal no-such-project from discovery-message\n25 checks passed on desktop.\n",
+    "stderr": ""
+  },
+  {
+    "viewport": "desktop",
+    "rows": {
+      "keptOpenTurns": [
+        {
+          "billing": "kept-open",
+          "charged_credits": 0,
+          "reserved_credits": 0
+        }
+      ],
+      "publication": [
+        {
+          "published_by": "d23adbc1-e2ca-4a30-a2ef-72b8ab4e7e99"
+        }
+      ],
+      "vetting": [
+        {
+          "vetted": true
+        }
+      ]
+    }
+  },
+  {
+    "viewport": "phone",
+    "exit": 0,
+    "stdout": "PASS phone: signed in and the first reply is free; usage carries the fuel hold and the fuel spent today\nPASS phone: the transcript starts with the request line \"From your request\"\nPASS phone: answer saved, brief revision rose and one free reply was used\nPASS phone: kept \"Information handled\" open: daily replies unchanged at 9, topic not sure, receipt shown\nPASS phone: file reached read with facts and unchanged usage\nPASS phone: review page opened\nPASS phone: review shows Information handled, Maintenance owner as Needed to finish\nPASS phone: refusal key-topics-open from discovery-brief finish\nPASS phone: refusal not-confirmed from discovery-brief publish\nPASS phone: refusal no-suggestion from discovery-brief undo\nPASS phone: Use the suggestion agreed Information handled\nPASS phone: refusal stale-revision from discovery-brief undo\nPASS phone: Undo returned Information handled to not-sure at revision 6, no charge\nPASS phone: Use the suggestion agreed Information handled\nPASS phone: Use the suggestion agreed Maintenance owner\nPASS phone: every key topic is agreed\nPASS phone: finish allowed once the key topics are agreed, recorded, and survived reload without charge\nPASS phone: refusal not-vetted from discovery-brief publish\nOPERATOR phone: the platform administrator vets the organisation through set-organization-vetting (the administrator account comes from the sanctioned operator bypass)\nPASS phone: organisation vetted by the platform administrator\nPASS phone: Publish after Finish on the vetted organisation: published revision 8, survives reload\nPASS phone: refusal finished from discovery-message\nPASS phone: refusal finished from discovery-brief undo\nPASS phone: refusal stale-revision from discovery-brief edit\nPASS phone: refusal invalid-request from discovery-brief finish\nPASS phone: refusal no-such-project from discovery-message\n25 checks passed on phone.\n",
+    "stderr": ""
+  },
+  {
+    "viewport": "phone",
+    "rows": {
+      "keptOpenTurns": [
+        {
+          "billing": "kept-open",
+          "charged_credits": 0,
+          "reserved_credits": 0
+        }
+      ],
+      "publication": [
+        {
+          "published_by": "a08439c2-4227-475b-9268-5d4be05d705c"
+        }
+      ],
+      "vetting": [
+        {
+          "vetted": true
+        }
+      ]
+    }
+  }
+]

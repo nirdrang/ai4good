@@ -135,14 +135,29 @@ atTest(
         project_id: FOREIGN_ID,
         project_name: 'Website',
         organization_name: 'Riverside Shelter',
+        assigned_volunteer_id: crypto.randomUUID(),
+        volunteer_github_handle: 'riverside-dev',
+        volunteer_name: null,
+        prd_state: null,
+        repo_url: null,
+        complexity_tier: null,
+        cause_labels: [],
       };
       const view = publicProjectView(source);
       expect(view).toEqual({
         projectId: FOREIGN_ID,
         projectName: 'Website',
         organizationName: 'Riverside Shelter',
+        status: 'volunteer_matched',
+        volunteer: { name: null, githubHandle: 'riverside-dev' },
+        repository: { state: 'pending' },
+        complexityTier: null,
+        causes: [],
       });
-      expect(Object.keys(view).sort()).toEqual(['organizationName', 'projectId', 'projectName']);
+      expect(Object.keys(view).sort()).toEqual([
+        'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'status', 'volunteer',
+      ]);
+      expect(JSON.stringify(view)).not.toContain(source.assigned_volunteer_id);
       expect('organizationId' in view).toBe(false);
       expect('assignedVolunteerId' in view).toBe(false);
 
@@ -166,6 +181,7 @@ atTest(
         projectId: project.id,
         projectName: 'Riverside Shelter Website 22',
         organizationName: 'Riverside Shelter 22',
+        status: 'planning_chat', volunteer: null, repository: { state: 'pending' }, complexityTier: null, causes: [],
       });
       expect(JSON.stringify(page.page)).not.toContain('organizationId');
       expect(JSON.stringify(page.page)).not.toContain('assignedVolunteerId');

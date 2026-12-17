@@ -44,6 +44,16 @@
       "implementation": "src/components/org-home/"
     },
     {
+      "id": "project-page",
+      "title": "Project page",
+      "canvas": "https://claude.ai/artifact/YRCFnvr4yRtv1YY4oJpNRj",
+      "canvasCopy": "design/canvas/project-page/project/",
+      "audience": "ngo-volunteer-and-public",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/project-page/review.md",
+      "implementation": "src/components/project-page/"
+    },
+    {
       "id": "intake",
       "title": "Project intake",
       "source": "project-intake.html",
