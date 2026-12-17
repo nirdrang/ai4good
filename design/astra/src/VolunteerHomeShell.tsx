@@ -54,6 +54,8 @@ function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWo
   }, [world, prd]);
   const project = world.project();
   const closed = project?.step === "design";
+  const answered =
+    target.kind === "invitation" && world.invitation()?.projectId !== target.projectId;
   const back = () => history.back();
   return (
     <div
@@ -65,9 +67,11 @@ function Placeholder({ target, world }: { target: OpenTarget; world: VolunteerWo
         {PLACEHOLDER[target.kind].title}
       </h1>
       <p className="text-[15px] leading-[22px] text-foreground/80">
-        {PLACEHOLDER[target.kind].text(closed)}
+        {answered
+          ? "You already answered this invitation. Your work shows your answer."
+          : PLACEHOLDER[target.kind].text(closed)}
       </p>
-      {target.kind === "invitation" ? (
+      {target.kind === "invitation" && !answered ? (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"

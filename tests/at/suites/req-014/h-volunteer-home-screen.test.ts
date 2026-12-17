@@ -175,6 +175,18 @@ atTest(
           await screen.backHome(PLACEHOLDER.accept);
           await screen.shows(id(testIds.projectCard), `${viewport}: accepted after the reload`);
           expect(await screen.text(testIds.homeBanner)).toContain("You accepted.");
+
+          await page.forward();
+          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: Forward to the invitation page`);
+          expect(await page.text(id(PLACEHOLDER.screen))).toContain(
+            "You already answered this invitation.",
+          );
+          expect(await page.count(id(PLACEHOLDER.decline)), `${viewport}: no second answer`).toBe(
+            0,
+          );
+          expect(await page.count(id(PLACEHOLDER.accept))).toBe(0);
+          await screen.backHome();
+          await screen.shows(id(testIds.projectCard), `${viewport}: the project stays`);
         });
       }
     },

@@ -33,6 +33,7 @@ export function volunteerHomeSelection(search = location.search): {
 
 export type VolunteerWorld = {
   readonly port: VolunteerHomePort;
+  invitation(): Invitation | null;
   project(): AssignedProject | null;
   leftHome(): void;
   accept(): void;
@@ -79,16 +80,19 @@ export function openVolunteerWorld(
         return snapshot();
       },
     },
+    invitation: () => invitation,
     project: () => project,
     leftHome() {
       notice = null;
     },
     accept() {
+      if (!invitation) return;
       invitation = null;
       project = ACCEPTED_PROJECT;
       notice = "accepted";
     },
     decline() {
+      if (!invitation) return;
       invitation = null;
       notice = "declined";
     },
