@@ -61,6 +61,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'match_volunteer' },
     standing: { kind: 'account-required', admits: ['platform_admin'] },
   },
+  'answer-match': {
+    surface: { kind: 'edge', rpc: 'answer_volunteer_match' },
+    standing: { kind: 'account-required', admits: ['volunteer'] },
+  },
   'set-volunteer-profile': {
     surface: { kind: 'edge', rpc: 'set_volunteer_profile' },
     standing: { kind: 'account-required', admits: ['volunteer'] },
@@ -185,6 +189,9 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'no-such-match',
+  'terms-required',
+  'already-answered',
   'unknown-cause',
 ] as const;
 

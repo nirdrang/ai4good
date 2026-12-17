@@ -1,19 +1,18 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
-import { authPost, functionPost, restGet, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
-import { testOpening } from '../../harness/discovery-topic-plan.ts';
+import { functionPost, restGet, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
+import { assignedVolunteer, bearer, seedProject } from './_match.ts';
 import type { AccountType } from '../../../../supabase/functions/_shared/accounts.ts';
 import { decideVolunteerMatch, volunteerIdField, type VolunteerMatchArgs } from '../../../../supabase/functions/_shared/volunteer-match.ts';
 import {
   WRITE_ROUTES,
   writePipeline,
   type AccountWriteRouteInput,
+  type RouteStanding,
   type WriteRouteSpec,
   type WriteStanding,
 } from '../../../../supabase/functions/_shared/write-routes.ts';
-import type { NeedsSut } from '../req-003/_contract.ts';
 
-const PASSWORD = 'correct horse battery staple';
 const ADMIN = '0f1d6a2e-6d1c-4a3b-9a7e-2c5b8d4f1a90';
 const PROJECT = '3b8e1f62-2c4d-4e7a-9f10-5a6b7c8d9e01';
 const VOLUNTEER = '7c2d9e41-8a3b-4c5d-8e6f-1a2b3c4d5e6f';
@@ -40,30 +39,8 @@ function matchingRoutes() {
   return Object.entries(WRITE_ROUTES).filter(([name, route]) => /match/.test(name) || (route.surface.kind === 'edge' && /match/.test(route.surface.rpc)));
 }
 
-async function bearer(stack: Stack, email: string): Promise<string> {
-  const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: PASSWORD });
-  if (login.status !== 200) throw new Error(`signing ${email} in answered ${login.status}`);
-  return String(login.json.access_token);
-}
-
-async function seedProject(stack: Stack, needs: NeedsSut, email: string, briefConfirmed: boolean) {
-  const ngo = await needs.provisionNgo(email, { emailVerified: true });
-  const started = await needs.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Kitchen volunteer rota', description: 'Coordinate volunteers across three community kitchens.' });
-  if (!started.ok) throw new Error(started.reason);
-  const projectId = started.need.projectId;
-  const sql = sqlClient(stack);
-  try {
-    const document = JSON.stringify(testOpening(started.need.description!).document);
-    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-      values (${projectId}::uuid, 1, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
-    await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
-      values (${projectId}::uuid, 1, ${ngo.accountId}::uuid, 'Maya Levi', clock_timestamp(), '[]'::jsonb)`;
-    if (!briefConfirmed) {
-      await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-        values (${projectId}::uuid, 2, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
-    }
-  } finally { await sql.close(); }
-  return { ngo, projectId, ngoBearer: await bearer(stack, email) };
+function admitsNgo(standing: RouteStanding): boolean {
+  return standing.kind === 'account-required' && standing.admits.includes('ngo');
 }
 
 async function matchRows(stack: Stack, projectId: string) {
@@ -74,24 +51,15 @@ async function matchRows(stack: Stack, projectId: string) {
   } finally { await sql.close(); }
 }
 
-async function assignedVolunteer(stack: Stack, projectId: string): Promise<string | null> {
-  const sql = sqlClient(stack);
-  try {
-    const rows = await sql`select assigned_volunteer_id from public.projects where id = ${projectId}::uuid` as { assigned_volunteer_id: string | null }[];
-    return rows[0]!.assigned_volunteer_id;
-  } finally { await sql.close(); }
-}
-
 atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot approve or decline', { timeoutMs: { integration: 120_000 } }, {
   loop: async ({ open }) => {
     await open();
     expect(decide('platform_admin')).toEqual({ ok: true, args: { p_account_id: ADMIN, p_project_id: PROJECT, p_volunteer_id: VOLUNTEER, p_reason: 'pilot match' } });
     expect(decide('ngo')).toMatchObject({ ok: false, kind: 'not-a-platform-admin', status: 403 });
     const routes = matchingRoutes();
-    expect(routes.map(([name]) => name)).toEqual(['match-volunteer']);
-    for (const [, route] of routes) {
-      expect(route.standing).toEqual({ kind: 'account-required', admits: ['platform_admin'] });
-    }
+    expect(routes.map(([name]) => name)).toEqual(['match-volunteer', 'answer-match']);
+    expect(WRITE_ROUTES['match-volunteer'].standing).toEqual({ kind: 'account-required', admits: ['platform_admin'] });
+    for (const [, route] of routes) expect(admitsNgo(route.standing)).toBe(false);
   },
   integration: async ({ open }) => {
     const { w, sut } = await open();
@@ -123,7 +91,7 @@ atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot ap
     const volunteerRead = await restGet(stack, `/volunteer_matches?project_id=eq.${projectId}&select=id`, volunteerBearer);
     expect(JSON.parse(volunteerRead.text)).toEqual([{ id: made.json.matchId }]);
 
-    for (const [, route] of matchingRoutes()) expect(route.standing).toEqual({ kind: 'account-required', admits: ['platform_admin'] });
+    for (const [, route] of matchingRoutes()) expect(admitsNgo(route.standing)).toBe(false);
     const ngoMatch = await functionPost(stack, 'match-volunteer', body, ngoBearer);
     expect(ngoMatch).toMatchObject({ status: 403, json: { ok: false, kind: 'not-a-platform-admin' } });
   },

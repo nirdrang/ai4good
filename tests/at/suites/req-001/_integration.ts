@@ -1855,6 +1855,8 @@ function deactivatedSubject(
       return { route, projectId: '00000000-0000-4000-8000-000000000001' };
     case 'match-volunteer':
       return { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: actors.transferTo.accountId, reason: AUP_REASON };
+    case 'answer-match':
+      return { route, matchId: '00000000-0000-4000-8000-000000000001' };
     case 'set-volunteer-profile':
       return { route, skills: [`skill ${tag}`], availabilityHoursPerWeek: 5 };
   }
@@ -1895,6 +1897,7 @@ async function snapshotWrite(sut: AccountsSut, session: Session | null, subject:
     case 'prd-message':
     case 'prd-action':
     case 'match-volunteer':
+    case 'answer-match':
     case 'set-volunteer-profile':
       return { account: session ? await sut.account(session.accountId) : null };
     case 'complete-signup':
@@ -2150,6 +2153,15 @@ async function provisionActiveControl(
         subject: { route, projectId: '00000000-0000-4000-8000-000000000001', volunteerId: admin.accountId, reason: `founder match ${tag}` },
       };
     }
+    case 'answer-match': {
+      const volunteer = await signIn(w.email(`answer-match-vol-${tag}`));
+      await ensureVerified(sut, volunteer);
+      await completeVolunteer(sut, volunteer, `answer-match-${tag}-${volunteer.accountId.slice(0, 8)}`);
+      return {
+        session: volunteer,
+        subject: { route, matchId: '00000000-0000-4000-8000-000000000001' },
+      };
+    }
     case 'set-volunteer-profile': {
       const volunteer = await signIn(w.email(`profile-vol-${tag}`));
       await ensureVerified(sut, volunteer);
@@ -2209,7 +2221,7 @@ export async function assertDeactivationGatesEveryWrite(
 
       const fresh = await provisionActiveControl(sut, w, `${tag}-${name}-${accountType}`, signIn, name, accountType);
       const allowed = await sut.attemptWrite(fresh.subject, fresh.session);
-      if (name === 'match-volunteer') {
+      if (name === 'match-volunteer' || name === 'answer-match') {
         expect(
           allowed.ok || allowed.kind !== 'account-deactivated',
           `an active ${accountType} was refused ${name} as account-deactivated`,
