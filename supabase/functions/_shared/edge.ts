@@ -4,7 +4,7 @@ import * as discoveryStream from './discovery-stream.ts';
 import type { CallerReads, ReadResult } from './tenant-reads.ts';
 import type { PublicProjectReads, PublicProjectSource } from './public-project.ts';
 import {
-  holdsNul,
+  holdsUnstorableText,
   isRecord,
   parseWriteRefusalKind,
   parseWriteStanding,
@@ -327,7 +327,7 @@ export function writeRoute<Args extends Record<string, unknown>, Input extends W
 
     const body = spec.readBody ? await spec.readBody(request) : await readJsonBody(request);
     if (!body.ok) return json({ ok: false, kind: 'kind' in body ? body.kind : 'invalid-request', reason: body.reason }, 'status' in body ? body.status ?? 400 : 400);
-    if (holdsNul(body.value)) return json({ ok: false, kind: 'invalid-request', reason: 'the request text contains a NUL character, which cannot be stored' }, 400);
+    if (holdsUnstorableText(body.value)) return json({ ok: false, kind: 'invalid-request', reason: 'the request text contains a NUL character or a broken character, which cannot be stored' }, 400);
 
     const target = spec.target ? spec.target(body.value) : null;
     const subject = spec.subject ? spec.subject(body.value) : null;
