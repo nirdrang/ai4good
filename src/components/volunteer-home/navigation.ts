@@ -31,7 +31,7 @@ export type FormState = {
   readonly typed: string;
   readonly note: Note | null;
   readonly tried: boolean;
-  readonly saving: boolean;
+  readonly saving: { readonly then: Intent | null } | null;
   readonly failed: boolean;
 };
 
@@ -78,11 +78,14 @@ export type Event =
   | { readonly type: "save-started"; readonly draft: ProfileDraft }
   | { readonly type: "saved"; readonly snapshot: HomeSnapshot }
   | { readonly type: "save-failed" }
+  | { readonly type: "leave-after-save"; readonly intent: Intent }
   | { readonly type: "account"; readonly open: boolean }
   | { readonly type: "locked-pressed" }
   | { readonly type: "signed-out"; readonly snapshot: HomeSnapshot }
   | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
   | { readonly type: "popped"; readonly page: Page };
+
+const SAVED_BANNER = "Your profile is saved.";
 
 export const initialState: State = {
   snapshot: null,
@@ -116,6 +119,15 @@ export type SavePlan =
   | { readonly kind: "refused"; readonly draft: ProfileDraft }
   | { readonly kind: "duplicate" };
 
+export function holdsEditor(state: State): boolean {
+  return formDirty(state) || (state.page === "profile" && state.form?.saving != null);
+}
+
+export function exitAfterSave(state: State): Intent | null {
+  const then = state.form?.saving?.then ?? null;
+  return then === "browser" || then === "account-sign-out" ? then : null;
+}
+
 export function savePlan(form: FormState): SavePlan {
   const added = form.typed.trim() ? addSkill(form.draft, form.typed) : null;
   if (added?.kind === "duplicate") return { kind: "duplicate" };
@@ -134,7 +146,7 @@ function moved(state: State, how: HistoryMove, page: Page): State["move"] {
 
 function newForm(home: ReadyHome): FormState {
   const saved = draftFromProfile(home.profile);
-  return { saved, draft: saved, typed: "", note: null, tried: false, saving: false, failed: false };
+  return { saved, draft: saved, typed: "", note: null, tried: false, saving: null, failed: false };
 }
 
 function goTo(state: State, page: Page, how: HistoryMove, extra: Partial<State> = {}): State {
@@ -150,6 +162,14 @@ function goTo(state: State, page: Page, how: HistoryMove, extra: Partial<State> 
     focus: focus(state, "heading", true),
     ...extra,
   };
+}
+
+function editForm(
+  state: State,
+  change: (form: FormState) => FormState,
+  extra: Partial<State> = {},
+): State {
+  return state.form?.saving ? state : withForm(state, change, extra);
 }
 
 function withForm(
@@ -196,11 +216,11 @@ export function reduce(state: State, event: Event): State {
     case "keep-editing":
       return { ...state, discard: null, focus: focus(state, "opener") };
     case "draft":
-      return withForm(state, (form) => ({ ...form, draft: { ...form.draft, ...event.patch } }));
+      return editForm(state, (form) => ({ ...form, draft: { ...form.draft, ...event.patch } }));
     case "typed":
-      return withForm(state, (form) => ({ ...form, typed: event.text, note: null }));
+      return editForm(state, (form) => ({ ...form, typed: event.text, note: null }));
     case "add-skill":
-      return withForm(
+      return editForm(
         state,
         (form) => {
           const result = addSkill(form.draft, form.typed);
@@ -212,7 +232,7 @@ export function reduce(state: State, event: Event): State {
         { focus: focus(state, "skill-input") },
       );
     case "remove-skill":
-      return withForm(
+      return editForm(
         state,
         (form) => ({
           ...form,
@@ -240,18 +260,33 @@ export function reduce(state: State, event: Event): State {
         ...form,
         draft: event.draft,
         typed: "",
-        saving: true,
+        saving: { then: null },
         failed: false,
       }));
     case "saved":
       if (event.snapshot.kind === "signed-out")
         return goTo(state, "signed-out", "push", { snapshot: event.snapshot });
+      if (exitAfterSave(state))
+        return {
+          ...state,
+          snapshot: event.snapshot,
+          form: newForm(event.snapshot),
+          banner: SAVED_BANNER,
+        };
       return goTo(state, "home", "return", {
         snapshot: event.snapshot,
-        banner: "Your profile is saved.",
+        banner: SAVED_BANNER,
       });
-    case "save-failed":
-      return withForm(state, (form) => ({ ...form, saving: false, failed: true }));
+    case "save-failed": {
+      const then = state.form?.saving?.then;
+      return withForm(state, (form) => ({ ...form, saving: null, failed: true }), {
+        discard: then ? { intent: then } : null,
+      });
+    }
+    case "leave-after-save":
+      return withForm(state, (form) =>
+        form.saving ? { ...form, saving: { then: event.intent } } : form,
+      );
     case "account":
       if (event.open) return { ...state, account: true };
       return { ...state, account: false, focus: focus(state, "account-button") };
@@ -268,7 +303,7 @@ export function reduce(state: State, event: Event): State {
       if (page === state.page) return state;
       const home = readyHome(state);
       if (page === "profile" && home) return goTo(state, page, "none", { form: newForm(home) });
-      return goTo(state, page, "none");
+      return goTo(state, page, "none", { banner: state.banner });
     }
   }
 }

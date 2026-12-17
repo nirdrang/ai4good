@@ -123,7 +123,7 @@ export class HomePage {
   }
 }
 
-type Given = { scenario: VolunteerHomeScenario; viewport: Viewport };
+type Given = { scenario: VolunteerHomeScenario; viewport: Viewport; pace?: "test" | "demo" };
 type Ctx = { atId: string; open(): Promise<unknown> };
 
 function useVolunteerHomeScreens() {
@@ -145,7 +145,7 @@ function useVolunteerHomeScreens() {
     await ctx.open();
     const opened = await driver.open({
       viewport: given.viewport,
-      url: (base) => shellUrl(base, given.scenario, "volunteer-home"),
+      url: (base) => shellUrl(base, given.scenario, "volunteer-home", given.pace),
     });
     try {
       const screen = new HomePage(opened.page, given.viewport);

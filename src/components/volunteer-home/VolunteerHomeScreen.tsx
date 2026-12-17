@@ -9,7 +9,9 @@ import { Header } from "./Header";
 import { readEntry, writeEntry } from "./history";
 import { HomeView } from "./HomeView";
 import {
+  exitAfterSave,
   formDirty,
+  holdsEditor,
   initialState,
   readyHome,
   reduce,
@@ -98,13 +100,14 @@ export function VolunteerHomeScreen({
       if (to === from) return;
       const current = latest.current;
       const toEditor = "page" in entry && entry.page === "profile";
-      if (!released.current && !toEditor && formDirty(current)) {
+      if (!released.current && !toEditor && holdsEditor(current)) {
         if (!current.discard)
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
         pending.current = to - from;
         history.go(from - to);
-        if (!current.discard) dispatch({ type: "ask-discard", intent: "browser" });
+        if (current.form?.saving) dispatch({ type: "leave-after-save", intent: "browser" });
+        else if (!current.discard) dispatch({ type: "ask-discard", intent: "browser" });
         return;
       }
       released.current = false;
@@ -165,7 +168,7 @@ export function VolunteerHomeScreen({
   }
 
   function leave(intent: Intent) {
-    if (!formDirty(state)) {
+    if (!holdsEditor(state)) {
       finish(intent);
       return;
     }
@@ -175,7 +178,9 @@ export function VolunteerHomeScreen({
         : document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
-    dispatch({ type: "ask-discard", intent });
+    dispatch(
+      state.form?.saving ? { type: "leave-after-save", intent } : { type: "ask-discard", intent },
+    );
   }
 
   function save() {
@@ -192,7 +197,11 @@ export function VolunteerHomeScreen({
     }
     dispatch({ type: "save-started", draft: plan.draft });
     port.saveProfile(plan.input).then(
-      (snapshot) => dispatch({ type: "saved", snapshot }),
+      (snapshot) => {
+        const exit = exitAfterSave(latest.current);
+        dispatch({ type: "saved", snapshot });
+        if (exit) finish(exit);
+      },
       () => dispatch({ type: "save-failed" }),
     );
   }

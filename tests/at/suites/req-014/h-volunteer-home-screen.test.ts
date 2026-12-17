@@ -767,6 +767,48 @@ atTest(
           expect(await screen.text(testIds.profileBio)).toBe("A changed bio.");
         });
 
+        const whileSaving: [string, (screen: HomePage) => Promise<void>, TestId][] = [
+          ["Cancel", (s) => s.page.click(id(testIds.profileFormCancel)), testIds.homeHeading],
+          ["browser Back", (s) => s.page.back(), testIds.homeHeading],
+          [
+            "Account > Sign out",
+            async (s) => {
+              await s.openAccount();
+              await s.page.click(id(testIds.accountSignOut));
+            },
+            testIds.signedOutSignIn,
+          ],
+        ];
+        for (const [way, leave, lands] of whileSaving) {
+          await withHome(ctx, { scenario: "prd", viewport, pace: "demo" }, async (screen) => {
+            const { page } = screen;
+            const what = `${viewport} ${way} while saving`;
+            await screen.openEditor();
+            await editBio(screen);
+            await page.click(id(testIds.profileFormSave));
+            await page.press(id(testIds.profileFormBio), "x");
+            expect(await page.value(id(testIds.profileFormBio)), `${what}: fields locked`).toBe(
+              "A changed bio.",
+            );
+            await leave(screen);
+            expect(await page.count(id(testIds.profileFormDiscard)), `${what}: no question`).toBe(
+              0,
+            );
+            await screen.shows(id(lands), `${what}: leaves once the save is done`);
+            if (lands === testIds.signedOutSignIn) {
+              await page.click(id(testIds.signedOutSignIn));
+              await screen.shows(id(testIds.homeHeading), `${what}: signed in again`);
+            } else
+              expect(await screen.text(testIds.homeBanner), `${what}: says it saved`).toBe(
+                "Your profile is saved.",
+              );
+            await screen.gone(id(testIds.profileForm), `${what}: the editor stays closed`);
+            expect(await screen.text(testIds.profileBio), `${what}: the edit is saved`).toBe(
+              "A changed bio.",
+            );
+          });
+        }
+
         await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
           const { page } = screen;
           await screen.openEditor();
