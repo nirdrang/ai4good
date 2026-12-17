@@ -53,6 +53,15 @@ export function VolunteerHomeScreen({
   const latest = useRef<State>(state);
   const opener = useRef<HTMLElement | null>(null);
   const lastField = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const before = root.style.scrollPaddingTop;
+    root.style.scrollPaddingTop = phone ? "72px" : "80px";
+    return () => {
+      root.style.scrollPaddingTop = before;
+    };
+  }, [phone]);
   const at = useRef(0);
   const pending = useRef(0);
   const released = useRef(false);
