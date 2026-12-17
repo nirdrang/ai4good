@@ -173,12 +173,13 @@ export async function seedProject(
         values (${projectId}::uuid, ${chat.id}::uuid, ${index + 1}, 'ai', 'ai4good AI',
           ${JSON.stringify([{ type: "text", text: `Question ${index + 1} for the kitchen` }])}::text::jsonb,
           now() - make_interval(days => ${2 - index}::int, hours => 1))
-        returning id`) as { id: string }[];
+        returning id, created_at`) as { id: string; created_at: Date }[];
       if (!message) throw new Error("no PRD message row");
       await sql`insert into public.prd_questions
-          (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message)
+          (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message, posted_at)
         select ${projectId}::uuid, s.id, 'ngo', 'posted', ${`Question ${index + 1} for the kitchen`},
-          'The volunteer needs it to write the topic.', array['Yes', 'No']::text[], true, ${message.id}::uuid
+          'The volunteer needs it to write the topic.', array['Yes', 'No']::text[], true, ${message.id}::uuid,
+          ${message.created_at}::timestamptz
           from public.prd_sections s where s.project_id = ${projectId}::uuid and s.ordinal = ${PROJECT_PAGE_PRD.topicsAgreed + index + 1}`;
     }
     return projectId;

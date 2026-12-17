@@ -24,6 +24,32 @@ create trigger projects_volunteer_assigned_at
   before insert or update of assigned_volunteer_id on public.projects
   for each row execute function public.project_volunteer_assigned_at();
 
+alter table public.prd_questions add column posted_at timestamptz;
+
+update public.prd_questions q
+   set posted_at = m.created_at
+  from public.prd_messages m
+ where m.id = q.intro_message
+   and q.audience = 'ngo'
+   and q.status in ('posted', 'answering', 'complete', 'used');
+
+create function public.prd_question_posted_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.status = 'posted' and (tg_op = 'INSERT' or old.status is distinct from 'posted') then
+    new.posted_at := coalesce(new.posted_at, clock_timestamp());
+  end if;
+  return new;
+end;
+$$;
+
+create trigger prd_questions_posted_at
+  before insert or update of status on public.prd_questions
+  for each row execute function public.prd_question_posted_at();
+
 create function public.person_display_name(p_account_id uuid)
 returns text
 language sql stable security definer
@@ -86,8 +112,7 @@ as $$
                           where s.project_id = p.id and s.required and s.state = 'confirmed'),
         'waitingCount', (select count(*) from public.prd_questions q
                           where q.project_id = p.id and q.audience = 'ngo' and q.status in ('posted', 'answering')),
-        'oldestAskedAt', (select min(pm.created_at) from public.prd_questions q
-                            join public.prd_messages pm on pm.id = q.intro_message
+        'oldestAskedAt', (select min(q.posted_at) from public.prd_questions q
                            where q.project_id = p.id and q.audience = 'ngo' and q.status in ('posted', 'answering')),
         'closedAt', (select coalesce(c.created_at, rv.created_at)
                        from public.prd_records rr
