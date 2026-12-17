@@ -24,7 +24,11 @@ import { testIds } from "./testids";
 import { ACTION } from "./ui";
 import { WorkspacesPanel } from "./Workspaces";
 
-export type ProjectPageScreenProps = { port: ProjectPagePort };
+export type ProjectPageScreenProps = {
+  port: ProjectPagePort;
+  leave?: (to: Destination, returnTo: string) => boolean;
+  resume?: string | null;
+};
 
 function byTestId(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`);
@@ -47,7 +51,7 @@ function whoLabel(snapshot: ProjectPageSnapshot): string {
   return labels[snapshot.viewer];
 }
 
-export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
+export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const phone = useIsPhone();
   const topRef = useRef<HTMLDivElement>(null);
@@ -56,7 +60,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
     let live = true;
     port.load().then(
       (snapshot) => {
-        if (live) dispatch({ type: "loaded", snapshot });
+        if (live) dispatch({ type: "loaded", snapshot, focus: resume });
       },
       () => {
         if (live) dispatch({ type: "load-failed" });
@@ -65,7 +69,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
     return () => {
       live = false;
     };
-  }, [port]);
+  }, [port, resume]);
 
   useEffect(() => {
     const request = state.focus;
@@ -96,7 +100,10 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
   const jump = waitingJump(view);
   const participant = snapshot.page.workspaces !== null;
   const home = homeOf(snapshot.viewer);
-  const open = (to: Destination, returnTo: string) => dispatch({ type: "open", to, returnTo });
+  const open = (to: Destination, returnTo: string) => {
+    if (leave?.(to, returnTo)) return;
+    dispatch({ type: "open", to, returnTo });
+  };
   const onJump = (target: WaitingJump) => {
     const element = byTestId(target.target);
     if (!element) return;

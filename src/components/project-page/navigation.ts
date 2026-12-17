@@ -22,7 +22,11 @@ export type ScreenState = {
 };
 
 export type ScreenEvent =
-  | { readonly type: "loaded"; readonly snapshot: ProjectPageSnapshot }
+  | {
+      readonly type: "loaded";
+      readonly snapshot: ProjectPageSnapshot;
+      readonly focus?: string | null;
+    }
   | { readonly type: "load-failed" }
   | { readonly type: "preview"; readonly open: boolean }
   | { readonly type: "locked-pressed" }
@@ -50,7 +54,12 @@ function focusOn(state: ScreenState, testId: string, toTop = false): FocusReques
 export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
   switch (event.type) {
     case "loaded":
-      return { ...initialState, phase: "ready", snapshot: event.snapshot };
+      return {
+        ...initialState,
+        phase: "ready",
+        snapshot: event.snapshot,
+        focus: event.focus ? focusOn(state, event.focus) : null,
+      };
     case "load-failed":
       return { ...state, phase: "failed" };
     case "preview":
