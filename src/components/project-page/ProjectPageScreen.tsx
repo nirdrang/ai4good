@@ -113,6 +113,8 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
   const signIn = () =>
     void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
   const placeholder = state.placeholder;
+  const fileTo = placeholder && typeof placeholder.to === "object" ? placeholder.to.file : null;
+  const file = snapshot.page.files.find((item) => item.id === fileTo) ?? null;
 
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground [overflow-wrap:anywhere]">
@@ -222,8 +224,9 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
         />
       ) : null}
       <PlaceholderDialog
-        copy={placeholder ? placeholderCopy(placeholder.to, snapshot.page) : null}
+        copy={placeholder ? placeholderCopy(placeholder.to, snapshot.page, port.notes) : null}
         signIn={placeholder?.to === "sign-in"}
+        download={file ? () => port.downloadFile(file) : null}
         onBack={() => dispatch({ type: "placeholder-closed" })}
         onSignIn={signIn}
       />

@@ -1,8 +1,13 @@
 import { firstName, type Destination, type ProjectPageView } from "./model";
+import type { ProjectPagePort } from "./port";
 
 export type PlaceholderCopy = { readonly title: string; readonly text: string };
 
-export function placeholderCopy(to: Destination, view: ProjectPageView): PlaceholderCopy {
+export function placeholderCopy(
+  to: Destination,
+  view: ProjectPageView,
+  notes: ProjectPagePort["notes"],
+): PlaceholderCopy {
   const ngo = view.workspaces?.role === "ngo-admin";
   const volunteer = view.project.volunteer
     ? firstName(view.project.volunteer.name)
@@ -12,7 +17,7 @@ export function placeholderCopy(to: Destination, view: ProjectPageView): Placeho
     const file = view.files.find((item) => item.id === to.file);
     return {
       title: file?.name ?? "The file",
-      text: "The file opens in a new tab. In this sample no real file opens.",
+      text: notes.file,
     };
   }
   switch (to) {
@@ -58,7 +63,7 @@ export function placeholderCopy(to: Destination, view: ProjectPageView): Placeho
     case "sign-in":
       return {
         title: "Sign in",
-        text: "This opens the sign-in page. In this sample, the first button signs you in.",
+        text: notes.signIn,
       };
   }
 }

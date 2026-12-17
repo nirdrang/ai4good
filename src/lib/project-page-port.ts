@@ -1,5 +1,7 @@
 import type { ProjectPagePort, ProjectPageSnapshot, Viewer } from "../components/project-page";
 import type { ProjectPageSnapshot as Answer } from "../../supabase/functions/_shared/project-page";
+import type { ReferenceFile } from "../components/project-page/model";
+import { saveBlob } from "./save-blob";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const fitsTheScreen = (answer: Answer): ProjectPageSnapshot => answer;
@@ -23,17 +25,24 @@ export function projectPagePort(opts: {
 }): ProjectPagePort & { viewer(): Viewer } {
   let viewer: Viewer = "public";
 
-  async function load(): Promise<ProjectPageSnapshot> {
+  async function post(fn: string, body: Record<string, string>): Promise<Response> {
     const { data } = await getSupabase().auth.getSession();
     const token = data.session?.access_token ?? null;
-    const response = await fetch(`${supabaseUrl().replace(/\/$/, "")}/functions/v1/project-page`, {
+    return fetch(`${supabaseUrl().replace(/\/$/, "")}/functions/v1/${fn}`, {
       method: "POST",
       headers: {
         apikey: supabasePublishableKey(),
         ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ organizationId: opts.organizationId, projectId: opts.projectId }),
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function load(): Promise<ProjectPageSnapshot> {
+    const response = await post("project-page", {
+      organizationId: opts.organizationId,
+      projectId: opts.projectId,
     });
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok || !isAnswer(body))
@@ -53,6 +62,15 @@ export function projectPagePort(opts: {
     signIn() {
       opts.onSignIn();
       return new Promise<ProjectPageSnapshot>(() => {});
+    },
+    async downloadFile(file: ReferenceFile) {
+      const response = await post("project-file", { fileId: file.id });
+      if (!response.ok) throw new Error(`project-file answered ${response.status}`);
+      saveBlob(await response.blob(), file.name);
+    },
+    notes: {
+      file: "Download the file to open it on your device.",
+      signIn: "This opens the sign-in page. After you sign in, you come back to this project page.",
     },
   };
 }

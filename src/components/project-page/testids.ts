@@ -5,6 +5,7 @@ export const testIds = {
   accountSignOut: "account-sign-out",
   designWorkspaceOpen: "design-workspace-open",
   discoveryBriefOpen: "discovery-brief-open",
+  fileDownload: "file-download",
   filesAccessNote: "files-access-note",
   filesNgoAdvice: "files-ngo-advice",
   headerBack: "header-back",
