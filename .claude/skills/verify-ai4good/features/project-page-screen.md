@@ -14,13 +14,19 @@ control (the route stores it in the history entry as `projectPageBack`):
 
 - Answer the questions, Open the PRD workspace, Read the PRD: `/prd/<org>/<project>`.
 - Your projects (NGO admin): `/home`.
-- Public projects: `/projects/<org>?view=list`.
-- Read the full brief, for the NGO admin only: `/discovery/<org>/<project>#review`.
+- Public projects, for the NGO admin and a signed-out visitor: `/projects/<org>?view=list`.
+- Read the full brief, for the NGO admin outside the public preview:
+  `/discovery/<org>/<project>#review`.
 - Sign in: the Sign in dialog's first button goes to `/sign-in?return=<this path>`, which comes
-  back to the page after a sign-in.
+  back to the page after a password, OAuth or email-link sign-in and replaces the `/sign-in`
+  history entry. A return path that is not a same-origin path, holds a backslash or a control
+  character, or is `/sign-in` itself is dropped, and the sign-in ends on `/home`.
 
 These still open the screen's placeholder dialog, because no screen exists for them yet: UI
-Design, Your work (the volunteer home), and the brief for anyone but the NGO admin. A file's Open
+Design, Your work (the volunteer home), the brief for anyone but the NGO admin (and for the NGO
+admin in the public preview), and Public projects for any other signed-in person, because the
+organisation's list answers 404 to a non-member and no public list exists outside an
+organisation. A file's Open
 opens a dialog whose `file-download` button fetches the file from `project-file` with the
 caller's session and saves it.
 
@@ -60,5 +66,6 @@ each move, and screenshots. The acceptance suite's integration tier drives every
 - The seed stores no file bytes. To prove a download, upload bytes first to
   `storage/v1/object/discovery-files/<project>/<file>` with the service role key, or
   `project-file` answers 500.
-- A sign-in by email link or OAuth lands on `/sign-in` without the return path, so it ends on
-  `/home`; only the password sign-in comes back to the page.
+- An OAuth or email-link return to `/sign-in?return=...` works locally because
+  `additional_redirect_urls` in `supabase/config.toml` allows `http://127.0.0.1:*/**`. On a hosted
+  project, check that its redirect URL list allows `/sign-in` with a query string.

@@ -13,8 +13,8 @@ the private parts only for the viewer who may see them. The project page screen
   (migration `20261217120000_project_page.sql`, granted to `service_role` only).
 - The server decides the viewer. No token or a token Auth does not accept: `public`, `person`
   `null`. A platform administrator: `platform-admin`. An admin seat in the project's
-  organisation: `ngo-admin`. Any other volunteer account: `volunteer`. Anyone else signed in:
-  `public` with their `person`.
+  organisation: `ngo-admin`. Any other volunteer account: `volunteer`. Anyone else signed in,
+  and any deactivated account: `public` with their `person`.
 - Private parts. `page.workspaces` is set only for the organisation's admin and the assigned
   volunteer; it is `null` for everyone else, so an outsider never receives it. `page.canOpenFiles`
   is `true` only for those two and a platform administrator. Every other field of `page` is the
@@ -25,7 +25,7 @@ the private parts only for the viewer who may see them. The project page screen
   `prd_closes.created_at`; otherwise `open` with `topicsTotal` (required `prd_sections`),
   `topicsAgreed` (those with `state = 'confirmed'`) and `waiting` (`prd_questions` with
   `audience = 'ngo'` and `status` `posted` or `answering`; the oldest asked time is the
-  `created_at` of each question's `intro_message`).
+  earliest `posted_at`, which a trigger sets when the question's status becomes `posted`).
 - `workspaces.design`: `locked` until the PRD is closed, then `open` with `0` of `0` screens and
   no waiting question. UI Design has no screen records yet.
 - `page.requirements`: `null` until the PRD is closed, then the PRD's sections in order, a
