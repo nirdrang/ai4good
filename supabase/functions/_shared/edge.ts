@@ -203,6 +203,10 @@ export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('account_status', { p_account_id: accountId });
 }
 
+export function readProjectPage(accountId: string | null, projectId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('project_page', { p_account_id: accountId, p_project_id: projectId });
+}
+
 export function readPublicCards(accountId: string | null): Promise<RpcOutcome> {
   return callDatabaseFunction('public_project_cards', { p_account_id: accountId });
 }
