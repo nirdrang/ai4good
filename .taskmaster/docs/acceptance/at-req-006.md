@@ -15,7 +15,7 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 - **AT-006.03 (P0)** — Given the NGO chooses its general balance at checkout, When payment settles, Then the general balance increases by the full gross amount and no project balance changes.
 - **AT-006.04 (P0)** — Given a project in `draft`, When the NGO tops it up, Then the payment succeeds — fuel is fundable from `draft` onward. [cross: REQ-005.5]
 - **AT-006.05 (P0)** — Given a funded project that never consumes, When it is later cancelled, Then the NGO's general balance receives the full funded amount and the ledger contains zero platform-share rows for that project — the platform earned nothing. [Promise §3/§7]
-- **AT-006.06 (P0)** — Given a project with a consented match and no prior payment of any kind by this NGO, When match funding is its first-ever payment, Then it succeeds — either funding moment can be first. [cross: REQ-004 owns Discovery-funding routing]
+- **AT-006.06 (P0)** — Given a project with a concierge pick and no prior payment of any kind by this NGO, When match funding is its first-ever payment, Then it succeeds — either funding moment can be first. [d115: was "a consented match"] [cross: REQ-004 owns Discovery-funding routing]
 - **AT-006.50 (P0)** — Given an NGO with exhausted free Discovery credits and no prior payment of any kind, When it funds the project mid-Discovery (its first-ever payment), Then Discovery consumption continues with NO speed or priority change (request settings identical before/after — it buys continuation, not speed), and a later match funding on the same project remains valid. [cx r2: added — Discovery-funding-first was claimed in the map but never exercised] [cross: REQ-004 owns routing]
 
 ## B. Platform-share recognition
@@ -101,7 +101,7 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 | Acknowledgment gate precedes funding CTA; content elements; per-match record (timestamp+IP); Lovable reminder | 10–13 |
 | NGO picks amount; no prefill; tier context; guidance; min $50 | 14, 15 |
 | First-fund cap (exactly $200 default, both boundary sides) + per-day cap; caps rise with history | 16–18 |
-| 7-day window; payment → in_progress/kickoff; expiry → open + freed + notice; no-refund upfront | 19, 20 |
+| 7-day window from the pick; fuel → invitation, consent → in_progress/kickoff; expiry → pick cancelled + notice; no-refund upfront | 19, 20 [d115] |
 | Ack cadence: signup gates creation; first-funding hard ack; per-match ack; never reused; top-ups passive link | 21–24 |
 | One auditable ledger; balances derive from it | 25, 33 |
 | Provider-truth per workspace (isolation proven two-workspace); auto-conform + audited corrections; undecidable drift → human, books untouched | 26, 27, 46 [cx] |
