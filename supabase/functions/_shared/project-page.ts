@@ -30,7 +30,7 @@ export type PageRequirement = { title: string; priority: 'must' | 'could'; statu
 export type ProjectPageView = {
   project: {
     title: string;
-    ngo: { name: string; shortName: string; initials: string; country: string; vetted: boolean };
+    ngo: { name: string; initials: string; country: string; vetted: boolean };
     volunteer: { name: string; github: string; acceptedAt: string } | null;
     repoUrl: string | null;
     size: string;
@@ -95,10 +95,6 @@ function words(name: string): string[] {
   return name.trim().split(/\s+/).filter((word) => word !== '');
 }
 
-function shortNameOf(name: string): string {
-  return (words(name).at(-1) ?? name).toLowerCase();
-}
-
 function initialsOf(name: string): string {
   return words(name).slice(0, 2).map((word) => word[0]!.toUpperCase()).join('');
 }
@@ -156,7 +152,6 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
         title: view.projectName,
         ngo: {
           name: view.organizationName,
-          shortName: shortNameOf(view.organizationName),
           initials: initialsOf(view.organizationName),
           country: facts.organization.country,
           vetted: facts.organization.vetted,

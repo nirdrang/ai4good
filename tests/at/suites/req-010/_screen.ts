@@ -197,8 +197,8 @@ function withSeededFiles(page: ScreenPage, fileIds: ReadonlyMap<string, string>)
 function realRoutes(seeded: Seeded, who: ProjectPageWho): (title: string) => RegExp | null {
   const { organizationId: org, projectId: project } = seeded;
   const routes: Record<string, RegExp> = {
-    "The PRD workspace": new RegExp(`/prd/${org}/${project}$`),
-    "The closed PRD": new RegExp(`/prd/${org}/${project}$`),
+    "The requirements workspace": new RegExp(`/prd/${org}/${project}$`),
+    "The closed requirements": new RegExp(`/prd/${org}/${project}$`),
     "Your projects": /\/home$/,
     "Public projects": new RegExp(`/projects/${org}\\?view=list$`),
     ...(who === "ngo-admin"

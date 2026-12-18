@@ -12,7 +12,8 @@ buttons.
 The screen leaves for real routes, and browser Back returns to it with focus on the pressed
 control (the route stores it in the history entry as `projectPageBack`):
 
-- Answer the questions, Open the PRD workspace, Read the PRD: `/prd/<org>/<project>`.
+- Answer now, Answer the questions, Open the requirements workspace, Read the requirements:
+  `/prd/<org>/<project>`.
 - Your projects (NGO admin): `/home`.
 - Public projects, for the NGO admin and a signed-out visitor: `/projects/<org>?view=list`.
 - Read the full brief, for the NGO admin outside the public preview:

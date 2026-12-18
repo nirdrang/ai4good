@@ -33,8 +33,8 @@ the private parts only for the viewer who may see them. The project page screen
 - `page.files`: the project's `discovery_files` that are not removed: name, type (`PDF`,
   `Picture`, otherwise `File`), size, `created_at` as the date added, and the file's digest facts
   as the description.
-- Derived fields with no column of their own: the organisation's short name is the last word of
-  its name in lower case, its initials the first letters of its first two words,
+- Derived fields with no column of their own: the organisation's initials are the first letters
+  of its first two words,
   `workspaces.adminName` the first word of the admin's person name, and the volunteer's
   accepted date `projects.volunteer_assigned_at`, which a trigger sets when the seat is filled.
 

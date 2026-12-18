@@ -32,7 +32,6 @@ export const PROJECT_PAGE_IDENTITY: Omit<ProjectIdentity, "volunteer" | "repoUrl
   title: "Volunteer shift scheduling",
   ngo: {
     name: "Harbor Community Kitchen",
-    shortName: "kitchen",
     initials: "HC",
     country: "United Kingdom",
     vetted: true,

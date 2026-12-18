@@ -7,6 +7,7 @@ import { AccountDialog, PlaceholderDialog } from "./Dialogs";
 import { Header } from "./Header";
 import { IdentityCard } from "./Identity";
 import {
+  nothingToDo,
   privateNote,
   publicProjection,
   publicScopeNote,
@@ -14,7 +15,6 @@ import {
   workspaceEntries,
   type Destination,
   type Viewer,
-  type WaitingJump,
 } from "./model";
 import { homeOf, initialState, navItems, reduce } from "./navigation";
 import { placeholderCopy } from "./placeholders";
@@ -104,12 +104,6 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
     if (leave?.(to, returnTo, state.preview ? "public" : snapshot.viewer)) return;
     dispatch({ type: "open", to, returnTo });
   };
-  const onJump = (target: WaitingJump) => {
-    const element = byTestId(target.target);
-    if (!element) return;
-    element.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-    reveal(element, topRef.current);
-  };
   const signIn = () =>
     void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
   const placeholder = state.placeholder;
@@ -178,7 +172,8 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           canPreview={participant && !state.preview}
           jump={jump}
           onPreview={() => dispatch({ type: "preview", open: true })}
-          onJump={onJump}
+          nothingToDo={nothingToDo(view)}
+          onJump={(target) => open(target.opens, testIds.ngoWaitingJump)}
         />
         <div
           className={cn(
@@ -203,12 +198,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
             <NeedSection view={view} phone={phone} onOpen={open} />
             <RequirementsSection view={view} phone={phone} />
-            <FilesSection
-              view={view}
-              phone={phone}
-              advice={view.workspaces?.role === "ngo-admin"}
-              onOpen={open}
-            />
+            <FilesSection view={view} phone={phone} onOpen={open} />
           </div>
         </div>
       </main>

@@ -38,7 +38,6 @@ export type ProjectIdentity = {
   readonly title: string;
   readonly ngo: {
     readonly name: string;
-    readonly shortName: string;
     readonly initials: string;
     readonly country: string;
     readonly vetted: boolean;
@@ -122,7 +121,7 @@ function plural(count: number, one: string, many: string): string {
 
 export const STATUS_LABEL: Readonly<Record<Stage, string>> = {
   looking: "Looking for a volunteer",
-  prd: "Writing the requirements (PRD)",
+  prd: "Writing the requirements",
   design: "Designing the screens",
 };
 
@@ -150,7 +149,7 @@ export function stageSteps(view: ProjectPageView): StageStep[] {
     {
       key: "discovery",
       label: "Planning chat",
-      note: `The ${project.ngo.shortName} and the AI wrote the brief.`,
+      note: `${project.ngo.name} and the AI wrote the brief.`,
     },
     volunteer
       ? {
@@ -165,8 +164,8 @@ export function stageSteps(view: ProjectPageView): StageStep[] {
         },
     {
       key: "prd",
-      label: "Requirements (PRD)",
-      note: `The volunteer and the ${project.ngo.shortName} agree what the tool must do.`,
+      label: "Requirements",
+      note: `The volunteer and ${project.ngo.name} agree what the tool must do.`,
     },
     { key: "design", label: "UI Design", note: "Each screen is shown and signed off." },
     {
@@ -217,7 +216,7 @@ export type Destination =
 
 function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEntry {
   const ngo = ws.role === "ngo-admin";
-  const base = { key: "prd", title: "Requirements (PRD)" } as const;
+  const base = { key: "prd", title: "Requirements" } as const;
   const prd = ws.prd;
   switch (prd.state) {
     case "not-started":
@@ -232,7 +231,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
       const agreed = `${prd.topicsAgreed} of ${prd.topicsTotal} topics are agreed.`;
       const waits = prd.waiting;
       const line = ngo
-        ? `The PRD is the list of what the tool must do. ${agreed} ${
+        ? `The requirements are the list of what the tool must do. ${agreed} ${
             waits
               ? `${volunteer} asked you ${plural(waits.count, "question", "questions")} that wait for your answer, the first one ${ageWords(waits.oldestAskedAt, asOf)}.`
               : "No question waits for your answer now."
@@ -241,7 +240,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
             waits
               ? `${waits.count} of your questions ${waits.count === 1 ? "waits" : "wait"} for ${ws.adminName}, the first one ${ageWords(waits.oldestAskedAt, asOf)}.`
               : `No question waits for ${ws.adminName} now.`
-          } Only you can close the PRD, when you think it is complete.`;
+          } Only you can close the requirements, when you think they are complete.`;
       const forYou = ngo && waits !== null;
       return {
         ...base,
@@ -252,7 +251,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
           kind: "open",
           label: forYou
             ? `Answer ${volunteer}'s ${plural(waits.count, "question", "questions")}`
-            : "Open the PRD workspace",
+            : "Open the requirements workspace",
           testId: "prd-workspace-open",
           opens: "prd",
           primary: true,
@@ -264,10 +263,10 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
         ...base,
         stateWord: "Closed",
         tone: "done",
-        line: `${ngo ? volunteer : "You"} closed the PRD on ${dayMonth(prd.closedAt)}. It cannot change now.`,
+        line: `${ngo ? volunteer : "You"} closed the requirements on ${dayMonth(prd.closedAt)}. They cannot change now.`,
         action: {
           kind: "open",
-          label: "Read the PRD",
+          label: "Read the requirements",
           testId: "prd-read-open",
           opens: "prd-read",
           primary: false,
@@ -286,7 +285,7 @@ function designEntry(ws: Workspaces, volunteer: string | null): WorkspaceEntry {
         ...base,
         stateWord: "Locked",
         tone: "wait",
-        line: "Opens when your volunteer closes the PRD.",
+        line: "Opens when your volunteer closes the requirements.",
         action: { kind: "none" },
       };
     const closer = ngo ? `${volunteer} closes` : "you close";
@@ -295,12 +294,12 @@ function designEntry(ws: Workspaces, volunteer: string | null): WorkspaceEntry {
       stateWord: "Locked",
       tone: "wait",
       line: ngo
-        ? `Opens when ${closer} the PRD. We email you when it opens.`
-        : `Opens when ${closer} the PRD.`,
+        ? `Opens when ${closer} the requirements. We email you when it opens.`
+        : `Opens when ${closer} the requirements.`,
       action: {
         kind: "locked",
         label: "Open UI Design",
-        reason: `UI Design is not open yet. It opens when ${closer} the PRD.`,
+        reason: `UI Design is not open yet. It opens when ${closer} the requirements.`,
       },
     };
   }
@@ -343,10 +342,7 @@ export function workspaceEntries(view: ProjectPageView, asOf: string): Workspace
   return ws.prd.state === "closed" ? [design, prd] : [prd, design];
 }
 
-export type WaitingJump = {
-  readonly text: string;
-  readonly target: "prd-workspace-open" | "design-workspace-open";
-};
+export type WaitingJump = { readonly text: string; readonly opens: "prd" | "design" };
 
 export function waitingJump(view: ProjectPageView): WaitingJump | null {
   const ws = view.workspaces;
@@ -355,28 +351,32 @@ export function waitingJump(view: ProjectPageView): WaitingJump | null {
   if (ws.design.state === "open" && ws.design.waiting)
     return {
       text: `${volunteer} is waiting for your answer about ${plural(ws.design.waiting.count, "screen", "screens")}. Answer now`,
-      target: "design-workspace-open",
+      opens: "design",
     };
   if (ws.prd.state === "open" && ws.prd.waiting)
     return {
       text: `${volunteer} is waiting for ${plural(ws.prd.waiting.count, "answer", "answers")} from you. Answer now`,
-      target: "prd-workspace-open",
+      opens: "prd",
     };
   return null;
 }
 
-export function publicScopeNote(view: ProjectPageView): string {
-  if (!view.workspaces) return "Public page";
+export function publicScopeNote(view: ProjectPageView): string | null {
+  if (!view.workspaces) return null;
   return waitingJump(view)
-    ? "Everything here is public except Your workspaces, the reminder to answer, and opening the files."
-    : "Everything here is public except Your workspaces and opening the files.";
+    ? "Anyone can see it, except Your workspaces, the reminder to answer, and opening the files."
+    : "Anyone can see it, except Your workspaces and opening the files.";
+}
+
+export function nothingToDo(view: ProjectPageView): boolean {
+  return view.workspaces?.role === "ngo-admin" && view.project.volunteer === null;
 }
 
 export function privateNote(view: ProjectPageView): string {
   const ws = view.workspaces;
   const volunteer = view.project.volunteer;
   if (!ws || !volunteer) return "Private. Only you see this part until a volunteer is matched.";
-  return `Private. Only ${ws.adminName} at the ${view.project.ngo.shortName} and ${firstName(volunteer.name)} the volunteer see this part.`;
+  return `Private. Only ${ws.adminName} at ${view.project.ngo.name} and ${firstName(volunteer.name)} the volunteer see this part.`;
 }
 
 export const PRIORITY_LABEL: Readonly<Record<Priority, string>> = {
@@ -397,6 +397,6 @@ export function mustHaveProgress(requirements: readonly Requirement[]): string {
   return `${done} of ${must.length} must-haves done`;
 }
 
-export function fileMeta(file: ReferenceFile, shortName: string): string {
-  return `${file.type} · ${sizeWords(file.sizeBytes)} · added by the ${shortName} on ${dayMonth(file.addedAt)}`;
+export function fileMeta(file: ReferenceFile, ngoName: string): string {
+  return `${file.type} · ${sizeWords(file.sizeBytes)} · added by ${ngoName} on ${dayMonth(file.addedAt)}`;
 }
