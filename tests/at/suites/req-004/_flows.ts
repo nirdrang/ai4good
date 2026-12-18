@@ -163,9 +163,9 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
   const freeAt = label.indexOf('free replies');
-  const paidAt = label.indexOf('paid fuel');
+  const creditAt = label.indexOf('credit from ai4good');
   expect(freeAt, 'the bar names free replies').toBeGreaterThanOrEqual(0);
-  expect(paidAt, 'the bar names paid fuel after free replies').toBeGreaterThan(freeAt);
+  expect(creditAt, 'the bar names the credit from ai4good after free replies').toBeGreaterThan(freeAt);
   expect(usage, 'the values line names Free today').toContain('Free today');
   expect(usage, 'the values line names the credit from ai4good').toContain('Credit from ai4good');
   const form = await screen.composer.formText();

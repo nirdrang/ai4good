@@ -668,7 +668,7 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
     bar: {
       free: freeFill(usage),
       fuel: fuelFill(usage),
-      label: `${freeTitle} ${freeCount}. Paid fuel ${fuel}.`,
+      label: `${freeTitle} ${freeCount}. Credit from ai4good ${fuel}.`,
       freeTone,
       fuelTone: usage.nextReply === "free" ? freeTone : fuelTone,
     },
