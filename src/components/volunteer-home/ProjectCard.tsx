@@ -9,6 +9,7 @@ import {
   oldestWaiting,
   questionsSummary,
   stepText,
+  readAnswersLabel,
   unreadLabel,
   type AssignedProject,
 } from "./model";
@@ -69,10 +70,10 @@ export function ProjectCard(props: {
       type="button"
       variant={design ? "outline" : "default"}
       data-testid={testIds.projectOpenPrd}
-      onClick={open(design ? "prd-read" : "prd-workspace")}
+      onClick={open(design ? "prd-read" : unread > 0 ? "prd-answers" : "prd-workspace")}
       className={cn(design ? cn(OUTLINE, "h-12 text-base") : MAIN, width)}
     >
-      {design ? "Read the PRD" : "Open the PRD workspace"}
+      {design ? "Read the PRD" : unread > 0 ? readAnswersLabel(unread) : "Open the PRD workspace"}
     </Button>
   );
   return (

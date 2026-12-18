@@ -157,6 +157,10 @@ export function oldestWaiting(project: AssignedProject): { lead: string; text: s
   };
 }
 
+export function readAnswersLabel(unread: number): string {
+  return unread === 1 ? "Read the new answer" : `Read the ${unread} new answers`;
+}
+
 export function unreadLabel(unread: number): string {
   return plural(unread, "unread answer", "unread answers");
 }

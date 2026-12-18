@@ -291,6 +291,10 @@ atTest(
           expect(await screen.text(testIds.projectUnreadBadge)).toBe("2 unread answers");
           const badge = await page.box(id(testIds.projectUnreadBadge));
           expect(badge?.height, `${viewport}: the badge height`).toBe(screen.phone ? 44 : 32);
+          expect(
+            await screen.text(testIds.projectOpenPrd),
+            `${viewport}: the main button leads to the new answers`,
+          ).toBe("Read the 2 new answers");
 
           await screen.opensPlaceholder(
             id(testIds.projectUnreadBadge),
@@ -324,6 +328,10 @@ atTest(
           ).toBe("No unread answers · 2 questions still waiting for the NGO. 2 of 4 answered.");
           expect(await page.count(id(testIds.projectUnreadBadge))).toBe(0);
           expect(await page.count(id(testIds.projectNgoAnswersOpen))).toBe(0);
+          expect(
+            await screen.text(testIds.projectOpenPrd),
+            `${viewport}: with nothing unread the main button opens the workspace`,
+          ).toBe("Open the PRD workspace");
           expect(await screen.text(testIds.projectNgoQuestionWaiting)).toContain(
             OLDEST_WAITING.text,
           );
