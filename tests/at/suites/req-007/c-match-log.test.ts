@@ -1,12 +1,11 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
-import { authPost, functionPost, functionPostRaw, restGet, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
-import { testOpening } from '../../harness/discovery-topic-plan.ts';
+import { functionPost, functionPostRaw, restGet, stackFromEnv } from '../../harness/live-stack.ts';
+import { bearer, seedProject } from './_match.ts';
 import { matchLogAnswer } from '../../../../supabase/functions/_shared/match-log.ts';
 import { VOLUNTEER_TERMS_VERSION } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 
-const PASSWORD = 'correct horse battery staple';
 const UNBUILT_KINDS = 'expired and released have no producer yet: expiry waits for the invitation wiring, release for the release requirement.';
 const EVENT = {
   match_id: '3b8e1f62-2c4d-4e7a-9f10-5a6b7c8d9e01', project_id: '7c2d9e41-8a3b-4c5d-8e6f-1a2b3c4d5e6f',
@@ -14,35 +13,13 @@ const EVENT = {
   actor_id: '0f1d6a2e-6d1c-4a3b-9a7e-2c5b8d4f1a91', occurred_at: '2026-12-17T07:00:00+00:00',
 };
 
-async function bearer(stack: Stack, email: string): Promise<string> {
-  const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: PASSWORD });
-  if (login.status !== 200) throw new Error(`signing ${email} in answered ${login.status}`);
-  return String(login.json.access_token);
-}
-
-async function seedConfirmedProject(stack: Stack, needs: NeedsSut, email: string) {
-  const ngo = await needs.provisionNgo(email, { emailVerified: true });
-  const started = await needs.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Kitchen volunteer rota', description: 'Coordinate volunteers across three community kitchens.' });
-  if (!started.ok) throw new Error(started.reason);
-  const projectId = started.need.projectId;
-  const sql = sqlClient(stack);
-  try {
-    const document = JSON.stringify(testOpening(started.need.description!).document);
-    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-      values (${projectId}::uuid, 1, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
-    await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
-      values (${projectId}::uuid, 1, ${ngo.accountId}::uuid, 'Maya Levi', clock_timestamp(), '[]'::jsonb)`;
-  } finally { await sql.close(); }
-  return { projectId, ngoBearer: await bearer(stack, email) };
-}
-
 async function matchedWorld(open: () => Promise<{ w: { email(label: string): string }; sut: { needs: NeedsSut; organizations: { provisionPlatformAdmin(email: string): Promise<unknown> } } }>) {
   const { w, sut } = await open();
   const stack = stackFromEnv();
   const adminEmail = w.email('admin');
   await sut.organizations.provisionPlatformAdmin(adminEmail);
   const adminBearer = await bearer(stack, adminEmail);
-  const { projectId, ngoBearer } = await seedConfirmedProject(stack, sut.needs, w.email('ngo'));
+  const { projectId, ngoBearer } = await seedProject(stack, sut.needs, w.email('ngo'), true);
   const volunteerEmail = w.email('volunteer');
   const volunteer = await sut.needs.provisionVolunteer(volunteerEmail);
   const volunteerBearer = await bearer(stack, volunteerEmail);
@@ -68,7 +45,7 @@ atTest('AT-007.17', 'the admin reads every match event in the log', { timeoutMs:
     expect(accepted.status, JSON.stringify(accepted.json)).toBe(200);
 
     const { w, sut } = world;
-    const second = await seedConfirmedProject(world.stack, sut.needs, w.email('ngo-2'));
+    const second = await seedProject(world.stack, sut.needs, w.email('ngo-2'), true);
     const declinerEmail = w.email('volunteer-2');
     const decliner = await sut.needs.provisionVolunteer(declinerEmail);
     const declinerBearer = await bearer(world.stack, declinerEmail);
