@@ -70,6 +70,8 @@ import {
 import { publicProjectAnswer } from '../../../../supabase/functions/_shared/public-project.ts';
 import { decideProjectNeed } from '../../../../supabase/functions/_shared/need-intake.ts';
 import { decideVolunteerMatch, volunteerIdField } from '../../../../supabase/functions/_shared/volunteer-match.ts';
+import { decideMatchAnswer } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
+import { decideVolunteerProfile } from '../../../../supabase/functions/_shared/volunteer-profile.ts';
 import { CapabilityPending } from '../../harness/pending.ts';
 import type {
   AccountLifecycle,
@@ -1200,6 +1202,26 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
           );
           return run.ok ? { ok: true } : run;
         },
+        'answer-match': async () => {
+          if (subject.route !== 'answer-match') throw new Error('unreachable');
+          const run = runWrite(
+            { name: 'answer-match', decide: decideMatchAnswer },
+            session,
+            { matchId: subject.matchId, answer: 'decline', reason: 'no-time' },
+            null,
+          );
+          return run.ok ? { ok: true } : run;
+        },
+        'set-volunteer-profile': async () => {
+          if (subject.route !== 'set-volunteer-profile') throw new Error('unreachable');
+          const run = runWrite(
+            { name: 'set-volunteer-profile', decide: decideVolunteerProfile },
+            session,
+            { skills: subject.skills, availabilityHoursPerWeek: subject.availabilityHoursPerWeek },
+            null,
+          );
+          return run.ok ? { ok: true } : run;
+        },
       };
       return attempts[subject.route]();
     },
@@ -1241,21 +1263,18 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
           if (!organization) return { ok: true, rows: [] };
           return {
             ok: true,
-            rows: [{ project_id: project.id, project_name: project.name, organization_name: organization.name, need_stage: null }],
+            rows: [{
+              project_id: project.id, project_name: project.name, organization_name: organization.name, need_stage: null,
+              assigned_volunteer_id: null, volunteer_github_handle: null, volunteer_name: null,
+              prd_state: null, repo_url: null, complexity_tier: null, cause_labels: [],
+            }],
           };
         },
       });
       const answer = { status: result.status, body: JSON.stringify(result.body) };
       if (result.status !== 200) return { ok: false, answer };
-      return {
-        ok: true,
-        page: {
-          projectId: result.body.projectId,
-          projectName: result.body.projectName,
-          organizationName: result.body.organizationName,
-        },
-        answer,
-      };
+      const { ok: _ok, ...page } = result.body;
+      return { ok: true, page, answer };
     },
   };
 

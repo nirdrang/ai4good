@@ -254,15 +254,8 @@ export function liveTenantReads(deps: LiveTenantDeps): Pick<
       const raw = await functionPostRaw(stack, 'public-project', { projectId }, bearer);
       const outcome = functionOutcome<{ ok: true } & PublicProjectView>(raw);
       if (!outcome.ok) return { ok: false, answer: outcome.answer };
-      return {
-        ok: true,
-        page: {
-          projectId: outcome.value.projectId,
-          projectName: outcome.value.projectName,
-          organizationName: outcome.value.organizationName,
-        },
-        answer: outcome.answer,
-      };
+      const { ok: _ok, ...page } = outcome.value;
+      return { ok: true, page, answer: outcome.answer };
     },
 
     tenantTableFacts: async (): Promise<TenantCatalogFacts> => {

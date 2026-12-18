@@ -4,6 +4,7 @@ import { SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import type { DiscoveryPage } from './_screen.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { KEY_TOPICS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 
 export async function fileReady(screen: DiscoveryPage, name: string): Promise<void> {
   if (!screen.backend) throw new Error('A backend file check needs the real route.');
@@ -367,8 +368,8 @@ export async function expectChangeReopensDiscovery(
   await screen.review.finish();
   if (screen.backend) expect((await screen.backend.read()).confirmation?.revision).toBe(given.revision);
   else {
-    await eventually('the sidebar shows Discovery done', () => screen.steps.done('Discovery'), (done) => done);
-    expect(await screen.steps.done('Discovery review'), 'the sidebar shows Discovery review done').toBe(true);
+    await eventually('the sidebar shows Planning chat done', () => screen.steps.done('Planning chat'), (done) => done);
+    expect(await screen.steps.done('Review'), 'the sidebar shows Review done').toBe(true);
   }
   const calls = await screen.modelCalls();
   await screen.review.back();
@@ -430,8 +431,8 @@ export async function expectChangeReopensDiscovery(
   expect(await screen.review.finishDisabled(), 'Finish Discovery needs the acknowledgments again').toBe(true);
   if (screen.backend) expect((await screen.backend.read()).confirmation).toBeNull();
   else {
-    await eventually('a change removes the Discovery check', () => screen.steps.done('Discovery'), (done) => done === false);
-    expect(await screen.steps.done('Discovery review'), 'a change removes the Discovery review check').toBe(false);
+    await eventually('a change removes the Planning chat check', () => screen.steps.done('Planning chat'), (done) => done === false);
+    expect(await screen.steps.done('Review'), 'a change removes the Review check').toBe(false);
   }
 }
 
@@ -459,6 +460,10 @@ export async function expectDocument(
   for (let index = 0; index < given.open.length; index += 1) {
     const item = given.open[index];
     expect(text, `${item.title} stays in the document`).toContain(item.title);
+    if (screen.backend && KEY_TOPICS.some((topic) => topic.title === item.title)) {
+      expect(text, `the real server confirms only with ${item.title} agreed`).not.toContain(`${item.title}. ${openImportance[index]}`);
+      continue;
+    }
     expect(text, `${item.title} keeps ${openImportance[index]}`).toContain(`${item.title}. ${openImportance[index]}. ${item.why}`);
   }
   for (const file of given.files) {
@@ -472,7 +477,8 @@ export async function expectDocument(
       for (const fact of file.facts) expect(text, `${file.name} keeps what the AI took`).toContain(fact);
     }
   }
-  expect(text, `the document explains Tier ${given.tier}`).toContain(`Tier ${given.tier}`);
+  expect(text, 'the document explains the data in plain words').toContain(TEXT.dataTier[given.tier]);
+  expect(text, 'the document never says Tier').not.toContain('Tier');
   if (given.tier === 2) expect(text, 'Tier 2 says sample data only').toContain('sample data only');
   else expect(text, 'Tier 1 does not say sample data only').not.toContain('sample data only');
   expect(text, 'the fit verdict says a staff member can look after this tool by chat').toContain(

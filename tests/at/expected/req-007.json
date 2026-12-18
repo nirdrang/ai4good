@@ -3,20 +3,19 @@
   "tiers": {
     "loop": {
       "green": [
-        "AT-007.01",
         "AT-007.09",
-        "AT-007.10"
+        "AT-007.10",
+        "AT-007.02",
+        "AT-007.31",
+        "AT-007.11",
+        "AT-007.12",
+        "AT-007.13",
+        "AT-007.16",
+        "AT-007.18",
+        "AT-007.01"
       ],
       "red": {
-        "AT-007.02": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.03": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.31": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -36,18 +35,6 @@
           "kind": "pending",
           "phase": "sut-missing"
         },
-        "AT-007.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.12": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.13": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.14": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -56,15 +43,7 @@
           "kind": "pending",
           "phase": "sut-missing"
         },
-        "AT-007.16": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.17": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.18": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -169,7 +148,14 @@
     "integration": {
       "green": [
         "AT-007.09",
-        "AT-007.10"
+        "AT-007.10",
+        "AT-007.02",
+        "AT-007.31",
+        "AT-007.11",
+        "AT-007.12",
+        "AT-007.13",
+        "AT-007.16",
+        "AT-007.18"
       ],
       "red": {
         "AT-007.01": {
@@ -178,15 +164,7 @@
             "vendors.github-public-statistics"
           ]
         },
-        "AT-007.02": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.03": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.31": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -206,18 +184,6 @@
           "kind": "pending",
           "phase": "sut-missing"
         },
-        "AT-007.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.12": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.13": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.14": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -226,15 +192,7 @@
           "kind": "pending",
           "phase": "sut-missing"
         },
-        "AT-007.16": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.17": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.18": {
           "kind": "pending",
           "phase": "sut-missing"
         },
