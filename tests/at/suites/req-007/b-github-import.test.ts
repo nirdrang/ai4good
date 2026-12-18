@@ -1,71 +1,78 @@
 import { expect } from 'vitest';
-import { atTest } from './_bind.ts';
-import { CapabilityPending } from '../../harness/pending.ts';
+import { atTest, AtPending } from './_bind.ts';
+import { githubFixtureFetch, PRIVATE_MIX_HANDLE } from '../../harness/github-fixture.ts';
+import { authPost, followLink, functionPost, sqlClient, stackFromEnv, verifyLinksFor } from '../../harness/live-stack.ts';
+import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { readPublicGithubStats } from '../../../../supabase/functions/_shared/github/public-stats.ts';
+import { PASSWORD } from './_match.ts';
 
 const API = 'https://github.fixture.test';
-const HANDLE = 'mira-okafor';
-const NOW = new Date('2026-12-12T12:00:00Z');
-
-function daysAgo(days: number): string {
-  return new Date(NOW.getTime() - days * 86_400_000).toISOString();
-}
-
-const USER = {
-  login: HANDLE,
-  public_repos: 4,
-  total_private_repos: 9,
-  owned_private_repos: 9,
-  private_gists: 3,
+const PUBLIC_ONLY = {
+  topLanguages: ['TypeScript', 'Python'],
+  repositoryCount: 4,
+  contributionSummary: '2 public GitHub activities in the last 90 days',
 };
 
-const REPOS = [
-  { name: 'shelter-api', private: false, visibility: 'public', fork: false, language: 'TypeScript', pushed_at: daysAgo(2) },
-  { name: 'shelter-web', private: false, visibility: 'public', fork: false, language: 'TypeScript', pushed_at: daysAgo(20) },
-  { name: 'flood-model', private: false, visibility: 'public', fork: false, language: 'Python', pushed_at: daysAgo(40) },
-  { name: 'forked-parser', private: false, visibility: 'public', fork: true, language: 'Rust', pushed_at: daysAgo(1) },
-  ...['ledger', 'payroll', 'crm', 'billing', 'reports'].map((name, index) => ({
-    name: `client-${name}`, private: true, visibility: 'private', fork: false, language: 'Haskell', pushed_at: daysAgo(index),
-  })),
-  { name: 'client-infra', private: true, visibility: 'internal', fork: false, language: 'Go', pushed_at: daysAgo(3) },
-];
-
-const EVENTS = [
-  { type: 'PushEvent', public: true, created_at: daysAgo(1) },
-  { type: 'PullRequestEvent', public: true, created_at: daysAgo(30) },
-  { type: 'PushEvent', public: false, created_at: daysAgo(1) },
-  { type: 'PushEvent', public: false, created_at: daysAgo(2) },
-  { type: 'IssuesEvent', public: false, created_at: daysAgo(3) },
-  { type: 'PushEvent', public: true, created_at: daysAgo(120) },
-];
-
-atTest('AT-007.01', 'GitHub profile import is public only', {
+atTest('AT-007.01', 'GitHub profile import is public only', { timeoutMs: { integration: 120_000 } }, {
   loop: async ({ open }) => {
     await open();
     const requested: string[] = [];
-    const fixture = async (url: string) => {
-      requested.push(url);
-      const path = new URL(url).pathname;
-      const body = path === `/users/${HANDLE}` ? USER
-        : path === `/users/${HANDLE}/repos` ? REPOS
-          : path === `/users/${HANDLE}/events/public` ? EVENTS
-            : null;
-      return new Response(JSON.stringify(body ?? { message: 'Not Found' }), { status: body === null ? 404 : 200 });
-    };
-
-    const read = await readPublicGithubStats({ handle: HANDLE, fetch: fixture, token: null, apiBase: API, now: NOW });
+    const read = await readPublicGithubStats({
+      handle: PRIVATE_MIX_HANDLE,
+      fetch: (url) => { requested.push(url); return githubFixtureFetch(url); },
+      token: null,
+      apiBase: API,
+    });
 
     expect(read, 'the import failed against the fixture account').toMatchObject({ ok: true });
     if (!read.ok) return;
-    expect(read.stats.topLanguages, 'a private or forked repository language reached the top languages').toEqual(['TypeScript', 'Python']);
-    expect(read.stats.repositoryCount, 'the repository count is not the public-only count').toBe(USER.public_repos);
-    expect(read.stats.contributionSummary, 'private or out-of-window activity reached the contribution summary')
-      .toBe('2 public GitHub activities in the last 90 days');
-    expect(requested.every((url) => url.startsWith(`${API}/users/${HANDLE}`)), 'the import read something other than the public user endpoints')
+    expect(read.stats, 'private, forked or out-of-window data reached the import').toEqual(PUBLIC_ONLY);
+    expect(requested.every((url) => url.startsWith(`${API}/users/${PRIVATE_MIX_HANDLE}`)), 'the import read something other than the public user endpoints')
       .toBe(true);
   },
-  default: async ({ open }) => {
-    await open();
-    throw new CapabilityPending(['vendors.github-public-statistics']);
+  integration: async ({ open }) => {
+    const { w } = await open();
+    const stack = stackFromEnv();
+    const email = w.email('github-import');
+    const signup = await authPost(stack, '/auth/v1/signup', { email, password: PASSWORD });
+    expect(signup.status, JSON.stringify(signup.json)).toBeLessThan(400);
+    const link = (await verifyLinksFor(stack, email, 'signup'))[0];
+    expect(link, `no confirmation email for ${email}`).toBeDefined();
+    expect((await followLink(link!)).status).toBeLessThan(400);
+    const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email, password: PASSWORD });
+    const token = String(login.json.access_token ?? '');
+    expect(token, 'the confirmed volunteer could not sign in').not.toBe('');
+    const accountId = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')).sub as string;
+
+    const sql = sqlClient(stack);
+    try {
+      await sql`insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+        values (${crypto.randomUUID()}::uuid, ${PRIVATE_MIX_HANDLE}, ${accountId}::uuid,
+          ${JSON.stringify({ sub: PRIVATE_MIX_HANDLE, user_name: PRIVATE_MIX_HANDLE, provider_id: PRIVATE_MIX_HANDLE })}::text::jsonb,
+          'github', now(), now(), now())`;
+      const completion = await functionPost(stack, 'complete-signup', {
+        accountType: 'volunteer',
+        acknowledgmentTextVersion: 'tos-2026-01+promise-2026-01',
+        signerName: 'Mira Okafor',
+        signerTitle: 'Volunteer',
+        authorityAttestation: ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement,
+      }, token, '203.0.113.7');
+      expect(completion, JSON.stringify(completion.json)).toMatchObject({ status: 200, json: { ok: true } });
+
+      const rows = await sql`select github_handle, top_languages, repository_count, contribution_summary
+        from public.volunteer_profiles where account_id = ${accountId}::uuid` as {
+        github_handle: string; top_languages: string[]; repository_count: number; contribution_summary: string;
+      }[];
+      expect(rows.length, 'the linked completion stored no volunteer profile').toBe(1);
+      expect({
+        handle: rows[0].github_handle,
+        topLanguages: rows[0].top_languages,
+        repositoryCount: Number(rows[0].repository_count),
+        contributionSummary: rows[0].contribution_summary,
+      }, 'private, forked or out-of-window data reached the stored profile').toEqual({ handle: PRIVATE_MIX_HANDLE, ...PUBLIC_ONLY });
+    } finally {
+      await sql.close();
+    }
   },
+  default: async () => { throw new AtPending('AT-007.01', 'sut-missing', 'The drill stack has not been configured.'); },
 });

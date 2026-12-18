@@ -56,7 +56,7 @@ import {
   type OrganizationDiscoveryArgs,
 } from '../../../../supabase/functions/_shared/discovery-switch.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
-import { fixtureGithubStatsFor } from './_github-stats.ts';
+import { fixtureGithubStatsFor } from '../../harness/github-fixture.ts';
 import {
   discoveryMessageAllowed,
   emailVerifiedFromUser,

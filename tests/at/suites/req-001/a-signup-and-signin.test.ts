@@ -2,7 +2,7 @@ import { describe, expect } from 'vitest';
 import { atTest } from './_bind.ts';
 import { at00101, at00105, at00106, at00107, at00141 } from './_integration.ts';
 import { identityPermanenceProblems } from './_policy-scan.ts';
-import { fixtureGithubStatsFor } from './_github-stats.ts';
+import { fixtureGithubStatsFor } from '../../harness/github-fixture.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 
 const TEXT_VERSION = 'tos-2026-01+promise-2026-01';

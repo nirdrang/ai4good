@@ -155,15 +155,10 @@
         "AT-007.12",
         "AT-007.13",
         "AT-007.16",
-        "AT-007.18"
+        "AT-007.18",
+        "AT-007.01"
       ],
       "red": {
-        "AT-007.01": {
-          "kind": "capability-pending",
-          "capabilities": [
-            "vendors.github-public-statistics"
-          ]
-        },
         "AT-007.03": {
           "kind": "pending",
           "phase": "sut-missing"
