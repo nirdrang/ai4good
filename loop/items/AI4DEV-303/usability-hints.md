@@ -14,5 +14,5 @@ The founder answers each hint. Two lanes: Codex as Priya (phone, wary of hidden 
 10. Use one name for the terms: the dialog says "Before your first project", the link says "Read the volunteer terms" (Aisha). **Nir 2026-12-18: a. Built: every terms dialog is headed "Volunteer terms"; the subtitle says "Before your first project" or "They changed since you agreed".**
 11. Say what to write when stepping back after accepting, beside "Contact the ai4good team" (Aisha). **Nir 2026-12-18: none; "We don't need this for pilot". Built (d116): the started view has no step-back block. 12: b (coordinator call, no change).**
 12. One label for the placeholder Back button: "Back to the project" and "Back to the invitation" both return to this screen (Aisha).
-13. Put "work at your own pace, you pay nothing, you can step back" beside Accept on the phone (Priya).
-14. A "Reference files" jump link near "Open the PRD workspace" on the started page (Priya).
+13. Put "work at your own pace, you pay nothing, you can step back" beside Accept on the phone (Priya). **Persona panel 2026-12-18 (Nir's rule): b, keep it in the page. Vote 2-0 (agy gemini-4-neon-high, Claude opus); Codex lane signed out (token revoked).**
+14. A "Reference files" jump link near "Open the PRD workspace" on the started page (Priya). **Persona panel 2026-12-18: b, Reference files above the brief once started. Vote 2-0 (agy, Claude); Codex signed out.**

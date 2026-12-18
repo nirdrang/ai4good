@@ -409,7 +409,6 @@ function Brief({
         </div>
       ) : null}
       {terms}
-      {match.kind === "started" ? <Files files={match.files} ngo={ngo} onOpen={onOpen} /> : null}
     </section>
   );
 }
@@ -425,7 +424,7 @@ function Files({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-base font-bold leading-6">Reference files</h3>
+      <h2 className="text-xl font-bold leading-7">Reference files</h2>
       <ul data-testid={testIds.referenceFileList} className="flex flex-col gap-2">
         {files.map((file) => (
           <li
@@ -560,16 +559,21 @@ export function InvitationView(props: ViewProps) {
             phone ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-7"
           }
         >
-          <Brief
-            invitation={invitation}
-            match={match}
-            onOpen={onOpen}
-            terms={
-              match.kind === "invited" && phone ? (
-                <ReadTermsButton saving={props.saving} onReadTerms={props.onReadTerms} />
-              ) : null
-            }
-          />
+          <div className="flex min-w-0 flex-col gap-4">
+            {match.kind === "started" ? (
+              <Files files={match.files} ngo={invitation.ngoShortName} onOpen={onOpen} />
+            ) : null}
+            <Brief
+              invitation={invitation}
+              match={match}
+              onOpen={onOpen}
+              terms={
+                match.kind === "invited" && phone ? (
+                  <ReadTermsButton saving={props.saving} onReadTerms={props.onReadTerms} />
+                ) : null
+              }
+            />
+          </div>
           <aside className={cn("flex flex-col gap-3.5", !phone && "sticky top-4")}>
             {match.kind === "invited" && !phone ? (
               <ConsentActions
