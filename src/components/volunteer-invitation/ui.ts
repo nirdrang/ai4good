@@ -15,5 +15,7 @@ export const CARD = "rounded-xl border border-border bg-card text-card-foregroun
 
 export const ERROR = "text-[15px] font-semibold leading-[22px] text-destructive";
 
+export const ANSWER_NOT_SAVED = "Your answer was not saved. Check the invitation and try again.";
+
 export const HEADING_FOCUS =
   "outline-none focus-visible:rounded-[4px] focus-visible:ring-2 focus-visible:ring-actor-dev/50 focus-visible:ring-offset-4";

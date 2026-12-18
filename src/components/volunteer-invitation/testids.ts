@@ -4,6 +4,7 @@ export const testIds = {
   accountClose: "account-close",
   accountDialog: "account-dialog",
   accountSignOut: "account-sign-out",
+  answerError: "answer-error",
   briefFilesLocked: "brief-files-locked",
   brief: "brief",
   briefOpenQuestion: "brief-open-question",

@@ -15,7 +15,7 @@ import {
   type DeclineReason,
 } from "./model";
 import { testIds } from "./testids";
-import { DANGER, ERROR, FOCUS, SECONDARY } from "./ui";
+import { ANSWER_NOT_SAVED, DANGER, ERROR, FOCUS, SECONDARY } from "./ui";
 
 export type DeclineDialogProps = {
   phone: boolean;
@@ -23,6 +23,7 @@ export type DeclineDialogProps = {
   ngoShortName: string;
   draft: DeclineDraft;
   kept: boolean;
+  failed: boolean;
   saving: boolean;
   onReason: (reason: DeclineReason) => void;
   onNote: (note: string) => void;
@@ -164,6 +165,11 @@ export function DeclineDialog(props: DeclineDialogProps) {
       >
         {textLength(draft.note)} of {NOTE_MAX} characters
       </span>
+      {props.failed ? (
+        <span data-testid={testIds.answerError} role="alert" className={ERROR}>
+          {ANSWER_NOT_SAVED}
+        </span>
+      ) : null}
       <div className={cn("flex gap-2.5", props.phone ? "flex-col" : "flex-wrap")}>
         <Button
           type="button"
