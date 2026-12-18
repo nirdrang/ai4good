@@ -240,9 +240,11 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
           container={root}
           ngoShortName={ready.invitation.ngoShortName}
           draft={state.decline}
+          kept={state.dialog.kind === "decline" && state.dialog.kept}
           saving={saving !== null}
           onReason={(reason) => dispatch({ type: "pick-reason", reason })}
           onNote={(note) => dispatch({ type: "note", note })}
+          onClear={() => dispatch({ type: "clear-decline" })}
           onSubmit={decline}
           onClose={() => dispatch({ type: "close-dialog" })}
         />

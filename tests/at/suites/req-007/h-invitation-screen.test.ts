@@ -383,6 +383,10 @@ atTest("AT-007.39", "leaving the decline records nothing", UI, {
         const page = screen.page;
         const skills = "My skills do not fit this project";
         await openDecline(screen);
+        expect(
+          await page.count(id(testIds.declineDraftKept)),
+          "a first opening has no kept draft",
+        ).toBe(0);
         await page.click(reason(skills));
         await page.fill(id(testIds.declineNote), "Mostly mobile work.");
         await page.click(id(testIds.declineCancelButton));
@@ -404,6 +408,17 @@ atTest("AT-007.39", "leaving the decline records nothing", UI, {
         await openDecline(screen);
         expect(await checked(screen, radio(skills))).toBe("true");
         expect(await page.value(id(testIds.declineNote))).toBe("Mostly mobile work.");
+        expect(await page.text(id(testIds.declineDraftKept))).toContain(
+          "We kept your draft from before.",
+        );
+        await page.click(id(testIds.declineDraftClear));
+        expect(await checked(screen, radio(skills)), "Clear empties the reason").toBe("false");
+        expect(await page.value(id(testIds.declineNote)), "Clear empties the note").toBe("");
+        expect(await page.count(id(testIds.declineDraftKept)), "the kept line goes").toBe(0);
+        await screen.isFocused(
+          radio("I do not have time right now"),
+          "focus moves to the first reason",
+        );
         expect(await screen.calls(), "nothing is recorded").toEqual([]);
         expect(await status(screen)).toBe("Invitation · waiting for your answer");
       },

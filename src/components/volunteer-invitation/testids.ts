@@ -15,6 +15,8 @@ export const testIds = {
   declineCancelButton: "decline-cancel-button",
   declineDialog: "decline-dialog",
   declineError: "decline-error",
+  declineDraftClear: "decline-draft-clear",
+  declineDraftKept: "decline-draft-kept",
   declineNote: "decline-note",
   declineNoteCount: "decline-note-count",
   declineNoteError: "decline-note-error",

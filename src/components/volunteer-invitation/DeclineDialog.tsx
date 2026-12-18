@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -21,15 +22,25 @@ export type DeclineDialogProps = {
   container: HTMLElement | null;
   ngoShortName: string;
   draft: DeclineDraft;
+  kept: boolean;
   saving: boolean;
   onReason: (reason: DeclineReason) => void;
   onNote: (note: string) => void;
+  onClear: () => void;
   onSubmit: () => void;
   onClose: () => void;
 };
 
 export function DeclineDialog(props: DeclineDialogProps) {
   const { draft, saving } = props;
+  const wasKept = useRef(props.kept);
+  useEffect(() => {
+    if (wasKept.current && !props.kept)
+      document
+        .querySelector<HTMLElement>(`[data-testid="${testIds.declineReason}"] [role="radio"]`)
+        ?.focus();
+    wasKept.current = props.kept;
+  }, [props.kept]);
   const problems = declineProblems(draft);
   const reasonError = draft.tried ? problems.reason : null;
   const noteError = draft.tried ? problems.note : null;
@@ -54,6 +65,24 @@ export function DeclineDialog(props: DeclineDialogProps) {
         <strong className="text-foreground">You cannot undo a decline.</strong> You can still mark
         interest in other projects.
       </p>
+      {props.kept ? (
+        <p
+          data-testid={testIds.declineDraftKept}
+          className="flex flex-wrap items-center gap-x-2 text-[15px] leading-[22px] text-foreground/80"
+        >
+          We kept your draft from before.
+          <Button
+            type="button"
+            variant="link"
+            data-testid={testIds.declineDraftClear}
+            disabled={saving}
+            onClick={props.onClear}
+            className={cn("min-h-11 px-1 text-[15px] font-semibold underline", FOCUS)}
+          >
+            Clear
+          </Button>
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2">
         <span id="decline-legend" className="mb-1.5 text-[15px] font-semibold">
           Why are you declining?

@@ -11,7 +11,7 @@ export type Dialog =
       readonly ticked: boolean;
       readonly tried: boolean;
     }
-  | { readonly kind: "decline" }
+  | { readonly kind: "decline"; readonly kept: boolean }
   | { readonly kind: "account" };
 
 export type Saving = null | "accept" | "decline";
@@ -56,6 +56,7 @@ export type ScreenEvent =
   | { readonly type: "terms-refused" }
   | { readonly type: "pick-reason"; readonly reason: DeclineReason }
   | { readonly type: "note"; readonly note: string }
+  | { readonly type: "clear-decline" }
   | { readonly type: "decline-refused"; readonly focus: TestId }
   | { readonly type: "saving"; readonly saving: "accept" | "decline" }
   | { readonly type: "saved"; readonly match: MatchState }
@@ -129,7 +130,10 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "open-terms":
       return open(state, { kind: "terms", mode: event.mode, ticked: false, tried: false });
     case "open-decline":
-      return open(state, { kind: "decline" });
+      return open(state, {
+        kind: "decline",
+        kept: state.decline.reason !== null || state.decline.note !== "",
+      });
     case "open-account":
       return open(state, { kind: "account" });
     case "close-dialog":
@@ -151,6 +155,13 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "note":
       if (state.saving) return state;
       return { ...state, decline: { ...state.decline, note: clipNote(event.note) } };
+    case "clear-decline":
+      if (state.saving || state.dialog.kind !== "decline") return state;
+      return {
+        ...state,
+        dialog: { kind: "decline", kept: false },
+        decline: { reason: null, note: "", tried: false },
+      };
     case "decline-refused":
       return {
         ...state,
