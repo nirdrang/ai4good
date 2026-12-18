@@ -479,6 +479,11 @@ atTest(
         "This page is public. Anyone can see it, except Your workspaces and opening the files.",
       );
     });
+    await withPage(ctx, { scenario: "ngo-looking", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.publicScopeNote), "NGO before a match: scope note").toBe(
+        "This page is public. Anyone can see it, except Your workspaces, the note that there is nothing to do now, and opening the files.",
+      );
+    });
   },
 );
 

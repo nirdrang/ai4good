@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { firstName, STATUS_LABEL, type ProjectPageView, type WaitingJump } from "./model";
+import { STATUS_LABEL, volunteerConsent, type ProjectPageView, type WaitingJump } from "./model";
 import { testIds } from "./testids";
 import { CARD, CHIP, FOCUS, SMALL, TONE } from "./ui";
 
@@ -129,7 +129,7 @@ export function IdentityCard(props: {
               data-testid={testIds.projectVolunteerConsent}
               className="m-0 text-xs leading-4 text-muted-foreground"
             >
-              {firstName(project.volunteer.name)} agreed to show this name and GitHub name here.
+              {volunteerConsent(project.volunteer)}
             </dd>
           ) : null}
         </div>

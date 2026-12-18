@@ -363,9 +363,21 @@ export function waitingJump(view: ProjectPageView): WaitingJump | null {
 
 export function publicScopeNote(view: ProjectPageView): string | null {
   if (!view.workspaces) return null;
-  return waitingJump(view)
-    ? "Anyone can see it, except Your workspaces, the reminder to answer, and opening the files."
-    : "Anyone can see it, except Your workspaces and opening the files.";
+  const parts = [
+    "Your workspaces",
+    ...(waitingJump(view) ? ["the reminder to answer"] : []),
+    ...(nothingToDo(view) ? ["the note that there is nothing to do now"] : []),
+    ...(view.files.length > 0 ? ["opening the files"] : []),
+  ];
+  const listed =
+    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")}${parts.length > 2 ? "," : ""} and ${parts.at(-1)}`;
+  return `Anyone can see it, except ${listed}.`;
+}
+
+export function volunteerConsent(volunteer: { name: string; github: string }): string {
+  return volunteer.name === volunteer.github
+    ? `${volunteer.github} agreed to show this GitHub name here.`
+    : `${firstName(volunteer.name)} agreed to show this name and GitHub name here.`;
 }
 
 export function nothingToDo(view: ProjectPageView): boolean {
