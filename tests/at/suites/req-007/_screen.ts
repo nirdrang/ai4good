@@ -270,72 +270,66 @@ async function seedInvitation(
         values (${terms.version}, ${terms.publishedOn}::date, ${JSON.stringify(INVITATION_TERMS.points)}::text::jsonb,
           ${terms.change}, ${terms.changedPointIds}::text[])`;
     }
-  } finally {
-    await sql.close();
-  }
 
-  const volunteerBearer = await bearer(stack, volunteerEmail);
-  const made = await functionPost(
-    stack,
-    "match-volunteer",
-    { projectId, volunteerId: volunteer.accountId, reason: "pilot match by the founder" },
-    adminBearer,
-  );
-  if (made.status !== 200)
-    throw new Error(`match-volunteer answered ${made.status}: ${JSON.stringify(made.json)}`);
-  const matchId = String(made.json.matchId);
+    const volunteerBearer = await bearer(stack, volunteerEmail);
+    const made = await functionPost(
+      stack,
+      "match-volunteer",
+      { projectId, volunteerId: volunteer.accountId, reason: "pilot match by the founder" },
+      adminBearer,
+    );
+    if (made.status !== 200)
+      throw new Error(`match-volunteer answered ${made.status}: ${JSON.stringify(made.json)}`);
+    const matchId = String(made.json.matchId);
 
-  const agreement = earlierAgreement(scenario);
-  const sql2 = sqlClient(stack);
-  try {
+    const agreement = earlierAgreement(scenario);
     if (agreement !== null) {
-      await sql2`insert into public.acknowledgments (account_id, kind, ip, text_version, signer_name, acknowledged_at)
+      await sql`insert into public.acknowledgments (account_id, kind, ip, text_version, signer_name, acknowledged_at)
         values (${volunteer.accountId}::uuid, 'volunteer_terms', null, ${agreement.version}, ${INVITATION_VIEWER.github},
           ${`${agreement.on}T10:00:00Z`}::timestamptz)`;
     }
     if (scenario === "invitation-expired") {
       const answerBy = INVITATION_GIVEN[scenario].invitation.answerBy;
-      await sql2`update public.volunteer_matches
+      await sql`update public.volunteer_matches
         set created_at = ${`${answerBy}T10:00:00Z`}::timestamptz - interval '7 days', answer_by = ${`${answerBy}T10:00:00Z`}::timestamptz
         where id = ${matchId}::uuid`;
     }
-  } finally {
-    await sql2.close();
-  }
-  if (scenario === "invitation-started") {
-    const accepted = await functionPost(
-      stack,
-      "answer-match",
-      { matchId, answer: "accept" },
-      volunteerBearer,
-    );
-    if (accepted.status !== 200)
-      throw new Error(`answer-match answered ${accepted.status}: ${JSON.stringify(accepted.json)}`);
-  }
+    if (scenario === "invitation-started") {
+      const accepted = await functionPost(
+        stack,
+        "answer-match",
+        { matchId, answer: "accept" },
+        volunteerBearer,
+      );
+      if (accepted.status !== 200)
+        throw new Error(
+          `answer-match answered ${accepted.status}: ${JSON.stringify(accepted.json)}`,
+        );
+    }
 
-  const sql3 = sqlClient(stack);
-  let answerBy: string;
-  let seededAt: string;
-  try {
-    const rows =
-      (await sql3`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD') as answer_by,
+    const [seeded] =
+      (await sql`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD') as answer_by,
       to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as seeded_at
       from public.volunteer_matches where id = ${matchId}::uuid`) as {
         answer_by: string;
         seeded_at: string;
       }[];
-    answerBy = rows[0]!.answer_by;
-    seededAt = rows[0]!.seeded_at;
+    const login = await authPost(stack, "/auth/v1/token?grant_type=password", {
+      email: volunteerEmail,
+      password: PASSWORD,
+    });
+    if (typeof login.json.access_token !== "string")
+      throw new Error(`signing the volunteer in answered ${login.status}`);
+    return {
+      matchId,
+      volunteerId: volunteer.accountId,
+      answerBy: seeded!.answer_by,
+      seededAt: seeded!.seeded_at,
+      session: login.json,
+    };
   } finally {
-    await sql3.close();
+    await sql.close();
   }
-  const login = await authPost(stack, "/auth/v1/token?grant_type=password", {
-    email: volunteerEmail,
-    password: PASSWORD,
-  });
-  if (typeof login.json.access_token !== "string")
-    throw new Error(`signing the volunteer in answered ${login.status}`);
-  return { matchId, volunteerId: volunteer.accountId, answerBy, seededAt, session: login.json };
 }
 
 async function removeSeededTerms(stack: Stack): Promise<void> {
@@ -449,7 +443,7 @@ function useInvitationScreens() {
         ...(stack && seed
           ? {
               storageState: (base: string) => ({
-                cookies: [] as never[],
+                cookies: [],
                 origins: [
                   {
                     origin: base,

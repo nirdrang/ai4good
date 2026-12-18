@@ -73,7 +73,7 @@ function day(value: unknown): string {
   return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
 }
 
-export function ngoShortName(organizationName: string): string {
+function ngoShortName(organizationName: string): string {
   const words = organizationName.trim().split(/\s+/);
   return (words[words.length - 1] ?? '').toLowerCase();
 }
@@ -154,7 +154,7 @@ function latestKnown(agreements: readonly Agreement[], versions: readonly Versio
   return best;
 }
 
-export function termsStanding(agreements: readonly Agreement[], versions: readonly Version[]): TermsStanding {
+function termsStanding(agreements: readonly Agreement[], versions: readonly Version[]): TermsStanding {
   const best = latestKnown(agreements, versions);
   if (best === null) return { kind: 'never' };
   const agreedOn = day(best.agreement.agreedAt);
@@ -184,8 +184,7 @@ function consentTerms(agreements: readonly Agreement[], versions: readonly Versi
   return { kind: 'earlier', agreedOn: earlier === null ? '' : day(earlier.agreement.agreedAt) };
 }
 
-function matchOf(value: Row, agreements: readonly Agreement[], versions: readonly Version[], shortName: string): InvitationMatch {
-  const match = isRecord(value.match) ? value.match : {};
+function matchOf(value: Row, match: Row, agreements: readonly Agreement[], versions: readonly Version[], shortName: string): InvitationMatch {
   switch (match.state) {
     case 'consented': {
       if (!isRecord(value.coordinator)) throw new Error('a consented invitation has no NGO signer to name as its coordinator');
@@ -255,6 +254,6 @@ export function renderVolunteerInvitation(value: unknown): VolunteerInvitation {
       fileCount: Number(row.file_count) || 0,
     },
     terms: { version: current.version, date: current.date, points: current.points },
-    match: matchOf(row, agreements, versions, shortName),
+    match: matchOf(row, match, agreements, versions, shortName),
   };
 }
