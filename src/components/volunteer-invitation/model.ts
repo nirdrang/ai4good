@@ -92,17 +92,13 @@ export const DECLINE_REASONS: readonly DeclineReason[] = [
 
 export const NOTE_MAX = 300;
 
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
 export function textLength(text: string): number {
-  return Array.from(graphemes.segment(text)).length;
+  return Array.from(text).length;
 }
 
 export function clipNote(text: string): string {
   if (textLength(text) <= NOTE_MAX) return text;
-  return Array.from(graphemes.segment(text), (part) => part.segment)
-    .slice(0, NOTE_MAX)
-    .join("");
+  return Array.from(text).slice(0, NOTE_MAX).join("");
 }
 
 export type DeclineDraft = {
