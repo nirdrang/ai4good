@@ -12,7 +12,14 @@ function InvitationPage() {
   const { matchId } = Route.useParams();
   const navigate = useNavigate();
   const port = useMemo(
-    () => volunteerInvitationPort({ matchId, onSignIn: () => void navigate({ to: "/sign-in" }) }),
+    () =>
+      volunteerInvitationPort({
+        matchId,
+        onSignIn: () =>
+          void navigate({
+            href: `/sign-in?return=${encodeURIComponent(`/invitations/${matchId}`)}`,
+          }),
+      }),
     [matchId, navigate],
   );
   return <InvitationScreen port={port} />;
