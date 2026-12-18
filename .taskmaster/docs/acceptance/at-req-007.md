@@ -75,6 +75,12 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 - **AT-007.43 (P0)** — Given any dialog of the screen (`terms-dialog`, `decline-dialog`, `account-dialog`), Then focus moves into it on opening, Tab and Shift+Tab stay inside it (a radio group is one stop), Escape or a tap outside closes it (as Not now or Keep the invitation would) except while an answer is being saved, and while an accept or a decline is being saved, `terms-submit-button`, `decline-submit-button`, `consent-accept-button` and `consent-decline-button` are disabled so one press records one answer; and at 390 px wide no page scrolls sideways and every control's tap target (for a checkbox or a radio button, its label) is at least 44 px high.
 - **AT-007.44 [retired — d115: an accepted volunteer starts at once; the NGO loads fuel before an invitation is sent, so no consented match waits for funding]**
 
+## I. Pilot fuel credit
+
+In the pilot ai4good grants an NGO a credit that is usable only as fuel inside ai4good (d117). The NGO loads fuel before an invitation is sent (d115), so the match needs fuel that exists. The credit sits on the NGO, and every project of the NGO draws on it. This is the pilot subset of the REQ-006 ledger: the Stripe top-up comes after the pilot.
+
+- **AT-007.45 (P0)** — Given a platform admin grants an NGO a pilot credit from ai4good, When the NGO's project fuel is read, Then it equals the credit, any other project of the same NGO reads the same balance, a reply spend entry lowers it by its amount, a non-admin grant, a zero or negative amount and a blank reason are refused, and a ledger row cannot be updated or deleted.
+
 ## Coverage map
 
 | REQ-007 clause | Tests |
@@ -100,3 +106,4 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 | Org removal: voluntary / AUP ("promptly" = provisional 15-min bound, founder number pending) / 24-month inactivity (boundary + persisted-access probes); reversal = AUP-path re-enable + key re-issue only | 21–24 |
 | Public listing: newest-first, exact field set, open-only (in_progress showcase → REQ-011), read-only v1 (no sort/filter/badge; mutation rejected) | 25–27, 30 [cx] |
 | Mark interest from the intake card; matching only once `open` [d96] | 32 |
+| Pilot fuel credit from ai4good: an admin grant shows as the NGO's fuel on every project, a reply spend lowers it, the ledger is append-only [d117] | 45 |
