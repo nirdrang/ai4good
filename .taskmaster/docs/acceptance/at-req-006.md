@@ -24,10 +24,10 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 - **AT-006.08 (P0)** — Given the share configuration changes from 15% to a sentinel value mid-project, When the ledger is read, Then every consumption row booked before the change still carries 15% (locked per consumption, never retroactive) and only consumption after the change carries the new rate.
 - **AT-006.09 (P0)** Given Discovery, PRD authoring/scoring/materialization, assistant, and build consumption, when the ledger is read, each row identifies its consumption kind and operation. All paid kinds use the same configured platform-share rule. PRD rows retain provider cost and fee separately; free Discovery never creates NGO consumption. [d93] [cross: AT-036.05 owns PRD settlement]
 
-## C. Match-to-fund flow
+## C. Fund-before-invite flow
 
-- **AT-006.45 (P0)** — Given an `open` project with an admin-created match, When the volunteer consents, Then the project moves to `matched_pending_fuel` and no kickoff side effect fires — the flow's step 1. [cx: added — the flow's entry transition was assumed, not tested] [cross: REQ-005.5/007]
-- **AT-006.10 (P0)** — Given a `matched_pending_fuel` project whose per-match acknowledgment is not yet submitted, When the NGO attempts to reach funding checkout, Then it is blocked — the acknowledgment gate precedes the funding CTA.
+- **AT-006.45 (P0)** — Given an `open` project with an admin-created pick and less than the minimum fuel, When the invitation is probed, Then none has been sent, the project is still `open`, and no kickoff side effect has fired; once the per-match acknowledgment is recorded and the minimum is funded, the invitation is sent — the flow's step 1. [cx: added — the flow's entry transition was assumed, not tested] [d115: was "consent moves the project to `matched_pending_fuel`"] [cross: REQ-005.5/007]
+- **AT-006.10 (P0)** — Given a concierge pick whose per-match acknowledgment is not yet submitted, When the NGO attempts to reach funding checkout, Then it is blocked — the acknowledgment gate precedes the funding CTA. [d115: was "a `matched_pending_fuel` project"]
 - **AT-006.11 (P0)** — Given the per-match acknowledgment copy, When it renders, Then it contains every mandated element: it names the volunteer; states the platform is a coordination layer with no obligation to deliver a finished tool; states fuel funds AI compute and may be consumed without a viable deliverable; states fuel is non-cash credit, not cash-refundable, with unused fuel remaining credit for the NGO's projects; states the data tier and NGO data responsibility (Tier-2 = fixtures-only); and states the chosen amount is the hard maximum exposure.
 - **AT-006.12 (P0)** — Given the acknowledgment is submitted, When the record is read, Then it is stored per match with timestamp and IP. [cross: REQ-001 owns name/title/authority capture]
 - **AT-006.13 (P0)** — Given Lovable is recommended for the project, When the acknowledgment renders, Then it carries the Lovable setup reminder.
@@ -37,13 +37,13 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 - **AT-006.17 (P0)** — Given the same NGO on one calendar day (controlled clock), When its payments would exceed the per-day cap, Then the exceeding payment is rejected.
 - **AT-006.18 (P0)** — Given an NGO that accrues completed-project history, When caps are evaluated, Then its per-project and per-day caps are higher than the no-history defaults — caps rise as history accrues.
 - **AT-006.19 (P0)** — Given the funding screen, When it renders, Then the no-refund rule is disclosed on it — upfront, before payment.
-- **AT-006.20 (P0)** — Given a `matched_pending_fuel` project, When the minimum is funded within 7 days, Then the project moves to `in_progress` and kickoff fires; when it is not, the project returns to `open`, the volunteer is freed, and the funding-expired notice with restart CTA is sent (controlled clock). [cross: REQ-005.5/016]
+- **AT-006.20 (P0)** — Given a concierge pick on a project below the minimum fuel, When the minimum is funded within 7 days of the pick, Then the invitation is sent, and the volunteer's consent moves the project to `in_progress` and fires kickoff; when it is not, the pick is cancelled, the volunteer returns to the pool, the project stays `open`, and the funding-expired notice with restart CTA is sent (controlled clock). [d115: was "a `matched_pending_fuel` project returns to `open`"] [cross: REQ-005.5/016]
 
 ## D. Acknowledgment cadence
 
 - **AT-006.21 (P0)** — Given a fresh NGO that has not signed the full disclaimer at signup, When it attempts to create a project, Then creation is blocked; and the rendered signup acknowledgment matches the immutable canonical disclaimer fixture (version/hash equality, every required clause present) — not the shorter first-funding or per-match copy. [cx: content assertion] [cx r2: judged against a canonical versioned fixture — a copy merely labeled "full" proved nothing] [cross: REQ-001]
 - **AT-006.22 (P0)** — Given a project's first funding, When the NGO proceeds, Then a hard per-project acknowledgment is required; on a later top-up to the same project, no hard acknowledgment appears — only a passive Promise link.
-- **AT-006.23 (P0)** — Given a project with the first-funding acknowledgment already recorded, When the first match acceptance arrives, Then the per-match acknowledgment naming the volunteer is still required — neither record satisfies the other (never reused across the two).
+- **AT-006.23 (P0)** — Given a project with the first-funding acknowledgment already recorded, When the first match's invitation is about to be sent, Then the per-match acknowledgment naming the volunteer is still required — neither record satisfies the other (never reused across the two).
 - **AT-006.24 (P0)** — Given a rematch after a volunteer change, When funding-time acknowledgment is evaluated for the new match, Then a new per-match acknowledgment naming the NEW volunteer is required.
 
 ## E. Ledger & provider truth
@@ -93,11 +93,11 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 |---|---|
 | Stripe Checkout one-time, no subscription | 01 |
 | Full gross credits project or general balance (NGO's choice) | 02, 03 |
-| Fundable from draft onward; either funding moment first (match-first AND Discovery-first with exhausted credits, continuation-not-speed) | 04, 06, 50 [cx r2] |
+| Fundable from draft onward; either funding moment first (match funding first AND Discovery-first with exhausted credits, continuation-not-speed) | 04, 06, 50 [cx r2] |
 | Share recognized at consumption; never-consuming project → platform nothing | 05, 07 |
 | 15% configurable, locked per consumption, never retroactive | 08 |
 | Same share for all consumers; ledger labels consumption kinds | 09 |
-| Consent → matched_pending_fuel (flow step 1, no kickoff) | 45 [cx] |
+| No invitation below the minimum fuel (flow step 1, no kickoff) | 45 [cx] [d115] |
 | Acknowledgment gate precedes funding CTA; content elements; per-match record (timestamp+IP); Lovable reminder | 10–13 |
 | NGO picks amount; no prefill; tier context; guidance; min $50 | 14, 15 |
 | First-fund cap (exactly $200 default, both boundary sides) + per-day cap; caps rise with history | 16–18 |

@@ -25,7 +25,7 @@ Source: prd-mvp.md REQ-005 (isolated: requirements/req-005.md). Dependencies: RE
 
 - **AT-005.07 (P0)** — Given an unvetted NGO with a confirmed Discovery document, When it attempts to publish, Then publishing is blocked in UI and API — vetted status is required [cross: REQ-002].
 - **AT-005.20 (P0)** — Given an otherwise-publishable project owned by NGO A, When a different NGO, a volunteer, or a visitor attempts to publish it, Then the request is rejected and the project state is unchanged — only the owning NGO publishes. [cx r2: publish authorization, distinct from the vetting gate]
-- **AT-005.08 (P0)** — Given a vetted NGO with zero fuel on the project, When it publishes, Then publishing succeeds — no fuel deposit is required (fuel is required only at volunteer acceptance, match-first) [cross: REQ-006].
+- **AT-005.08 (P0)** — Given a vetted NGO with zero fuel on the project, When it publishes, Then publishing succeeds — no fuel deposit is required (fuel is required only before a volunteer's invitation is sent) [cross: REQ-006]. [d115: was "only at volunteer acceptance, match-first"]
 - **AT-005.09 (P0)** — Given any publish by a vetted owning NGO, When the transition fires, Then the project moves `scoped → open` in one step; no intermediate state exists and no human or AI decision is awaited [cross: REQ-005.5/023]. [d96: replaces `scoped → triage`]
 - **AT-005.10 (P0)** — Given a publish, When it completes, Then the project is `open` and matchable immediately, its card shows the Discovery document in place of the intake need, and no new background review item is created [cross: REQ-023/011]. [d96: replaces live-only-after-approval]
 - **AT-005.11 (P0)** — Given ANY publish, When the NGO views its project, Then it shows as live on the marketplace, and no "under review" or pending-approval state appears anywhere for the NGO. [d96: the under-review state is gone]
@@ -55,7 +55,7 @@ Source: prd-mvp.md REQ-005 (isolated: requirements/req-005.md). Dependencies: RE
 | No separate scope editor; editing and the PRD-start freeze live in the Discovery screen | → AT-004.64, AT-004.74 [d96] |
 | All projects public MIT; no visibility choice (UI absence + forbidden-mutation rejected) | 05, 05b |
 | May stay `scoped` indefinitely | 12 |
-| Publish requires vetted + owned by NGO + no mandatory funding step | 07, 08, 20 — "picks fuel amount at match acceptance" → AT-REQ-006 [cx] |
+| Publish requires vetted + owned by NGO + no mandatory funding step | 07, 08, 20 — "picks fuel amount after the pick, before the invitation" → AT-REQ-006 [cx] [d115] |
 | Publish → `open` at once; live before any review; no under-review state | 09–11 [d96] |
 | Unpublish → `scoped` any time before consent (incl. pending match released); unavailable after consent | 15–17 |
 | Background-review return moves to `scoped` + reason note visible; republish goes live without a new queue item | 13, 14 [d96] |
