@@ -78,6 +78,7 @@ begin
   return null;
 end;
 $$;
+revoke execute on function public.log_volunteer_match_event() from public, anon, authenticated, service_role;
 
 create function public.expire_volunteer_matches()
 returns integer
@@ -123,6 +124,8 @@ begin
   ), '[]'::jsonb);
 end;
 $$;
+revoke execute on function public.match_log(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.match_log(uuid) to service_role;
 
 create or replace function public.answer_volunteer_match(
   p_account_id uuid,
@@ -243,6 +246,8 @@ begin
   );
 end;
 $$;
+revoke execute on function public.answer_volunteer_match(uuid, uuid, text, text, text, text, text, inet) from public;
+grant execute on function public.answer_volunteer_match(uuid, uuid, text, text, text, text, text, inet) to service_role;
 
 create function public.volunteer_invitation(p_account_id uuid, p_match_id uuid)
 returns jsonb
