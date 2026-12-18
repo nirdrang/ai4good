@@ -2,7 +2,7 @@ import type { FileFact } from './discovery-brief.ts';
 import { isRecord } from './write-routes.ts';
 
 export const FILE_MAX_BYTES = 10 * 1024 * 1024;
-export const FILE_LINK_LIFETIME_SECONDS = 60;
+export const FILE_LINK_LIFETIME_SECONDS = 15 * 60;
 export const FILE_MEDIA_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 
 export type FileDigest = { facts: FileFact[]; questions: string[] };

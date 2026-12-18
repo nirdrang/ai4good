@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -107,7 +108,7 @@ atTest('AT-032.04', 'attachment actor access matrix', { timeoutMs: { integration
   default: async () => { throw new AtPending('AT-032.04', 'sut-missing', 'The loop tier has no stack to read files from.'); },
 });
 
-atTest('AT-032.05', 'short lived download links', { timeoutMs: { integration: 240_000 } }, {
+atTest('AT-032.05', 'short lived download links', { timeoutMs: { integration: 180_000 } }, {
   integration: async ({ open }) => {
     const { w, sut } = await open();
     const stack = stackFromEnv();
@@ -119,14 +120,14 @@ atTest('AT-032.05', 'short lived download links', { timeoutMs: { integration: 24
       const added = await uploadFile(stack, seed.bearer, seed.ngo.organizationId, seed.projectId, 'site survey.pdf', pdf);
       expect(added, JSON.stringify(added)).toMatchObject({ status: 200, body: { ok: true } });
       const fileId = String((added.body.file as { id: string }).id);
-      const lifetimeMs = AT_CONFIG.fileLinkLifetimeSeconds.value * 1000;
+      const lifetimeSeconds = AT_CONFIG.authorizedLinkTtlMinutes.value * 60;
 
       const asked = Date.now();
       const answer = await askForLink(stack, seed.bearer, fileId);
       expect(answer.status, answer.text).toBe(200);
       const link = JSON.parse(answer.text) as { ok: boolean; url: string; expiresAt: string };
       expect(link.ok).toBe(true);
-      expect(Math.abs(Date.parse(link.expiresAt) - (asked + lifetimeMs)), 'the link expires one link lifetime from now').toBeLessThan(10_000);
+      expect(Math.abs(Date.parse(link.expiresAt) - (asked + lifetimeSeconds * 1000)), 'the link expires one link lifetime from now').toBeLessThan(10_000);
       for (const [what, value] of Object.entries(secrets)) {
         expect(answer.text.includes(value), `the link answer carries the ${what}`).toBe(false);
       }
@@ -137,14 +138,19 @@ atTest('AT-032.05', 'short lived download links', { timeoutMs: { integration: 24
       expect(fresh.bytes, 'the fresh link returns the uploaded bytes').toEqual(pdf);
       expect(fresh.disposition, 'the download names the file').toContain(encodeURIComponent('site survey.pdf'));
 
-      await new Promise((resolve) => setTimeout(resolve, lifetimeMs + 5_000));
-      const expired = await follow(stack, link.url);
-      expect(expired.status, 'an expired link is refused').not.toBe(200);
+      const token = new URL(link.url, stack.apiUrl).searchParams.get('token')!;
+      const [header, payload] = token.split('.');
+      const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { iat: number; exp: number };
+      expect(claims.exp - claims.iat, 'the signed link lives the pinned lifetime').toBe(lifetimeSeconds);
+      const resign = (shiftSeconds: number) => {
+        const body = Buffer.from(JSON.stringify({ ...claims, iat: claims.iat - shiftSeconds, exp: claims.exp - shiftSeconds })).toString('base64url');
+        const signature = createHmac('sha256', secrets['JWT secret']).update(`${header}.${body}`).digest('base64url');
+        return link.url.replace(token, `${header}.${body}.${signature}`);
+      };
+      expect((await follow(stack, resign(0))).status, 'the controlled clock re-signs a link Storage accepts').toBe(200);
+      const expired = await follow(stack, resign(lifetimeSeconds + 1));
+      expect(expired.status, 'a link one second past its lifetime is refused').not.toBe(200);
       expect(new TextDecoder().decode(expired.bytes), 'an expired link returns none of the file').not.toContain(sentinel);
-
-      const again = await askForLink(stack, await seed.freshBearer(), fileId);
-      expect(again.status, again.text).toBe(200);
-      expect((await follow(stack, (JSON.parse(again.text) as { url: string }).url)).bytes, 'a new link works after the old one expired').toEqual(pdf);
 
       const files = clientBundle();
       const forbidden = { ...secrets, 'service role key name': 'SUPABASE_SERVICE_ROLE_KEY', 'secret key name': 'SUPABASE_SECRET_KEY', 'unsigned storage path': '/storage/v1/object/discovery-files' };

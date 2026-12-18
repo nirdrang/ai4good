@@ -117,10 +117,11 @@ export const AT_CONFIG = {
   },
   authorizedLinkTtlMinutes: {
     name: 'lifetime of a short-lived authorized file link',
-    value: 15,
+    value: FILE_LINK_LIFETIME_SECONDS / 60,
     unit: 'minutes',
     source:
-      'founder 2026-08-07: links are minted on demand from the project page, so none needs to survive — nobody is ever holding one they must come back to. Fifteen minutes bounds the damage when a link is pasted into a chat or forwarded, which is the realistic leak for files that may carry ordinary personal data.',
+      'founder 2026-08-07: links are minted on demand from the project page, so none needs to survive — nobody is ever holding one they must come back to. Fifteen minutes bounds the damage when a link is pasted into a chat or forwarded, which is the realistic leak for files that may carry ordinary personal data. ' +
+      'FILE_LINK_LIFETIME_SECONDS in supabase/functions/_shared/discovery-files.ts holds it; project-file signs every link with it.',
   },
   bindingCheckThresholdTokens: {
     name: 'request size at which the gateway enforces the project-binding check',
@@ -157,12 +158,6 @@ export const AT_CONFIG = {
     source:
       'supabase/config.toml [auth] jwt_expiry, pinned to 120 so AT-001.12 and AT-001.13 wait out a real expiry inside ' +
       'their 240 s budget (the ruling of AI4DEV-86, the item that parks the slot pool, 2026-09-02); the config comment cites this entry back',
-  },
-  fileLinkLifetimeSeconds: {
-    name: 'lifetime of a signed link that downloads one project file',
-    value: FILE_LINK_LIFETIME_SECONDS,
-    unit: 'seconds',
-    source: 'FILE_LINK_LIFETIME_SECONDS in supabase/functions/_shared/discovery-files.ts, which supabase/functions/project-file signs every link with',
   },
   prdGateThresholdScore: {
     name: 'completion score at which the project PRD passes its gate',
