@@ -283,6 +283,14 @@ export function discoveryFileWorker() {
       method: 'POST', headers: { ...headers, 'content-type': file.type }, body: file,
     }),
     removeUpload: (projectId: string, fileId: string) => fetch(objectUrl(projectId, fileId), { method: 'DELETE', headers }),
+    sign: async (projectId: string, fileId: string, expiresInSeconds: number): Promise<string> => {
+      const response = await fetch(`${requireEnv('SUPABASE_URL')}/storage/v1/object/sign/discovery-files/${projectId}/${fileId}`, {
+        method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ expiresIn: expiresInSeconds }),
+      });
+      if (!response.ok) throw new Error(`signing the stored file answered ${response.status}`);
+      const { signedURL } = await response.json() as { signedURL: string };
+      return `/storage/v1${signedURL}`;
+    },
     startRead: (row: FileRow) => fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/discovery-file-read`, {
       method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(row),
     }).then((response) => response.body?.cancel()),

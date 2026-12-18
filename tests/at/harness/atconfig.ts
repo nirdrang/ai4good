@@ -1,4 +1,4 @@
-import { FILE_MAX_BYTES } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { FILE_LINK_LIFETIME_SECONDS, FILE_MAX_BYTES } from '../../../supabase/functions/_shared/discovery-files.ts';
 
 export interface AtConfigEntry {
   name: string;
@@ -157,6 +157,12 @@ export const AT_CONFIG = {
     source:
       'supabase/config.toml [auth] jwt_expiry, pinned to 120 so AT-001.12 and AT-001.13 wait out a real expiry inside ' +
       'their 240 s budget (the ruling of AI4DEV-86, the item that parks the slot pool, 2026-09-02); the config comment cites this entry back',
+  },
+  fileLinkLifetimeSeconds: {
+    name: 'lifetime of a signed link that downloads one project file',
+    value: FILE_LINK_LIFETIME_SECONDS,
+    unit: 'seconds',
+    source: 'FILE_LINK_LIFETIME_SECONDS in supabase/functions/_shared/discovery-files.ts, which supabase/functions/project-file signs every link with',
   },
   prdGateThresholdScore: {
     name: 'completion score at which the project PRD passes its gate',
