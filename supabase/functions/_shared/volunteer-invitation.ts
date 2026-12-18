@@ -1,4 +1,4 @@
-import { isBriefDocument, type BriefDocument, type Importance, type StoredTopic } from './discovery-brief.ts';
+import { isBriefDocument, topicSettled, type BriefDocument, type Importance, type StoredTopic } from './discovery-brief.ts';
 import { COMPLEXITY_TIERS, type ComplexityTier } from './scope.ts';
 import { DECLINE_REASONS, type DeclineReason } from './volunteer-answer.ts';
 import { isRecord } from './write-routes.ts';
@@ -90,7 +90,7 @@ function dataTierSentence(dataTier: BriefDocument['dataTier']): string {
 }
 
 function agreedAnswer(topic: StoredTopic | undefined): string | null {
-  return topic?.state.kind === 'agreed' ? topic.state.answer : null;
+  return topic !== undefined && topicSettled(topic) && topic.state.kind === 'agreed' ? topic.state.answer : null;
 }
 
 function briefOf(document: BriefDocument, shortName: string) {
@@ -111,7 +111,7 @@ function briefOf(document: BriefDocument, shortName: string) {
   add('success', `How the ${shortName} will know it works`, document.successMeasure?.text);
   const openQuestions = document.topicOrder
     .map((id) => document.topics[id])
-    .filter((topic): topic is StoredTopic => topic !== undefined && topic.state.kind !== 'agreed')
+    .filter((topic): topic is StoredTopic => topic !== undefined && !topicSettled(topic))
     .map((topic) => ({
       key: topic.id,
       question: topic.plannedQuestion,
