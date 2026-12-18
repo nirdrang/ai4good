@@ -1,4 +1,3 @@
--- A volunteer with no public code has no top languages, so an empty list is now a real import.
 alter table public.volunteer_profiles
   drop constraint volunteer_profiles_top_languages_present,
   add constraint volunteer_profiles_top_languages_present check (
