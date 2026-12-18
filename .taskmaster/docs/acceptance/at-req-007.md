@@ -34,7 +34,7 @@ Source: requirements/req-007.md (prd-mvp.md REQ-007 + Promise §9 disclaimer re-
 
 ## D. Match log
 
-- **AT-007.17 (P0)** — Given a project passing through candidacy, invitation, consent — and separately decline, expiry, and release — When an authenticated platform admin reads the match log through the supported UI/API, Then access succeeds and every one of these event types appears with its timestamp and reason. [cx r2: reader identified — a fixture/DB read proved nothing about admin access]
+- **AT-007.17 (P0)** — Given a project passing through candidacy, invitation, consent — and separately decline, expiry, and release — When an authenticated platform admin reads the match log through the supported UI/API, Then access succeeds and every one of these event types appears with its timestamp and reason. [cx r2: reader identified — a fixture/DB read proved nothing about admin access] [d111: pilot restatement while the lifecycle engine stays parked: the pilot has no candidacy and no release, so the log must carry invitation, consent, decline and expiry, each with its timestamp and reason. When the lifecycle engine returns, candidacy and release return to this criterion.]
 - **AT-007.18 (P0)** — Given an NGO account, a volunteer account, and an unauthenticated caller, When any of them requests the match log or matching queue (UI or API), Then access is denied with no event or candidacy data returned — the log is admin-only and not a public queue; the volunteer's own candidacies remain visible only on their own dashboard. [cx: logged-out probe added]
 
 ## E. GitHub-org membership
