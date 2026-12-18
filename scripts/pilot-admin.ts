@@ -75,13 +75,9 @@ function expectOk(label: string, answer: { status: number; json: Record<string, 
   return answer.json;
 }
 
-let evidence: Record<string, unknown> = {};
-if (command.kind === 'vet') {
-  const parsed: unknown = JSON.parse(await Bun.file(command.evidencePath).text());
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${command.evidencePath} must hold a JSON object`);
-  }
-  evidence = parsed as Record<string, unknown>;
+const evidence: unknown = command.kind === 'vet' ? JSON.parse(await Bun.file(command.evidencePath).text()) : null;
+if (command.kind === 'vet' && (typeof evidence !== 'object' || evidence === null || Array.isArray(evidence))) {
+  throw new Error(`${command.evidencePath} must hold a JSON object`);
 }
 
 const sql = new SQL(dbUrl);
@@ -127,7 +123,7 @@ try {
       const vetting = await call('/functions/v1/set-organization-vetting', {
         key: anonKey,
         bearer,
-        body: { ...evidence, organizationId, action: 'vet' },
+        body: { ...(evidence as Record<string, unknown>), organizationId, action: 'vet' },
       });
       if (vetting.status >= 400) {
         const reason = typeof vetting.json?.reason === 'string' ? vetting.json.reason : JSON.stringify(vetting.json);
