@@ -21,9 +21,11 @@ export type TermsDialogProps = {
   onClose: () => void;
 };
 
-function title(mode: "accept" | "read", standing: TermsStanding): string {
-  if (mode === "read") return "Volunteer terms";
-  return standing.kind === "outdated" ? "The volunteer terms changed" : "Before your first project";
+function subtitle(mode: "accept" | "read", standing: TermsStanding): string | null {
+  if (mode === "read") return null;
+  return standing.kind === "outdated"
+    ? "They changed since you agreed"
+    : "Before your first project";
 }
 
 function lead(mode: "accept" | "read", standing: TermsStanding): string {
@@ -55,8 +57,13 @@ export function TermsDialog(props: TermsDialogProps) {
       initialFocus={null}
       onClose={props.onClose}
     >
-      <DialogTitle className="text-xl font-bold leading-7 tracking-normal">
-        {title(props.mode, standing)}
+      <DialogTitle className="flex flex-col text-xl font-bold leading-7 tracking-normal">
+        Volunteer terms
+        {subtitle(props.mode, standing) ? (
+          <span className="text-[15px] font-semibold leading-[22px] text-muted-foreground">
+            {subtitle(props.mode, standing)}
+          </span>
+        ) : null}
       </DialogTitle>
       <DialogDescription className="text-[15px] leading-[22px] text-foreground/80">
         {lead(props.mode, standing)}
