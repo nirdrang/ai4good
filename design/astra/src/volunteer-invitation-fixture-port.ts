@@ -84,9 +84,12 @@ export function invitationFixturePort(
         throw new Error("the volunteer terms must be agreed before this consent");
       }
       await record({ event: "consented" });
-      match = given.fundingLanded
-        ? { kind: "started", coordinator: INVITATION_COORDINATOR, consent, files: INVITATION_FILES }
-        : { kind: "waiting", coordinator: INVITATION_COORDINATOR, consent };
+      match = {
+        kind: "started",
+        coordinator: INVITATION_COORDINATOR,
+        consent,
+        files: INVITATION_FILES,
+      };
       return match;
     },
     async decline({ reason, note }) {

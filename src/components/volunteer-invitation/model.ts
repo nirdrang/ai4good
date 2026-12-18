@@ -66,7 +66,6 @@ export type Consent = { readonly acceptedOn: string; readonly terms: TermsAgreem
 
 export type MatchState =
   | { readonly kind: "invited"; readonly terms: TermsStanding }
-  | { readonly kind: "waiting"; readonly coordinator: Coordinator; readonly consent: Consent }
   | {
       readonly kind: "started";
       readonly coordinator: Coordinator;
@@ -127,8 +126,6 @@ export function statusChip(match: MatchState): string {
   switch (match.kind) {
     case "invited":
       return "Invitation · waiting for your answer";
-    case "waiting":
-      return "Accepted · waiting for the project to start";
     case "started":
       return "Accepted · writing the requirements (PRD)";
     case "declined":

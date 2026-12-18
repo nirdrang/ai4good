@@ -16,7 +16,6 @@
         "AT-007.41",
         "AT-007.42",
         "AT-007.43",
-        "AT-007.44",
         "AT-007.02",
         "AT-007.31"
       ],
@@ -280,10 +279,6 @@
           "phase": "sut-missing"
         },
         "AT-007.43": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-007.44": {
           "kind": "pending",
           "phase": "sut-missing"
         }

@@ -672,36 +672,9 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
       },
     );
 
-    for (const scenario of ["invitation-waiting", "invitation-expired"] as const)
+    for (const scenario of ["invitation-started", "invitation-expired"] as const)
       await withInvitation(ctx, { scenario, viewport: "phone" }, (screen) =>
         fitsAt390(screen, scenario),
       );
-  },
-});
-
-atTest("AT-007.44", "accepted match waits for funding", UI, {
-  ...pending,
-  loop: async (ctx) => {
-    for (const viewport of SIZES) {
-      await withInvitation(ctx, { scenario: "invitation-waiting", viewport }, async (screen) => {
-        const page = screen.page;
-        expect(await status(screen)).toBe("Accepted · waiting for the project to start");
-        const confirmed = await page.text(id(testIds.consentConfirmed));
-        expect(confirmed).toContain(INVITATION_COORDINATOR.name);
-        expect(confirmed).toContain("a project starts when the kitchen pays for its AI costs");
-        expect(await page.text(id(testIds.briefFilesLocked))).toContain(
-          "open here when the project starts",
-        );
-        await screen.shows(id(testIds.projectPageLink), "the project page link shows");
-        await screen.shows(id(testIds.helpOpen), "Contact shows");
-        for (const absent of [
-          testIds.prdWorkspaceOpen,
-          testIds.referenceFileList,
-          testIds.consentAcceptButton,
-          testIds.consentDeclineButton,
-        ])
-          expect(await page.count(id(absent)), `${viewport}: no ${absent}`).toBe(0);
-      });
-    }
   },
 });

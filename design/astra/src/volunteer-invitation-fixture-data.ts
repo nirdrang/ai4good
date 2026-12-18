@@ -12,7 +12,6 @@ export const INVITATION_SCENARIOS = [
   "invitation-signed",
   "invitation-changed",
   "invitation-expired",
-  "invitation-waiting",
   "invitation-started",
 ] as const;
 export type InvitationScenario = (typeof INVITATION_SCENARIOS)[number];
@@ -156,19 +155,16 @@ const EARLIER_ACCEPT = "2026-12-09";
 export type InvitationGiven = Readonly<{
   match: MatchState;
   invitation: Invitation;
-  fundingLanded: boolean;
 }>;
 
 export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiven>> = {
   "invitation-first": {
     match: { kind: "invited", terms: { kind: "never" } },
     invitation: INVITATION,
-    fundingLanded: true,
   },
   "invitation-signed": {
     match: { kind: "invited", terms: { kind: "current", agreedOn: SIGNED_ON } },
     invitation: INVITATION,
-    fundingLanded: true,
   },
   "invitation-changed": {
     match: {
@@ -181,21 +177,10 @@ export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiv
       },
     },
     invitation: INVITATION,
-    fundingLanded: true,
   },
   "invitation-expired": {
     match: { kind: "expired" },
     invitation: { ...INVITATION, answerBy: addDays(EXPIRED_INVITED_ON, ANSWER_DAYS) },
-    fundingLanded: true,
-  },
-  "invitation-waiting": {
-    match: {
-      kind: "waiting",
-      coordinator: INVITATION_COORDINATOR,
-      consent: { acceptedOn: EARLIER_ACCEPT, terms: { kind: "earlier", agreedOn: SIGNED_ON } },
-    },
-    invitation: INVITATION,
-    fundingLanded: false,
   },
   "invitation-started": {
     match: {
@@ -205,6 +190,5 @@ export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiv
       files: INVITATION_FILES,
     },
     invitation: INVITATION,
-    fundingLanded: true,
   },
 };

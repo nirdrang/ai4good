@@ -128,7 +128,7 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
   const session = (work: Promise<InvitationSnapshot>) =>
     void work.then((snapshot) => dispatch({ type: "session", snapshot }));
 
-  const consented = match?.kind === "waiting" || match?.kind === "started";
+  const consented = match?.kind === "started";
   const onPage = ready !== null && placeholder === null;
   const invited = onPage && match?.kind === "invited" ? match : null;
   const actions = {

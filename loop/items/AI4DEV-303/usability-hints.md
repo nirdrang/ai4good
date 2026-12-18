@@ -5,8 +5,8 @@ The founder answers each hint. Two lanes: Codex as Priya (phone, wary of hidden 
 1. A confirm step before one-step Accept when the terms are already agreed, or the binding sentence above the button on the phone (Aisha). Design call 3 declined a confirm step; the sentence position is open. **Nir 2026-12-18: option a (no confirm, sentence above the button). Built.**
 2. "Accept and notify the kitchen" as the one-step button label (Priya; also every design round from 3). **Nir 2026-12-18: c, keep "Accept the project"; the sentence above the button already says the kitchen is told.**
 3. A shorter phone bottom bar: it takes about a quarter of the screen (Aisha). **Nir 2026-12-18: a. Built: a one-line note in the bar, and "Read the volunteer terms" moves into the brief under the locked box.**
-4. The same button order on phone and desktop: the phone has Decline then Accept, desktop has Accept then Decline (Aisha).
-5. Say why an accepted project is waiting: "in the pilot" versus "after the pilot" is unclear on the waiting page (Aisha).
+4. The same button order on phone and desktop: the phone has Decline then Accept, desktop has Accept then Decline (Aisha). **Nir 2026-12-18: a, Accept first on both. Built.**
+5. Say why an accepted project is waiting: "in the pilot" versus "after the pilot" is unclear on the waiting page (Aisha). **Nir 2026-12-18: none of the options; an accepted volunteer starts at once, the NGO loads fuel before the invitation (d115). Built: the waiting state is gone and AT-007.44 is retired.**
 6. "Still to decide · medium": say "medium importance" in words (Aisha).
 7. The decline dialog keeps the half-filled reason and note after closing (design round 9). Say it was kept, or offer a way to clear it (both lanes).
 8. Add "Use the arrow keys to choose a reason" to the decline dialog (Priya).

@@ -42,7 +42,6 @@ type ViewProps = Omit<ConsentActionsProps, "standing"> & {
 
 const CHIP: Record<MatchState["kind"], string> = {
   invited: "border-actor-dev-line bg-actor-dev-soft text-actor-dev",
-  waiting: "border-actor-dev-line bg-actor-dev-soft text-actor-dev",
   started: "border-funds-ok/40 bg-funds-ok/10 text-funds-ok",
   declined: "border-border bg-muted text-foreground/80",
   expired: "border-actor-ngo-line bg-actor-ngo-soft text-funds-warn",
@@ -134,8 +133,8 @@ export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | 
       <div className="sticky bottom-0 flex flex-col gap-1.5 border-t border-border bg-background px-4 pb-3.5 pt-2.5">
         {note}
         <div className="flex gap-2.5">
-          {decline}
           {accept}
+          {decline}
         </div>
       </div>
     );
@@ -155,11 +154,10 @@ function ConsentPanel({
   onOpen,
 }: {
   invitation: Invitation;
-  match: Extract<MatchState, { kind: "waiting" | "started" }>;
+  match: Extract<MatchState, { kind: "started" }>;
   onOpen: OpenNext;
 }) {
   const ngo = invitation.ngoShortName;
-  const started = match.kind === "started";
   const coordinator = `${match.coordinator.name}, the ${ngo}’s ${match.coordinator.role}`;
   return (
     <section
@@ -170,10 +168,7 @@ function ConsentPanel({
       <h2 className={PANEL_TITLE}>You accepted this project</h2>
       <p className={PANEL_TEXT}>
         You accepted on {formatDate(match.consent.acceptedOn)}. {invitation.ngoName} has been told
-        that you are their volunteer
-        {started
-          ? ", and the project has started."
-          : `. After the pilot, a project starts when the ${ngo} pays for its AI costs; you pay nothing. You have nothing to do until then, and we email you when it starts.`}
+        that you are their volunteer, and the project has started.
       </p>
       <ol data-testid={testIds.nextStepsList} className="flex flex-col gap-2 text-foreground">
         <NextStep step="accepted" mark="✓" done label="Done:" text={doneLine(match.consent)} />
@@ -181,30 +176,24 @@ function ConsentPanel({
           step="kickoff"
           mark="2"
           label="Now:"
-          text={
-            started
-              ? `write the requirements document (the PRD) with ${coordinator}, in the PRD workspace. The AI helps you both.`
-              : `nothing to do yet. When the project starts, you write the requirements document (the PRD) with ${coordinator}.`
-          }
+          text={`write the requirements document (the PRD) with ${coordinator}, in the PRD workspace. The AI helps you both.`}
         />
         <NextStep
           step="prd"
           mark="3"
           label="Later:"
-          text={`when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) ${started ? "is ready on the project page." : "comes when the project starts."}`}
+          text={`when the PRD is finished, you design the screens and build the tool. Your project AI key (the key that lets your AI tools work on this project) is ready on the project page.`}
         />
       </ol>
       <div className="flex flex-wrap gap-2.5">
-        {started ? (
-          <Button
-            type="button"
-            data-testid={testIds.prdWorkspaceOpen}
-            onClick={() => onOpen("prd", { testId: testIds.prdWorkspaceOpen })}
-            className={cn(PRIMARY, "font-bold")}
-          >
-            Open the PRD workspace
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          data-testid={testIds.prdWorkspaceOpen}
+          onClick={() => onOpen("prd", { testId: testIds.prdWorkspaceOpen })}
+          className={cn(PRIMARY, "font-bold")}
+        >
+          Open the PRD workspace
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -367,7 +356,7 @@ function Brief({
   terms,
 }: {
   invitation: Invitation;
-  match: Extract<MatchState, { kind: "invited" | "waiting" | "started" }>;
+  match: Extract<MatchState, { kind: "invited" | "started" }>;
   onOpen: OpenNext;
   terms: ReactNode;
 }) {
@@ -425,23 +414,11 @@ function Brief({
           <span className="text-[15px] leading-[22px] text-foreground/80">
             After you accept, you see the coordinator's name. Once the project starts, you also see{" "}
             <strong className="text-foreground">{count}</strong> from the {ngo} and the project
-            messages on the project page. In the pilot, ai4good pays the AI costs, so the project
-            starts as soon as you accept.
+            messages on the project page. The project starts as soon as you accept.
           </span>
         </div>
       ) : null}
       {terms}
-      {match.kind === "waiting" ? (
-        <div
-          data-testid={testIds.briefFilesLocked}
-          className="flex gap-2.5 rounded-xl border border-dashed border-muted-foreground bg-muted/60 p-3.5"
-        >
-          <span className="text-[15px] leading-[22px] text-foreground/80">
-            The {ngo}'s <strong className="text-foreground">{count}</strong> open here when the
-            project starts.
-          </span>
-        </div>
-      ) : null}
       {match.kind === "started" ? <Files files={match.files} ngo={ngo} onOpen={onOpen} /> : null}
     </section>
   );
@@ -531,7 +508,7 @@ function IfYouAccept({ ngo }: { ngo: string }) {
           date.
         </li>
         <li>All code is public and open source (MIT license: anyone may reuse it).</li>
-        <li>ai4good pays the AI costs during the pilot.</li>
+        <li>You pay nothing: the AI costs are paid before the project starts.</li>
       </ul>
     </section>
   );
@@ -580,14 +557,14 @@ export function InvitationView(props: ViewProps) {
           . Until you accept, nothing is shared with you beyond this page.
         </p>
       ) : null}
-      {match.kind === "waiting" || match.kind === "started" ? (
+      {match.kind === "started" ? (
         <ConsentPanel invitation={invitation} match={match} onOpen={onOpen} />
       ) : null}
       {match.kind === "declined" ? (
         <DeclinedPanel invitation={invitation} match={match} onOpen={onOpen} />
       ) : null}
       {match.kind === "expired" ? <ExpiredPanel invitation={invitation} onOpen={onOpen} /> : null}
-      {match.kind === "invited" || match.kind === "waiting" || match.kind === "started" ? (
+      {match.kind === "invited" || match.kind === "started" ? (
         <div
           className={
             phone ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-7"
