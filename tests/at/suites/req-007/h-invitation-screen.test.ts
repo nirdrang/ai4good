@@ -8,24 +8,19 @@ import {
   INVITATION_COORDINATOR,
   INVITATION_FILES,
   INVITATION_TERMS,
-  INVITED_ON,
 } from "../../../../design/astra/src/volunteer-invitation-fixture-data.ts";
-import { formatDate } from "../../../../src/components/volunteer-invitation/model.ts";
-import { atTest } from "./_bind.ts";
 import {
-  id,
-  invitationScreens,
-  screenWiringPending,
-  testIds,
-  TOUCH,
-  type InvitationPage,
-} from "./_screen.ts";
+  formatDate,
+  formatShortDate,
+} from "../../../../src/components/volunteer-invitation/model.ts";
+import { TIER } from "../../harness/registry.ts";
+import { atTest } from "./_bind.ts";
+import { id, invitationScreens, testIds, TOUCH, type InvitationPage } from "./_screen.ts";
 
 const withInvitation = invitationScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
-const UI = { surface: "ui", timeoutMs: { loop: 180_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 180_000, integration: 600_000 } } as const;
 const SAVED_MS = 8_000;
-const pending = { default: (ctx: { atId: string }) => screenWiringPending(ctx.atId) };
 
 const ACCEPTED = "Accepted · writing the requirements (PRD)";
 const reason = (label: string): LocatorStep[] => [{ testId: testIds.declineReason, text: label }];
@@ -116,8 +111,7 @@ async function labelsTall(
 }
 
 atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-first", viewport }, async (screen) => {
         const page = screen.page;
@@ -125,8 +119,8 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
         expect(await status(screen)).toBe("Invitation · waiting for your answer");
         expect(await page.text(id(testIds.projectTitle))).toBe(INVITATION.projectTitle);
         expect(await page.text(id(testIds.ngoName))).toBe(INVITATION.ngoName);
-        const answerBy = formatDate(addDays(INVITED_ON, ANSWER_DAYS));
-        expect(answerBy).toBe("17 December 2026");
+        const answerBy = formatDate(screen.answerBy);
+        if (TIER === "loop") expect(answerBy).toBe("17 December 2026");
         expect(await page.text(id(testIds.invitationAnswerBy))).toBe(`by ${answerBy}`);
 
         const sections = INVITATION.brief.sections;
@@ -166,8 +160,7 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
 });
 
 atTest("AT-007.34", "the first accept asks for the volunteer terms", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-first", viewport: "phone" },
@@ -214,8 +207,7 @@ atTest("AT-007.34", "the first accept asks for the volunteer terms", UI, {
 });
 
 atTest("AT-007.35", "leaving the terms stores nothing", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-first", viewport: "phone" },
@@ -247,8 +239,7 @@ atTest("AT-007.35", "leaving the terms stores nothing", UI, {
 });
 
 atTest("AT-007.36", "accepting after agreeing earlier takes one step", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-signed", viewport }, async (screen) => {
         const page = screen.page;
@@ -261,7 +252,7 @@ atTest("AT-007.36", "accepting after agreeing earlier takes one step", UI, {
         expect(note).toContain("the kitchen is told at once");
         if (viewport === "phone")
           expect(await page.text(id(testIds.barAnswerBy)), "the bar keeps the answer-by date").toBe(
-            "Answer by 17 Dec 2026",
+            `Answer by ${formatShortDate(screen.answerBy)}`,
           );
         await page.click(id(testIds.consentAcceptButton));
         expect(await page.count(id(testIds.termsDialog)), `${viewport}: no terms dialog`).toBe(0);
@@ -277,8 +268,7 @@ atTest("AT-007.36", "accepting after agreeing earlier takes one step", UI, {
 });
 
 atTest("AT-007.37", "changed terms are agreed again before accepting", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-changed", viewport: "phone" },
@@ -317,8 +307,7 @@ atTest("AT-007.37", "changed terms are agreed again before accepting", UI, {
 });
 
 atTest("AT-007.38", "a decline needs a reason and stays with ai4good", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-first", viewport: "phone" },
@@ -378,8 +367,7 @@ atTest("AT-007.38", "a decline needs a reason and stays with ai4good", UI, {
 });
 
 atTest("AT-007.39", "leaving the decline records nothing", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-first", viewport: "phone" },
@@ -431,8 +419,7 @@ atTest("AT-007.39", "leaving the decline records nothing", UI, {
 });
 
 atTest("AT-007.40", "the accepted view opens files and the PRD workspace", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-started", viewport }, async (screen) => {
         const page = screen.page;
@@ -459,8 +446,7 @@ atTest("AT-007.40", "the accepted view opens files and the PRD workspace", UI, {
 });
 
 atTest("AT-007.41", "an unanswered invitation expires", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-expired", viewport }, async (screen) => {
         const page = screen.page;
@@ -483,8 +469,7 @@ atTest("AT-007.41", "an unanswered invitation expires", UI, {
 });
 
 atTest("AT-007.42", "the terms can be read before accepting", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-first", viewport }, async (screen) => {
         const page = screen.page;
@@ -512,8 +497,7 @@ atTest("AT-007.42", "the terms can be read before accepting", UI, {
 });
 
 atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
-  ...pending,
-  loop: async (ctx) => {
+  default: async (ctx) => {
     await withInvitation(
       ctx,
       { scenario: "invitation-first", viewport: "phone" },
