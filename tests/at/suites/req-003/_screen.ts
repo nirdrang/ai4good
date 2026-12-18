@@ -180,8 +180,12 @@ export class IntakePage {
   }
 
   async controlsFit(where: string): Promise<void> {
+    const scrolled = await this.page.scrollPage(1000, 0);
+    expect(scrolled.scrollWidth, `${where}: the page is as wide as the screen`).toBe(this.width);
+    expect(scrolled.scrollX, `${where}: the page does not scroll sideways`).toBe(0);
     const groups: [LocatorStep[], string][] = [
       [[{ role: 'button' }], 'button'],
+      [[{ role: 'link' }], 'link'],
       [[{ role: 'textbox' }], 'text field'],
       [byId(testIds.urgencyOption), 'urgency option'],
       [byId(testIds.intakeConfirmNoPersonal), 'confirmation'],
