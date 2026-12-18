@@ -253,8 +253,12 @@ atTest("AT-007.36", "accepting after agreeing earlier takes one step", UI, {
       await withInvitation(ctx, { scenario: "invitation-signed", viewport }, async (screen) => {
         const page = screen.page;
         const note = await page.text(id(testIds.termsNote));
-        expect(note).toContain("You agreed to the volunteer terms on 4 December 2026");
-        expect(note).toContain("the kitchen is told at once that you are their volunteer");
+        expect(note).toContain(
+          viewport === "phone"
+            ? "Terms agreed 4 Dec 2026"
+            : "You agreed to the volunteer terms on 4 December 2026",
+        );
+        expect(note).toContain("the kitchen is told at once");
         await page.click(id(testIds.consentAcceptButton));
         expect(await page.count(id(testIds.termsDialog)), `${viewport}: no terms dialog`).toBe(0);
         await screen.shows(id(testIds.consentConfirmed), "the consent is confirmed", SAVED_MS);
@@ -569,10 +573,16 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
             await page.attribute(id(locked), "disabled"),
             `${locked} is locked`,
           ).not.toBeNull();
-        await screen.isFocused(id(testIds.declineDialog), "focus stays in the decline dialog while saving");
+        await screen.isFocused(
+          id(testIds.declineDialog),
+          "focus stays in the decline dialog while saving",
+        );
         for (const key of ["Tab", "Shift+Tab"]) {
           await page.press(id(testIds.declineDialog), key);
-          await screen.isFocused(id(testIds.declineDialog), `${key} stays in the decline dialog while saving`);
+          await screen.isFocused(
+            id(testIds.declineDialog),
+            `${key} stays in the decline dialog while saving`,
+          );
         }
         await page.press(id(testIds.declineDialog), "Escape");
         await screen.tapOutside();
@@ -610,10 +620,16 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
             await page.attribute(id(locked), "disabled"),
             `${locked} is locked`,
           ).not.toBeNull();
-        await screen.isFocused(id(testIds.termsDialog), "focus stays in the terms dialog while saving");
+        await screen.isFocused(
+          id(testIds.termsDialog),
+          "focus stays in the terms dialog while saving",
+        );
         for (const key of ["Tab", "Shift+Tab"]) {
           await page.press(id(testIds.termsDialog), key);
-          await screen.isFocused(id(testIds.termsDialog), `${key} stays in the terms dialog while saving`);
+          await screen.isFocused(
+            id(testIds.termsDialog),
+            `${key} stays in the terms dialog while saving`,
+          );
         }
         await page.press(id(testIds.termsDialog), "Escape");
         await screen.tapOutside();

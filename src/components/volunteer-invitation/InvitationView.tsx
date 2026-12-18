@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   fileCountText,
   formatDate,
+  formatShortDate,
   REASON_LABEL,
   statusChip,
   type Consent,
@@ -60,6 +62,31 @@ function termsNote(invitation: Invitation, standing: TermsStanding): string {
   return `${first} When you accept, the ${invitation.ngoShortName} is told at once that you are their volunteer. You can still step back later by telling the ai4good team.`;
 }
 
+function phoneTermsNote(invitation: Invitation, standing: TermsStanding): string {
+  const first =
+    standing.kind === "current"
+      ? `Terms agreed ${formatShortDate(standing.agreedOn)}`
+      : standing.kind === "outdated"
+        ? "Terms changed: read them first"
+        : "Terms come first";
+  return `${first} · the ${invitation.ngoShortName} is told at once`;
+}
+
+export function ReadTermsButton(props: { saving: boolean; onReadTerms: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      data-testid={testIds.termsReadButton}
+      disabled={props.saving}
+      onClick={props.onReadTerms}
+      className={LINK}
+    >
+      Read the volunteer terms
+    </Button>
+  );
+}
+
 export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | "desktop" }) {
   const accept = (
     <Button
@@ -97,20 +124,10 @@ export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | 
           : "text-sm leading-5 text-foreground/80"
       }
     >
-      {termsNote(props.invitation, props.standing)}
+      {props.layout === "phone"
+        ? phoneTermsNote(props.invitation, props.standing)
+        : termsNote(props.invitation, props.standing)}
     </span>
-  );
-  const read = (
-    <Button
-      type="button"
-      variant="link"
-      data-testid={testIds.termsReadButton}
-      disabled={props.saving}
-      onClick={props.onReadTerms}
-      className={cn(LINK, props.layout === "phone" && "text-sm")}
-    >
-      Read the volunteer terms
-    </Button>
   );
   if (props.layout === "phone")
     return (
@@ -120,7 +137,6 @@ export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | 
           {decline}
           {accept}
         </div>
-        {read}
       </div>
     );
   return (
@@ -128,7 +144,7 @@ export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | 
       {note}
       {accept}
       {decline}
-      {read}
+      <ReadTermsButton saving={props.saving} onReadTerms={props.onReadTerms} />
     </div>
   );
 }
@@ -348,10 +364,12 @@ function Brief({
   invitation,
   match,
   onOpen,
+  terms,
 }: {
   invitation: Invitation;
   match: Extract<MatchState, { kind: "invited" | "waiting" | "started" }>;
   onOpen: OpenNext;
+  terms: ReactNode;
 }) {
   const ngo = invitation.ngoShortName;
   const count = fileCountText(invitation.fileCount);
@@ -412,6 +430,7 @@ function Brief({
           </span>
         </div>
       ) : null}
+      {terms}
       {match.kind === "waiting" ? (
         <div
           data-testid={testIds.briefFilesLocked}
@@ -574,7 +593,16 @@ export function InvitationView(props: ViewProps) {
             phone ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-7"
           }
         >
-          <Brief invitation={invitation} match={match} onOpen={onOpen} />
+          <Brief
+            invitation={invitation}
+            match={match}
+            onOpen={onOpen}
+            terms={
+              match.kind === "invited" && phone ? (
+                <ReadTermsButton saving={props.saving} onReadTerms={props.onReadTerms} />
+              ) : null
+            }
+          />
           <aside className={cn("flex flex-col gap-3.5", !phone && "sticky top-4")}>
             {match.kind === "invited" && !phone ? (
               <ConsentActions
