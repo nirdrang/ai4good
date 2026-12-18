@@ -53,6 +53,7 @@ export function VolunteerHomeScreen({
   const latest = useRef<State>(state);
   const opener = useRef<HTMLElement | null>(null);
   const lastField = useRef<HTMLElement | null>(null);
+  const origin = useRef<string | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -79,9 +80,16 @@ export function VolunteerHomeScreen({
         if (!live) return;
         const entry = readEntry(history.state);
         const page = entry && "page" in entry ? entry.page : startOn;
+        origin.current = entry && "page" in entry ? (entry.from ?? null) : null;
         dispatch({ type: "loaded", snapshot, page, focusHeading });
         at.current = entry?.at ?? 0;
-        writeEntry({ at: at.current, page: shownPage(page, snapshot) }, "replace");
+        const shown = shownPage(page, snapshot);
+        writeEntry(
+          origin.current
+            ? { at: at.current, page: shown, from: origin.current }
+            : { at: at.current, page: shown },
+          "replace",
+        );
       },
       () => {
         if (live) setFailed(true);
@@ -131,15 +139,38 @@ export function VolunteerHomeScreen({
   useEffect(() => {
     const request = state.focus;
     if (!request) return;
+    const from = request.target === "origin" ? startedFrom() : null;
+    if (from) {
+      from.focus();
+      return;
+    }
     if (request.toTop) window.scrollTo(0, 0);
     focusOn(request.target)?.focus({ preventScroll: request.toTop });
   }, [state.focus]);
+
+  function startedFrom(): HTMLElement | null {
+    const testId = origin.current;
+    return testId ? document.querySelector<HTMLElement>(`[data-testid="${testId}"]`) : null;
+  }
+
+  function leaveHome(): string | null {
+    if (latest.current.page !== "home") return null;
+    const active = document.activeElement;
+    origin.current = active instanceof HTMLElement ? (active.dataset.testid ?? null) : null;
+    return origin.current;
+  }
+
+  function openProfile() {
+    leaveHome();
+    dispatch({ type: "open-profile", how: "push" });
+  }
 
   function focusOn(target: FocusTarget): HTMLElement | null {
     const byTestId = (testId: string) =>
       document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
     switch (target) {
       case "heading":
+      case "origin":
         return document.querySelector<HTMLElement>("main h1");
       case "account-button":
         return byTestId(testIds.accountButton);
@@ -173,7 +204,7 @@ export function VolunteerHomeScreen({
     else if (intent === "browser") {
       released.current = true;
       history.go(pending.current);
-    } else dispatch({ type: "go-home", how: "push" });
+    } else dispatch({ type: "go-home", how: "push", intent });
   }
 
   function leave(intent: Intent) {
@@ -233,7 +264,7 @@ export function VolunteerHomeScreen({
         signedIn={signedIn}
         current={state.page === "home" || state.page === "profile" ? state.page : null}
         onHome={() => leave("header-home")}
-        onProfile={() => dispatch({ type: "open-profile", how: "push" })}
+        onProfile={openProfile}
         onAccount={() => dispatch({ type: "account", open: true })}
       />
       <div className={phone ? "px-4 pb-8 pt-4" : "mx-auto w-full max-w-[1080px] px-8 pb-12 pt-8"}>
@@ -245,11 +276,16 @@ export function VolunteerHomeScreen({
             banner={state.banner}
             lockedNoteExpanded={state.lockedNoteExpanded}
             onOpen={(target) => {
+              const from = leaveHome();
+              writeEntry(
+                from ? { at: at.current, page: "home", from } : { at: at.current, page: "home" },
+                "replace",
+              );
               writeEntry({ at: ++at.current, away: target }, "push");
               onOpen(target);
             }}
             onLocked={() => dispatch({ type: "locked-pressed" })}
-            onProfile={() => dispatch({ type: "open-profile", how: "push" })}
+            onProfile={openProfile}
           />
         ) : null}
         {state.page === "profile" && home && state.form ? (
@@ -304,10 +340,10 @@ export function VolunteerHomeScreen({
           onClose={() => dispatch({ type: "account", open: false })}
           onWork={() =>
             state.page === "home"
-              ? dispatch({ type: "go-home", how: "none" })
+              ? dispatch({ type: "go-home", how: "none", intent: "account-work" })
               : leave("account-work")
           }
-          onProfile={() => dispatch({ type: "open-profile", how: "push" })}
+          onProfile={openProfile}
           onSignOut={() => leave("account-sign-out")}
         />
       ) : null}

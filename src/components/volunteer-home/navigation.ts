@@ -37,7 +37,13 @@ export type FormState = {
 
 export type HistoryMove = "push" | "return" | "none";
 
-export type FocusTarget = "heading" | "account-button" | "summary" | "skill-input" | "opener";
+export type FocusTarget =
+  | "heading"
+  | "origin"
+  | "account-button"
+  | "summary"
+  | "skill-input"
+  | "opener";
 
 export type State = {
   readonly snapshot: HomeSnapshot | null;
@@ -67,7 +73,7 @@ export type Event =
       readonly focusHeading: boolean;
     }
   | { readonly type: "open-profile"; readonly how: HistoryMove }
-  | { readonly type: "go-home"; readonly how: HistoryMove }
+  | { readonly type: "go-home"; readonly how: HistoryMove; readonly intent: Intent }
   | { readonly type: "ask-discard"; readonly intent: Intent }
   | { readonly type: "keep-editing" }
   | { readonly type: "draft"; readonly patch: Partial<ProfileDraft> }
@@ -197,7 +203,9 @@ export function reduce(state: State, event: Event): State {
   switch (event.type) {
     case "loaded": {
       const snapshot = event.snapshot;
-      const heading = event.focusHeading ? focus(initialState, "heading", true) : null;
+      const heading = event.focusHeading
+        ? focus(initialState, event.page === "home" ? "origin" : "heading", true)
+        : null;
       if (snapshot.kind === "signed-out")
         return { ...initialState, snapshot, page: "signed-out", focus: heading };
       const banner = snapshot.notice ? noticeText(snapshot.notice, snapshot.project) : null;
@@ -222,7 +230,13 @@ export function reduce(state: State, event: Event): State {
           lockedNoteExpanded: false,
           focus: focus(state, "heading", true),
         };
-      return goTo(state, "home", event.how);
+      return goTo(state, "home", event.how, {
+        focus: focus(
+          state,
+          event.intent === "cancel" || event.intent === "back" ? "origin" : "heading",
+          true,
+        ),
+      });
     case "ask-discard":
       return { ...state, account: false, discard: { intent: event.intent } };
     case "keep-editing":
@@ -281,7 +295,11 @@ export function reduce(state: State, event: Event): State {
       const banner = savedBanner(state.form?.saving?.duplicate);
       if (exitAfterSave(state))
         return { ...state, snapshot: event.snapshot, form: newForm(event.snapshot), banner };
-      return goTo(state, "home", "return", { snapshot: event.snapshot, banner });
+      return goTo(state, "home", "return", {
+        snapshot: event.snapshot,
+        banner,
+        focus: focus(state, "origin", true),
+      });
     }
     case "save-failed": {
       const then = state.form?.saving?.then;
@@ -309,7 +327,10 @@ export function reduce(state: State, event: Event): State {
       if (page === state.page) return state;
       const home = readyHome(state);
       if (page === "profile" && home) return goTo(state, page, "none", { form: newForm(home) });
-      return goTo(state, page, "none", { banner: state.banner });
+      return goTo(state, page, "none", {
+        banner: state.banner,
+        focus: focus(state, page === "home" ? "origin" : "heading", true),
+      });
     }
   }
 }

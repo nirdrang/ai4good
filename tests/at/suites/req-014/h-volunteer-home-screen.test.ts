@@ -602,6 +602,22 @@ atTest(
   },
 );
 
+async function backOn(screen: HomePage, control: TestId, what: string): Promise<void> {
+  await screen.isFocused(id(control), `${what}: focus is back on ${control}`);
+  const box = await screen.page.box(id(control));
+  const bottom = screen.phone ? 844 : 800;
+  expect(
+    box && box.y >= 60 && box.y + box.height <= bottom,
+    `${what}: ${control} is in view (${box?.y})`,
+  ).toBe(true);
+}
+
+async function atTop(screen: HomePage, what: string): Promise<void> {
+  await screen.isFocused(id(testIds.homeHeading), `${what}: focus is on the Your work heading`);
+  const top = await screen.page.box(id(testIds.homeHeading));
+  expect(top && top.y > 0 && top.y < 140, `${what}: the page is at its top (${top?.y})`).toBe(true);
+}
+
 async function editBio(screen: HomePage): Promise<void> {
   await screen.page.fill(id(testIds.profileFormBio), "A changed bio.");
 }
@@ -907,6 +923,66 @@ atTest(
             id(testIds.signedOutSignIn),
             `${viewport}: sign out with no edits leaves at once`,
           );
+        });
+        await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
+          const { page } = screen;
+          await screen.openEditor();
+          await page.click(id(testIds.profileFormCancel));
+          await backOn(screen, testIds.profileEdit, `${viewport} Cancel`);
+
+          await screen.openEditor();
+          await editBio(screen);
+          await page.click(id(testIds.profileFormCancel));
+          await page.click(id(testIds.profileFormDiscardYes));
+          await backOn(screen, testIds.profileEdit, `${viewport} Discard changes`);
+
+          await screen.openEditor();
+          await page.back();
+          await backOn(screen, testIds.profileEdit, `${viewport} browser Back`);
+
+          if (screen.phone) {
+            await screen.openEditor();
+            await page.click(id(testIds.profileBack));
+            await backOn(screen, testIds.profileEdit, `${viewport} the back link`);
+          }
+
+          await screen.openEditor();
+          await editBio(screen);
+          await page.click(id(testIds.profileFormSave));
+          await screen.textBecomes(testIds.homeBanner, "Your profile is saved.", viewport);
+          await backOn(screen, testIds.profileEdit, `${viewport} Save`);
+
+          await screen.openEditor();
+          await page.click(id(testIds.headerHome));
+          await atTop(screen, `${viewport} the logo`);
+
+          await page.scrollIntoView(id(testIds.profileEdit));
+          await screen.openEditor();
+          await screen.openAccount();
+          await page.click(id(testIds.accountWork));
+          await atTop(screen, `${viewport} Account > Your work`);
+
+          await screen.openAccount();
+          await page.click(id(testIds.accountProfile));
+          await screen.shows(id(testIds.profileForm), `${viewport}: Account > Your profile`);
+          await page.click(id(testIds.profileFormCancel));
+          await atTop(screen, `${viewport} Cancel after Account > Your profile`);
+
+          await screen.opensPlaceholder(id(testIds.projectOpenPrd), "PRD workspace", viewport);
+          await screen.backHome();
+          await backOn(screen, testIds.projectOpenPrd, `${viewport} Back to Your work`);
+
+          await screen.opensPlaceholder(id(testIds.projectUnreadBadge), "PRD workspace", viewport);
+          await page.back();
+          await screen.shows(id(testIds.homeHeading), `${viewport}: browser Back from outside`);
+          await backOn(screen, testIds.projectUnreadBadge, `${viewport} browser Back from outside`);
+        });
+
+        await withHome(ctx, { scenario: "new", viewport }, async (screen) => {
+          await screen.page.click(id(testIds.homeEmptyEditProfile));
+          await screen.shows(id(testIds.profileForm), `${viewport}: Check your profile`);
+          await screen.page.click(id(testIds.profileFormCancel));
+          await backOn(screen, testIds.homeEmptyEditProfile, `${viewport} Cancel`);
         });
       }
     },

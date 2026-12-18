@@ -2,7 +2,7 @@ import type { Page } from "./navigation";
 import type { OpenTarget } from "./port";
 
 export type Entry =
-  | { readonly at: number; readonly page: Page }
+  | { readonly at: number; readonly page: Page; readonly from?: string }
   | { readonly at: number; readonly away: OpenTarget };
 
 const PAGES: readonly Page[] = ["home", "profile", "signed-out"];
@@ -12,7 +12,10 @@ export function readEntry(state: unknown): Entry | null {
     ?.volunteerHome;
   if (typeof entry?.at !== "number") return null;
   const page = PAGES.find((known) => known === entry.page);
-  if (page) return { at: entry.at, page };
+  if (page)
+    return typeof entry.from === "string"
+      ? { at: entry.at, page, from: entry.from }
+      : { at: entry.at, page };
   const away = entry.away as OpenTarget | undefined;
   return typeof away?.kind === "string" ? { at: entry.at, away } : null;
 }
