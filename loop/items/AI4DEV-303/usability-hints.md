@@ -10,7 +10,7 @@ The founder answers each hint. Two lanes: Codex as Priya (phone, wary of hidden 
 6. "Still to decide · medium": say "medium importance" in words (Aisha). **Nir 2026-12-18: a. Built.**
 7. The decline dialog keeps the half-filled reason and note after closing (design round 9). Say it was kept, or offer a way to clear it (both lanes). **Nir 2026-12-18: a. Built: "We kept your draft from before." with a Clear button; Clear empties the reason and note and moves focus to the first reason.**
 8. Add "Use the arrow keys to choose a reason" to the decline dialog (Priya). **Nir 2026-12-18: b, no line.**
-9. Show the answer-by date in the phone bottom bar or the status chip, so it stays visible while scrolling (Aisha).
+9. Show the answer-by date in the phone bottom bar or the status chip, so it stays visible while scrolling (Aisha). **Nir 2026-12-18: a. Built: "Answer by 17 Dec 2026" heads the phone bar.**
 10. Use one name for the terms: the dialog says "Before your first project", the link says "Read the volunteer terms" (Aisha).
 11. Say what to write when stepping back after accepting, beside "Contact the ai4good team" (Aisha).
 12. One label for the placeholder Back button: "Back to the project" and "Back to the invitation" both return to this screen (Aisha).

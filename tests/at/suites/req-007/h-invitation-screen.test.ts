@@ -259,6 +259,10 @@ atTest("AT-007.36", "accepting after agreeing earlier takes one step", UI, {
             : "You agreed to the volunteer terms on 4 December 2026",
         );
         expect(note).toContain("the kitchen is told at once");
+        if (viewport === "phone")
+          expect(await page.text(id(testIds.barAnswerBy)), "the bar keeps the answer-by date").toBe(
+            "Answer by 17 Dec 2026",
+          );
         await page.click(id(testIds.consentAcceptButton));
         expect(await page.count(id(testIds.termsDialog)), `${viewport}: no terms dialog`).toBe(0);
         await screen.shows(id(testIds.consentConfirmed), "the consent is confirmed", SAVED_MS);

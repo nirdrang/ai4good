@@ -1,5 +1,6 @@
 export const testIds = {
   accountButton: "account-button",
+  barAnswerBy: "bar-answer-by",
   accountClose: "account-close",
   accountDialog: "account-dialog",
   accountSignOut: "account-sign-out",
