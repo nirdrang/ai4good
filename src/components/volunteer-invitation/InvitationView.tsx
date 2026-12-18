@@ -115,11 +115,11 @@ export function ConsentActions(props: ConsentActionsProps & { layout: "phone" | 
   if (props.layout === "phone")
     return (
       <div className="sticky bottom-0 flex flex-col gap-1.5 border-t border-border bg-background px-4 pb-3.5 pt-2.5">
+        {note}
         <div className="flex gap-2.5">
           {decline}
           {accept}
         </div>
-        {note}
         {read}
       </div>
     );

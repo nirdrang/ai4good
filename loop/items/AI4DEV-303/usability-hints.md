@@ -2,7 +2,7 @@
 
 The founder answers each hint. Two lanes: Codex as Priya (phone, wary of hidden obligations) and Claude as Aisha (laptop and keyboard, English as a second language).
 
-1. A confirm step before one-step Accept when the terms are already agreed, or the binding sentence above the button on the phone (Aisha). Design call 3 declined a confirm step; the sentence position is open.
+1. A confirm step before one-step Accept when the terms are already agreed, or the binding sentence above the button on the phone (Aisha). Design call 3 declined a confirm step; the sentence position is open. **Nir 2026-12-18: option a (no confirm, sentence above the button). Built.**
 2. "Accept and notify the kitchen" as the one-step button label (Priya; also every design round from 3).
 3. A shorter phone bottom bar: it takes about a quarter of the screen (Aisha).
 4. The same button order on phone and desktop: the phone has Decline then Accept, desktop has Accept then Decline (Aisha).
