@@ -40,7 +40,7 @@ Source: prd-mvp.md REQ-005 (isolated: requirements/req-005.md). Dependencies: RE
 
 - **AT-005.15 (P0)** — Given an `open` project before any volunteer consent, When the NGO unpublishes, Then the project returns to `scoped`, matching closes, and its card returns to the intake need [cross: REQ-005.5]. [d96: scoped projects stay public as intake cards]
 - **AT-005.16 (P0)** — Given an `open` project with a pending (not yet consented) match invitation, When the NGO unpublishes, Then the project returns to `scoped` AND the pending match is released [cross: REQ-005.5/007]. [cx: added the return-to-scoped assertion; volunteer notification → AT-REQ-016]
-- **AT-005.17 (P0)** — Given a project after volunteer consent (`matched_pending_fuel` or `in_progress`), When the NGO attempts unpublish, Then the unpublish path is unavailable — pre-consent only. [cx: dropped the "cancel is the remaining exit" parenthetical — cancel is pre-completion-only per REQ-005.5, tested there]
+- **AT-005.17 (P0)** — Given a project after volunteer consent (`in_progress`), When the NGO attempts unpublish, Then the unpublish path is unavailable — pre-consent only. [cx: dropped the "cancel is the remaining exit" parenthetical — cancel is pre-completion-only per REQ-005.5, tested there] [d115: was "`matched_pending_fuel` or `in_progress`"; consent now starts the project]
 
 ## F. Fuel timing
 
