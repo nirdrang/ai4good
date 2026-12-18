@@ -30,7 +30,9 @@ as $$
 $$;
 revoke execute on function public.current_volunteer_terms_version() from public, anon, authenticated, service_role;
 
-alter table public.volunteer_matches add column answer_by timestamptz;
+alter table public.volunteer_matches
+  add column answer_by timestamptz,
+  add column signed_terms_version text;
 update public.volunteer_matches set answer_by = created_at + interval '7 days';
 alter table public.volunteer_matches
   alter column answer_by set not null,
@@ -323,7 +325,10 @@ begin
         using errcode = '55000', detail = 'already-assigned';
     end if;
 
-    update public.volunteer_matches set state = 'consented', answered_at = clock_timestamp() where id = p_match_id;
+    update public.volunteer_matches
+       set state = 'consented', answered_at = clock_timestamp(),
+           signed_terms_version = case when v_terms_signed then v_terms end
+     where id = p_match_id;
     update public.projects set assigned_volunteer_id = p_account_id where id = v_match.project_id;
   else
     if p_decline_reason is null or p_decline_reason not in ('no-time', 'skills', 'not-interested', 'other') then
@@ -399,8 +404,9 @@ begin
         from auth.users u where u.id = p_account_id
     ),
     'match', jsonb_build_object(
-      'state', v_match.state, 'invited_at', v_match.created_at, 'answer_by', v_match.answer_by,
-      'answered_at', v_match.answered_at, 'decline_reason', v_match.decline_reason, 'decline_note', v_match.decline_note
+      'state', v_match.state, 'answer_by', v_match.answer_by,
+      'answered_at', v_match.answered_at, 'decline_reason', v_match.decline_reason, 'decline_note', v_match.decline_note,
+      'signed_terms_version', v_match.signed_terms_version
     ),
     'project', jsonb_build_object('title', v_project.name),
     'organization', jsonb_build_object('name', v_org.name, 'country', v_org.country,

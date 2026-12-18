@@ -169,17 +169,16 @@ function termsStanding(agreements: readonly Agreement[], versions: readonly Vers
 }
 
 function consentTerms(agreements: readonly Agreement[], versions: readonly Version[], match: Row): TermsAgreement {
-  const invitedAt = new Date(text(match.invited_at)).getTime();
-  const answeredAt = new Date(text(match.answered_at)).getTime();
-  const during = agreements.filter((agreement) => {
-    const at = new Date(agreement.agreedAt).getTime();
-    return at >= invitedAt && at <= answeredAt;
-  });
-  const signed = during[during.length - 1];
-  if (signed !== undefined) {
-    const before = agreements.filter((agreement) => new Date(agreement.agreedAt).getTime() < invitedAt);
-    return { kind: 'with-accept', version: signed.version, renewed: latestKnown(before, versions) !== null };
+  const signed = text(match.signed_terms_version);
+  if (signed !== '') {
+    const index = versions.findIndex((version) => version.version === signed);
+    const renewed = agreements.some((agreement) => {
+      const earlier = versions.findIndex((version) => version.version === agreement.version);
+      return earlier >= 0 && earlier < index;
+    });
+    return { kind: 'with-accept', version: signed, renewed };
   }
+  const answeredAt = new Date(text(match.answered_at)).getTime();
   const earlier = latestKnown(agreements.filter((agreement) => new Date(agreement.agreedAt).getTime() <= answeredAt), versions);
   return { kind: 'earlier', agreedOn: earlier === null ? '' : day(earlier.agreement.agreedAt) };
 }
