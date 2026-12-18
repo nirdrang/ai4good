@@ -42,6 +42,7 @@ export type Invitation = {
   readonly ngoName: string;
   readonly ngoShortName: string;
   readonly ngoPlace: string;
+  readonly ngoVetted: boolean;
   readonly interestOn: string | null;
   readonly answerBy: string;
   readonly brief: {

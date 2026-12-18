@@ -33,6 +33,7 @@ export type VolunteerInvitation = {
     ngoName: string;
     ngoShortName: string;
     ngoPlace: string;
+    ngoVetted: boolean;
     interestOn: null;
     answerBy: string;
     brief: {
@@ -241,6 +242,7 @@ export function renderVolunteerInvitation(value: unknown): VolunteerInvitation {
       ngoName: text(organization.name),
       ngoShortName: shortName,
       ngoPlace: text(organization.country),
+      ngoVetted: organization.vetted === true,
       interestOn: null,
       answerBy: day(match.answer_by),
       brief: { confirmedOn: day(brief.confirmed_at), ...briefOf(document, shortName) },

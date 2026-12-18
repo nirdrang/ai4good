@@ -298,7 +298,8 @@ begin
       'answered_at', v_match.answered_at, 'decline_reason', v_match.decline_reason, 'decline_note', v_match.decline_note
     ),
     'project', jsonb_build_object('title', v_project.name),
-    'organization', jsonb_build_object('name', v_org.name, 'country', v_org.country),
+    'organization', jsonb_build_object('name', v_org.name, 'country', v_org.country,
+      'vetted', coalesce((select vetted from public.org_vetting where org_id = v_org.id), false)),
     'brief', (
       select jsonb_build_object('document', b.document, 'confirmed_at', c.confirmed_at)
         from public.brief_revisions b

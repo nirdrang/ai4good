@@ -101,6 +101,7 @@ function invitationOf(value: unknown): Invitation {
     ngoName: text(invitation.ngoName),
     ngoShortName: text(invitation.ngoShortName),
     ngoPlace: text(invitation.ngoPlace),
+    ngoVetted: invitation.ngoVetted === true,
     interestOn: typeof invitation.interestOn === "string" ? invitation.interestOn : null,
     answerBy: text(invitation.answerBy),
     brief: {
