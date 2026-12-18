@@ -28,3 +28,14 @@ Goal: the invitation screen built on sample data (src/components/volunteer-invit
 1. Migration and SQL functions, with a repro that expiry, the terms standing and the consent gate hold.
 2. Edge function and the real port and route.
 3. Integration world, then `bun run at:verify req-007 --tier integration --expect`.
+
+## Lead rulings after the first writer pass (2026-12-18)
+
+- **Terms versions stay text.** `answer-match` keeps accepting a string. `volunteer_terms_versions.version` is text with an ordering column (or `published_on` plus a tiebreak). The port converts between the screen's number and the server's string. `answer_volunteer_match` reads the current version itself. `VOLUNTEER_TERMS_VERSION` stays as the version the migration seeds (`'1'`), because consent and match-log tests use it.
+- **Version 1 is the real pilot terms**: the point texts of `INVITATION_TERMS`, `published_on` the migration date, no change text.
+- **Screen tests reproduce the fixture's terms by inserting rows** (versions 2 and 3 with the fixture's dates, change text and changed points, and an acknowledgment of version 2 on 18 November 2026 for the changed scenario), and remove those rows when the test ends. Terms rows are global, so the integration tier runs test files one at a time (`fileParallelism: false` for the integration tier only, however at:verify passes it). Integration already shares one database, so this matches what the tier is.
+- **NGO short name** uses the same rule the project page uses today (last word of the organization name, lower case; an open pull request asks the founder for a real field). Put the rule in one shared place if the project page's copy is already on main; otherwise write it once here.
+- **NGO place** is the organization's country. No city exists.
+- **Interest date**: no candidacy is recorded in the pilot, so there is no real date. `Invitation.interestOn` becomes nullable and the screen leaves out "You marked interest on …" when it is null. This is the one screen change allowed. The fixture keeps its date.
+- **Coordinator**: the NGO person who signed the NGO acknowledgment (signer name and title), if that row exists for the project's organization. Check it before using it; if it is not there, report.
+- **Brief sections and facts**: map from the confirmed brief and the discovery scope. Where a fixture sentence (tier label) needs a mapping, map the enum to the screen's sentence in one table. Report any section that has no source.
