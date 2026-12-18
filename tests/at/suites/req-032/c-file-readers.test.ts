@@ -1,5 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
 import { AT_CONFIG } from '../../harness/atconfig.ts';
@@ -47,17 +49,17 @@ function stackSecrets(stack: Stack): Record<string, string> {
   return secrets;
 }
 
-function clientFiles(): { path: string; text: string }[] {
-  const files: { path: string; text: string }[] = [{ path: '.env', text: readFileSync(join(REPO_ROOT, '.env'), 'utf8') }];
-  const walk = (relative: string): void => {
-    for (const entry of readdirSync(join(REPO_ROOT, relative), { withFileTypes: true })) {
-      const path = join(relative, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else files.push({ path, text: readFileSync(join(REPO_ROOT, path), 'utf8') });
-    }
-  };
-  walk('src');
-  return files;
+function clientBundle(): { path: string; text: string }[] {
+  const outDir = mkdtempSync(join(tmpdir(), 'at-032-05-bundle-'));
+  const build = spawnSync('bunx', ['vite', 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  expect(build.status, `the client bundle did not build: ${build.stderr}`).toBe(0);
+  const root = join(outDir, 'client');
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const path = join(entry.parentPath, entry.name);
+      return { path: relative(root, path), text: readFileSync(path, 'latin1') };
+    });
 }
 
 atTest('AT-032.04', 'attachment actor access matrix', { timeoutMs: { integration: 180_000 } }, {
@@ -144,11 +146,11 @@ atTest('AT-032.05', 'short lived download links', { timeoutMs: { integration: 24
       expect(again.status, again.text).toBe(200);
       expect((await follow(stack, (JSON.parse(again.text) as { url: string }).url)).bytes, 'a new link works after the old one expired').toEqual(pdf);
 
-      const files = clientFiles();
+      const files = clientBundle();
       const forbidden = { ...secrets, 'service role key name': 'SUPABASE_SERVICE_ROLE_KEY', 'secret key name': 'SUPABASE_SECRET_KEY', 'unsigned storage path': '/storage/v1/object/discovery-files' };
       const leaks = files.flatMap((file) => Object.entries(forbidden).filter(([, value]) => file.text.includes(value)).map(([what]) => `${file.path}: ${what}`));
-      expect(files.length, 'the client source tree is empty, so the scan would prove nothing').toBeGreaterThan(10);
-      expect(leaks, 'the client source holds a storage credential or an unsigned storage path').toEqual([]);
+      expect(files.some((file) => file.path.endsWith('.js')), 'the client bundle holds no script, so the scan would prove nothing').toBe(true);
+      expect(leaks, 'the client bundle holds a storage credential or an unsigned storage path').toEqual([]);
     } finally { await seed.sql.close(); }
   },
   default: async () => { throw new AtPending('AT-032.05', 'sut-missing', 'The loop tier has no stack to sign file links on.'); },
