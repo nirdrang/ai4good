@@ -119,24 +119,24 @@ export const TEXT = {
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
-    fuel: (fuel: string) => `Using fuel · ${fuel} left`,
-    fuelFree: (fuel: string) => `Using fuel · ${fuel} left · no charge`,
+    fuel: (fuel: string) => `Using credit from ai4good · ${fuel} left`,
+    fuelFree: (fuel: string) => `Using credit from ai4good · ${fuel} left · no charge`,
     fuelWait: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
         : "No free replies left today. Your draft stays; free replies return tomorrow.",
     useFuel: "Use fuel instead",
   },
-  fuelBar: (fuel: string) => `Fuel left: ${fuel}`,
+  fuelBar: (fuel: string) => `Credit from ai4good left: ${fuel}`,
   fuelSwitch: {
     title: (grant: number) => `Your ${grant} free replies for today are used`,
     body: (fuel: string) =>
-      `From now on, replies use your project fuel (${fuel} left). Free replies come back tomorrow.`,
+      `From now on, replies use your credit from ai4good (${fuel} left). Free replies come back tomorrow.`,
     wait: "Wait until tomorrow",
     go: "Continue with fuel",
   },
   usedToday: (amount: string) => `Used today: ${amount}`,
-  limitsFuel: "After your free replies, replies use your project fuel. You pay only what the AI uses.",
+  limitsFuel: "After your free replies, replies use your credit from ai4good.",
   limitsReset: (local: string) =>
     local.length > 0
       ? `Free replies reset at midnight UTC (${local} your time).`
@@ -213,7 +213,7 @@ export const TEXT = {
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
   answering: (question: string) => `Answering: ${question}`,
-  usageValues: { daily: "Free today", fuel: "Fuel" },
+  usageValues: { daily: "Free today", fuel: "Credit from ai4good" },
   ack: {
     reviewed: (revision: number) =>
       `I have reviewed revision ${revision}. It describes the first version we need.`,

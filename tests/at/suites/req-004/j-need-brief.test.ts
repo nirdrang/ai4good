@@ -1401,7 +1401,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
           expect(panel.x, 'Reply limits sits beside the chat on desktop').toBeGreaterThanOrEqual(chat.x + chat.width - 1);
         }
         const values = await screen.limits.text();
-        for (const part of [TEXT.limitsHeadline(3), 'Free today', '3 of 10', 'Fuel', TEXT.limitsFuel, 'Free replies reset at midnight UTC']) {
+        for (const part of [TEXT.limitsHeadline(3), 'Free today', '3 of 10', 'Credit from ai4good', TEXT.limitsFuel, 'Free replies reset at midnight UTC']) {
           expect(values, `Reply limits shows ${part}`).toContain(part);
         }
         expect(await screen.usage.barCount(), 'Reply limits shows the usage bar').toBe(1);
@@ -1571,7 +1571,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         expect(await screen.usage.inChat()).toBe(0);
         await screen.limits.openFromLine();
         const values = await screen.limits.text();
-        expect(values, 'Reply limits shows the fuel').toContain('Fuel');
+        expect(values, 'Reply limits shows the credit from ai4good').toContain('Credit from ai4good');
         expect(values, 'Reply limits offers to add fuel').toContain(TEXT.buyFuel);
         expect(values, 'Reply limits says in plain words how fuel is used').toContain(TEXT.limitsFuel);
         expect(values, 'Reply limits names the clock the free replies reset on').toContain(TEXT.limitsReset(''));
