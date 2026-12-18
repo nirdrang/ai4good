@@ -23,7 +23,7 @@ import {
 } from './_flows.ts';
 import { fileDigestContext, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
 import { parseReplyInput, screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { latestAsks, presentMessages, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
+import { latestAsks, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
 import type { BriefQuestion } from '../../../../src/lib/discovery-stream.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
 import { applyReplyTurn, evolveBrief, KEY_TOPICS, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';

@@ -6,7 +6,7 @@ Source: prd-mvp.md REQ-004 (isolated: requirements/req-004.md). Dependencies: RE
 
 ## A. Credits & the two-layer money model
 
-- **AT-004.01 (P0)** — Given an enrolled project, each completed free reply, other than the reply to an unchanged "I'm not sure" (AT-004.80), consumes one of its 10 daily free turns, or 30 when its NGO is vetted, regardless of paid fuel. [d95]
+- **AT-004.01 (P0)** — Given an enrolled project, each completed free reply, other than the reply to an unchanged "I'm not sure", consumes one of its 10 daily free turns, or 30 when its NGO is vetted, regardless of paid fuel. [d95]
 - **AT-004.02 (P0)** — Given completed free replies with different input, cached input, output, and internal call counts, each reply consumes exactly one free turn and zero NGO dollars. One NGO submission and its completed AI reply form one turn; internal retries add no free charge. [d92]
 - **AT-004.03a (P0)** — Given an unvetted NGO with no available free turn or fuel, sending stops and preserves the draft. Show ordinary fuel checkout and the next UTC daily reset. Vetting raises the daily grant from 10 to 30 without resetting consumed turns. [d95]
 - **AT-004.03b (P0)** — Given a vetted NGO with no available free turn or fuel, sending stops and preserves the draft. Show ordinary fuel checkout and the next UTC daily reset, which restores 30 free turns. [d95]
