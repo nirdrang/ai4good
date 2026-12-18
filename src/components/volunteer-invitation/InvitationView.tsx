@@ -58,7 +58,7 @@ function termsNote(invitation: Invitation, standing: TermsStanding): string {
       : standing.kind === "outdated"
         ? "The volunteer terms changed since you agreed. You read the change before you accept."
         : "This is your first project: you read and agree to the volunteer terms before you accept.";
-  return `${first} When you accept, the ${invitation.ngoShortName} is told at once that you are their volunteer. You can still step back later by telling the ai4good team.`;
+  return `${first} When you accept, the ${invitation.ngoShortName} is told at once that you are their volunteer.`;
 }
 
 function phoneTermsNote(invitation: Invitation, standing: TermsStanding): string {
