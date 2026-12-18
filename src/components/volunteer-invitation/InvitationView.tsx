@@ -67,7 +67,7 @@ function phoneTermsNote(invitation: Invitation, standing: TermsStanding): string
     standing.kind === "current"
       ? `Terms agreed ${formatShortDate(standing.agreedOn)}`
       : standing.kind === "outdated"
-        ? "Terms changed: read them first"
+        ? "Terms changed, read first"
         : "Terms come first";
   return `${first} · the ${invitation.ngoShortName} is told at once`;
 }
