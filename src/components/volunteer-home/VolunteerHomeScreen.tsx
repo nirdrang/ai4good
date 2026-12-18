@@ -141,7 +141,8 @@ export function VolunteerHomeScreen({
     if (!request) return;
     const from = request.target === "origin" ? startedFrom() : null;
     if (from) {
-      from.focus();
+      from.scrollIntoView({ block: "center" });
+      from.focus({ preventScroll: true });
       return;
     }
     if (request.toTop) window.scrollTo(0, 0);
