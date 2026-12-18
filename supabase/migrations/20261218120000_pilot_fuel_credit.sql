@@ -50,6 +50,7 @@ declare
   v_entry_id uuid;
   v_balance bigint;
 begin
+  perform public.assert_account_active(p_admin_id);
   perform 1 from public.accounts where id = p_admin_id and account_type = 'platform_admin';
   if not found then
     raise exception 'only a platform admin grants credit' using errcode = '42501';
