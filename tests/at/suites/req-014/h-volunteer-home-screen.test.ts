@@ -518,21 +518,26 @@ atTest(
           ).toBe("You already have TypeScript.");
           expect(await page.count(id(testIds.profileFormSkill)), `${viewport}: not added`).toBe(4);
 
+          await page.fill(id(testIds.profileFormHours), "12");
           await page.fill(id(testIds.profileFormSkillInput), "rEaCt");
           await page.click(id(testIds.profileFormSave));
-          await screen.textBecomes(
-            testIds.profileFormSkillNote,
-            "You already have React.",
-            `${viewport}: Save with a duplicate in the field notes it`,
+          await screen.shows(
+            id(testIds.homeBanner),
+            `${viewport}: Save with a duplicate in the field saves`,
           );
-          await screen.isFocused(
-            id(testIds.profileFormSkillInput),
-            `${viewport}: the duplicate note keeps focus on the skill field`,
+          expect(await screen.text(testIds.homeBanner), `${viewport}: the banner names it`).toBe(
+            "Profile saved. “React” was already in your skills, so it is listed once.",
           );
+          expect(await screen.text(testIds.profileHours), `${viewport}: the rest saved`).toBe(
+            "12 hours a week",
+          );
+          expect(await page.count(id(testIds.profileSkill)), `${viewport}: React once`).toBe(4);
           expect(
-            await page.count(id(testIds.homeHeading)),
-            `${viewport}: the duplicate keeps the editor open`,
-          ).toBe(0);
+            await page.count([{ testId: testIds.profileSkill, text: "React" }]),
+            `${viewport}: React is listed once`,
+          ).toBe(1);
+
+          await screen.openEditor();
           expect(await page.count(id(testIds.profileFormSkill))).toBe(4);
 
           for (let left = 4; left > 0; left -= 1)

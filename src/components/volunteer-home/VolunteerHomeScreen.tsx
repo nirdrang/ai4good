@@ -196,15 +196,11 @@ export function VolunteerHomeScreen({
     const form = state.form;
     if (!form || form.saving) return;
     const plan = savePlan(form);
-    if (plan.kind === "duplicate") {
-      dispatch({ type: "add-skill" });
-      return;
-    }
     if (plan.kind === "refused") {
       dispatch({ type: "save-refused", draft: plan.draft, typed: form.typed });
       return;
     }
-    dispatch({ type: "save-started", draft: plan.draft });
+    dispatch({ type: "save-started", draft: plan.draft, duplicate: plan.duplicate });
     port.saveProfile(plan.input).then(
       (snapshot) => {
         const exit = exitAfterSave(latest.current);

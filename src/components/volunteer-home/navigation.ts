@@ -31,7 +31,7 @@ export type FormState = {
   readonly typed: string;
   readonly note: Note | null;
   readonly tried: boolean;
-  readonly saving: { readonly then: Intent | null } | null;
+  readonly saving: { readonly then: Intent | null; readonly duplicate: string | null } | null;
   readonly failed: boolean;
 };
 
@@ -75,7 +75,11 @@ export type Event =
   | { readonly type: "add-skill" }
   | { readonly type: "remove-skill"; readonly skill: string }
   | { readonly type: "save-refused"; readonly draft: ProfileDraft; readonly typed: string }
-  | { readonly type: "save-started"; readonly draft: ProfileDraft }
+  | {
+      readonly type: "save-started";
+      readonly draft: ProfileDraft;
+      readonly duplicate: string | null;
+    }
   | { readonly type: "saved"; readonly snapshot: HomeSnapshot }
   | { readonly type: "save-failed" }
   | { readonly type: "leave-after-save"; readonly intent: Intent }
@@ -85,7 +89,11 @@ export type Event =
   | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
   | { readonly type: "popped"; readonly page: Page };
 
-const SAVED_BANNER = "Your profile is saved.";
+function savedBanner(duplicate: string | null | undefined): string {
+  return duplicate
+    ? `Profile saved. “${duplicate}” was already in your skills, so it is listed once.`
+    : "Your profile is saved.";
+}
 
 export const initialState: State = {
   snapshot: null,
@@ -115,9 +123,13 @@ export function formDirty(state: State): boolean {
 }
 
 export type SavePlan =
-  | { readonly kind: "save"; readonly draft: ProfileDraft; readonly input: ProfileInput }
-  | { readonly kind: "refused"; readonly draft: ProfileDraft }
-  | { readonly kind: "duplicate" };
+  | {
+      readonly kind: "save";
+      readonly draft: ProfileDraft;
+      readonly input: ProfileInput;
+      readonly duplicate: string | null;
+    }
+  | { readonly kind: "refused"; readonly draft: ProfileDraft };
 
 export function holdsEditor(state: State): boolean {
   return formDirty(state) || (state.page === "profile" && state.form?.saving != null);
@@ -130,10 +142,10 @@ export function exitAfterSave(state: State): Intent | null {
 
 export function savePlan(form: FormState): SavePlan {
   const added = form.typed.trim() ? addSkill(form.draft, form.typed) : null;
-  if (added?.kind === "duplicate") return { kind: "duplicate" };
   const draft = added?.kind === "added" ? added.draft : form.draft;
+  const duplicate = added?.kind === "duplicate" ? added.existing : null;
   const input = cleanSkill(form.typed).length > SKILL_MAX ? null : profileInput(draft);
-  return input ? { kind: "save", draft, input } : { kind: "refused", draft };
+  return input ? { kind: "save", draft, input, duplicate } : { kind: "refused", draft };
 }
 
 function focus(state: State, target: FocusTarget, toTop = false): State["focus"] {
@@ -260,23 +272,17 @@ export function reduce(state: State, event: Event): State {
         ...form,
         draft: event.draft,
         typed: "",
-        saving: { then: null },
+        saving: { then: null, duplicate: event.duplicate },
         failed: false,
       }));
-    case "saved":
+    case "saved": {
       if (event.snapshot.kind === "signed-out")
         return goTo(state, "signed-out", "push", { snapshot: event.snapshot });
+      const banner = savedBanner(state.form?.saving?.duplicate);
       if (exitAfterSave(state))
-        return {
-          ...state,
-          snapshot: event.snapshot,
-          form: newForm(event.snapshot),
-          banner: SAVED_BANNER,
-        };
-      return goTo(state, "home", "return", {
-        snapshot: event.snapshot,
-        banner: SAVED_BANNER,
-      });
+        return { ...state, snapshot: event.snapshot, form: newForm(event.snapshot), banner };
+      return goTo(state, "home", "return", { snapshot: event.snapshot, banner });
+    }
     case "save-failed": {
       const then = state.form?.saving?.then;
       return withForm(state, (form) => ({ ...form, saving: null, failed: true }), {
@@ -285,7 +291,7 @@ export function reduce(state: State, event: Event): State {
     }
     case "leave-after-save":
       return withForm(state, (form) =>
-        form.saving ? { ...form, saving: { then: event.intent } } : form,
+        form.saving ? { ...form, saving: { ...form.saving, then: event.intent } } : form,
       );
     case "account":
       if (event.open) return { ...state, account: true };
