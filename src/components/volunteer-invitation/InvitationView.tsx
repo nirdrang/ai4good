@@ -396,7 +396,7 @@ function Brief({
           className="flex flex-col gap-1 rounded-xl border border-actor-ngo-line bg-actor-ngo-soft p-3.5"
         >
           <span className="self-start rounded-full bg-actor-ngo-line px-2 py-0.5 text-[13px] font-semibold leading-[18px] text-funds-warn">
-            Still to decide · {question.importance}
+            Still to decide · {question.importance} importance
           </span>
           <h3 className="text-[15px] font-bold leading-[22px]">{question.question}</h3>
           <p className="text-[15px] leading-[23px] text-foreground/80">{question.why}</p>

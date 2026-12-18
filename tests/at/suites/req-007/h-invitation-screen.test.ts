@@ -141,7 +141,7 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
           const text = await page.text([
             { testId: testIds.briefOpenQuestion, text: question.question },
           ]);
-          expect(text).toContain(`Still to decide · ${question.importance}`);
+          expect(text).toContain(`Still to decide · ${question.importance} importance`);
         }
         expect(await page.text(id(testIds.projectTier))).toBe(INVITATION.facts.tier);
         expect(await page.text(id(testIds.projectSkills))).toBe(INVITATION.facts.skills.join(", "));
