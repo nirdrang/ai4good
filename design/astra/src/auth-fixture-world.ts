@@ -55,7 +55,7 @@ const SAM_GITHUB: GithubProfile = {
   stats: {
     languages: ["TypeScript", "Python", "SQL"],
     repositories: 23,
-    contributions: "37 public GitHub activities in the last 90 days",
+    contributions: "37 public GitHub activities in the last 30 days",
   },
 };
 

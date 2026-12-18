@@ -10,7 +10,7 @@ const API = 'https://github.fixture.test';
 const PUBLIC_ONLY = {
   topLanguages: ['TypeScript', 'Python'],
   repositoryCount: 4,
-  contributionSummary: '2 public GitHub activities in the last 90 days',
+  contributionSummary: '2 public GitHub activities in the last 30 days',
 };
 
 atTest('AT-007.01', 'GitHub profile import is public only', { timeoutMs: { integration: 120_000 } }, {

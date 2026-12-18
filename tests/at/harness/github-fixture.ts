@@ -32,7 +32,7 @@ export function fixtureGithubStatsFor(handle: string): PublicGithubStats {
   return {
     topLanguages,
     repositoryCount: 1 + (fingerprint % 240),
-    contributionSummary: `${activityCount(handle)} public GitHub activities in the last 90 days`,
+    contributionSummary: `${activityCount(handle)} public GitHub activities in the last 30 days`,
   };
 }
 
@@ -72,11 +72,11 @@ function privateMixAccount(now: Date): Account {
     ],
     events: [
       { type: 'PushEvent', public: true, created_at: daysAgo(1) },
-      { type: 'PullRequestEvent', public: true, created_at: daysAgo(30) },
+      { type: 'PullRequestEvent', public: true, created_at: daysAgo(20) },
       { type: 'PushEvent', public: false, created_at: daysAgo(1) },
       { type: 'PushEvent', public: false, created_at: daysAgo(2) },
       { type: 'IssuesEvent', public: false, created_at: daysAgo(3) },
-      { type: 'PushEvent', public: true, created_at: daysAgo(120) },
+      { type: 'PushEvent', public: true, created_at: daysAgo(45) },
     ],
   };
 }

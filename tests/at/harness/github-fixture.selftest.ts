@@ -21,7 +21,7 @@ describe('the test GitHub', () => {
       expect(read).toEqual({ ok: true, stats: fixtureGithubStatsFor(HANDLES[0]) });
       const mixed = await readPublicGithubStats({ handle: PRIVATE_MIX_HANDLE, fetch, token: null, apiBase: base });
       expect(mixed).toEqual({ ok: true, stats: {
-        topLanguages: ['TypeScript', 'Python'], repositoryCount: 4, contributionSummary: '2 public GitHub activities in the last 90 days',
+        topLanguages: ['TypeScript', 'Python'], repositoryCount: 4, contributionSummary: '2 public GitHub activities in the last 30 days',
       } });
       for (const path of ['/', '/users', `/users/${HANDLES[0]}/orgs`, '/repos/a/b']) {
         expect((await fetch(`${base}${path}`)).status, path).toBe(404);

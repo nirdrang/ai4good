@@ -9,7 +9,7 @@ export type PublicGithubStats = {
 export type PublicGithubStatsResult = { ok: true; stats: PublicGithubStats } | GithubFailure;
 
 const TOP_LANGUAGES = 3;
-const ACTIVITY_DAYS = 90;
+const ACTIVITY_DAYS = 30;
 const DAY_MS = 86_400_000;
 const PAGE = 100;
 
@@ -25,7 +25,7 @@ function publicRepository(repo: unknown): { language: string; pushedAt: number }
   if (
     !isRecord(repo) ||
     repo.private !== false ||
-    repo.visibility === "private" ||
+    (repo.visibility !== undefined && repo.visibility !== "public") ||
     repo.fork !== false
   )
     return null;
@@ -54,7 +54,7 @@ function topLanguages(repos: unknown[]): string[] {
 function contributionSummary(events: unknown[], now: Date): string {
   const since = now.getTime() - ACTIVITY_DAYS * DAY_MS;
   const count = events.filter((event) => {
-    if (!isRecord(event) || event.public === false || typeof event.created_at !== "string")
+    if (!isRecord(event) || event.public !== true || typeof event.created_at !== "string")
       return false;
     const at = Date.parse(event.created_at);
     return at >= since && at <= now.getTime();

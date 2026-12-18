@@ -26,9 +26,14 @@ describe("summarizePublicGithub", () => {
         repo("Haskell", 1, { private: true }),
         repo("Rust", 1, { fork: true }),
         repo("Go", 1, { visibility: "private" }),
+        repo("Elixir", 1, { visibility: "internal" }),
         repo(null, 1),
       ],
-      events: [],
+      events: [
+        { created_at: daysAgo(1) },
+        { public: false, created_at: daysAgo(1) },
+        { public: true, created_at: daysAgo(31) },
+      ],
       now: NOW,
     });
     expect(summary).toEqual({
@@ -36,7 +41,7 @@ describe("summarizePublicGithub", () => {
       stats: {
         topLanguages: [],
         repositoryCount: 1,
-        contributionSummary: "No public GitHub activity in the last 90 days",
+        contributionSummary: "No public GitHub activity in the last 30 days",
       },
     });
   });
@@ -57,7 +62,7 @@ describe("summarizePublicGithub", () => {
     });
     expect(summary.ok && summary.stats.topLanguages).toEqual(["Python", "Go", "Ruby"]);
     expect(summary.ok && summary.stats.contributionSummary).toBe(
-      "1 public GitHub activity in the last 90 days",
+      "1 public GitHub activity in the last 30 days",
     );
   });
 
@@ -69,7 +74,7 @@ describe("summarizePublicGithub", () => {
       now: NOW,
     });
     expect(summary.ok && summary.stats.contributionSummary).toBe(
-      "100 or more public GitHub activities in the last 90 days",
+      "100 or more public GitHub activities in the last 30 days",
     );
   });
 
