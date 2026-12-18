@@ -524,6 +524,9 @@ verify_jwt = true
 [functions.volunteer-profile]
 verify_jwt = true
 
+[functions.match-log]
+verify_jwt = true
+
 [functions.discovery-allowance]
 verify_jwt = true
 
