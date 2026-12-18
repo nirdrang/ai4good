@@ -95,7 +95,8 @@ export function ProjectCard(props: {
               aria-label={`${unreadLabel(unread)}, read them in the PRD workspace`}
               onClick={open("prd-answers")}
               className={cn(
-                "min-h-8 cursor-pointer rounded-full bg-actor-dev px-3 py-0.5 text-[13px] font-bold text-white",
+                "cursor-pointer rounded-full bg-actor-dev px-3 py-0.5 text-[13px] font-bold text-white",
+                phone ? "min-h-11" : "min-h-8",
                 FOCUS,
               )}
             >

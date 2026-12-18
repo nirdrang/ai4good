@@ -289,6 +289,8 @@ atTest(
             NEWER_WAITING.text,
           );
           expect(await screen.text(testIds.projectUnreadBadge)).toBe("2 unread answers");
+          const badge = await page.box(id(testIds.projectUnreadBadge));
+          expect(badge?.height, `${viewport}: the badge height`).toBe(screen.phone ? 44 : 32);
 
           await screen.opensPlaceholder(
             id(testIds.projectUnreadBadge),
