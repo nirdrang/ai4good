@@ -449,10 +449,8 @@ atTest("AT-007.40", "the accepted view opens files and the PRD workspace", UI, {
         }
         await opensPlaceholder(screen, id(testIds.prdWorkspaceOpen), "PRD workspace");
         await opensPlaceholder(screen, id(testIds.projectPageLink), "Project page");
-        expect(await page.text(id(testIds.consentStepBack))).toContain(
-          "Need to step back? Tell the ai4good team",
-        );
-        await opensPlaceholder(screen, id(testIds.helpOpen), "Help");
+        for (const absent of [testIds.consentStepBack, testIds.helpOpen])
+          expect(await page.count(id(absent)), `no ${absent} in the pilot`).toBe(0);
         expect(await page.count(id(testIds.consentAcceptButton))).toBe(0);
         expect(await page.count(id(testIds.consentDeclineButton))).toBe(0);
       });

@@ -210,22 +210,6 @@ function ConsentPanel({
           Open the project page
         </Button>
       </div>
-      <p data-testid={testIds.consentStepBack} className="text-sm leading-5">
-        Need to step back? Tell the ai4good team as soon as you can, and they offer the project to
-        someone else.
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        data-testid={testIds.helpOpen}
-        onClick={() => onOpen("help", { testId: testIds.helpOpen })}
-        className={cn(
-          SECONDARY,
-          "h-11 self-start border-funds-ok px-3.5 text-[15px] text-funds-ok",
-        )}
-      >
-        Contact the ai4good team
-      </Button>
     </section>
   );
 }
