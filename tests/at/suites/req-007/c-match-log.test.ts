@@ -6,7 +6,7 @@ import { matchLogAnswer } from '../../../../supabase/functions/_shared/match-log
 import { VOLUNTEER_TERMS_VERSION } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 
-const UNBUILT_KINDS = 'expired and released have no producer yet: expiry waits for the invitation wiring, release for the release requirement.';
+const UNBUILT_KINDS = 'The pilot also needs expiry, which waits for the invitation wiring.';
 const EVENT = {
   match_id: '3b8e1f62-2c4d-4e7a-9f10-5a6b7c8d9e01', project_id: '7c2d9e41-8a3b-4c5d-8e6f-1a2b3c4d5e6f',
   volunteer_id: '0f1d6a2e-6d1c-4a3b-9a7e-2c5b8d4f1a90', kind: 'invited', reason: 'pilot match',
