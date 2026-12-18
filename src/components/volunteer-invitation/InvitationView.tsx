@@ -342,12 +342,10 @@ function ExpiredPanel({ invitation, onOpen }: { invitation: Invitation; onOpen: 
 function Brief({
   invitation,
   match,
-  onOpen,
   terms,
 }: {
   invitation: Invitation;
   match: Extract<MatchState, { kind: "invited" | "started" }>;
-  onOpen: OpenNext;
   terms: ReactNode;
 }) {
   const ngo = invitation.ngoShortName;
@@ -566,7 +564,6 @@ export function InvitationView(props: ViewProps) {
             <Brief
               invitation={invitation}
               match={match}
-              onOpen={onOpen}
               terms={
                 match.kind === "invited" && phone ? (
                   <ReadTermsButton saving={props.saving} onReadTerms={props.onReadTerms} />
