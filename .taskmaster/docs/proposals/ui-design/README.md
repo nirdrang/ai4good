@@ -35,6 +35,14 @@ The founder's standing rule (2026-12-19): a request for the founder's decision a
 - An NGO request shows the revision the NGO saw and the AI's draft of the change (D4).
 - The NGO's answer and the volunteer's accept or decline are recorded against those previews, so the sign-off record shows what each person looked at.
 
+## Founder additions, evening of 2026-12-19
+
+From the founder's review of the walkthrough videos:
+
+- **Point at an element** ("I want to see option for dev to ask a change or question the AI on specific ui element"). Above each preview, Point at lets a person tap one part of the screen. The part is outlined, a chip "Pointing at: Week filter" sits above the composer, and the message carries the element, the screen and the revision. The volunteer's AI can answer or change that element. The NGO uses the same tool, and the NGO's AI still only turns it into a request. This settles the contract's open "general element selection" follow-up for the pilot: elements are picked from handles the screen code carries, not from free regions.
+- **More usable NGO discussion** ("want mor ui usability for the ngo discussion"). The AI offers reply chips (Walk me through it, Something is missing, Looks good so far), walks the NGO through a screen by outlining each part in turn, asks follow-ups with chip answers, and shows the request it wrote for the NGO to Send or Edit. The Questions tab lists the NGO's requests with their state (waiting, accepted in revision N, declined with the reason) and the volunteer's questions to answer. A revision switch compares the last revision the NGO saw with the new one.
+- **A persona run per screen** ("I want to have for each screen a persona run that will try to come up with usability enhancements for the ui design"). Reading: this is part of the product. After each new revision, AI personas built from the PRD's users and roles (for example an older volunteer on a phone, a shift lead, a first-time volunteer) tap through the mock flow and post usability suggestions to the volunteer, each drawn as a draft beside the current screen (D4), with how many personas hit the problem. The volunteer accepts or declines; a decline keeps its reason. A suggestion that would change a PRD criterion, money, consent or privacy goes to the NGO as a question first, following the founder's 2026-12-18 rule for usability hints. Runs cost money per revision; the spike measures it.
+
 ## The data shape
 
 - **Screen.** Belongs to one project. Has a title, the journey it belongs to (derived from the user stories when the inventory is made; the PRD has no journey field), the user stories and acceptance criteria it covers, its current revision, and a review status.
@@ -106,10 +114,12 @@ Each unit ends in something a reviewer can check. Board item text follows the co
    3. NGO screen chat and requests, reusing the PRD side chat pattern, including D4 proposals.
    4. Volunteer questions to the NGO about a screen, reusing the PRD question flow.
    5. Sign-off and reopen: revision lock, the D5 rule, the D1 flow check, the Linear item change that the coordinator reads (D6).
-   6. The planning package after the last sign-off. The manifests `loop/decomp/req-036.md` and `loop/decomp/req-026.md` give it, and sign-off, to AI4DEV-164 (sign-off into Build), which the board shows Canceled since the 2026-10-24 restatement. So no live item owns the package today. This leaf owns it, and the manifests are corrected to name it.
+   6. Point at an element: element handles in the generated screen code, the chip, and the element reference on messages and requests.
+   7. Persona run per revision: personas from the PRD users and roles, suggestions with drafts, NGO routing for critical ones.
+   8. The planning package after the last sign-off. The manifests `loop/decomp/req-036.md` and `loop/decomp/req-026.md` give it, and sign-off, to AI4DEV-164 (sign-off into Build), which the board shows Canceled since the 2026-10-24 restatement. So no live item owns the package today. Leaf 8 owns it, and the manifests are corrected to name it.
 6. **Wire the screen.** The last leaf of AI4DEV-163 replaces the sample-data transport with the real one and runs the screen's acceptance tests at the integration tier, as the screen stages say.
 
-The planning package itself stays as REQ-036 describes it. Only its owning item changes (leaf 5.6).
+The planning package itself stays as REQ-036 describes it. Only its owning item changes (leaf 5.8).
 
 **How the agent writes to the repository.** REQ-036 says the AI never pushes to the repository, and CLAUDE.md keeps every key, the GitHub token included, inside edge functions. So the agent session that drafts a screen returns files and a built preview. An edge function commits them through the GitHub API, the same way the PRD tools commit topics. The agent holds no GitHub token.
 
@@ -121,7 +131,7 @@ Nothing is filed until the founder agrees.
 
 - Update AI4DEV-250 (UI Design screen design): add the decisions and this plan's link to its description.
 - Update AI4DEV-161 (UI Design backend parent): remove the "earlier scope" it keeps from 2026-09-21, which describes turn ownership.
-- File one spike leaf (unit 2) under AI4DEV-161, and six backend leaves (unit 5.1 to 5.6) plus a final wiring leaf (unit 6) under AI4DEV-163 (UI Design screen wiring).
+- File one spike leaf (unit 2) under AI4DEV-161, and eight backend leaves (unit 5.1 to 5.8) plus a final wiring leaf (unit 6) under AI4DEV-163 (UI Design screen wiring).
 - Correct `loop/decomp/req-036.md` and `loop/decomp/req-026.md`: they still name AI4DEV-162 as screen review, AI4DEV-163 as NGO handoff, and the Canceled AI4DEV-164 as the sign-off and package owner.
 - Fix the coordinator proposal's sentence that the UI Design screen design "stays paused": the board shows AI4DEV-250 In Progress.
 - File nothing for the coordinator wake reader. It belongs to the AI4PM-49 (proactive dev coordinator) tree.
