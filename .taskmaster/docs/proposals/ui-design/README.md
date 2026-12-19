@@ -170,7 +170,7 @@ The planning package itself stays as REQ-036 describes it. Only its owning item 
 
 **How the agent writes to the repository.** REQ-036 says the AI never pushes to the repository, and CLAUDE.md keeps every key, the GitHub token included, inside edge functions. So the agent session that drafts a screen returns files and a built preview. An edge function commits them through the GitHub API, the same way the PRD tools commit topics. The agent holds no GitHub token.
 
-**Money.** The PRD money tables (`prd_reservations`, `prd_ledger_entries`) belong to PRD turns, and the shared project fuel balance (`project_fuel_available_micros`) still returns 0. Screen turns need either their own turn tables on the same pattern or a shared ledger. The spike's cost numbers decide which.
+**Money.** The PRD money tables (`prd_reservations`, `prd_ledger_entries`) belong to PRD turns, and the shared project credit balance comes from the credit ledger (the database function `project_fuel_available_micros`, which keeps its old name in code). Screen turns need either their own turn tables on the same pattern or entries in that ledger. The spike's cost numbers decide which.
 
 ## Proposed board changes
 
