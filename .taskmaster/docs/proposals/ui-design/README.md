@@ -75,7 +75,20 @@ A second round on the re-recorded videos found 1 blocker where the first found 7
 23. **Messages say "ai4good's build agent", not "the coordinator".** An NGO's own staff often have the title coordinator.
 24. **The answer to a volunteer question goes in one "Reply to Priya" box.** The chips fill that box, "Back to questions" sits at the top, and the unread count clears on send.
 
-Not adopted yet, for the founder: voice notes for the NGO, a "needs my check" list, resume where you stopped, test samples such as the last place left, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
+A third round, with items 14 to 24 built into the videos, found no blockers. It added these changes:
+
+25. **Actions belong to the version on screen.** On "Before", the Looks right, Confirm and Accept buttons are replaced by "Go to the latest to review".
+26. **A disabled sign-off button lists every open prerequisite,** such as the NGO's OK and each blocking question, with links. The volunteer chooses for each question whether it blocks sign-off.
+27. **The volunteer's Questions count is labelled "needs you".** Items that wait on the NGO are counted separately.
+28. **An NGO request leads with the final text the NGO sent,** followed by the NGO's chat words. The volunteer can also choose "Edit draft with AI", or decline with a reason.
+29. **"Looks right" says what follows.** Beside it: "This tells Priya she can approve and start building this screen. You can take it back until she approves." Before the NGO sends a request, its picture is labelled "Example of the change you are asking for · not sent yet".
+30. **The selected tile in the status bar always matches the screen in view.** An incoming request adds a badge to its tile and never switches the selection.
+31. **A signed-off preview stays usable for practice and pointing.** A change needs an explicit "Start v3 draft" action, which says that it resets the NGO's OK.
+32. **The journey check blocks only on gaps that touch the screen being signed off.** Other gaps show as notes and stay linked from the signed-off screen.
+33. **A sent reply shows as a message with "Send a correction".**
+34. **The NGO side stays plain.** The NGO's own bubbles read "You", and an approved screen reads "Priya's team is building it". Places read "1 place left", and a whole shift row can be tapped.
+
+Not adopted yet, for the founder: voice notes for the NGO, batching several persona fixes into one version, waiting time with a nudge, a flow map, an evening digest, edge-case sample data, a "needs my check" list, resume where you stopped, test samples such as the last place left, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
 
 ## The data shape
 
