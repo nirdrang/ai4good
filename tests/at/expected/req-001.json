@@ -83,13 +83,13 @@
         "AT-001.29",
         "AT-001.35",
         "AT-001.33",
-        "AT-001.41"
+        "AT-001.41",
+        "AT-001.05"
       ],
       "red": {
         "AT-001.02": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithGithub"] },
         "AT-001.03": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithProvider"] },
         "AT-001.04": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithProvider"] },
-        "AT-001.05": { "kind": "capability-pending", "capabilities": ["vendors.github-public-statistics"] },
         "AT-001.24": { "kind": "capability-pending", "capabilities": ["ui.authenticated-surface-rendering"] },
         "AT-001.18": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.30": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-revocation"] },

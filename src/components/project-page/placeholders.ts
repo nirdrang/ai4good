@@ -1,8 +1,13 @@
 import { firstName, type Destination, type ProjectPageView } from "./model";
+import type { ProjectPagePort } from "./port";
 
 export type PlaceholderCopy = { readonly title: string; readonly text: string };
 
-export function placeholderCopy(to: Destination, view: ProjectPageView): PlaceholderCopy {
+export function placeholderCopy(
+  to: Destination,
+  view: ProjectPageView,
+  notes: ProjectPagePort["notes"],
+): PlaceholderCopy {
   const ngo = view.workspaces?.role === "ngo-admin";
   const volunteer = view.project.volunteer
     ? firstName(view.project.volunteer.name)
@@ -12,21 +17,21 @@ export function placeholderCopy(to: Destination, view: ProjectPageView): Placeho
     const file = view.files.find((item) => item.id === to.file);
     return {
       title: file?.name ?? "The file",
-      text: "The file opens in a new tab. In this sample no real file opens.",
+      text: notes.file,
     };
   }
   switch (to) {
     case "prd":
       return {
-        title: "The PRD workspace",
+        title: "The requirements workspace",
         text: ngo
-          ? `This opens the PRD workspace, where ${volunteer} writes the requirements with the AI and asks you questions. That screen is not part of this page.`
-          : `This opens the PRD workspace, where you write the requirements with the AI, post questions to ${admin} and close the PRD. That screen is not part of this page.`,
+          ? `This opens the requirements workspace, where ${volunteer} writes the requirements with the AI and asks you questions. That screen is not part of this page.`
+          : `This opens the requirements workspace, where you write the requirements with the AI, post questions to ${admin} and close them. That screen is not part of this page.`,
       };
     case "prd-read":
       return {
-        title: "The closed PRD",
-        text: "This opens the closed PRD to read. Nobody can change it after it is closed. That screen is not part of this page.",
+        title: "The closed requirements",
+        text: "This opens the closed requirements to read. Nobody can change them after they are closed. That screen is not part of this page.",
       };
     case "design":
       return {
@@ -38,12 +43,12 @@ export function placeholderCopy(to: Destination, view: ProjectPageView): Placeho
     case "brief":
       return {
         title: "The brief",
-        text: `This opens the brief the ${view.project.ngo.shortName}'s planning chat wrote, to read. Anyone can read it. That screen is not part of this page.`,
+        text: `This opens the brief ${view.project.ngo.name}'s planning chat wrote, to read. Anyone can read it. That screen is not part of this page.`,
       };
     case "your-projects":
       return {
         title: "Your projects",
-        text: `This opens Your projects, the ${view.project.ngo.shortName}'s home. That screen is not part of this page.`,
+        text: `This opens Your projects, ${view.project.ngo.name}'s home. That screen is not part of this page.`,
       };
     case "your-work":
       return {
@@ -58,7 +63,7 @@ export function placeholderCopy(to: Destination, view: ProjectPageView): Placeho
     case "sign-in":
       return {
         title: "Sign in",
-        text: "This opens the sign-in page. In this sample, the first button signs you in.",
+        text: notes.signIn,
       };
   }
 }

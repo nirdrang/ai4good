@@ -1,13 +1,12 @@
 import { atTest, AtPending } from './_bind.ts';
 
-atTest('AT-007.01', 'GitHub profile import is public only', async () => { throw new AtPending('AT-007.01', 'sut-missing', 'The volunteer profile import from GitHub has not landed.'); });
 atTest('AT-007.03', 'dashboard shows the GitHub handle and open candidacies only', async () => { throw new AtPending('AT-007.03', 'sut-missing', 'The volunteer dashboard has not landed.'); });
 atTest('AT-007.04', 'marking interest records a candidacy', async () => { throw new AtPending('AT-007.04', 'sut-missing', 'Volunteer candidacy has not landed.'); });
 atTest('AT-007.05', 'candidacies never reach the NGO', async () => { throw new AtPending('AT-007.05', 'sut-missing', 'Volunteer candidacy has not landed.'); });
 atTest('AT-007.08', 'an open project with no candidates stays open', async () => { throw new AtPending('AT-007.08', 'sut-missing', 'The open project state is parked with the lifecycle engine.'); });
 atTest('AT-007.32', 'interest on an intake card and matching only once open', async () => { throw new AtPending('AT-007.32', 'sut-missing', 'The open project state is parked with the lifecycle engine.'); });
-atTest('AT-007.14', 'a consented match is kickoff ready at funding', async () => { throw new AtPending('AT-007.14', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
-atTest('AT-007.15', 'a consented unfunded match grants nothing', async () => { throw new AtPending('AT-007.15', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
+atTest('AT-007.14', 'consent on a fuelled project fires kickoff', async () => { throw new AtPending('AT-007.14', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
+atTest('AT-007.15', 'a project without fuel gets no invitation', async () => { throw new AtPending('AT-007.15', 'sut-missing', 'Funding and kickoff are parked with the lifecycle engine.'); });
 atTest('AT-007.19', 'first consent adds the volunteer to the GitHub org', async () => { throw new AtPending('AT-007.19', 'sut-missing', 'GitHub org membership has not landed.'); });
 atTest('AT-007.20', 'no GitHub org membership before consent', async () => { throw new AtPending('AT-007.20', 'sut-missing', 'GitHub org membership has not landed.'); });
 atTest('AT-007.21', 'voluntary deactivation removes org membership only', async () => { throw new AtPending('AT-007.21', 'sut-missing', 'GitHub org removal has not landed.'); });

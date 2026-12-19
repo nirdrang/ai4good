@@ -495,7 +495,7 @@ function IfYouAccept({ ngo }: { ngo: string }) {
           date.
         </li>
         <li>All code is public and open source (MIT license: anyone may reuse it).</li>
-        <li>You pay nothing: the AI costs are paid before the project starts.</li>
+        <li>You pay nothing: the AI costs are covered before the project starts.</li>
       </ul>
     </section>
   );

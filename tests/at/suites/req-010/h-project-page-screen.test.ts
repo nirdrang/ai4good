@@ -15,7 +15,7 @@ import { id, projectPageScreens, testIds, TOUCH, type ProjectPage } from "./_scr
 
 const withPage = projectPageScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
-const UI = { surface: "ui", timeoutMs: { loop: 180_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 180_000, integration: 300_000 } } as const;
 const PARTICIPANTS: readonly ProjectPageScenario[] = ["ngo-prd", "volunteer-prd"];
 const ALL_PARTICIPANTS: readonly ProjectPageScenario[] = [
   "ngo-prd",
@@ -73,7 +73,7 @@ async function bodyWithoutPrivateParts(screen: ProjectPage, what: string): Promi
     testIds.ngoWaitingJump,
     testIds.publicPreviewOpen,
     testIds.publicScopeNote,
-    testIds.filesNgoAdvice,
+    testIds.ngoNothingToDo,
   ])
     if ((await screen.count(testId)) > 0) cut(flat(await screen.text(testId)));
   return flat(body);
@@ -93,7 +93,7 @@ async function privatePartsAbsent(screen: ProjectPage, what: string): Promise<vo
     testIds.prdWorkspaceOpen,
     testIds.prdReadOpen,
     testIds.designWorkspaceOpen,
-    testIds.filesNgoAdvice,
+    testIds.ngoNothingToDo,
     ...FILE_OPEN,
   ])
     expect(await screen.count(testId), `${what}: no ${testId}`).toBe(0);
@@ -182,9 +182,16 @@ atTest(
         expect(await screen.text(testIds.ngoWaitingJump), `${viewport}: waiting control`).toContain(
           "Maya is waiting for 2 answers from you",
         );
-        await screen.page.click(id(testIds.ngoWaitingJump));
-        await screen.isFocused(testIds.prdWorkspaceOpen, `${viewport}: the control moves focus`);
-        await screen.openPlaceholder(testIds.prdWorkspaceOpen, "The PRD workspace", viewport);
+        await screen.openPlaceholder(
+          testIds.ngoWaitingJump,
+          "The requirements workspace",
+          `${viewport}: one tap on Answer now`,
+        );
+        await screen.openPlaceholder(
+          testIds.prdWorkspaceOpen,
+          "The requirements workspace",
+          viewport,
+        );
       });
     }
     await withPage(ctx, { scenario: "volunteer-prd", viewport: "phone" }, async (screen) => {
@@ -193,12 +200,18 @@ atTest(
       expect(line, "volunteer: questions waiting for the NGO").toContain(
         "2 of your questions wait for Dana",
       );
-      expect(line, "volunteer: only the volunteer closes").toContain("Only you can close the PRD");
+      expect(line, "volunteer: only the volunteer closes").toContain(
+        "Only you can close the requirements",
+      );
       expect(await screen.text(testIds.prdWorkspaceOpen), "volunteer: button").toBe(
-        "Open the PRD workspace",
+        "Open the requirements workspace",
       );
       expect(await screen.count(testIds.ngoWaitingJump), "volunteer: no waiting control").toBe(0);
-      await screen.openPlaceholder(testIds.prdWorkspaceOpen, "The PRD workspace", "volunteer");
+      await screen.openPlaceholder(
+        testIds.prdWorkspaceOpen,
+        "The requirements workspace",
+        "volunteer",
+      );
     });
     await withPage(ctx, { scenario: "ngo-prd-caught-up", viewport: "desktop" }, async (screen) => {
       expect(await screen.text(testIds.wsPrdState), "caught up: chip").toBe("Now");
@@ -206,7 +219,7 @@ atTest(
         "No question waits for your answer",
       );
       expect(await screen.text(testIds.prdWorkspaceOpen), "caught up: button").toBe(
-        "Open the PRD workspace",
+        "Open the requirements workspace",
       );
       expect(await screen.count(testIds.ngoWaitingJump), "caught up: no waiting control").toBe(0);
     });
@@ -219,8 +232,8 @@ atTest(
   UI,
   async (ctx) => {
     for (const [scenario, closer] of [
-      ["ngo-prd", "Maya closes the PRD"],
-      ["volunteer-prd", "you close the PRD"],
+      ["ngo-prd", "Maya closes the requirements"],
+      ["volunteer-prd", "you close the requirements"],
     ] as const) {
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         expect(await screen.text(testIds.wsDesignState), `${scenario}: locked`).toBe("Locked");
@@ -258,14 +271,17 @@ atTest(
         expect(await screen.text(testIds.ngoWaitingJump), `${viewport}: waiting control`).toContain(
           "about 1 screen",
         );
-        await screen.page.click(id(testIds.ngoWaitingJump));
-        await screen.isFocused(testIds.designWorkspaceOpen, `${viewport}: control moves focus`);
         expect(await screen.text(testIds.wsPrdState), `${viewport}: PRD closed`).toBe("Closed");
         expect(await screen.text(testIds.wsPrdLine), `${viewport}: close date`).toContain(
           "9 December",
         );
+        await screen.openPlaceholder(
+          testIds.ngoWaitingJump,
+          "UI Design",
+          `${viewport}: one tap on Answer now`,
+        );
         await screen.openPlaceholder(testIds.designWorkspaceOpen, "UI Design", viewport);
-        await screen.openPlaceholder(testIds.prdReadOpen, "The closed PRD", viewport);
+        await screen.openPlaceholder(testIds.prdReadOpen, "The closed requirements", viewport);
       });
     }
     await withPage(
@@ -282,7 +298,7 @@ atTest(
         "Open UI Design",
       );
       await screen.openPlaceholder(testIds.designWorkspaceOpen, "UI Design", "volunteer");
-      await screen.openPlaceholder(testIds.prdReadOpen, "The closed PRD", "volunteer");
+      await screen.openPlaceholder(testIds.prdReadOpen, "The closed requirements", "volunteer");
     });
   },
 );
@@ -313,12 +329,18 @@ atTest(
           "Locked",
         );
         expect(await screen.text(testIds.wsDesignLine), `${viewport}: design line`).toContain(
-          "Opens when your volunteer closes the PRD",
+          "Opens when your volunteer closes the requirements",
         );
         expect(await screen.text(testIds.workspacesPrivateNote), `${viewport}: note`).toContain(
           "Only you see this part until a volunteer is matched",
         );
         expect(await screen.count(testIds.ngoWaitingJump), `${viewport}: no waiting`).toBe(0);
+        expect(await screen.text(testIds.ngoNothingToDo), `${viewport}: nothing to do`).toBe(
+          "Nothing to do now. We email you when a volunteer accepts.",
+        );
+        expect(await screen.count(testIds.projectVolunteerConsent), `${viewport}: no consent`).toBe(
+          0,
+        );
       });
     }
   },
@@ -328,7 +350,7 @@ const NOW_STEP = { looking: "matched", prd: "prd", design: "design" } as const;
 const STEPS = ["posted", "discovery", "matched", "prd", "design", "build"] as const;
 const STATUS = {
   looking: "Looking for a volunteer",
-  prd: "Writing the requirements (PRD)",
+  prd: "Writing the requirements",
   design: "Designing the screens",
 } as const;
 
@@ -424,9 +446,12 @@ atTest(
         });
       }
       await withPage(ctx, { scenario: "ngo-prd", viewport }, async (screen) => {
-        expect(await screen.text(testIds.publicScopeNote), `${viewport}: scope note`).toContain(
-          "Everything here is public except Your workspaces, the reminder to answer, and opening the files",
+        expect(await screen.text(testIds.publicScopeNote), `${viewport}: scope note`).toBe(
+          "This page is public. Anyone can see it, except Your workspaces, the reminder to answer, and opening the files.",
         );
+        const notice = await screen.page.box(id(testIds.publicScopeNote));
+        const chip = await screen.page.box(id(testIds.projectStatus));
+        expect(notice!.y, `${viewport}: the scope notice is at the top`).toBeLessThan(chip!.y);
         await screen.page.click(id(testIds.publicPreviewOpen));
         await screen.shows(id(testIds.publicPreviewNotice), `${viewport}: the notice shows`);
         expect(await screen.text(testIds.publicPreviewNotice), `${viewport}: notice`).toContain(
@@ -450,8 +475,13 @@ atTest(
       });
     }
     await withPage(ctx, { scenario: "volunteer-prd", viewport: "desktop" }, async (screen) => {
-      expect(await screen.text(testIds.publicScopeNote), "volunteer: scope note").toContain(
-        "Everything here is public except Your workspaces and opening the files",
+      expect(await screen.text(testIds.publicScopeNote), "volunteer: scope note").toBe(
+        "This page is public. Anyone can see it, except Your workspaces and opening the files.",
+      );
+    });
+    await withPage(ctx, { scenario: "ngo-looking", viewport: "desktop" }, async (screen) => {
+      expect(await screen.text(testIds.publicScopeNote), "NGO before a match: scope note").toBe(
+        "This page is public. Anyone can see it, except Your workspaces, the note that there is nothing to do now, and opening the files.",
       );
     });
   },
@@ -471,7 +501,7 @@ atTest(
     for (const scenario of ["ngo-looking", "ngo-prd", "public-prd"] as const) {
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         expect(await screen.text(testIds.requirementsEmpty), `${scenario}: empty state`).toContain(
-          "when the volunteer closes the PRD",
+          "when the volunteer closes the requirements",
         );
         expect(await screen.count(testIds.requirementsList), `${scenario}: no list`).toBe(0);
       });
@@ -513,7 +543,12 @@ atTest(
   },
 );
 
-const SIZE_WORDS: Readonly<Record<string, string>> = { rota: "240 KB", "signup-photo": "1.1 MB" };
+const NGO = PROJECT_PAGE_IDENTITY.ngo.name;
+
+const SIZE_WORDS: Readonly<Record<string, string>> = {
+  [PROJECT_PAGE_FILES[0]!.id]: "240 KB",
+  [PROJECT_PAGE_FILES[1]!.id]: "1.1 MB",
+};
 
 atTest(
   "AT-010.31",
@@ -531,7 +566,7 @@ atTest(
             SIZE_WORDS[file.id],
             file.description,
             "28 November",
-            "added by the kitchen",
+            `added by ${NGO}`,
           ])
             expect(text, `${scenario}: ${file.id} shows ${part}`).toContain(part);
           for (const person of ["Dana", "Okonkwo", "Maya"])
@@ -544,24 +579,32 @@ atTest(
           scenario in opens ? PROJECT_PAGE_FILES.length : 0,
         );
         expect(await screen.text(testIds.filesAccessNote), `${scenario}: who opens`).toContain(
-          "Only the kitchen, its volunteer and ai4good can open the files",
+          `Only ${NGO}, its volunteer and ai4good can open the files`,
         );
+        expect(await screen.text(testIds.projectNeed), `${scenario}: the need heading`).toContain(
+          `What ${NGO} needs`,
+        );
+        expect(
+          await screen.text(testIds.projectVolunteerConsent),
+          `${scenario}: the volunteer agreed to be shown`,
+        ).toBe("Maya agreed to show this name and GitHub name here.");
         expect(await screen.text(testIds.projectNeed), `${scenario}: the need`).toContain(
           PROJECT_PAGE_IDENTITY.need.text,
         );
         expect(await screen.count(testIds.discoveryBriefOpen), `${scenario}: brief`).toBe(1);
-        expect(await screen.count(testIds.filesNgoAdvice), `${scenario}: advice`).toBe(
-          scenario === "ngo-design" ? 1 : 0,
-        );
+        expect(
+          await screen.text(testIds.referenceFiles),
+          `${scenario}: no file warning`,
+        ).not.toContain("real names or private details");
         if (scenario === "public-design")
           await screen.openPlaceholder(testIds.discoveryBriefOpen, "The brief", scenario);
       });
     }
     await withPage(ctx, { scenario: "ngo-prd", viewport: "desktop" }, async (screen) => {
-      expect(await screen.text(testIds.filesNgoAdvice), "the NGO's advice").toContain(
-        "Add only files without real names or private details",
+      expect(await screen.text(testIds.referenceFiles), "the NGO: no file warning").not.toContain(
+        "real names or private details",
       );
-      await screen.openPlaceholder("file-open-rota", PROJECT_PAGE_FILES[0]!.name, "file Open");
+      await screen.openPlaceholder(FILE_OPEN[0]!, PROJECT_PAGE_FILES[0]!.name, "file Open");
     });
   },
 );

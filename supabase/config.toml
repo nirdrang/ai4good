@@ -542,6 +542,9 @@ verify_jwt = true
 [functions.public-project]
 verify_jwt = false
 
+[functions.project-page]
+verify_jwt = false
+
 [functions.project-need]
 verify_jwt = true
 

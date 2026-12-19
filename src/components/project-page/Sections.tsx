@@ -85,7 +85,7 @@ export function NeedSection(props: {
   onOpen: (to: Destination, returnTo: string) => void;
 }) {
   const { project } = props.view;
-  const shortName = project.ngo.shortName;
+  const ngoName = project.ngo.name;
   return (
     <section
       aria-labelledby="pp-need"
@@ -93,14 +93,14 @@ export function NeedSection(props: {
       className={cardClass(props.phone)}
     >
       <h2 id="pp-need" className={SECTION_TITLE}>
-        What the {shortName} needs
+        What {ngoName} needs
       </h2>
       <p className="text-[15px] leading-[23px]">{project.need.text}</p>
       <p className="text-[13px] text-muted-foreground">
         Posted {fullDate(project.need.postedAt)} · Urgency: {project.need.urgency}
       </p>
       <p className={SMALL}>
-        The {shortName} wrote a fuller brief with ai4good's planning chat. The brief is public.
+        {ngoName} wrote a fuller brief with ai4good's planning chat. The brief is public.
       </p>
       <Button
         type="button"
@@ -140,7 +140,8 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
       {requirements ? (
         <>
           <p className={SMALL}>
-            From the closed PRD. {builder} can start building a screen once it is signed off.
+            From the closed requirements. {builder} can start building a screen once it is signed
+            off.
           </p>
           <ul data-testid={testIds.requirementsList} className="flex flex-col gap-2">
             {requirements.map((requirement, index) => (
@@ -172,8 +173,8 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
           data-testid={testIds.requirementsEmpty}
           className="text-sm leading-5 text-muted-foreground"
         >
-          The list of what the tool will do appears here when the volunteer closes the PRD. Each
-          item then shows whether it is done.
+          The list of what the tool will do appears here when the volunteer closes the requirements.
+          Each item then shows whether it is done.
         </p>
       )}
     </section>
@@ -183,11 +184,10 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
 export function FilesSection(props: {
   view: ProjectPageView;
   phone: boolean;
-  advice: boolean;
   onOpen: (to: Destination, returnTo: string) => void;
 }) {
   const { view } = props;
-  const shortName = view.project.ngo.shortName;
+  const ngoName = view.project.ngo.name;
   return (
     <section
       aria-labelledby="pp-files"
@@ -198,17 +198,9 @@ export function FilesSection(props: {
         Reference files
       </h2>
       <p data-testid={testIds.filesAccessNote} className={SMALL}>
-        Anyone can see the file names and descriptions. Only the {shortName}, its volunteer and
-        ai4good can open the files.
+        Anyone can see the file names and descriptions. Only {ngoName}, its volunteer and ai4good
+        can open the files.
       </p>
-      {props.advice ? (
-        <p
-          data-testid={testIds.filesNgoAdvice}
-          className="text-[13px] leading-[18px] text-actor-ngo"
-        >
-          Add only files without real names or private details.
-        </p>
-      ) : null}
       <ul className="flex flex-col gap-2">
         {view.files.map((file) => (
           <li
@@ -219,7 +211,7 @@ export function FilesSection(props: {
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
-                <span className="text-xs text-muted-foreground">{fileMeta(file, shortName)}</span>
+                <span className="text-xs text-muted-foreground">{fileMeta(file, ngoName)}</span>
               </div>
               {view.canOpenFiles ? (
                 <Button

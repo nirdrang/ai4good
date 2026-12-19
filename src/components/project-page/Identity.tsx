@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { STATUS_LABEL, type ProjectPageView, type WaitingJump } from "./model";
+import { STATUS_LABEL, volunteerConsent, type ProjectPageView, type WaitingJump } from "./model";
 import { testIds } from "./testids";
 import { CARD, CHIP, FOCUS, SMALL, TONE } from "./ui";
 
@@ -10,9 +10,10 @@ const VALUE = "m-0 text-sm leading-5";
 export function IdentityCard(props: {
   view: ProjectPageView;
   phone: boolean;
-  scopeNote: string;
+  scopeNote: string | null;
   canPreview: boolean;
   jump: WaitingJump | null;
+  nothingToDo: boolean;
   onPreview: () => void;
   onJump: (jump: WaitingJump) => void;
 }) {
@@ -24,6 +25,14 @@ export function IdentityCard(props: {
       data-testid={testIds.projectIdentity}
       className={cn(CARD, "flex min-w-0 flex-col gap-3", phone ? "p-4" : "p-5")}
     >
+      {props.scopeNote ? (
+        <p
+          data-testid={testIds.publicScopeNote}
+          className="rounded-[10px] border border-actor-dev-line bg-actor-dev-soft px-3.5 py-3 text-sm leading-5"
+        >
+          <strong>This page is public.</strong> {props.scopeNote}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <span
           data-testid={testIds.projectStatus}
@@ -31,9 +40,11 @@ export function IdentityCard(props: {
         >
           {STATUS_LABEL[view.stage]}
         </span>
-        <span data-testid={testIds.publicScopeNote} className={SMALL}>
-          {props.scopeNote}
-        </span>
+        {props.scopeNote ? null : (
+          <span data-testid={testIds.publicScopeNote} className={SMALL}>
+            Public page
+          </span>
+        )}
         {props.canPreview ? (
           <Button
             type="button"
@@ -59,6 +70,14 @@ export function IdentityCard(props: {
         >
           {jump.text}
         </Button>
+      ) : null}
+      {props.nothingToDo ? (
+        <p
+          data-testid={testIds.ngoNothingToDo}
+          className="rounded-[10px] border border-border bg-background px-3.5 py-3 text-sm leading-5"
+        >
+          <strong>Nothing to do now.</strong> We email you when a volunteer accepts.
+        </p>
       ) : null}
       <h1
         id="pp-title"
@@ -105,6 +124,14 @@ export function IdentityCard(props: {
               ? `${project.volunteer.name} · GitHub ${project.volunteer.github}`
               : "Not matched yet"}
           </dd>
+          {project.volunteer ? (
+            <dd
+              data-testid={testIds.projectVolunteerConsent}
+              className="m-0 text-xs leading-4 text-muted-foreground"
+            >
+              {volunteerConsent(project.volunteer)}
+            </dd>
+          ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
           <dt className={TERM}>Code</dt>

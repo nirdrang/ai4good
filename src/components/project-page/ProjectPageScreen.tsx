@@ -7,6 +7,7 @@ import { AccountDialog, PlaceholderDialog } from "./Dialogs";
 import { Header } from "./Header";
 import { IdentityCard } from "./Identity";
 import {
+  nothingToDo,
   privateNote,
   publicProjection,
   publicScopeNote,
@@ -14,7 +15,6 @@ import {
   workspaceEntries,
   type Destination,
   type Viewer,
-  type WaitingJump,
 } from "./model";
 import { homeOf, initialState, navItems, reduce } from "./navigation";
 import { placeholderCopy } from "./placeholders";
@@ -24,7 +24,11 @@ import { testIds } from "./testids";
 import { ACTION } from "./ui";
 import { WorkspacesPanel } from "./Workspaces";
 
-export type ProjectPageScreenProps = { port: ProjectPagePort };
+export type ProjectPageScreenProps = {
+  port: ProjectPagePort;
+  leave?: (to: Destination, returnTo: string, as: Viewer) => boolean;
+  resume?: string | null;
+};
 
 function byTestId(testId: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`);
@@ -47,7 +51,7 @@ function whoLabel(snapshot: ProjectPageSnapshot): string {
   return labels[snapshot.viewer];
 }
 
-export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
+export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const phone = useIsPhone();
   const topRef = useRef<HTMLDivElement>(null);
@@ -56,7 +60,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
     let live = true;
     port.load().then(
       (snapshot) => {
-        if (live) dispatch({ type: "loaded", snapshot });
+        if (live) dispatch({ type: "loaded", snapshot, focus: resume });
       },
       () => {
         if (live) dispatch({ type: "load-failed" });
@@ -65,7 +69,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
     return () => {
       live = false;
     };
-  }, [port]);
+  }, [port, resume]);
 
   useEffect(() => {
     const request = state.focus;
@@ -96,16 +100,15 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
   const jump = waitingJump(view);
   const participant = snapshot.page.workspaces !== null;
   const home = homeOf(snapshot.viewer);
-  const open = (to: Destination, returnTo: string) => dispatch({ type: "open", to, returnTo });
-  const onJump = (target: WaitingJump) => {
-    const element = byTestId(target.target);
-    if (!element) return;
-    element.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-    reveal(element, topRef.current);
+  const open = (to: Destination, returnTo: string) => {
+    if (leave?.(to, returnTo, state.preview ? "public" : snapshot.viewer)) return;
+    dispatch({ type: "open", to, returnTo });
   };
   const signIn = () =>
     void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
   const placeholder = state.placeholder;
+  const fileTo = placeholder && typeof placeholder.to === "object" ? placeholder.to.file : null;
+  const file = snapshot.page.files.find((item) => item.id === fileTo) ?? null;
 
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground [overflow-wrap:anywhere]">
@@ -169,7 +172,8 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
           canPreview={participant && !state.preview}
           jump={jump}
           onPreview={() => dispatch({ type: "preview", open: true })}
-          onJump={onJump}
+          nothingToDo={nothingToDo(view)}
+          onJump={(target) => open(target.opens, testIds.ngoWaitingJump)}
         />
         <div
           className={cn(
@@ -194,12 +198,7 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
             <NeedSection view={view} phone={phone} onOpen={open} />
             <RequirementsSection view={view} phone={phone} />
-            <FilesSection
-              view={view}
-              phone={phone}
-              advice={view.workspaces?.role === "ngo-admin"}
-              onOpen={open}
-            />
+            <FilesSection view={view} phone={phone} onOpen={open} />
           </div>
         </div>
       </main>
@@ -215,8 +214,9 @@ export function ProjectPageScreen({ port }: ProjectPageScreenProps) {
         />
       ) : null}
       <PlaceholderDialog
-        copy={placeholder ? placeholderCopy(placeholder.to, snapshot.page) : null}
+        copy={placeholder ? placeholderCopy(placeholder.to, snapshot.page, port.notes) : null}
         signIn={placeholder?.to === "sign-in"}
+        download={file ? () => port.downloadFile(file) : null}
         onBack={() => dispatch({ type: "placeholder-closed" })}
         onSignIn={signIn}
       />
