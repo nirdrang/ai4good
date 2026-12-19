@@ -2,7 +2,7 @@
 
 Source: requirements/req-007.md (prd-mvp.md REQ-007 + Promise §9 disclaimer re-acceptance). Dependencies: REQ-001, REQ-005, REQ-008.
 
-**Boundary note:** REQ-007 owns the volunteer profile, candidacy, the concierge match log and its consent gates, GitHub-org membership timing, and org removal by cause. The signup-time GitHub-link *gate* is owned by REQ-001 (AT-001.04/05); lifecycle state changes by REQ-005.5; the NGO funding-time acknowledgment by REQ-006; key revocation mechanics by RM-66 — `[cross:]` here.
+**Boundary note:** REQ-007 owns the volunteer profile, candidacy, the concierge match log and its consent gates, GitHub-org membership timing, and org removal by cause. The signup-time GitHub-link *gate* is owned by REQ-001 (AT-001.04/05); lifecycle state changes by REQ-005.5; the NGO per-match acknowledgment before the invitation by REQ-006; key revocation mechanics by RM-66 — `[cross:]` here.
 
 ## A. Profile & dashboard
 
@@ -73,7 +73,7 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 - **AT-007.41 (P0)** — Given an `invited` match not answered by its answer-by date, When the date passes, Then the match log records `expired` and the volunteer is free for other matches; When the volunteer opens the invitation, Then `invitation-expired` shows with `browse-public-button` and `help-open`, and no `brief`, `consent-accept-button` or `consent-decline-button` is shown. [cross: AT-007.17 owns the log event list]
 - **AT-007.42 (P0)** — Given the invitation, When the volunteer presses `terms-read-button`, Then `terms-dialog` opens read-only with each `terms-point` and `terms-close-button`, and no checkbox; Close, Escape or a tap outside closes it and returns focus to `terms-read-button`.
 - **AT-007.43 (P0)** — Given any dialog of the screen (`terms-dialog`, `decline-dialog`, `account-dialog`), Then focus moves into it on opening, Tab and Shift+Tab stay inside it (a radio group is one stop), Escape or a tap outside closes it (as Not now or Keep the invitation would) except while an answer is being saved, and while an accept or a decline is being saved, `terms-submit-button`, `decline-submit-button`, `consent-accept-button` and `consent-decline-button` are disabled so one press records one answer; and at 390 px wide no page scrolls sideways and every control's tap target (for a checkbox or a radio button, its label) is at least 44 px high.
-- **AT-007.44 [retired — d115: an accepted volunteer starts at once; the NGO loads fuel before an invitation is sent, so no consented match waits for funding]**
+- **AT-007.44 [retired — d115: an accepted volunteer starts at once; the project holds fuel before an invitation is sent, so no consented match waits for funding]**
 
 ## Coverage map
 
@@ -91,7 +91,7 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 | Candidacy window REMOVED (d68) — concierge matches from the pool at its own judgment; no-candidate projects age under Goal-5 | 08 [06/07 retired] |
 | Enforce-match from the pool; binding; no NGO approve/decline | 09, 10 |
 | Consent gate (a): volunteer confirms; first-project disclaimer (re-fires only on material change); nothing before disclaimer | 11–13 |
-| Consent gate (b): NGO acknowledges at funding | [cross → AT-REQ-006.11–13, 23–24] |
+| Consent gate (b): NGO acknowledges and the project holds fuel before the invitation [d115] | [cross → AT-REQ-006.11–13, 23–24] |
 | Invitation only with fuel (no invitation/kickoff/usable key/volunteer access before); consent fires kickoff and starts fuel spending | 14, 15 [d115] |
 | Match log admin-only (admin read proven); every event with timestamp + reason; not a public queue (incl. logged-out probe) | 17, 18 |
 | Decline/expiry/release recorded | 16, 17 [freed/state outcomes: cross → AT-REQ-005.5.23/40] |

@@ -37,14 +37,14 @@ Source: requirements/req-006.md (prd-mvp.md REQ-006 + Promise §3/§7/§9). Depe
 - **AT-006.17 (P0)** — Given the same NGO on one calendar day (controlled clock), When its payments would exceed the per-day cap, Then the exceeding payment is rejected.
 - **AT-006.18 (P0)** — Given an NGO that accrues completed-project history, When caps are evaluated, Then its per-project and per-day caps are higher than the no-history defaults — caps rise as history accrues.
 - **AT-006.19 (P0)** — Given the funding screen, When it renders, Then the no-refund rule is disclosed on it — upfront, before payment.
-- **AT-006.20 (P0)** — Given a concierge pick on a project below the minimum fuel, When the minimum is funded within 7 days of the pick, Then the invitation is sent, and the volunteer's consent moves the project to `in_progress` and fires kickoff; when it is not, the pick is cancelled, the volunteer returns to the pool, the project stays `open`, and the funding-expired notice with restart CTA is sent (controlled clock). [d115: was "a `matched_pending_fuel` project returns to `open`"] [cross: REQ-005.5/016]
+- **AT-006.20 (P0)** — Given a concierge pick on a project below the minimum fuel, When the minimum is funded and the per-match acknowledgment recorded within 7 days of the pick, Then the invitation is sent, and the volunteer's consent moves the project to `in_progress` and fires kickoff; when it is not, the pick is cancelled, the volunteer returns to the pool, the project stays `open`, and the funding-expired notice with restart CTA is sent (controlled clock). [d115: was "a `matched_pending_fuel` project returns to `open`"] [cross: REQ-005.5/016]
 
 ## D. Acknowledgment cadence
 
 - **AT-006.21 (P0)** — Given a fresh NGO that has not signed the full disclaimer at signup, When it attempts to create a project, Then creation is blocked; and the rendered signup acknowledgment matches the immutable canonical disclaimer fixture (version/hash equality, every required clause present) — not the shorter first-funding or per-match copy. [cx: content assertion] [cx r2: judged against a canonical versioned fixture — a copy merely labeled "full" proved nothing] [cross: REQ-001]
 - **AT-006.22 (P0)** — Given a project's first funding, When the NGO proceeds, Then a hard per-project acknowledgment is required; on a later top-up to the same project, no hard acknowledgment appears — only a passive Promise link.
 - **AT-006.23 (P0)** — Given a project with the first-funding acknowledgment already recorded, When the first match's invitation is about to be sent, Then the per-match acknowledgment naming the volunteer is still required — neither record satisfies the other (never reused across the two).
-- **AT-006.24 (P0)** — Given a rematch after a volunteer change, When funding-time acknowledgment is evaluated for the new match, Then a new per-match acknowledgment naming the NEW volunteer is required.
+- **AT-006.24 (P0)** — Given a rematch after a volunteer change, When the per-match acknowledgment is evaluated before the new match's invitation is sent, Then a new per-match acknowledgment naming the NEW volunteer is required.
 
 ## E. Ledger & provider truth
 
