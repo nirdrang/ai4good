@@ -170,7 +170,7 @@ atTest(
         const current = async (question: string) => {
           const rows =
             (await sql`select state::text as state, waiting_on::text as party, count(*) over () as total
-            from public.project_work_state_changes
+            from public.work_state_changes
            where project_id = ${projectId}::uuid and item_key = ${`prd-question:${question}`}
            order by changed_at desc, id desc limit 1`) as Array<{
               state: string;

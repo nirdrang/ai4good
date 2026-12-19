@@ -1,21 +1,21 @@
 create type public.work_state as enum ('working', 'waiting', 'idle', 'done');
 create type public.work_party as enum ('ngo', 'volunteer', 'fuel');
 
-create table public.project_work_state_changes (
+create table public.work_state_changes (
   id bigint generated always as identity primary key,
   project_id uuid not null references public.projects (id) on delete cascade,
   item_key text not null check (length(btrim(item_key)) > 0),
   state public.work_state not null,
   waiting_on public.work_party,
   changed_at timestamptz not null default clock_timestamp(),
-  constraint project_work_state_changes_waiting_party check ((state = 'waiting') = (waiting_on is not null))
+  constraint work_state_changes_waiting_party check ((state = 'waiting') = (waiting_on is not null))
 );
 
-create index project_work_state_changes_item_idx
-  on public.project_work_state_changes (project_id, item_key, changed_at desc);
+create index work_state_changes_item_idx
+  on public.work_state_changes (project_id, item_key, changed_at desc);
 
-revoke all on table public.project_work_state_changes from public, anon, authenticated, service_role;
-alter table public.project_work_state_changes enable row level security;
+revoke all on table public.work_state_changes from public, anon, authenticated, service_role;
+alter table public.work_state_changes enable row level security;
 
 create function public.record_work_state(
   p_project uuid,
@@ -36,14 +36,14 @@ declare
 begin
   perform pg_advisory_xact_lock(hashtextextended(p_project::text || '|' || p_item_key, 0));
   select c.state, c.waiting_on into v_state, v_waiting_on
-    from public.project_work_state_changes c
+    from public.work_state_changes c
    where c.project_id = p_project and c.item_key = p_item_key
    order by c.changed_at desc, c.id desc
    limit 1;
   if found and v_state = p_state and v_waiting_on is not distinct from p_waiting_on then
     return false;
   end if;
-  insert into public.project_work_state_changes (project_id, item_key, state, waiting_on, changed_at)
+  insert into public.work_state_changes (project_id, item_key, state, waiting_on, changed_at)
   values (p_project, p_item_key, p_state, p_waiting_on, p_at);
   return true;
 end;
@@ -58,7 +58,7 @@ set search_path = ''
 as $$
   with changes as (
     select c.*
-      from public.project_work_state_changes c
+      from public.work_state_changes c
      where c.project_id = p_project and c.changed_at <= p_now
   ),
   current_states as (
@@ -125,8 +125,6 @@ revoke execute on function public.prd_question_work_state() from public, anon, a
 
 revoke execute on function public.record_work_state(uuid, text, public.work_state, public.work_party, timestamptz)
   from public, anon, authenticated, service_role;
-grant execute on function public.record_work_state(uuid, text, public.work_state, public.work_party, timestamptz)
-  to service_role;
 
 revoke execute on function public.project_cadence(uuid, timestamptz, interval)
   from public, anon, authenticated, service_role;
