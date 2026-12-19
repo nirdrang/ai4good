@@ -12,6 +12,7 @@ Deno.serve(edgeHandler('volunteer-home', async (request: Request): Promise<Respo
   if (!body.ok) return refusal(body.reason, 400);
   const zone = body.value.timeZone;
   const home = await readVolunteerHome(caller.id, typeof zone === 'string' && zone.length <= 64 ? zone : null);
+  if (!home.ok && home.code === '42501') return json({ ok: false, kind: home.details ?? 'refused', reason: home.message }, 403);
   if (!home.ok) throw new Error(home.message);
   if (!isRecord(home.value)) {
     return json({ ok: false, kind: 'not-a-volunteer', reason: 'only a volunteer with a linked GitHub profile has a volunteer home' }, 403);
