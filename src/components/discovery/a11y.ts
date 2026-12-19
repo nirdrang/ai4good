@@ -119,24 +119,24 @@ export const TEXT = {
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
-    fuel: (fuel: string) => `Using credit from ai4good · ${fuel} left`,
-    fuelFree: (fuel: string) => `Using credit from ai4good · ${fuel} left · no charge`,
+    fuel: (fuel: string) => `Using project credit · ${fuel} left`,
+    fuelFree: (fuel: string) => `Using project credit · ${fuel} left · no charge`,
     fuelWait: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
         : "No free replies left today. Your draft stays; free replies return tomorrow.",
     useFuel: "Use fuel instead",
   },
-  fuelBar: (fuel: string) => `Credit from ai4good left: ${fuel}`,
+  fuelBar: (fuel: string) => `Project credit left: ${fuel}`,
   fuelSwitch: {
     title: (grant: number) => `Your ${grant} free replies for today are used`,
     body: (fuel: string) =>
-      `From now on, replies use your credit from ai4good (${fuel} left). Free replies come back tomorrow.`,
+      `From now on, replies use this project's credit (${fuel} left). Free replies come back tomorrow.`,
     wait: "Wait until tomorrow",
     go: "Continue with fuel",
   },
   usedToday: (amount: string) => `Used today: ${amount}`,
-  limitsFuel: "After your free replies, replies use your credit from ai4good.",
+  limitsFuel: "After your free replies, replies use this project's credit. It comes from your donation credit from ai4good.",
   limitsReset: (local: string) =>
     local.length > 0
       ? `Free replies reset at midnight UTC (${local} your time).`
@@ -213,7 +213,7 @@ export const TEXT = {
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
   answering: (question: string) => `Answering: ${question}`,
-  usageValues: { daily: "Free today", fuel: "Credit from ai4good" },
+  usageValues: { daily: "Free today", fuel: "Project credit" },
   ack: {
     reviewed: (revision: number) =>
       `I have reviewed revision ${revision}. It describes the first version we need.`,
