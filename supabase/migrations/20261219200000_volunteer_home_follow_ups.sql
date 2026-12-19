@@ -22,6 +22,7 @@ begin
          answer_by = (((created_at at time zone v_zone)::date + 7) + time '23:59:59') at time zone v_zone,
          answer_by_set_at = now()
    where volunteer_id = p_account_id and state = 'invited' and answer_by_set_at is null;
+  perform public.expire_volunteer_matches();
   return v_zone;
 end;
 $$;
