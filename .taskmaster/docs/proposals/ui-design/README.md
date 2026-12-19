@@ -1,6 +1,6 @@
 # UI Design: plan
 
-Status: proposal, waiting for the founder's decisions. Nothing here is filed on the board yet.
+Status: the founder answered D1 to D9 on 2026-12-19 (09:36 Israel time); D3 waits for a plain explanation. Nothing here is filed on the board yet.
 Written 2026-12-19 from the founder's direction in the project chat that day.
 
 ## Goal
@@ -50,36 +50,46 @@ Review status of a screen: Not started, In review, Changes requested (an NGO req
 
 ## Decisions for the founder
 
-Each decision has a recommendation. The plan below follows the recommendation until the founder answers. The options are drawn as screens on the decision page https://claude.ai/artifact/EJhJYxLYxuG827BuV3bgTs (private to the founder).
+Each decision had a recommendation. The founder's answer is recorded under each one; where it differs, the plan follows the answer. The options are drawn as screens on the decision page https://claude.ai/artifact/EJhJYxLYxuG827BuV3bgTs (private to the founder).
 
 **D1. Sign off per screen or per flow.**
-Recommendation: per screen, with a flow check that warns but does not block. REQ-036 already rules that Build starts after one signed-off screen, and a push-mode coordinator gains from small units. Gaps between screens are real, so before a sign-off the AI walks the screen's journey across its neighbours and lists gaps. The volunteer can sign off anyway, as with Close PRD.
+**Answer: a.** Recommendation: per screen, with a flow check that warns but does not block. REQ-036 already rules that Build starts after one signed-off screen, and a push-mode coordinator gains from small units. Gaps between screens are real, so before a sign-off the AI walks the screen's journey across its neighbours and lists gaps. The volunteer can sign off anyway, as with Close PRD.
 
 **D2. Fidelity, and a later sign-off for the look.**
-Recommendation: screens use the default look of the component library, with no brand colours or custom styling. The look is a separate later step and is outside the pilot. A separate look sign-off now adds a second review loop for no build gain.
+Recommendation (not taken): screens use the default look of the component library, with no brand colours or custom styling. The look is a separate later step and is outside the pilot. A separate look sign-off now adds a second review loop for no build gain.
+
+**Answer: b, grey wireframe boxes.** The screens are still code (D9), drawn with a wireframe style: grey boxes and plain labels in place of styled controls. The look comes later.
 
 **D3. Must every element link to an acceptance test.**
 Recommendation: no, link per screen. Each screen lists the acceptance criteria it covers. A coverage check shows any acceptance criterion that needs a screen and has none, and any screen with no criterion. Per-element links are slow to keep current and break with each revision.
 
+**Answer: a, with the comment "Not clear".** Explained again in the thread; confirm before unit 3.
+
 **D4. Does the AI attach a ready-made proposed change to a request.**
 Recommendation: yes, drawn as a screen. The request carries what to change, which acceptance criterion it touches, and a draft preview of the screen with the change beside the current revision. The draft is not a revision: the screen does not change until the volunteer accepts, and accepting makes the draft the next revision through a normal volunteer turn. This keeps the founder's rule that the NGO's AI never changes the screen, cuts the volunteer's work on small fixes, and follows the rule below that a UI decision is shown as screens. A text-only proposal is cheaper (no preview build per request) and is the fallback if the spike shows draft previews cost too much.
 
+**Answer: a.**
+
 **D5. Does sign-off need the NGO's explicit OK.**
-Recommendation: no explicit OK. Sign-off is off while an NGO request on that screen is Open, and while a volunteer question to the NGO about that screen is unresolved (REQ-036 already blocks on the latter). The NGO can mark a screen "Looks right". Signing off without that mark shows a warning with Sign off anyway, the same pattern as Close PRD.
+Recommendation (not taken, see the answer): no explicit OK. Sign-off is off while an NGO request on that screen is Open, and while a volunteer question to the NGO about that screen is unresolved (REQ-036 already blocks on the latter). The NGO can mark a screen "Looks right". Signing off without that mark shows a warning with Sign off anyway, the same pattern as Close PRD.
+
+**Answer: b, the NGO must OK it.** Sign-off stays off until the NGO marks the current revision "Looks right". A new revision clears the mark. Open NGO requests and unresolved volunteer questions still block as well. Risk: an NGO that is away holds the screen; the volunteer can remind the NGO, and other screens are not blocked.
 
 **D6. How sign-off hands work to the proactive coordinator.**
 Recommendation: sign-off records the sign-off and two outbox events in one database transaction. One event creates or updates the screen's one UI development item on the project's board (REQ-036 already says this). The other is a "screen signed off" wake event for the coordinator's inbox. The board write runs from the outbox and retries until Linear accepts it, so a Linear failure never leaves a sign-off without its item or its wake. Two prerequisites do not exist yet: no Supabase code writes to Linear (the REQ-026 task-management writer), and no inbox table exists (its owner is the coordinator tree). The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the item sits on the board.
 
+**Answer: a, with the comment "A signed off screen should change the linear item which cordinator rely on".** So the Linear item is what the coordinator reads. Sign-off changes the screen's Linear item (its Design dependency is met and it carries the accepted revision), and the coordinator wakes on that change, not on a separate event of ours. The outbox stays only to make the Linear write retry until it lands.
+
 This follows REQ-036, which has both an item per sign-off and one planning package job after the last sign-off. REQ-036 also contradicts itself here: an acceptance criterion keeps the development tree empty until the planning package, and the UI item needs a PM requirement link before the package exists. The doc-sync in unit 3 settles both: the item per sign-off is the one exception to the empty tree, and it links to the kickoff-seeded PM requirement. The description of AI4DEV-250 (UI Design screen design) mentions only the job after the last sign-off. Unit 3 corrects that description.
 
 **D7. Drop turn ownership from the 2026-09-21 contract.**
-Recommendation: yes. Use the PRD workspace model: no turns, both humans work at the same time, each chat queues its own messages.
+**Answer: a.** Recommendation: yes. Use the PRD workspace model: no turns, both humans work at the same time, each chat queues its own messages.
 
 **D8. Can the NGO start a screen discussion without a question from the volunteer.**
-Recommendation: yes. Every screen has its NGO chat from the moment the screen has a first revision. This differs from the PRD workspace on purpose.
+**Answer: a.** Recommendation: yes. Every screen has its NGO chat from the moment the screen has a first revision. This differs from the PRD workspace on purpose.
 
 **D9. Where the screens live and how the NGO sees them.**
-Recommendation: real code in the project repository, in a `screens/` folder, with sample data only, built with React, Tailwind and shadcn/ui. v0 imports any GitHub repository, so this keeps the handoff path open. The PRD today makes Lovable mandatory (REQ-021, and the product promise of one delivery model) and has the NGO set up Lovable against the repository the platform creates. Lovable cannot import an existing repository (checked in its docs on 2026-10-25), so that PRD text already does not work, with or without screens in the repository. Each revision builds a static preview that the platform stores and shows in a sandboxed frame, so no per-project server is needed. This is unproven and gets a spike (unit 2 below). Choosing the handoff target changes REQ-021, and the choice can change this decision.
+**Answer: a.** Recommendation: real code in the project repository, in a `screens/` folder, with sample data only, built with React, Tailwind and shadcn/ui. v0 imports any GitHub repository, so this keeps the handoff path open. The PRD today makes Lovable mandatory (REQ-021, and the product promise of one delivery model) and has the NGO set up Lovable against the repository the platform creates. Lovable cannot import an existing repository (checked in its docs on 2026-10-25), so that PRD text already does not work, with or without screens in the repository. Each revision builds a static preview that the platform stores and shows in a sandboxed frame, so no per-project server is needed. This is unproven and gets a spike (unit 2 below). Choosing the handoff target changes REQ-021, and the choice can change this decision.
 
 ## Work, in order
 
@@ -94,7 +104,7 @@ Each unit ends in something a reviewer can check. Board item text follows the co
    2. Volunteer screen chat and revisions: a volunteer turn makes a commit in the project repository and a preview. Depends on unit 2.
    3. NGO screen chat and requests, reusing the PRD side chat pattern, including D4 proposals.
    4. Volunteer questions to the NGO about a screen, reusing the PRD question flow.
-   5. Sign-off and reopen: revision lock, the D5 rule, the D1 flow check, the item upsert, and the D6 wake event.
+   5. Sign-off and reopen: revision lock, the D5 rule, the D1 flow check, the Linear item change that the coordinator reads (D6).
    6. The planning package after the last sign-off. The manifests `loop/decomp/req-036.md` and `loop/decomp/req-026.md` give it, and sign-off, to AI4DEV-164 (sign-off into Build), which the board shows Canceled since the 2026-10-24 restatement. So no live item owns the package today. This leaf owns it, and the manifests are corrected to name it.
 6. **Wire the screen.** The last leaf of AI4DEV-163 replaces the sample-data transport with the real one and runs the screen's acceptance tests at the integration tier, as the screen stages say.
 
