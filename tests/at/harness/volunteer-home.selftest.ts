@@ -36,6 +36,13 @@ async function volunteer(stack: Stack, sql: Sql, zone = "UTC"): Promise<Voluntee
   return { id, bearer: String(login.json.access_token) };
 }
 
+async function home(sql: Sql, volunteerId: string, zone = "UTC"): Promise<Record<string, any>> {
+  const [row] = (await sql`select public.volunteer_home(${volunteerId}::uuid, ${zone}) as home`) as {
+    home: Record<string, any>;
+  }[];
+  return row!.home;
+}
+
 async function project(stack: Stack, sql: Sql, name: string): Promise<{ id: string; ngo: string }> {
   const ngo = await account(stack, sql, "ngo");
   const [org] = (await sql`insert into public.organizations (name) values (${`${name} org`}) returning id`) as {
@@ -70,5 +77,18 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     const home = await functionPost(stack, "volunteer-home", {}, maya.bearer);
     expect(home.status, JSON.stringify(home.json)).toBe(403);
     expect(home.json).toMatchObject({ ok: false, kind: "account-deactivated" });
+  });
+
+  it("shows the open invitation on a live project when a newer one is on a deleted project", async () => {
+    const maya = await volunteer(stack, sql);
+    const admin = await account(stack, sql, "platform_admin");
+    const kept = await project(stack, sql, "Live project");
+    const gone = await project(stack, sql, "Deleted project");
+    await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${kept.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'first match', now() - interval '1 hour')`;
+    await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+      values (${gone.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'second match')`;
+    await sql`update public.projects set deleted_at = now() where id = ${gone.id}::uuid`;
+    expect((await home(sql, maya.id)).invitation?.projectId).toBe(kept.id);
   });
 });

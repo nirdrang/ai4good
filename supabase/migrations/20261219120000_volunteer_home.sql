@@ -124,9 +124,10 @@ begin
 
   perform public.expire_volunteer_matches();
 
-  select * into v_match from public.volunteer_matches
-   where volunteer_id = p_account_id and state = 'invited'
-   order by created_at desc limit 1;
+  select m.* into v_match from public.volunteer_matches m
+    join public.projects p on p.id = m.project_id and p.deleted_at is null
+   where m.volunteer_id = p_account_id and m.state = 'invited'
+   order by m.created_at desc limit 1;
   if found then
     select jsonb_build_object(
       'projectId', p.id,
