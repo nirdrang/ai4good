@@ -1,6 +1,6 @@
 create unique index projects_id_org_id_key on public.projects (id, org_id);
 
-create type public.fuel_entry_kind as enum ('platform_credit', 'reply_spend');
+create type public.fuel_entry_kind as enum ('platform_credit', 'project_allocation', 'reply_spend');
 
 create table public.fuel_ledger_entries (
   id uuid primary key default gen_random_uuid(),
@@ -16,11 +16,14 @@ create table public.fuel_ledger_entries (
   constraint fuel_ledger_entries_kind_shape check (
     (kind = 'platform_credit' and amount_micros > 0 and project_id is null and turn_id is null
       and coalesce(reason, '') ~ ('[^[:space:]' || chr(160) || ']') and created_by is not null)
+    or (kind = 'project_allocation' and amount_micros <> 0 and project_id is not null and turn_id is null
+      and created_by is not null)
     or (kind = 'reply_spend' and amount_micros < 0 and project_id is not null)
   )
 );
 
 create index fuel_ledger_entries_org_id_idx on public.fuel_ledger_entries (org_id);
+create index fuel_ledger_entries_project_id_idx on public.fuel_ledger_entries (project_id);
 
 create function public.fuel_ledger_row_immutable()
 returns trigger language plpgsql set search_path = '' as $$
@@ -44,80 +47,25 @@ alter table public.fuel_ledger_entries enable row level security;
 create or replace function public.project_fuel_available_micros(p_project_id uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
   select coalesce(sum(e.amount_micros), 0)::bigint
-    from public.projects p
-    join public.fuel_ledger_entries e on e.org_id = p.org_id
-   where p.id = p_project_id
+    from public.fuel_ledger_entries e
+   where e.project_id = p_project_id and e.kind in ('project_allocation', 'reply_spend')
 $$;
 revoke execute on function public.project_fuel_available_micros(uuid) from public, anon, authenticated, service_role;
 
-create or replace function public.discovery_usage(p_account_id uuid, p_organization_id uuid, p_project_id uuid)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare
-  v_vetted boolean := false;
-  v_utc_day date;
-  v_spent integer := 0;
-  v_granted integer;
-  v_remaining integer;
-  v_fuel bigint;
-  v_reserved bigint;
-  v_available bigint;
-  v_spent_today bigint;
-  v_next text;
-begin
-  perform public.assert_account_active(p_account_id);
-  v_utc_day := (clock_timestamp() at time zone 'utc')::date;
-  select vetted into v_vetted from public.org_vetting where org_id = p_organization_id;
-  if not found then
-    v_vetted := false;
-  end if;
-  select spent, granted into v_spent, v_granted
-    from public.discovery_spend
-   where org_id = p_organization_id and utc_day = v_utc_day;
-  if not found then
-    v_spent := 0;
-    v_granted := public.discovery_daily_grant(v_vetted);
-  else
-    v_granted := greatest(v_granted, public.discovery_daily_grant(v_vetted));
-  end if;
-  v_remaining := v_granted - v_spent;
-  v_fuel := public.project_fuel_available_micros(p_project_id);
-  select coalesce(sum(reserved_micros), 0) into v_reserved
-    from public.discovery_turns
-   where org_id = p_organization_id and billing = 'fuel' and status = 'open';
-  v_available := v_fuel - v_reserved;
-  select coalesce(sum(actual_micros), 0) into v_spent_today
-    from public.discovery_turns
-   where project_id = p_project_id and billing = 'fuel' and status = 'settled' and (settled_at at time zone 'utc')::date = v_utc_day;
-  if v_remaining >= 1 then
-    v_next := 'free';
-  elsif v_available >= 100000 then
-    v_next := 'paid';
-  else
-    v_next := 'unavailable';
-  end if;
-  return jsonb_build_object(
-    'daily_left', v_remaining,
-    'daily_grant', v_granted,
-    'available_micros', v_available,
-    'reserved_micros', v_reserved,
-    'allocation_micros', 0,
-    'settled_micros', 0,
-    'hold_micros', 100000,
-    'spent_today_micros', v_spent_today,
-    'next_reply', v_next,
-    'next_reset_at', ((v_utc_day + 1)::timestamp at time zone 'utc')
-  );
-end;
+create function public.org_donation_credit_micros(p_org_id uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(case e.kind when 'platform_credit' then e.amount_micros else -e.amount_micros end), 0)::bigint
+    from public.fuel_ledger_entries e
+   where e.org_id = p_org_id and e.kind in ('platform_credit', 'project_allocation')
 $$;
-revoke execute on function public.discovery_usage(uuid, uuid, uuid) from public, anon, authenticated, service_role;
-grant execute on function public.discovery_usage(uuid, uuid, uuid) to service_role;
+revoke execute on function public.org_donation_credit_micros(uuid) from public, anon, authenticated, service_role;
 
 create function public.grant_platform_credit(
   p_admin_id uuid, p_org_id uuid, p_amount_micros bigint, p_reason text
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_entry_id uuid;
-  v_balance bigint;
+  v_donation bigint;
 begin
   perform public.assert_account_active(p_admin_id);
   perform 1 from public.accounts where id = p_admin_id and account_type = 'platform_admin';
@@ -137,15 +85,62 @@ begin
   insert into public.fuel_ledger_entries (org_id, kind, amount_micros, reason, created_by)
     values (p_org_id, 'platform_credit', p_amount_micros, btrim(p_reason), p_admin_id)
     returning id into v_entry_id;
-  select coalesce(sum(amount_micros), 0)::bigint into v_balance
-    from public.fuel_ledger_entries where org_id = p_org_id;
+  v_donation := public.org_donation_credit_micros(p_org_id);
   return jsonb_build_object(
     'entry_id', v_entry_id,
     'org_id', p_org_id,
     'amount_micros', p_amount_micros,
-    'balance_micros', v_balance
+    'donation_credit_micros', v_donation
   );
 end;
 $$;
 revoke execute on function public.grant_platform_credit(uuid, uuid, bigint, text) from public, anon, authenticated;
 grant execute on function public.grant_platform_credit(uuid, uuid, bigint, text) to service_role;
+
+create function public.allocate_project_credit(
+  p_account_id uuid, p_project_id uuid, p_amount_micros bigint
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_org_id uuid;
+  v_role public.org_role;
+  v_donation bigint;
+  v_project_credit bigint;
+  v_entry_id uuid;
+begin
+  perform public.assert_account_active(p_account_id);
+  select org_id into v_org_id from public.projects where id = p_project_id;
+  if not found then
+    raise exception 'no such project' using errcode = '23503', detail = 'no-such-project';
+  end if;
+  perform 1 from public.organizations where id = v_org_id for update;
+  select role into v_role from public.org_memberships
+    where org_id = v_org_id and account_id = p_account_id for share;
+  if v_role is distinct from 'admin'
+    and not exists (select 1 from public.accounts where id = p_account_id and account_type = 'platform_admin') then
+    raise exception 'only the organisation admin or a platform admin moves project credit' using errcode = '42501', detail = 'not-an-admin';
+  end if;
+  if p_amount_micros is null or p_amount_micros = 0 then
+    raise exception 'an amount to move must not be zero' using errcode = '22023';
+  end if;
+  v_donation := public.org_donation_credit_micros(v_org_id);
+  v_project_credit := public.project_fuel_available_micros(p_project_id);
+  if p_amount_micros > v_donation then
+    raise exception 'the donation credit holds less than the amount to move' using errcode = '22023', detail = 'insufficient-donation-credit';
+  end if;
+  if -p_amount_micros > v_project_credit then
+    raise exception 'the project credit holds less than the amount to move back' using errcode = '22023', detail = 'insufficient-project-credit';
+  end if;
+  insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros, created_by)
+    values (v_org_id, p_project_id, 'project_allocation', p_amount_micros, p_account_id)
+    returning id into v_entry_id;
+  return jsonb_build_object(
+    'entry_id', v_entry_id,
+    'project_id', p_project_id,
+    'amount_micros', p_amount_micros,
+    'donation_credit_micros', v_donation - p_amount_micros,
+    'project_credit_micros', v_project_credit + p_amount_micros
+  );
+end;
+$$;
+revoke execute on function public.allocate_project_credit(uuid, uuid, bigint) from public, anon, authenticated, service_role;
+grant execute on function public.allocate_project_credit(uuid, uuid, bigint) to service_role;

@@ -77,9 +77,9 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 
 ## I. Pilot fuel credit
 
-In the pilot ai4good grants an NGO a credit that is usable only as fuel inside ai4good (d117). The NGO loads fuel before an invitation is sent (d115), so the match needs fuel that exists. The credit sits on the NGO, and every project of the NGO draws on it. This is the pilot subset of the REQ-006 ledger: the Stripe top-up comes after the pilot.
+In the pilot ai4good tops up an NGO's donation credit, usable only as fuel inside ai4good (d117). The NGO moves money from its donation credit into the credit of each project, and back. A project's replies spend only that project's credit. The NGO loads fuel before an invitation is sent (d115), so the match needs fuel that exists. This is the pilot subset of the REQ-006 ledger: the Stripe top-up comes after the pilot.
 
-- **AT-007.45 (P0)** — Given a platform admin grants an NGO a pilot credit from ai4good, When the NGO's project fuel is read, Then it equals the credit, any other project of the same NGO reads the same balance, a reply spend entry lowers it by its amount, a non-admin grant, a zero or negative amount and a blank reason are refused, and a ledger row cannot be updated or deleted.
+- **AT-007.45 (P0)** — Given a platform admin tops up an NGO's donation credit, Then the donation credit rises by the amount and every project of the NGO still holds no credit; When the NGO admin moves money from the donation credit into project A, Then the donation credit falls and project A's credit rises by the amount while project B stays at zero, and the planning chat of project A shows project A's credit; a reply spend on project A lowers only project A; moving money from project A back raises the donation credit; moving more than the donation credit holds, moving back more than the project holds, a zero amount, an account outside the NGO and a member of another NGO are refused; a non-admin top-up, a zero or negative top-up and a blank reason (spaces, tab, newline or no-break space) are refused; a ledger row cannot be updated, deleted or truncated; and a spend cannot charge another NGO for the project.
 
 ## Coverage map
 
@@ -106,4 +106,4 @@ In the pilot ai4good grants an NGO a credit that is usable only as fuel inside a
 | Org removal: voluntary / AUP ("promptly" = provisional 15-min bound, founder number pending) / 24-month inactivity (boundary + persisted-access probes); reversal = AUP-path re-enable + key re-issue only | 21–24 |
 | Public listing: newest-first, exact field set, open-only (in_progress showcase → REQ-011), read-only v1 (no sort/filter/badge; mutation rejected) | 25–27, 30 [cx] |
 | Mark interest from the intake card; matching only once `open` [d96] | 32 |
-| Pilot fuel credit from ai4good: an admin grant shows as the NGO's fuel on every project, a reply spend lowers it, the ledger is append-only [d117] | 45 |
+| Pilot fuel credit: ai4good tops up the NGO donation credit, the NGO moves money into and out of each project's credit, a reply spend lowers only its project, the ledger is append-only [d117] | 45 |

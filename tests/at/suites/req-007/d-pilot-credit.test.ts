@@ -5,6 +5,8 @@ import { seedFileProject } from '../req-032/_files.ts';
 
 const CREDIT = 25_000_000;
 const SPEND = 1_250_000;
+const MOVE = 10_000_000;
+const BACK = 3_000_000;
 
 function sqlState(error: unknown): string {
   const carrier = error as Record<string, unknown> | null;
@@ -24,7 +26,7 @@ async function refusal(run: () => Promise<unknown>): Promise<string> {
   return 'accepted';
 }
 
-atTest('AT-007.45', 'a pilot credit from ai4good is the NGO fuel on every project, and a reply spend lowers it', { timeoutMs: { integration: 120_000 } }, {
+atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO moves money into and out of project credit, and a reply spend lowers only that project', { timeoutMs: { integration: 120_000 } }, {
   loop: async () => { throw new AtPending('AT-007.45', 'sut-missing', 'The loop tier has no database to hold the fuel ledger.'); },
   integration: async ({ open }) => {
     const { w, sut } = await open();
@@ -37,28 +39,70 @@ atTest('AT-007.45', 'a pilot credit from ai4good is the NGO fuel on every projec
       const [admin] = await sql`select id from auth.users where email = ${adminEmail}` as { id: string }[];
       const adminId = admin.id;
       const orgId = seed.ngo.organizationId;
+      const projectA = seed.projectId;
       const second = await sut.needs.startNeed(seed.ngo.session, { organizationId: orgId, title: 'Food bank delivery routes', description: 'Plan delivery routes for the food bank drivers.' });
       if (!second.ok) throw new Error(second.reason);
-      const fuelOf = async (projectId: string) => {
-        const [row] = await sql`select public.project_fuel_available_micros(${projectId}::uuid)::text as fuel` as { fuel: string }[];
-        return Number(row.fuel);
+      const projectB = second.need.projectId;
+      const json = (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value) as Record<string, unknown>;
+      const projectCredit = async (projectId: string) => {
+        const [row] = await sql`select public.project_fuel_available_micros(${projectId}::uuid)::text as credit` as { credit: string }[];
+        return Number(row.credit);
       };
-      expect(await fuelOf(seed.projectId), 'before any credit the project has no fuel').toBe(0);
+      const donationCredit = async () => {
+        const [row] = await sql`select public.org_donation_credit_micros(${orgId}::uuid)::text as credit` as { credit: string }[];
+        return Number(row.credit);
+      };
+      const allocate = (account: string, projectId: string, amount: number) =>
+        sql`select public.allocate_project_credit(${account}::uuid, ${projectId}::uuid, ${amount}::bigint) as result` as Promise<{ result: unknown }[]>;
+      expect(await donationCredit(), 'before any credit the NGO has no donation credit').toBe(0);
+      expect(await projectCredit(projectA), 'before any credit the project has no credit').toBe(0);
 
       const [granted] = await sql`select public.grant_platform_credit(${adminId}::uuid, ${orgId}::uuid, ${CREDIT}::bigint, 'pilot credit from ai4good') as result` as { result: unknown }[];
-      const result = (typeof granted.result === 'string' ? JSON.parse(granted.result) : granted.result) as Record<string, unknown>;
-      expect(result).toMatchObject({ org_id: orgId, amount_micros: CREDIT, balance_micros: CREDIT });
-      expect(await fuelOf(seed.projectId), 'the project reads the credit as its fuel').toBe(CREDIT);
-      expect(await fuelOf(second.need.projectId), 'another project of the same NGO reads the same balance').toBe(CREDIT);
+      expect(json(granted.result)).toMatchObject({ org_id: orgId, amount_micros: CREDIT, donation_credit_micros: CREDIT });
+      expect(await donationCredit(), 'the platform credit raises the donation credit').toBe(CREDIT);
+      expect(await projectCredit(projectA), 'the platform credit leaves project A at zero').toBe(0);
+      expect(await projectCredit(projectB), 'the platform credit leaves project B at zero').toBe(0);
 
-      const loaded = await functionPost(stack, 'discovery-conversation', { projectId: seed.projectId }, seed.bearer);
+      const [moved] = await allocate(seed.ngo.accountId, projectA, MOVE);
+      expect(json(moved.result)).toMatchObject({ project_id: projectA, amount_micros: MOVE, donation_credit_micros: CREDIT - MOVE, project_credit_micros: MOVE });
+      expect(await donationCredit(), 'moving money into project A lowers the donation credit').toBe(CREDIT - MOVE);
+      expect(await projectCredit(projectA), 'project A holds the money moved').toBe(MOVE);
+      expect(await projectCredit(projectB), 'project B still holds nothing').toBe(0);
+
+      const loaded = await functionPost(stack, 'discovery-conversation', { projectId: projectA }, seed.bearer);
       expect(loaded.status, JSON.stringify(loaded.json)).toBe(200);
-      expect((loaded.json.usage as { availableMicros: number }).availableMicros, 'the planning chat shows the credit to the NGO').toBe(CREDIT);
+      expect((loaded.json.usage as { availableMicros: number }).availableMicros, 'the planning chat of project A shows its project credit').toBe(MOVE);
 
       await sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
-        values (${orgId}::uuid, ${seed.projectId}::uuid, 'reply_spend', ${-SPEND}::bigint)`;
-      expect(await fuelOf(seed.projectId), 'a reply spend lowers the fuel by its amount').toBe(CREDIT - SPEND);
-      expect(await fuelOf(second.need.projectId), 'the spend lowers the shared NGO balance').toBe(CREDIT - SPEND);
+        values (${orgId}::uuid, ${projectA}::uuid, 'reply_spend', ${-SPEND}::bigint)`;
+      expect(await projectCredit(projectA), 'a reply spend lowers project A by its amount').toBe(MOVE - SPEND);
+      expect(await projectCredit(projectB), 'a reply spend on A leaves project B alone').toBe(0);
+      expect(await donationCredit(), 'a reply spend on A leaves the donation credit alone').toBe(CREDIT - MOVE);
+
+      const [back] = await allocate(seed.ngo.accountId, projectA, -BACK);
+      expect(json(back.result)).toMatchObject({ amount_micros: -BACK, donation_credit_micros: CREDIT - MOVE + BACK, project_credit_micros: MOVE - SPEND - BACK });
+      expect(await projectCredit(projectA), 'moving money back lowers project A').toBe(MOVE - SPEND - BACK);
+      expect(await donationCredit(), 'moving money back raises the donation credit').toBe(CREDIT - MOVE + BACK);
+
+      const detail = async (run: () => Promise<unknown>) => {
+        try {
+          await run();
+        } catch (error) {
+          return `${sqlState(error)} ${String((error as { detail?: unknown }).detail ?? '')}`.trim();
+        }
+        return 'accepted';
+      };
+      expect(await detail(() => allocate(seed.ngo.accountId, projectB, CREDIT - MOVE + BACK + 1)), 'moving more than the donation credit holds is refused').toBe('22023 insufficient-donation-credit');
+      expect(await detail(() => allocate(seed.ngo.accountId, projectA, -(MOVE - SPEND - BACK + 1))), 'moving back more than the project holds is refused').toBe('22023 insufficient-project-credit');
+      expect(await refusal(() => allocate(seed.ngo.accountId, projectA, 0)), 'a zero move is refused').toBe('22023');
+      const strangerEmail = w.email('stranger');
+      await sut.needs.provisionVolunteer(strangerEmail);
+      const [stranger] = await sql`select id from auth.users where email = ${strangerEmail}` as { id: string }[];
+      expect(await detail(() => allocate(stranger.id, projectA, 1_000_000)), 'an account outside the NGO cannot move its credit').toBe('42501 not-an-admin');
+      const other = await sut.needs.provisionNgo(w.email('other-ngo'), { emailVerified: true });
+      expect(await detail(() => allocate(other.accountId, projectA, 1_000_000)), 'a member of another NGO cannot move this NGO credit').toBe('42501 not-an-admin');
+      expect(await donationCredit(), 'the refused moves leave the donation credit as it was').toBe(CREDIT - MOVE + BACK);
+      expect(await projectCredit(projectA), 'the refused moves leave project A as it was').toBe(MOVE - SPEND - BACK);
 
       const grant = (account: string, amount: number, reason: string) => () =>
         sql`select public.grant_platform_credit(${account}::uuid, ${orgId}::uuid, ${amount}::bigint, ${reason})`;
@@ -73,10 +117,10 @@ atTest('AT-007.45', 'a pilot credit from ai4good is the NGO fuel on every projec
       expect(await refusal(() => sql`update public.fuel_ledger_entries set amount_micros = amount_micros * 2 where org_id = ${orgId}::uuid`), 'a ledger row cannot be updated').toBe('42501');
       expect(await refusal(() => sql`delete from public.fuel_ledger_entries where org_id = ${orgId}::uuid`), 'a ledger row cannot be deleted').toBe('42501');
       expect(await refusal(() => sql`truncate public.fuel_ledger_entries`), 'the ledger cannot be truncated').toBe('42501');
-      const other = await sut.needs.provisionNgo(w.email('other-ngo'), { emailVerified: true });
       expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
-        values (${other.organizationId}::uuid, ${seed.projectId}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend cannot charge another NGO for this project').toBe('23503');
-      expect(await fuelOf(seed.projectId), 'the refused writes leave the balance as it was').toBe(CREDIT - SPEND);
+        values (${other.organizationId}::uuid, ${projectA}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend cannot charge another NGO for this project').toBe('23503');
+      expect(await projectCredit(projectA), 'the refused writes leave project A as it was').toBe(MOVE - SPEND - BACK);
+      expect(await donationCredit(), 'the refused writes leave the donation credit as it was').toBe(CREDIT - MOVE + BACK);
     } finally {
       await sql.close();
     }
