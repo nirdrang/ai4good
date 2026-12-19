@@ -43,6 +43,26 @@ From the founder's review of the walkthrough videos:
 - **More usable NGO discussion** ("want mor ui usability for the ngo discussion"). The AI offers reply chips (Walk me through it, Something is missing, Looks good so far), walks the NGO through a screen by outlining each part in turn, asks follow-ups with chip answers, and shows the request it wrote for the NGO to Send or Edit. The Questions tab lists the NGO's requests with their state (waiting, accepted in revision N, declined with the reason) and the volunteer's questions to answer. A revision switch compares the last revision the NGO saw with the new one.
 - **A persona run per screen** ("I want to have for each screen a persona run that will try to come up with usability enhancements for the ui design"). Reading: this is part of the product. After each new revision, AI personas built from the PRD's users and roles (for example an older volunteer on a phone, a shift lead, a first-time volunteer) tap through the mock flow and post usability suggestions to the volunteer, each drawn as a draft beside the current screen (D4), with how many personas hit the problem. The volunteer accepts or declines; a decline keeps its reason. A suggestion that would change a PRD criterion, money, consent or privacy goes to the NGO as a question first, following the founder's 2026-12-18 rule for usability hints. Runs cost money per revision; the spike measures it.
 
+## Persona review of the mocks, 2026-12-19
+
+Four persona runs reviewed the decision screens and both flow videos. Codex and Gemini each played the NGO coordinator and the volunteer. Each run said it could do the job only with help. Their reports are in the project files, under `ui-design-decisions/persona-review/`. The screens adopt these changes:
+
+1. **"Looks right" says what it does.** The text beside it reads "Priya can now approve this screen for building". After the tap the NGO sees "You said this looks right", and can take it back until sign-off.
+2. **The NGO side uses plain words.** It never shows PRD, revision, wireframe, sign off, criterion ids, commits or file paths. A compare view reads "Before" and "Latest".
+3. **Pointing has a visible mode.** "Tap the part you mean" and Cancel show while a person picks. The tag sits beside the element, not over it.
+4. **A sent request locks.** Its Send and Edit buttons turn into "Sent to Priya, waiting for her reply".
+5. **The AI does not reword an answer.** The NGO's answer to a volunteer question reaches the volunteer as the NGO wrote it. The NGO sees and edits the text, the screen stays in view, and the button reads "Send answer to Priya".
+6. **Compare is one full-width view.** A Before / Latest toggle highlights what changed, instead of two shrunk columns side by side (this refines D4).
+7. **Wireframes keep readable labels.** Shift names, times and button text appear inside the grey boxes; blank bars read as "still loading" (this refines D2).
+8. **Each screen has one status that names who acts next.** For example "Waiting for Maya's OK", "Changes requested by Maya" or "Ready to sign off". A screen list shows every screen with its status in words.
+9. **The journey warning helps the volunteer fix the gap.** "Keep working" is the primary button and jumps to the gap. The override reads "Sign off and start build".
+10. **The signed-off preview stays viewable.** An edit after sign-off opens a new draft, which reopens the screen.
+11. **A volunteer's AI edit or persona fix shows as a preview first.** It becomes a revision only after Confirm, and nothing reaches the NGO without the volunteer's OK.
+12. **Acceptance criteria show their PRD wording,** not only their ids.
+13. **The Questions tab shows an unread count.**
+
+Not adopted yet, for the founder: voice notes for the NGO, a "needs my check" list, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
+
 ## The data shape
 
 - **Screen.** Belongs to one project. Has a title, the journey it belongs to (derived from the user stories when the inventory is made; the PRD has no journey field), the user stories and acceptance criteria it covers, its current revision, and a review status.
