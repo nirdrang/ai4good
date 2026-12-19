@@ -12,6 +12,7 @@ export const testIds = {
   homeEmptyEditProfile: "home-empty-edit-profile",
   homeHeading: "home-heading",
   invitationAnswerBy: "invitation-answer-by",
+  invitationCutoff: "invitation-cutoff",
   invitationCard: "invitation-card",
   invitationOpen: "invitation-open",
   invitationStatus: "invitation-status",

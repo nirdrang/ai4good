@@ -30,6 +30,7 @@ export const testIds = {
   helpOpen: "help-open",
   homeLink: "home-link",
   invitationAnswerBy: "invitation-answer-by",
+  invitationCutoff: "invitation-cutoff",
   invitationDeclined: "invitation-declined",
   invitationExpired: "invitation-expired",
   invitationIntro: "invitation-intro",

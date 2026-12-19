@@ -107,6 +107,10 @@ export function answerByLine(invitation: Invitation, today: IsoDate): string {
   return `Read the brief and answer by ${format(invitation.answerBy, true)} (${when}).`;
 }
 
+export function cutoffLine(invitation: Invitation): string {
+  return `Answer by 23:59 your time on ${format(invitation.answerBy, false)}. After that the invitation ends, and ai4good may match the project with another volunteer.`;
+}
+
 export function matchedLine(invitation: Invitation): string {
   return `ai4good matched you on ${format(invitation.matchedOn, false)} and emailed you. You accept or decline on the invitation page.`;
 }

@@ -57,6 +57,9 @@ atTest(
           expect(await screen.text(testIds.invitationAnswerBy), `${viewport}: answer-by date`).toBe(
             "Read the brief and answer by 17 December 2026 (6 days left).",
           );
+          expect(await screen.text(testIds.invitationCutoff), `${viewport}: the cutoff`).toBe(
+            "Answer by 23:59 your time on 17 December. After that the invitation ends, and ai4good may match the project with another volunteer.",
+          );
           expect(text, `${viewport}: the match date`).toContain("matched you on 10 December");
           expect(
             await page.count([{ testId: testIds.invitationCard }, { role: "button" }]),

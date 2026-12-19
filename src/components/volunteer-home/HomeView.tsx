@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   answerByLine,
+  cutoffLine,
   causesText,
   firstName,
   hoursText,
@@ -62,6 +63,9 @@ function InvitationCard(props: {
       </ul>
       <span data-testid={testIds.invitationAnswerBy} className="text-[15px] font-semibold">
         {answerByLine(invitation, props.today)}
+      </span>
+      <span data-testid={testIds.invitationCutoff} className="text-[15px] leading-[22px]">
+        {cutoffLine(invitation)}
       </span>
       <span className="text-sm leading-5 text-muted-foreground">{matchedLine(invitation)}</span>
       <Button
