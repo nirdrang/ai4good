@@ -61,6 +61,7 @@ export function prdPortFor(world: PrdWorld, viewer: Viewer): PrdPort {
     },
     act: (action) => world.act(viewer, action),
     saveDraft: (key, text) => world.saveDraft(viewer, key, text),
+    answersShown: async () => {},
     subscribe: (listener) => world.subscribe(viewer, listener),
   };
 }

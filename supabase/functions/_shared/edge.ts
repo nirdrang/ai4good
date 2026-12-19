@@ -209,8 +209,8 @@ export function readVolunteerHome(accountId: string, timeZone: string | null): P
   return callDatabaseFunction('volunteer_home', { p_account_id: accountId, p_time_zone: timeZone });
 }
 
-export function markPrdAnswersRead(accountId: string, projectId: string): Promise<RpcOutcome> {
-  return callDatabaseFunction('mark_prd_answers_read', { p_account_id: accountId, p_project_id: projectId });
+export function markPrdAnswersRead(accountId: string, projectId: string, questionIds: readonly string[]): Promise<RpcOutcome> {
+  return callDatabaseFunction('mark_prd_answers_read', { p_account_id: accountId, p_project_id: projectId, p_question_ids: questionIds });
 }
 
 export function readMatchLog(accountId: string): Promise<RpcOutcome> {

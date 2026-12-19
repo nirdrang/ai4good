@@ -12,7 +12,10 @@ Deno.serve(edgeHandler('prd-answers-read', async (request: Request): Promise<Res
   if (!body.ok) return refusal(body.reason, 400);
   const projectId = uuidField(body.value.projectId);
   if (projectId === null) return refusal('projectId must be a project uuid', 400);
-  const marked = await markPrdAnswersRead(caller.id, projectId);
+  const raw = body.value.questionIds;
+  const questionIds = Array.isArray(raw) && raw.length > 0 && raw.length <= 100 ? raw.map(uuidField) : [null];
+  if (questionIds.some((id) => id === null)) return refusal('questionIds must list the uuids of the questions whose answers were shown', 400);
+  const marked = await markPrdAnswersRead(caller.id, projectId, questionIds as string[]);
   if (!marked.ok) {
     if (marked.code === '42501') return json({ ok: false, kind: 'refused', reason: marked.message }, 403);
     throw new Error(marked.message);

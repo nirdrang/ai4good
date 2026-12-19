@@ -252,7 +252,7 @@ $$;
 revoke execute on function public.volunteer_home(uuid, text) from public, anon, authenticated, service_role;
 grant execute on function public.volunteer_home(uuid, text) to service_role;
 
-create function public.mark_prd_answers_read(p_account_id uuid, p_project_id uuid)
+create function public.mark_prd_answers_read(p_account_id uuid, p_project_id uuid, p_question_ids uuid[])
 returns jsonb
 language plpgsql
 security definer
@@ -272,13 +272,13 @@ begin
   update public.prd_answers a
      set read_at = clock_timestamp()
     from public.prd_questions q
-   where a.project_id = p_project_id and a.read_at is null
+   where a.project_id = p_project_id and a.read_at is null and a.question_id = any(p_question_ids)
      and q.project_id = a.project_id and q.id = a.question_id and q.audience = 'ngo';
   get diagnostics v_count = row_count;
   return jsonb_build_object('read', v_count);
 end;
 $$;
-revoke execute on function public.mark_prd_answers_read(uuid, uuid) from public, anon, authenticated, service_role;
-grant execute on function public.mark_prd_answers_read(uuid, uuid) to service_role;
+revoke execute on function public.mark_prd_answers_read(uuid, uuid, uuid[]) from public, anon, authenticated, service_role;
+grant execute on function public.mark_prd_answers_read(uuid, uuid, uuid[]) to service_role;
 
 notify pgrst, 'reload schema';

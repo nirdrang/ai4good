@@ -263,14 +263,36 @@ export class HomePage {
       await this.page.click(id(PLACEHOLDER.readAnswers));
       return null;
     }
-    const read = await functionPost(
-      this.live.stack,
-      "prd-answers-read",
-      { projectId: this.live.seed.projectId },
-      await this.volunteerBearer(),
-    );
-    expect(read.status, JSON.stringify(read.json)).toBe(200);
-    return Number(read.json.read);
+    const view: LocatorStep = { testId: "prd-ngo-question-view" };
+    if (this.phone) {
+      await this.shows([{ testId: "phone-tab-questions" }], "the workspace opens", 30_000);
+      await this.page.click([{ testId: "phone-tab-questions" }]);
+    }
+    await this.shows([view], "the workspace lists the answered questions", 30_000);
+    const answered = await this.page.count([view]);
+    for (let at = 0; at < answered; at += 1) {
+      await this.page.click([{ ...view, position: at }]);
+      await this.shows([{ testId: "prd-answer-review" }], `the workspace shows answer ${at + 1}`);
+      await this.page.click([{ role: "button", name: "All questions" }]);
+      await this.shows([view], "the workspace lists the questions again");
+    }
+    const sql = sqlClient(this.live.stack);
+    try {
+      return await eventually(
+        "the answers shown are marked read",
+        async () => {
+          const [row] = (await sql`select count(*)::int as read from public.prd_answers
+            where project_id = ${this.live!.seed.projectId}::uuid and read_at is not null`) as {
+            read: number;
+          }[];
+          return row!.read;
+        },
+        (read) => read === answered,
+        10_000,
+      );
+    } finally {
+      await sql.close();
+    }
   }
 
   textOn(testId: string): Promise<string> {

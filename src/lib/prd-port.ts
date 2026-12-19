@@ -236,6 +236,9 @@ export function prdPort(projectId: string): PrdPort {
         return { ok: false, refusal: refusalOf(error instanceof Error ? error.message : error) };
       }
     },
+    async answersShown(questionIds) {
+      await post("prd-answers-read", { projectId, questionIds }).catch(() => undefined);
+    },
     async saveDraft(key, text) {
       try {
         const response = await post("prd-draft", { projectId, key, text });
