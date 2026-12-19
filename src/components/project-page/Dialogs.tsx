@@ -1,4 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -61,10 +62,11 @@ export function AccountDialog(props: {
 export function PlaceholderDialog(props: {
   copy: PlaceholderCopy | null;
   signIn: boolean;
+  download: (() => Promise<void>) | null;
   onBack: () => void;
   onSignIn: () => void;
 }) {
-  const { copy } = props;
+  const { copy, download } = props;
   return (
     <Dialog open={copy !== null} onOpenChange={(open) => (open ? undefined : props.onBack())}>
       <DialogPortal>
@@ -79,11 +81,13 @@ export function PlaceholderDialog(props: {
           <DialogPrimitive.Description className="text-sm leading-5 text-foreground/80">
             {copy?.text}
           </DialogPrimitive.Description>
+          {download ? <DownloadButton download={download} /> : null}
           <Button
             type="button"
+            variant={download ? "outline" : "default"}
             data-testid={testIds.placeholderBack}
             onClick={props.signIn ? props.onSignIn : props.onBack}
-            className={ACTION}
+            className={download ? cn(ACTION, OUTLINE) : ACTION}
           >
             {props.signIn ? "Sign in and come back" : "Back to the project page"}
           </Button>
@@ -101,5 +105,33 @@ export function PlaceholderDialog(props: {
         </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
+  );
+}
+
+function DownloadButton({ download }: { download: () => Promise<void> }) {
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  return (
+    <>
+      <Button
+        type="button"
+        data-testid={testIds.fileDownload}
+        disabled={state === "busy"}
+        onClick={() => {
+          setState("busy");
+          download().then(
+            () => setState("idle"),
+            () => setState("failed"),
+          );
+        }}
+        className={ACTION}
+      >
+        {state === "busy" ? "Downloading the file…" : "Download the file"}
+      </Button>
+      {state === "failed" ? (
+        <p role="alert" className="text-sm leading-5 text-destructive">
+          The file could not be downloaded. Try again.
+        </p>
+      ) : null}
+    </>
   );
 }

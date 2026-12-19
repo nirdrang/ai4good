@@ -11,6 +11,8 @@ The real intake route `/projects/:organizationId` mounts the intake screen ("New
 
 The real organisation home route `/home` mounts the profile form and Your projects behind an edge-function port; an NGO sign-in lands there. Its recipe is [features/org-home-screen.md](features/org-home-screen.md).
 
+The real project page route `/projects/:organizationId/:projectId` mounts the project page behind the `project-page` edge function, for any viewer, signed in or not. Its recipe is [features/project-page-screen.md](features/project-page-screen.md); `scripts/prepare-project-page.ts` seeds the cast and one project at a stage.
+
 The real PRD route `/prd/:organizationId/:projectId` mounts the PRD workspace behind an edge-function port. The assigned volunteer, the Dev, writes. The NGO administrator reads along and answers questions in side chats. Its live recipe is [features/prd-screen.md](features/prd-screen.md), driven by `scripts/drive-prd-screen.ts` on desktop and phone.
 
 The real invitation route `/invitations/:matchId` mounts the volunteer invitation screen behind an edge-function port (`volunteer-invitation` read, `answer-match` writes). Its live recipe is [features/volunteer-invitation-screen.md](features/volunteer-invitation-screen.md), driven by `scripts/drive-invitation-screen.ts` on desktop and phone. No provider key is needed; the linked GitHub identity and the confirmed brief are operator SQL, named in the transcript.
@@ -102,6 +104,7 @@ bun .claude/skills/verify-ai4good/scripts/drive-discovery-screen.ts [outDir] # w
 bun .claude/skills/verify-ai4good/scripts/drive-sign-in-screen.ts [outDir]   # wired /sign-in: signup, confirm, finish, reset, volunteer, sign out; desktop and phone
 bun .claude/skills/verify-ai4good/scripts/drive-intake-screen.ts [outDir]    # wired intake screen: draft, post, edit, delete; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-org-home-screen.ts [outDir]  # wired /home: profile, Your projects, next screens, Back, vetting, sign out; NEEDS the provider key
+bun .claude/skills/verify-ai4good/scripts/prepare-project-page.ts <looking|prd|design>  # seeds the project page cast and one project; prints the path and sign-in emails
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
 bun .claude/skills/verify-ai4good/scripts/drive-invitation-screen.ts [outDir] # wired /invitations: accept, decline, expired, not-found; desktop and phone
