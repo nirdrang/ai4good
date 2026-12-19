@@ -4,6 +4,7 @@ import {
   ORG_HOME_NAME,
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
+  ORG_HOME_CREDIT,
   ORG_HOME_PROJECTS,
 } from "./org-home-fixture-data";
 import {
@@ -40,7 +41,7 @@ export function orgHomeFixturePort(scenario: OrgHomeScenario, pace: OrgHomePace)
         person: ORG_HOME_PERSON,
         saved: { name: ORG_HOME_NAME, mission: "", country: "", website: "", logo: null },
       };
-    return { kind: "ready", person: ORG_HOME_PERSON, profile, projects };
+    return { kind: "ready", person: ORG_HOME_PERSON, profile, projects, credit: ORG_HOME_CREDIT };
   }
 
   return {

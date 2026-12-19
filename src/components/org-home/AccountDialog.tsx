@@ -4,18 +4,19 @@ import {
   SettingsPage,
   SettingsRow,
 } from "@/components/account/SettingsPage";
+import type { Credit } from "@/components/account/credit";
+import { CreditGroups } from "@/components/account/CreditGroups";
 import type { Person } from "./port";
 import { testIds } from "./testids";
 
 export type AccountDialogProps = {
   open: boolean;
-  phone: boolean;
   person: Person;
   orgName: string;
   form: "setup" | "edit" | null;
   dirty: boolean;
+  credit: Credit | null;
   onClose: () => void;
-  onPublicList: () => void;
   onOrgProfile: () => void;
   onSignOut: () => void;
 };
@@ -44,11 +45,6 @@ export function AccountDialog(props: AccountDialogProps) {
           <SettingsRow testId={testIds.accountOrgProfile} onClick={props.onOrgProfile}>
             Organisation profile
           </SettingsRow>
-          {props.phone ? (
-            <SettingsRow testId={testIds.navPublicList} onClick={props.onPublicList}>
-              Public projects
-            </SettingsRow>
-          ) : null}
         </SettingsGroup>
       ) : (
         <p
@@ -60,6 +56,7 @@ export function AccountDialog(props: AccountDialogProps) {
             : "You are editing the organisation profile on this page."}
         </p>
       )}
+      {props.credit ? <CreditGroups credit={props.credit} /> : null}
       <div className="flex flex-col gap-1.5">
         {warn ? (
           <p

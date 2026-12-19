@@ -103,6 +103,7 @@ function snapshotOf(body: Record<string, unknown>, org: Record<string, unknown>)
     projects: (Array.isArray(org.projects) ? org.projects : [])
       .map(projectSummary)
       .filter((project): project is ProjectSummary => project !== null),
+    credit: null,
   };
 }
 

@@ -248,7 +248,7 @@ export function VolunteerHomeScreen({
       return;
     }
     opener.current =
-      intent === "account-work" || intent === "account-sign-out"
+      intent === "account-sign-out"
         ? document.querySelector<HTMLElement>(`[data-testid="${testIds.accountButton}"]`)
         : document.activeElement instanceof HTMLElement
           ? document.activeElement
@@ -376,11 +376,6 @@ export function VolunteerHomeScreen({
           volunteer={home.volunteer}
           dirty={dirty}
           onClose={() => dispatch({ type: "account", open: false })}
-          onWork={() =>
-            state.page === "home"
-              ? dispatch({ type: "go-home", how: "none", intent: "account-work" })
-              : leave("account-work")
-          }
           onProfile={openProfile}
           onSignOut={() => leave("account-sign-out")}
         />

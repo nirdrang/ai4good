@@ -827,6 +827,9 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         ]) {
           expect(dialog, `${viewport}: the dialog shows ${value}`).toContain(value);
         }
+        expect(dialog, `${viewport}: Settings links to no other screen`).not.toContain(
+          "Public projects",
+        );
         await page.press(id(testIds.accountSignOut), "Tab");
         await screen.isFocused(id(testIds.accountClose), `${viewport}: Tab wraps to Back`);
         await page.press(id(testIds.accountClose), "Shift+Tab");
@@ -865,7 +868,6 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           `${viewport}: focus returns to Account after Back`,
         );
         if (screen.phone) {
-          await screen.openAccount();
           await page.click(id(testIds.navPublicList));
           if (TIER === "integration") {
             await eventually(
@@ -888,7 +890,10 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
             ).toContain("The public project list");
             await page.click(id(testIds.headerBack));
           }
-          await screen.isFocused(id(testIds.accountButton), "phone: back returns to Account");
+          await screen.isFocused(
+            id(testIds.navPublicList),
+            "phone: back returns to Public projects",
+          );
         }
 
         await screen.openEdit();

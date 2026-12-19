@@ -307,15 +307,12 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
       {person && orgName !== null ? (
         <AccountDialog
           open={state.account}
-          phone={phone}
           person={person}
           orgName={orgName}
           form={view.kind === "profile-setup" ? "setup" : view.kind === "edit" ? "edit" : null}
           dirty={formDirty(view)}
+          credit={snapshot?.kind === "ready" ? snapshot.credit : null}
           onClose={() => dispatch({ type: "account", open: false })}
-          onPublicList={() =>
-            open("public-list", null, { kind: "control", testId: testIds.accountButton })
-          }
           onOrgProfile={() => dispatch({ type: "open-edit" })}
           onSignOut={() =>
             void after(port.signOut(), (next) => ({ type: "signed-out", snapshot: next }))

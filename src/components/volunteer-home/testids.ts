@@ -5,7 +5,6 @@ export const testIds = {
   accountProfile: "account-profile",
   accountSignOut: "account-sign-out",
   accountUnsavedNote: "account-unsaved-note",
-  accountWork: "account-work",
   headerHome: "header-home",
   homeBanner: "home-banner",
   homeEmpty: "home-empty",

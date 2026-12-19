@@ -1,3 +1,4 @@
+import type { Credit } from "@/components/account/credit";
 import type { OrgProfile, ProfileDraft, ProfileInput, ProjectSummary } from "./model";
 
 export type Person = { readonly name: string; readonly email: string };
@@ -10,6 +11,7 @@ export type HomeSnapshot =
       readonly person: Person;
       readonly profile: OrgProfile;
       readonly projects: readonly ProjectSummary[];
+      readonly credit: Credit | null;
     };
 
 export interface OrgHomePort {

@@ -12,7 +12,6 @@ export type AccountDialogProps = {
   volunteer: Volunteer;
   dirty: boolean;
   onClose: () => void;
-  onWork: () => void;
   onProfile: () => void;
   onSignOut: () => void;
 };
@@ -31,10 +30,7 @@ export function AccountDialog(props: AccountDialogProps) {
         <SettingsItem label="Email" value={props.volunteer.email} />
         <SettingsItem label="GitHub" value={props.volunteer.github.login} />
       </SettingsGroup>
-      <SettingsGroup label="Volunteering">
-        <SettingsRow testId={testIds.accountWork} onClick={props.onWork}>
-          Your work
-        </SettingsRow>
+      <SettingsGroup label="Profile">
         <SettingsRow testId={testIds.accountProfile} onClick={props.onProfile}>
           Your profile
         </SettingsRow>
