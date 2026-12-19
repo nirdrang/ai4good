@@ -1926,7 +1926,7 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
         expect(account, `Account shows ${part}`).toContain(part);
       }
       expect(await screen.header.visible('sign-out'), 'Account offers Sign out').toBe(true);
-      await scan(screen, 'Account', [{ role: 'dialog', name: 'Account' }]);
+      await scan(screen, 'Account', [{ role: 'dialog', name: 'Settings' }]);
       await screen.account.close();
       await screen.limits.openFromLine();
       await scan(screen, 'Reply limits', [{ role: 'dialog', name: TEXT.replyLimits }]);

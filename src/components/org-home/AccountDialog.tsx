@@ -1,10 +1,11 @@
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import {
+  SettingsGroup,
+  SettingsItem,
+  SettingsPage,
+  SettingsRow,
+} from "@/components/account/SettingsPage";
 import type { Person } from "./port";
 import { testIds } from "./testids";
-import { ACTION, OUTLINE } from "./ui";
 
 export type AccountDialogProps = {
   open: boolean;
@@ -19,100 +20,67 @@ export type AccountDialogProps = {
   onSignOut: () => void;
 };
 
-const ROW = cn(ACTION, OUTLINE, "justify-start text-left");
-
 export function AccountDialog(props: AccountDialogProps) {
   const { form, dirty } = props;
   const warn = form !== null && dirty;
   const closeFirst = warn || form === "setup";
   return (
-    <Dialog open={props.open} onOpenChange={(open) => (open ? undefined : props.onClose())}>
-      <DialogPortal>
-        <DialogOverlay className="bg-foreground/45" />
-        <DialogPrimitive.Content
-          data-testid={testIds.accountDialog}
-          aria-describedby={undefined}
-          onOpenAutoFocus={(event) => {
-            if (!closeFirst) return;
-            event.preventDefault();
-            document.querySelector<HTMLElement>(`[data-testid="${testIds.accountClose}"]`)?.focus();
-          }}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          className={cn(
-            "fixed z-50 flex flex-col gap-3 rounded-[14px] bg-background p-[18px] text-foreground shadow-xl outline-none [overflow-wrap:anywhere]",
-            props.phone ? "inset-x-3 top-[68px]" : "right-8 top-[72px] w-80",
-          )}
-        >
-          <DialogTitle className="text-lg font-bold">Account</DialogTitle>
-          <div className="flex flex-col gap-0.5 text-[15px] leading-[22px]">
-            <span className="font-semibold">{props.person.name}</span>
-            <span className="text-muted-foreground">{props.person.email}</span>
-            <span className="text-[13px] leading-[18px] text-muted-foreground">
-              Private, not shown to volunteers
-            </span>
-            <span className="text-muted-foreground">{props.orgName} · Admin</span>
-          </div>
-          {form === null && props.phone ? (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid={testIds.navPublicList}
-              onClick={props.onPublicList}
-              className={ROW}
-            >
+    <SettingsPage
+      open={props.open}
+      onOpenChange={(open) => (open ? undefined : props.onClose())}
+      testId={testIds.accountDialog}
+      closeTestId={testIds.accountClose}
+      closeLabel={warn ? "Keep editing" : "Back"}
+      initialFocus={closeFirst ? testIds.accountClose : undefined}
+      name={props.person.name}
+      detail={`${props.orgName} · Admin`}
+    >
+      <SettingsGroup label="Account">
+        <SettingsItem label="Email" value={props.person.email} />
+        <SettingsItem label="Privacy" value="Your name and email are not shown to volunteers" />
+      </SettingsGroup>
+      {form === null ? (
+        <SettingsGroup label="Organisation">
+          <SettingsRow testId={testIds.accountOrgProfile} onClick={props.onOrgProfile}>
+            Organisation profile
+          </SettingsRow>
+          {props.phone ? (
+            <SettingsRow testId={testIds.navPublicList} onClick={props.onPublicList}>
               Public projects
-            </Button>
+            </SettingsRow>
           ) : null}
-          {form === null ? (
-            <Button
-              type="button"
-              variant="outline"
-              data-testid={testIds.accountOrgProfile}
-              onClick={props.onOrgProfile}
-              className={ROW}
-            >
-              Organisation profile
-            </Button>
-          ) : null}
-          {warn ? (
-            <span
-              id={testIds.accountUnsavedNote}
-              data-testid={testIds.accountUnsavedNote}
-              className="text-sm leading-5 text-destructive"
-            >
-              Signing out now discards the changes you have not saved.
-            </span>
-          ) : null}
-          {form !== null ? (
-            <span
-              data-testid={testIds.accountOnProfile}
-              className="text-sm leading-5 text-muted-foreground"
-            >
-              {form === "setup"
-                ? "You are finishing the organisation profile on this page."
-                : "You are editing the organisation profile on this page."}
-            </span>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            data-testid={testIds.accountSignOut}
-            aria-describedby={warn ? testIds.accountUnsavedNote : undefined}
+        </SettingsGroup>
+      ) : (
+        <p
+          data-testid={testIds.accountOnProfile}
+          className="m-0 px-1 text-sm leading-5 text-muted-foreground"
+        >
+          {form === "setup"
+            ? "You are finishing the organisation profile on this page."
+            : "You are editing the organisation profile on this page."}
+        </p>
+      )}
+      <div className="flex flex-col gap-1.5">
+        {warn ? (
+          <p
+            id={testIds.accountUnsavedNote}
+            data-testid={testIds.accountUnsavedNote}
+            className="m-0 px-1 text-sm leading-5 text-destructive"
+          >
+            Signing out now discards the changes you have not saved.
+          </p>
+        ) : null}
+        <SettingsGroup>
+          <SettingsRow
+            testId={testIds.accountSignOut}
+            danger
+            describedBy={warn ? testIds.accountUnsavedNote : undefined}
             onClick={props.onSignOut}
-            className={ROW}
           >
             {warn ? "Discard changes and sign out" : "Sign out"}
-          </Button>
-          <Button
-            type="button"
-            data-testid={testIds.accountClose}
-            onClick={props.onClose}
-            className={ACTION}
-          >
-            {warn ? "Keep editing" : "Close"}
-          </Button>
-        </DialogPrimitive.Content>
-      </DialogPortal>
-    </Dialog>
+          </SettingsRow>
+        </SettingsGroup>
+      </div>
+    </SettingsPage>
   );
 }

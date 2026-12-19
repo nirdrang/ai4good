@@ -700,14 +700,11 @@ atTest(
         const page = screen.page;
         await page.click(id(testIds.accountButton));
         await screen.shows(id(testIds.accountDialog), `${viewport}: Account opens`);
-        await screen.isFocused(testIds.accountSignOut, `${viewport}: focus moves into the dialog`);
-        await page.press(id(testIds.accountClose), "Tab");
-        await screen.isFocused(
-          testIds.accountSignOut,
-          `${viewport}: Tab wraps to the first button`,
-        );
-        await page.press(id(testIds.accountSignOut), "Shift+Tab");
-        await screen.isFocused(testIds.accountClose, `${viewport}: Shift+Tab wraps to the last`);
+        await screen.isFocused(testIds.accountClose, `${viewport}: focus moves into the dialog`);
+        await page.press(id(testIds.accountSignOut), "Tab");
+        await screen.isFocused(testIds.accountClose, `${viewport}: Tab wraps to Back`);
+        await page.press(id(testIds.accountClose), "Shift+Tab");
+        await screen.isFocused(testIds.accountSignOut, `${viewport}: Shift+Tab wraps to Sign out`);
         await page.press(id(testIds.accountClose), "Escape");
         await screen.gone(id(testIds.accountDialog), `${viewport}: Escape closes the dialog`);
         await screen.isFocused(testIds.accountButton, `${viewport}: focus back on Account`);

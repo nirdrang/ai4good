@@ -257,7 +257,6 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
       ) : null}
       {ready && dialog.kind === "account" ? (
         <AccountDialog
-          phone={phone}
           container={root}
           viewer={ready.viewer}
           onSignOut={() => session(port.signOut())}

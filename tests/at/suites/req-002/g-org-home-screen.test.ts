@@ -814,9 +814,11 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
     for (const viewport of SIZES) {
       await withOrgHome(ctx, { scenario: "home-projects", viewport }, async (screen) => {
         const page = screen.page;
-        const first = screen.phone ? testIds.navPublicList : testIds.accountOrgProfile;
         await screen.openAccount();
-        await screen.isFocused(id(first), `${viewport}: focus moves into the dialog`);
+        await screen.isFocused(
+          id(testIds.accountClose),
+          `${viewport}: focus moves into the dialog`,
+        );
         const dialog = await page.text(id(testIds.accountDialog));
         for (const value of [
           ORG_HOME_PERSON.name,
@@ -825,12 +827,12 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         ]) {
           expect(dialog, `${viewport}: the dialog shows ${value}`).toContain(value);
         }
-        await page.press(id(testIds.accountClose), "Tab");
-        await screen.isFocused(id(first), `${viewport}: Tab wraps to the first button`);
-        await page.press(id(first), "Shift+Tab");
+        await page.press(id(testIds.accountSignOut), "Tab");
+        await screen.isFocused(id(testIds.accountClose), `${viewport}: Tab wraps to Back`);
+        await page.press(id(testIds.accountClose), "Shift+Tab");
         await screen.isFocused(
-          id(testIds.accountClose),
-          `${viewport}: Shift+Tab wraps to the last button`,
+          id(testIds.accountSignOut),
+          `${viewport}: Shift+Tab wraps to Sign out`,
         );
         await page.click([{ testId: testIds.accountDialog }, { text: ORG_HOME_PERSON.email }]);
         await page.press(
@@ -857,10 +859,10 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
         );
         await screen.openAccount();
         await page.click(id(testIds.accountClose));
-        await screen.gone(id(testIds.accountDialog), `${viewport}: Close closes the dialog`);
+        await screen.gone(id(testIds.accountDialog), `${viewport}: Back closes the dialog`);
         await screen.isFocused(
           id(testIds.accountButton),
-          `${viewport}: focus returns to Account after Close`,
+          `${viewport}: focus returns to Account after Back`,
         );
         if (screen.phone) {
           await screen.openAccount();
@@ -925,9 +927,9 @@ atTest("AT-002.39", "phone sizes, the Account dialog keyboard and signing out", 
           id(testIds.accountClose),
           `${viewport}: during the first sign-in focus starts on Close`,
         );
-        expect(await page.text(id(testIds.accountClose))).toBe("Close");
+        expect(await page.text(id(testIds.accountClose))).toBe("Back");
         await page.click(id(testIds.accountClose));
-        await screen.gone(id(testIds.accountDialog), `${viewport}: Close closes the dialog`);
+        await screen.gone(id(testIds.accountDialog), `${viewport}: Back closes the dialog`);
         await page.fill(id(testIds.orgMission), MISSION);
         await screen.openAccount();
         await screen.isFocused(

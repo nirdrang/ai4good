@@ -205,7 +205,6 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
       {snapshot.person ? (
         <AccountDialog
           open={state.account}
-          phone={phone}
           person={snapshot.person}
           onClose={() => dispatch({ type: "account", open: false })}
           onSignOut={() =>
