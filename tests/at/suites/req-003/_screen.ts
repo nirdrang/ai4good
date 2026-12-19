@@ -29,16 +29,6 @@ const SAMPLE_DESCRIPTION =
 const DANA_EMAIL = 'dana@harborkitchen.org';
 const PASSWORD = 'correct horse battery staple';
 
-const WAITING_ON: Record<string, string> = {
-  'AT-003.27': 'Sign in on the public list opens the password sign-in until the sign-in screen is wired',
-};
-
-export function wiringPending(atId: string): () => Promise<void> {
-  return async () => {
-    throw new AtPending(atId, 'sut-missing', WAITING_ON[atId] ?? 'the intake screen is wired to edge functions in screen wiring');
-  };
-}
-
 type Seed = { organizationId: string; session: Record<string, unknown> | null };
 const seededOrgs: string[] = [];
 
@@ -190,8 +180,12 @@ export class IntakePage {
   }
 
   async controlsFit(where: string): Promise<void> {
+    const scrolled = await this.page.scrollPage(1000, 0);
+    expect(scrolled.scrollWidth, `${where}: the page is as wide as the screen`).toBe(this.width);
+    expect(scrolled.scrollX, `${where}: the page does not scroll sideways`).toBe(0);
     const groups: [LocatorStep[], string][] = [
       [[{ role: 'button' }], 'button'],
+      [[{ role: 'link' }], 'link'],
       [[{ role: 'textbox' }], 'text field'],
       [byId(testIds.urgencyOption), 'urgency option'],
       [byId(testIds.intakeConfirmNoPersonal), 'confirmation'],

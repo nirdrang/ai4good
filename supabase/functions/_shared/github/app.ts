@@ -176,7 +176,7 @@ function rateLimited(status: number, value: unknown, headers: Headers): boolean 
   return githubMessage(value).toLowerCase().includes("rate limit");
 }
 
-function classify(status: number, value: unknown, headers: Headers): GithubFailure {
+export function classify(status: number, value: unknown, headers: Headers): GithubFailure {
   const reason = `GitHub returned ${status}: ${githubMessage(value)}`;
   if (status === 429 || rateLimited(status, value, headers)) {
     return { ok: false, kind: "rate-limited", reason };

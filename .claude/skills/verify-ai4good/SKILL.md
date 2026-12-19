@@ -15,6 +15,8 @@ The real project page route `/projects/:organizationId/:projectId` mounts the pr
 
 The real PRD route `/prd/:organizationId/:projectId` mounts the PRD workspace behind an edge-function port. The assigned volunteer, the Dev, writes. The NGO administrator reads along and answers questions in side chats. Its live recipe is [features/prd-screen.md](features/prd-screen.md), driven by `scripts/drive-prd-screen.ts` on desktop and phone.
 
+The real invitation route `/invitations/:matchId` mounts the volunteer invitation screen behind an edge-function port (`volunteer-invitation` read, `answer-match` writes). Its live recipe is [features/volunteer-invitation-screen.md](features/volunteer-invitation-screen.md), driven by `scripts/drive-invitation-screen.ts` on desktop and phone. No provider key is needed; the linked GitHub identity and the confirmed brief are operator SQL, named in the transcript.
+
 All model calls go through `discoveryModelPort()`, except file reads, which always use OpenAI Responses through `fileReadModelPort()` with `OPENAI_API_KEY` and `FILE_READ_MODEL`. `DISCOVERY_PROVIDER` selects Anthropic, OpenAI-compatible Chat Completions, or OpenAI Responses. The chosen adapter reads its model and credential settings from `supabase/functions/.env`. Never print or commit those settings. The write-route registry remains the authority for admission. Acceptance execution and the live screen drive are separate checks.
 
 **One stack per machine.** The stack on the 44321 block is THE stack, the one
@@ -105,6 +107,7 @@ bun .claude/skills/verify-ai4good/scripts/drive-org-home-screen.ts [outDir]  # w
 bun .claude/skills/verify-ai4good/scripts/prepare-project-page.ts <looking|prd|design>  # seeds the project page cast and one project; prints the path and sign-in emails
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
+bun .claude/skills/verify-ai4good/scripts/drive-invitation-screen.ts [outDir] # wired /invitations: accept, decline, expired, not-found; desktop and phone
 ```
 
 `drive-discovery.ts` spends real provider credits. Run it only when
@@ -139,7 +142,8 @@ The recipe the first one implements, for custom drives. `live-stack.ts` sends th
    `notification_events`, `notification_deliveries`, `discovery_turns`, `discovery_scopes`,
    `cause_labels`, `prd_records`, `prd_sections`, `prd_chats`, `prd_messages`, `prd_drafts`,
    `prd_turns`, `prd_git_ops`, `prd_ledger_entries`, `prd_provider_events`, `prd_fund_credits`,
-   `prd_closes`, `prd_close_points`. The audit table is append-only by
+   `prd_closes`, `prd_close_points`, `volunteer_matches`, `volunteer_match_events`,
+   `volunteer_terms_versions`. The audit table is append-only by
    trigger: an update, delete or truncate raises SQLSTATE 42501.
 
 Per-feature recipes and refusal cases are in [`features/`](features/README.md).
@@ -213,3 +217,7 @@ on PATH.
 - [`scripts/drive-prd-screen.ts`](scripts/drive-prd-screen.ts) — the wired PRD workspace on
   desktop and phone: one main-chat reply, a draft that survives reload, the read-only NGO
   view, Close anyway, five refusals, and the phone tabs. Needs the provider key and GitHub.
+- [`scripts/drive-invitation-screen.ts`](scripts/drive-invitation-screen.ts) — the wired
+  invitation screen on desktop and phone: the brief with files locked, accept through the terms
+  dialog, decline with a reason, an expired match, and the 404 for another account, with the
+  match, acknowledgment and event rows read back.

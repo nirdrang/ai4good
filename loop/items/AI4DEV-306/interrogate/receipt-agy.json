@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "parent": "claude",
+  "provider": "agy",
+  "model": "gemini-4-neon-high",
+  "effort": "default",
+  "mode": "isolated-write",
+  "writerSandbox": "full-access",
+  "cwd": "/tmp/interrogate306/wt-agy",
+  "promptPath": "/tmp/interrogate306/prompt.md",
+  "outputPath": "/tmp/interrogate306/out-agy.md",
+  "stdoutPath": "/tmp/interrogate306/receipt-agy.json.stdout",
+  "stderrPath": "/tmp/interrogate306/receipt-agy.json.stderr",
+  "startedAt": "2026-12-18T20:46:40.798Z",
+  "completedAt": "2026-12-18T20:56:08.621Z",
+  "elapsedMs": 567823,
+  "executable": "/root/.local/bin/agy",
+  "preflight": {
+    "argv": [
+      "/root/.local/bin/agy",
+      "models"
+    ],
+    "status": "passed",
+    "evidence": "model gemini-4-neon-high listed"
+  },
+  "argv": [
+    "/root/.local/bin/agy",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--model",
+    "gemini-4-neon-high",
+    "--add-dir",
+    "/tmp/interrogate306/receipt-agy.json.provider",
+    "--agent",
+    "pstack-lane",
+    "--dangerously-skip-permissions"
+  ],
+  "exitCode": 0,
+  "signal": null,
+  "status": "complete",
+  "reportedModel": null,
+  "modelVerified": false,
+  "modelEvidence": "pinned-argv",
+  "sessionId": "00c8715f-27da-4b6b-a0c5-0e3aa50b8cb1",
+  "usage": {
+    "inputTokens": 222705,
+    "cachedInputTokens": 3790855,
+    "outputTokens": 69890,
+    "reasoningTokens": 47875,
+    "totalTokens": 292595
+  },
+  "costUsd": null,
+  "error": null
+}

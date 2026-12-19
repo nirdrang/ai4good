@@ -11,6 +11,7 @@ import { writeRouteProblems } from './_write-route-scan.ts';
 import { WRITE_ROUTES, type WriteRouteName } from '../../../../supabase/functions/_shared/write-routes.ts';
 import { inviteOrAddMemberSurface } from './_source-scan.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
+import { fixtureGithubStatsFor } from '../../harness/github-fixture.ts';
 
 type Ctx = HarnessAtContext<'req-001', 'accounts', 'integration'>;
 
@@ -2436,14 +2437,26 @@ export async function at00134(ctx: { open: () => Promise<unknown> }): Promise<vo
   throw new CapabilityPending(['vendors.gotrue-sign-in-rate-limit']);
 }
 
-function refusesWith(capability: string): (ctx: Ctx) => Promise<void> {
-  return async (ctx: Ctx): Promise<void> => {
-    await ctx.open();
-    throw new CapabilityPending([capability]);
-  };
-}
+export async function at00105(ctx: Ctx): Promise<void> {
+  const { w, sut } = await ctx.open();
+  const handle = 'riverside-contributor';
+  const session = await registerConfirmAndSignIn(sut, w.email('volunteer-import'));
+  await sut.linkGithubIdentity(session, handle);
+  expect(await sut.volunteerProfile(session.accountId), 'a profile existed after linking and before completion').toBeNull();
 
-export const at00105 = refusesWith('vendors.github-public-statistics');
+  const completion = await sut.completeSignup(
+    session,
+    { accountType: 'volunteer', acknowledgmentTextVersion: TEXT_VERSION, ...SIGNER },
+    CLIENT_IP,
+  );
+  expect(completion, 'the deployed complete-signup refused the linked volunteer').toMatchObject({ ok: true });
+  if (!completion.ok) return;
+
+  const profile = await sut.volunteerProfile(completion.accountId);
+  expect(profile, 'volunteer onboarding did not fire: no profile exists after a linked completion').not.toBeNull();
+  expect(profile).toMatchObject({ githubHandle: handle, ...fixtureGithubStatsFor(handle) });
+  expect(await sut.hasPlatformAcknowledgment(completion.accountId)).toBe(true);
+}
 
 export async function at00110(ctx: Ctx): Promise<void> {
   const { w, sut } = await ctx.open();

@@ -80,14 +80,18 @@ function accountType(value: unknown): AccountType | null {
 
 function githubProfile(value: unknown): GithubProfile | null {
   if (!record(value) || typeof value.handle !== "string") return null;
-  return {
-    handle: value.handle,
-    languages: Array.isArray(value.languages)
-      ? value.languages.filter((item) => typeof item === "string")
-      : [],
-    repositories: typeof value.repositories === "number" ? value.repositories : 0,
-    contributions: typeof value.contributions === "number" ? value.contributions : 0,
-  };
+  const { languages, repositories, contributions } = value;
+  const stats =
+    Array.isArray(languages) &&
+    typeof repositories === "number" &&
+    typeof contributions === "string"
+      ? {
+          languages: languages.filter((item) => typeof item === "string"),
+          repositories,
+          contributions,
+        }
+      : null;
+  return { handle: value.handle, stats };
 }
 
 function accountStatus(value: unknown): AccountStatus | null {

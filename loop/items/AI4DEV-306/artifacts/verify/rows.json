@@ -1,0 +1,196 @@
+[
+  {
+    "step": "accepted through the terms dialog",
+    "match": {
+      "state": "consented",
+      "has_answer_by": true,
+      "answered": true,
+      "decline_reason": null,
+      "decline_note": null
+    },
+    "termsAcknowledgments": [
+      {
+        "text_version": "1",
+        "signer_name": "vol-e969976876c44adbb802"
+      }
+    ],
+    "events": [
+      {
+        "kind": "invited",
+        "reason": "pilot match by the founder",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:20.889307+00:00"
+      },
+      {
+        "kind": "consented",
+        "reason": "the volunteer accepted the invitation",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:26.619322+00:00"
+      }
+    ],
+    "assigned": {
+      "seated": true
+    }
+  },
+  {
+    "step": "declined with a reason and a note",
+    "match": {
+      "state": "declined",
+      "has_answer_by": true,
+      "answered": true,
+      "decline_reason": "skills",
+      "decline_note": "I have not worked with stock lists before."
+    },
+    "events": [
+      {
+        "kind": "invited",
+        "reason": "pilot match by the founder",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:21.017372+00:00"
+      },
+      {
+        "kind": "declined",
+        "reason": "skills: I have not worked with stock lists before.",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:27.709493+00:00"
+      }
+    ]
+  },
+  {
+    "step": "third match before it is opened (operator set answer_by one minute ago)",
+    "match": {
+      "state": "expired",
+      "has_answer_by": true,
+      "answered": true,
+      "decline_reason": null,
+      "decline_note": null
+    },
+    "events": [
+      {
+        "kind": "expired",
+        "reason": "no answer by 2026-12-18",
+        "no_actor": true,
+        "occurred_at": "2026-12-18T20:29:21.156036+00:00"
+      },
+      {
+        "kind": "invited",
+        "reason": "pilot match by the founder",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:21.148782+00:00"
+      }
+    ]
+  },
+  {
+    "step": "expired after the answer-by passed",
+    "match": {
+      "state": "expired",
+      "has_answer_by": true,
+      "answered": true,
+      "decline_reason": null,
+      "decline_note": null
+    },
+    "events": [
+      {
+        "kind": "expired",
+        "reason": "no answer by 2026-12-18",
+        "no_actor": true,
+        "occurred_at": "2026-12-18T20:29:21.156036+00:00"
+      },
+      {
+        "kind": "invited",
+        "reason": "pilot match by the founder",
+        "no_actor": false,
+        "occurred_at": "2026-12-18T20:30:21.148782+00:00"
+      }
+    ]
+  },
+  {
+    "step": "another account reads the invitation",
+    "ngoAdminOnStartedMatch": {
+      "status": 404,
+      "body": "{\"ok\":false,\"kind\":\"no-such-match\",\"reason\":\"no such invitation\"}"
+    },
+    "ngoAdminOnUnknownMatch": {
+      "status": 404,
+      "body": "{\"ok\":false,\"kind\":\"no-such-match\",\"reason\":\"no such invitation\"}"
+    },
+    "volunteerOwnStatus": 200
+  },
+  {
+    "step": "final",
+    "matches": [
+      {
+        "matchId": "cffc04e3-98fc-4d64-8ee8-598f463f8b3e",
+        "state": "consented",
+        "has_answer_by": true,
+        "answered": true,
+        "decline_reason": null,
+        "decline_note": null,
+        "events": [
+          {
+            "kind": "invited",
+            "reason": "pilot match by the founder",
+            "no_actor": false,
+            "occurred_at": "2026-12-18T20:30:20.889307+00:00"
+          },
+          {
+            "kind": "consented",
+            "reason": "the volunteer accepted the invitation",
+            "no_actor": false,
+            "occurred_at": "2026-12-18T20:30:26.619322+00:00"
+          }
+        ]
+      },
+      {
+        "matchId": "8e3a2d52-b7ba-46d4-9472-350d38be96fe",
+        "state": "declined",
+        "has_answer_by": true,
+        "answered": true,
+        "decline_reason": "skills",
+        "decline_note": "I have not worked with stock lists before.",
+        "events": [
+          {
+            "kind": "invited",
+            "reason": "pilot match by the founder",
+            "no_actor": false,
+            "occurred_at": "2026-12-18T20:30:21.017372+00:00"
+          },
+          {
+            "kind": "declined",
+            "reason": "skills: I have not worked with stock lists before.",
+            "no_actor": false,
+            "occurred_at": "2026-12-18T20:30:27.709493+00:00"
+          }
+        ]
+      },
+      {
+        "matchId": "fbec229e-06c0-49cb-ba24-e98d7fbb0f1f",
+        "state": "expired",
+        "has_answer_by": true,
+        "answered": true,
+        "decline_reason": null,
+        "decline_note": null,
+        "events": [
+          {
+            "kind": "expired",
+            "reason": "no answer by 2026-12-18",
+            "no_actor": true,
+            "occurred_at": "2026-12-18T20:29:21.156036+00:00"
+          },
+          {
+            "kind": "invited",
+            "reason": "pilot match by the founder",
+            "no_actor": false,
+            "occurred_at": "2026-12-18T20:30:21.148782+00:00"
+          }
+        ]
+      }
+    ],
+    "termsAcknowledgments": [
+      {
+        "text_version": "1",
+        "signer_name": "vol-e969976876c44adbb802"
+      }
+    ]
+  }
+]

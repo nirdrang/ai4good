@@ -8,7 +8,6 @@ import {
   ORG,
   SAMPLE_TITLE,
   testIds,
-  wiringPending,
   type IntakePage,
 } from './_screen.ts';
 
@@ -533,7 +532,7 @@ atTest(
   'phone sizes, the Account dialog keyboard and signed-out visitors',
   OPTIONS,
   {
-    loop: async (ctx) => {
+    default: async (ctx) => {
       await withIntake(ctx, { scenario: 'intake-empty', viewport: 'phone' }, async (screen) => {
         const long = 'Volunteerschedulingandshiftcoveragewithoutanyspacesatall';
         const text = `${long}${long}`;
@@ -581,7 +580,7 @@ atTest(
         await inside('a click on the text keeps focus in the dialog');
         await screen.page.press(dialog, 'Shift+Tab');
         await inside('Shift+Tab after a click stays in the dialog');
-        await screen.page.click([...dialog, { text: 'Dana Okonkwo' }]);
+        await screen.page.click([...dialog, { text: `${ORG} · Admin` }]);
         await screen.page.press(dialog, 'Tab');
         await inside('Tab after a click stays in the dialog');
         await screen.page.press(dialog, 'Escape');
@@ -593,15 +592,19 @@ atTest(
         await screen.onView('Projects looking for help');
         expect(await screen.count(testIds.accountButton), 'a visitor has no Account').toBe(0);
         expect(await screen.count(testIds.intakeBack), 'a visitor has no Back button').toBe(0);
-        await screen.shows(testIds.publicIntakeCard, 'the public list opens');
-        await screen.shows(testIds.publicOpenCard, 'open projects show');
+        for (const [card, what] of [[testIds.publicIntakeCard, 'the public list opens'], [testIds.publicOpenCard, 'open projects show']]) {
+          await eventually(what, () => screen.page.visible(byId(card, undefined, 0)), (visible) => visible);
+        }
         await screen.controlsFit('the signed-out list');
         await screen.click(testIds.headerSignIn);
-        await screen.onView('Your projects');
-        await screen.shows(testIds.accountButton, 'Sign in on the list signs the visitor in');
+        if (TIER === 'integration') {
+          await screen.shows('signin-form', 'Sign in on the list opens the sign-in screen');
+        } else {
+          await screen.onView('Your projects');
+          await screen.shows(testIds.accountButton, 'Sign in on the list signs the visitor in');
+        }
       });
     },
-    default: wiringPending('AT-003.27'),
   },
 );
 

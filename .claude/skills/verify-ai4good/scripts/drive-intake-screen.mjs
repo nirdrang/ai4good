@@ -31,9 +31,11 @@ try {
   const shot = (name) => page.screenshot({ path: join(outDir, `${name}.png`) });
   await page.goto(`${input.baseUrl}/projects/${organizationId}`);
   await page.locator(id('header-sign-in')).first().click();
-  await page.getByLabel('Email', { exact: true }).fill(input.email);
-  await page.getByLabel('Password', { exact: true }).fill(input.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.locator(id('signin-email')).fill(input.email);
+  await page.locator(id('signin-password')).fill(input.password);
+  await page.locator(id('signin-submit')).click();
+  await page.waitForURL(`${input.baseUrl}/home`);
+  await page.goto(`${input.baseUrl}/projects/${organizationId}`);
   await page.locator(id('projects-empty')).waitFor();
   await shot('01-your-projects-empty');
   pass('signed in; Your projects is empty');

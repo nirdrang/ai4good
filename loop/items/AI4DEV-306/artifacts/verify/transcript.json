@@ -1,0 +1,254 @@
+[
+  {
+    "setup": [
+      {
+        "step": "NGO signup, confirmation, completion, first project start and submit",
+        "path": "product",
+        "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+        "projectId": "585a9936-4fd0-494b-9a4c-4fd7f65e7807"
+      },
+      {
+        "step": "set-organization-profile",
+        "path": "product",
+        "request": {
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "name": "Northside Community Kitchen",
+          "mission": "We cook and deliver hot meals to older neighbours who live alone.",
+          "country": "United Kingdom"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "name": "Northside Community Kitchen",
+          "mission": "We cook and deliver hot meals to older neighbours who live alone.",
+          "country": "United Kingdom",
+          "website": null,
+          "logo": null
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "action": "start",
+          "title": "Food parcel tracker",
+          "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "urgency": "soon"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "b1862c4f-f43b-457b-885b-d24b10db83d2",
+            "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+            "title": "Food parcel tracker",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "draft",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": null,
+            "updatedAt": "2026-12-18T20:30:20.034569+00:00"
+          }
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "projectId": "b1862c4f-f43b-457b-885b-d24b10db83d2",
+          "action": "submit"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "b1862c4f-f43b-457b-885b-d24b10db83d2",
+            "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+            "title": "Food parcel tracker",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "discovery_in_progress",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": "2026-12-18T20:30:20.088077+00:00",
+            "updatedAt": "2026-12-18T20:30:20.088077+00:00"
+          }
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "action": "start",
+          "title": "Kitchen stock list",
+          "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "urgency": "soon"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "acb3eb68-88e0-48b3-9f54-7215b20531ab",
+            "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+            "title": "Kitchen stock list",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "draft",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": null,
+            "updatedAt": "2026-12-18T20:30:20.209234+00:00"
+          }
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+          "projectId": "acb3eb68-88e0-48b3-9f54-7215b20531ab",
+          "action": "submit"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "acb3eb68-88e0-48b3-9f54-7215b20531ab",
+            "organizationId": "b3db9d64-671e-4b85-8959-ca5fcf76365d",
+            "title": "Kitchen stock list",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "discovery_in_progress",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": "2026-12-18T20:30:20.261549+00:00",
+            "updatedAt": "2026-12-18T20:30:20.261549+00:00"
+          }
+        }
+      },
+      {
+        "step": "volunteer email signup and confirmation",
+        "path": "product",
+        "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e"
+      },
+      {
+        "step": "platform admin auth user",
+        "path": "operator",
+        "why": "Admin users API; a platform administrator has no product path."
+      },
+      {
+        "step": "insert auth.identities (github)",
+        "path": "operator",
+        "githubHandle": "vol-e969976876c44adbb802",
+        "why": "A linked GitHub identity has no product path: the OAuth consent step is a human browser step. The insert matches the acceptance helper (req-003 provisionVolunteer)."
+      },
+      {
+        "step": "insert accounts platform_admin",
+        "path": "operator",
+        "why": "complete-signup refuses the platform administrator type by design."
+      },
+      {
+        "step": "insert brief_revisions, discovery_confirmations, discovery_scopes, discovery_files for each project",
+        "path": "operator",
+        "projects": [
+          "585a9936-4fd0-494b-9a4c-4fd7f65e7807",
+          "b1862c4f-f43b-457b-885b-d24b10db83d2",
+          "acb3eb68-88e0-48b3-9f54-7215b20531ab"
+        ],
+        "why": "A confirmed brief comes from the Discovery chat, which needs a provider key that supabase/functions/.env does not hold. The rows match the acceptance seed (tests/at/suites/req-007/_screen.ts)."
+      },
+      {
+        "step": "complete-signup",
+        "path": "product",
+        "request": {
+          "accountType": "volunteer",
+          "acknowledgmentTextVersion": "tos-2026-01+promise-2026-01",
+          "signerName": "Sam Volunteer",
+          "signerTitle": "Volunteer developer",
+          "authorityAttestation": "I attest that I have the authority to make this acknowledgment for my organisation — to bind it, to fund non-refundable model-fuel purchases, and to accept services that carry no SLA."
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "accountId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "accountType": "volunteer",
+          "organizationId": null
+        }
+      },
+      {
+        "step": "match-volunteer",
+        "path": "product",
+        "request": {
+          "projectId": "585a9936-4fd0-494b-9a4c-4fd7f65e7807",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "reason": "pilot match by the founder"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "matchId": "cffc04e3-98fc-4d64-8ee8-598f463f8b3e",
+          "projectId": "585a9936-4fd0-494b-9a4c-4fd7f65e7807",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "state": "invited",
+          "changed": true
+        }
+      },
+      {
+        "step": "match-volunteer",
+        "path": "product",
+        "request": {
+          "projectId": "b1862c4f-f43b-457b-885b-d24b10db83d2",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "reason": "pilot match by the founder"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "matchId": "8e3a2d52-b7ba-46d4-9472-350d38be96fe",
+          "projectId": "b1862c4f-f43b-457b-885b-d24b10db83d2",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "state": "invited",
+          "changed": true
+        }
+      },
+      {
+        "step": "match-volunteer",
+        "path": "product",
+        "request": {
+          "projectId": "acb3eb68-88e0-48b3-9f54-7215b20531ab",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "reason": "pilot match by the founder"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "matchId": "fbec229e-06c0-49cb-ba24-e98d7fbb0f1f",
+          "projectId": "acb3eb68-88e0-48b3-9f54-7215b20531ab",
+          "volunteerId": "e9699768-76c4-4adb-b802-97ceb120ee7e",
+          "state": "invited",
+          "changed": true
+        }
+      },
+      {
+        "step": "update volunteer_matches created_at to seven days and one minute ago, answer_by to one minute ago (third match)",
+        "path": "operator",
+        "matchId": "fbec229e-06c0-49cb-ba24-e98d7fbb0f1f",
+        "why": "The answer-by is seven days after the match; the drive cannot wait a week. The same move as the acceptance seed for the expired scenario. The invited event keeps its real time, so the expired event (dated at the answer-by) sorts before it by occurred_at."
+      }
+    ]
+  },
+  {
+    "driveExit": 0,
+    "stdout": "PASS desktop: the invitation names Northside Community Kitchen in United Kingdom, shows the confirmed brief (6 sections, 1 open question) and the files stay locked\nPASS phone: the same invitation renders with the brief and the files locked\nPASS accept through the terms dialog: the started view lists 2 reference files; row consented, terms version 1 acknowledged, project seated, events invited then consented\nPASS phone: the started view shows the reference files after a reload\nPASS decline with reason skills and a note: the declined view shows; row declined with that reason and note, event declined\nPASS phone: the declined view renders\nPASS expired: the expired view shows with no accept button; row expired, event expired with reason \"no answer by 2026-12-18\" and no actor\nPASS phone: the expired view renders\nPASS another account (the project NGO admin) gets 404 no-such-match, byte-identical to an unknown match id, and the screen shows no invitation\n",
+    "stderr": ""
+  }
+]

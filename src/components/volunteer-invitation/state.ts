@@ -39,6 +39,7 @@ export type ScreenState = {
   readonly failed: boolean;
   readonly dialog: Dialog;
   readonly saving: Saving;
+  readonly answerFailed: boolean;
   readonly placeholder: Placeholder | null;
   readonly decline: DeclineDraft;
   readonly focus: FocusRequest | null;
@@ -60,7 +61,7 @@ export type ScreenEvent =
   | { readonly type: "decline-refused"; readonly focus: TestId }
   | { readonly type: "saving"; readonly saving: "accept" | "decline" }
   | { readonly type: "saved"; readonly match: MatchState }
-  | { readonly type: "save-failed" }
+  | { readonly type: "save-failed"; readonly snapshot: InvitationSnapshot | null }
   | {
       readonly type: "open-placeholder";
       readonly target: NextTarget;
@@ -77,6 +78,7 @@ export const initialState: ScreenState = {
   failed: false,
   dialog: NONE,
   saving: null,
+  answerFailed: false,
   placeholder: null,
   decline: { reason: null, note: "", tried: false },
   focus: null,
@@ -109,6 +111,7 @@ function open(state: ScreenState, dialog: Dialog): ScreenState {
   return {
     ...state,
     dialog,
+    answerFailed: false,
     decline: dialog.kind === "decline" ? { ...state.decline, tried: false } : state.decline,
   };
 }
@@ -138,7 +141,12 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
       return open(state, { kind: "account" });
     case "close-dialog":
       if (state.saving || state.dialog.kind === "none") return state;
-      return { ...state, dialog: NONE, focus: focusOn(state, opener(state.dialog), null) };
+      return {
+        ...state,
+        dialog: NONE,
+        answerFailed: false,
+        focus: focusOn(state, opener(state.dialog), null),
+      };
     case "tick":
       if (state.dialog.kind !== "terms" || state.saving) return state;
       return { ...state, dialog: { ...state.dialog, ticked: event.ticked } };
@@ -169,7 +177,7 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
         focus: focusOn(state, control(event.focus), null),
       };
     case "saving":
-      return { ...state, saving: event.saving };
+      return { ...state, saving: event.saving, answerFailed: false };
     case "saved": {
       const snapshot = state.snapshot;
       if (snapshot?.kind !== "ready") return state;
@@ -182,8 +190,28 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
         focus: focusOn(state, HEADING, 0),
       };
     }
-    case "save-failed":
-      return { ...state, saving: null };
+    case "save-failed": {
+      const snapshot = event.snapshot ?? state.snapshot;
+      if (snapshot?.kind === "ready" && snapshot.match.kind === "invited")
+        return {
+          ...state,
+          snapshot,
+          saving: null,
+          answerFailed: true,
+          dialog:
+            state.dialog.kind === "decline"
+              ? state.dialog
+              : { kind: "terms", mode: "accept", ticked: false, tried: false },
+        };
+      return {
+        ...state,
+        snapshot,
+        saving: null,
+        dialog: NONE,
+        placeholder: null,
+        focus: focusOn(state, HEADING, 0),
+      };
+    }
     case "open-placeholder": {
       const back = state.placeholder?.back ?? event.back;
       return {
