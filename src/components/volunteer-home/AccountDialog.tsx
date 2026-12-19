@@ -26,9 +26,9 @@ export function AccountDialog(props: AccountDialogProps) {
       name={props.volunteer.name}
       detail="Volunteer developer"
     >
-      <SettingsGroup label="Account">
+      <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={props.volunteer.email} />
-        <SettingsItem label="GitHub" value={props.volunteer.github.login} />
+        <SettingsItem label="GitHub" value={`@${props.volunteer.github.login}`} />
       </SettingsGroup>
       <SettingsGroup label="Profile">
         <SettingsRow testId={testIds.accountProfile} onClick={props.onProfile}>

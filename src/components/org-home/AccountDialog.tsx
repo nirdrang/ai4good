@@ -36,7 +36,7 @@ export function AccountDialog(props: AccountDialogProps) {
       name={props.person.name}
       detail={`${props.orgName} · Admin`}
     >
-      <SettingsGroup label="Account">
+      <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={props.person.email} />
         <SettingsItem label="Privacy" value="Your name and email are not shown to volunteers" />
       </SettingsGroup>
@@ -51,9 +51,7 @@ export function AccountDialog(props: AccountDialogProps) {
           data-testid={testIds.accountOnProfile}
           className="m-0 px-1 text-sm leading-5 text-muted-foreground"
         >
-          {form === "setup"
-            ? "You are finishing the organisation profile on this page."
-            : "You are editing the organisation profile on this page."}
+          {`Your organisation profile is open on this page. ${warn ? "Keep editing" : "Back"} returns you to it.`}
         </p>
       )}
       {props.credit ? <CreditGroups credit={props.credit} /> : null}

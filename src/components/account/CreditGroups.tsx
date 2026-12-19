@@ -6,7 +6,7 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 export function CreditGroups({ credit }: { credit: Credit }) {
   return (
     <>
-      <SettingsGroup label="Organisation credit">
+      <SettingsGroup label="Organisation credit" plain>
         <SettingsItem
           label="Donated by ai4good"
           value={`${dollars.format(credit.donated)} left to give to projects`}
@@ -16,8 +16,12 @@ export function CreditGroups({ credit }: { credit: Credit }) {
           value={`${dollars.format(credit.bought)} · buying credit opens with payments`}
         />
       </SettingsGroup>
+      <p className="m-0 px-1 text-sm leading-5 text-muted-foreground">
+        The planning chat gives each project some free replies every day. After those, replies use
+        that project&apos;s credit, which comes from the credit above.
+      </p>
       {credit.projects.length > 0 ? (
-        <SettingsGroup label="Project credit">
+        <SettingsGroup label="Project credit" plain>
           {credit.projects.map((project) => (
             <SettingsItem
               key={project.title}

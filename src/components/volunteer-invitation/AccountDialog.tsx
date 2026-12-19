@@ -24,7 +24,7 @@ export function AccountDialog(props: {
       name={props.viewer.name}
       detail="Volunteer developer"
     >
-      <SettingsGroup label="Account">
+      <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={props.viewer.email} />
         <SettingsItem label="GitHub" value={`@${props.viewer.github}`} />
       </SettingsGroup>

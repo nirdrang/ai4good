@@ -49,10 +49,10 @@ export function AccountDialog({
         )
       }
     >
-      <SettingsGroup label="Account">
+      <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={viewer.email} />
       </SettingsGroup>
-      {children ? <SettingsGroup label="Usage">{children}</SettingsGroup> : null}
+      {children ? <SettingsGroup label="Credit">{children}</SettingsGroup> : null}
       <SettingsGroup>
         <SettingsRow testId="sign-out" danger onClick={onSignOut}>
           Sign out

@@ -33,7 +33,7 @@ export function AccountDialog(props: {
       name={props.person.name}
       detail={props.person.role}
     >
-      <SettingsGroup label="Account">
+      <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={props.person.email} />
       </SettingsGroup>
       <SettingsGroup>

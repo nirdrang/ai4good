@@ -46,7 +46,7 @@ export const ORG_HOME_CREDIT: Credit = {
   donated: 180,
   bought: 0,
   projects: [
-    { title: "Volunteer scheduling", left: 20 },
+    { title: "Volunteer scheduling", left: 5 },
     { title: "Weekly meal counts report", left: 0 },
   ],
 };

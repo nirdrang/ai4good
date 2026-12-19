@@ -90,13 +90,27 @@ export function SettingsPage(props: {
   );
 }
 
-export function SettingsGroup({ label, children }: { label?: string; children: ReactNode }) {
+export function SettingsGroup({
+  label,
+  plain,
+  children,
+}: {
+  label?: string;
+  plain?: boolean;
+  children: ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-1.5">
       {label ? (
         <p className="m-0 px-1 text-[13px] font-semibold text-muted-foreground">{label}</p>
       ) : null}
-      <div className="flex flex-col divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-background">
+      <div
+        className={
+          plain
+            ? "flex flex-col gap-3 px-1 py-1"
+            : "flex flex-col divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-background"
+        }
+      >
         {children}
       </div>
     </section>
@@ -105,11 +119,9 @@ export function SettingsGroup({ label, children }: { label?: string; children: R
 
 export function SettingsItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className={ROW}>
-      <span className="flex flex-col">
-        {label}
-        <span className="text-[13px] text-muted-foreground">{value}</span>
-      </span>
+    <div className="flex flex-col">
+      <span className="text-[13px] text-muted-foreground">{label}</span>
+      <span className="text-[15px]">{value}</span>
     </div>
   );
 }
