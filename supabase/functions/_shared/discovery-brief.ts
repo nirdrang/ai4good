@@ -323,7 +323,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function topicSettled(topic: { state: { kind: string }; needsReview?: boolean }): boolean {
+export function topicSettled(topic: { state: { kind: string }; needsReview?: boolean }): boolean {
   return topic.state.kind === 'agreed' && topic.needsReview !== true;
 }
 

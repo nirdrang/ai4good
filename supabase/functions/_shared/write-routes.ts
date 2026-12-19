@@ -61,6 +61,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'match_volunteer' },
     standing: { kind: 'account-required', admits: ['platform_admin'] },
   },
+  'answer-match': {
+    surface: { kind: 'edge', rpc: 'answer_volunteer_match' },
+    standing: { kind: 'account-required', admits: ['volunteer'] },
+  },
   'set-volunteer-profile': {
     surface: { kind: 'edge', rpc: 'set_volunteer_profile' },
     standing: { kind: 'account-required', admits: ['volunteer'] },
@@ -185,6 +189,10 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'no-such-match',
+  'terms-required',
+  'already-answered',
+  'expired',
   'unknown-cause',
 ] as const;
 
@@ -344,6 +352,23 @@ export function refuseWrite<Args>(kind: WriteRefusalKind, status: number, reason
 
 export function rpcRefusalStatus(outcome: { code: string | null }): 409 | 502 {
   return typeof outcome.code === 'string' && /^[0-9A-Z]{5}$/.test(outcome.code) ? 409 : 502;
+}
+
+const UNSTORABLE_TEXT = /\u0000|[\uD800-\uDFFF]/u;
+
+export function holdsUnstorableText(value: unknown): boolean {
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (typeof item === 'string') {
+      if (UNSTORABLE_TEXT.test(item)) return true;
+    } else if (Array.isArray(item)) {
+      for (const child of item) pending.push(child);
+    } else if (isRecord(item)) {
+      for (const [key, child] of Object.entries(item)) pending.push(key, child);
+    }
+  }
+  return false;
 }
 
 export function stringField(value: unknown): string | null {

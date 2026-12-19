@@ -35,6 +35,8 @@ import {
 } from "./prd-fixture-port";
 import { OrgHomeScreen } from "@/components/org-home";
 import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
+import { InvitationScreen } from "@/components/volunteer-invitation";
+import { invitationFixturePort, invitationSelection } from "./volunteer-invitation-fixture-port";
 import { ProjectPageScreen } from "@/components/project-page";
 import { projectPageFixturePort, projectPageSelection } from "./project-page-fixture-port";
 import { IntakeShell } from "./IntakeShell";
@@ -414,6 +416,10 @@ function Workspace() {
     const chosen = orgHomeSelection();
     return orgHomeFixturePort(chosen.scenario, chosen.pace);
   }, []);
+  const invitationPort = useMemo(() => {
+    const chosen = invitationSelection();
+    return invitationFixturePort(chosen.scenario, chosen.pace);
+  }, []);
   const projectPagePort = useMemo(() => projectPageFixturePort(projectPageSelection()), []);
   if (route === "org-home")
     return (
@@ -425,6 +431,12 @@ function Workspace() {
     return (
       <div data-runtime="fixtures-only">
         <VolunteerHomeShell />
+      </div>
+    );
+  if (route === "volunteer-invitation")
+    return (
+      <div className="volunteer-invitation-shell" data-runtime="fixtures-only">
+        <InvitationScreen port={invitationPort} />
       </div>
     );
   if (route === "project-page")
