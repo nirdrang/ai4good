@@ -23,7 +23,7 @@ REQ-036 has a section "Design review after PRD close", and `design/design-ui-con
 2. **Who starts a discussion.** In the contract, and in the PRD workspace, the NGO only answers questions that the developer posts. The founder's direction gives the NGO its own discussion on every screen, which the NGO can start.
 3. **Who changes the screen.** The contract has the developer and the AI lead the review and the project agent edit files. That stays for the volunteer's side. The NGO's side never edits.
 
-The rest of the contract stays: the screen inventory from the closed PRD, the badge carousel with one stationary preview, the per-screen status, sign-off of the current revision only, one UI development item per signed-off screen, Build after one screen, and reopen keeps the last accepted revision on the item.
+The rest of the contract stays: the screen inventory from the closed PRD, the badge carousel with one stationary preview, a status per screen (with the fifth state named below), sign-off of the current revision only, one UI development item per signed-off screen, Build after one screen, and reopen keeps the last accepted revision on the item.
 
 The PRD workspace backend is on main (the PRD workspace item, merged in PR 118). Its chats, turns, questions, side chats, money and git-commit tables (`prd_chats`, `prd_turns`, `prd_questions`, `prd_ledger_entries`, `prd_git_ops` and others) are the pattern to reuse.
 
@@ -37,7 +37,7 @@ The PRD workspace backend is on main (the PRD workspace item, merged in PR 118).
 - **Volunteer question.** The volunteer can still ask the NGO a question about a screen. It reuses the PRD question and side chat flow.
 - **Sign-off.** The volunteer, the revision, the time, and the requests that were open or settled at that moment.
 
-Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. These are review states, not project lifecycle states.
+Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. These are review states, not project lifecycle states. This is five states where REQ-036 has four (its design acceptance criterion "all four review states"): In progress becomes In review, and Changes requested is new. The doc-sync in unit 3 changes that criterion.
 
 ## Decisions for the founder
 
@@ -59,7 +59,9 @@ Recommendation: yes, as written text only. The request carries what to change an
 Recommendation: no explicit OK. Sign-off is off while an NGO request on that screen is Open. The NGO can mark a screen "Looks right". Signing off without that mark shows a warning with Sign off anyway, the same pattern as Close PRD.
 
 **D6. How sign-off hands work to the proactive coordinator.**
-Recommendation: sign-off does two things in one transaction. It creates or updates the screen's build and wiring items (REQ-036 already says this), and it writes a "screen signed off" wake event to the coordinator's inbox. The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the items sit on the board.
+Recommendation: sign-off does two things in one transaction. It creates or updates the screen's one UI development item on the project's board (REQ-036 already says this), and it writes a "screen signed off" wake event to the coordinator's inbox. The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the item sits on the board.
+
+This follows REQ-036, which has both an item per sign-off and one planning package job after the last sign-off. The description of AI4DEV-250 (UI Design screen design) mentions only the job after the last sign-off. Unit 3 corrects that description.
 
 **D7. Drop turn ownership from the 2026-09-21 contract.**
 Recommendation: yes. Use the PRD workspace model: no turns, both humans work at the same time, each chat queues its own messages.
@@ -78,13 +80,13 @@ Each unit ends in something a reviewer can check. Board item text follows the co
 2. **Spike: the AI drafts a screen and its preview.** One agent session takes a closed sample PRD, writes one screen under `screens/` in a test repository with sample data, and builds a static preview the platform can show. Measure time and cost per revision. Evidence: the branch, the preview, the measured numbers. New item, proposed under AI4DEV-161 (UI Design backend parent). Can run in parallel with unit 3.
 3. **Screen design of the UI Design screen.** AI4DEV-250 (UI Design screen design), already on the board, In Progress with only a brief. The ui-design skill runs it: a Claude Design canvas in desktop and phone sizes, with volunteer and NGO personas. It ends by updating REQ-036 and `design/design-ui-contract.md` for D1 to D9 through doc-sync, and by writing the acceptance tests as pending stubs. Its description needs the decisions added.
 4. **Screen build.** AI4DEV-162 (UI Design screen build), already on the board. Real components on sample data.
-5. **Backend units, under AI4DEV-161 (UI Design backend parent).** Proposed new leaves, each its own pull request:
+5. **Screen wiring, split into backend leaves.** The screen stages put the backend inside screen wiring, AI4DEV-163 (UI Design screen wiring). This backend is too large for one pull request, so AI4DEV-163 becomes a parent with these leaves, each its own pull request:
    1. Screen inventory from the closed PRD: the AI proposes screens per journey with their acceptance criteria, and the volunteer edits the list.
    2. Volunteer screen chat and revisions: a volunteer turn makes a commit in the project repository and a preview. Depends on unit 2.
    3. NGO screen chat and requests, reusing the PRD side chat pattern, including D4 proposals.
    4. Volunteer questions to the NGO about a screen, reusing the PRD question flow.
    5. Sign-off and reopen: revision lock, the D5 rule, the D1 flow check, the item upsert, and the D6 wake event.
-6. **Screen wiring.** AI4DEV-163 (UI Design screen wiring), already on the board, after unit 5.
+6. **Wire the screen.** The last leaf of AI4DEV-163 replaces the sample-data transport with the real one and runs the screen's acceptance tests at the integration tier, as the screen stages say.
 
 The planning package after the last sign-off stays where REQ-036 already has it. This plan does not change it.
 
@@ -93,14 +95,15 @@ The planning package after the last sign-off stays where REQ-036 already has it.
 Nothing is filed until the founder agrees.
 
 - Update AI4DEV-250 (UI Design screen design): add the decisions and this plan's link to its description.
-- Update AI4DEV-161 (UI Design backend parent): replace its 2026-09-21 scope, which describes turn ownership, with unit 5.
-- File one spike leaf (unit 2) and five backend leaves (unit 5.1 to 5.5) under AI4DEV-161.
+- Update AI4DEV-161 (UI Design backend parent): remove the "earlier scope" it keeps from 2026-09-21, which describes turn ownership.
+- File one spike leaf (unit 2) under AI4DEV-161, and five backend leaves (unit 5.1 to 5.5) plus a final wiring leaf (unit 6) under AI4DEV-163 (UI Design screen wiring).
+- Fix the coordinator proposal's sentence that the UI Design screen design "stays paused": the board shows AI4DEV-250 In Progress.
 - File nothing for the coordinator wake reader. It belongs to the AI4PM-49 (proactive dev coordinator) tree.
 
 ## Risks
 
 - **The handoff target is still open.** If the NGO's app goes to Lovable, which cannot import a repository, screen code in the repository may be rebuilt. D9 depends on this.
 - **Preview hosting is unproven.** The spike settles it. If a static preview does not work, each project needs a running preview, which costs money per project.
-- **Who pays for screen turns.** The founder ruled on 2026-11-27 that the platform pays for pilot AI. Screen turns are agent sessions and cost more than chat turns. The spike measures this.
+- **Who pays for screen turns.** REQ-036 charges PRD authoring to the project's USD. The founder said on 2026-11-27 that the platform pays for AI in the pilot; that is in project notes, not yet in the decision log. Screen turns are agent sessions and cost more than chat turns. The spike measures this, and the founder decides who pays.
 - **The coordinator rule conflict.** REQ-026 says the coordinator never pushes. The coordinator proposal changes that through doc-sync. D6 needs that change before the coordinator acts on the wake event.
 - **Two chats per screen can drift.** The NGO sees revision N while the volunteer makes revision N+1. Requests stay anchored to the revision the NGO saw, and the NGO chat shows when a newer revision exists.
