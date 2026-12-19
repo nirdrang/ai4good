@@ -367,3 +367,6 @@ begin
   return public.volunteer_profile_answer(p_account_id);
 end;
 $$;
+
+revoke execute on function public.set_volunteer_profile(uuid, text[], text[], integer, text) from public, anon, authenticated, service_role;
+grant execute on function public.set_volunteer_profile(uuid, text[], text[], integer, text) to service_role;
