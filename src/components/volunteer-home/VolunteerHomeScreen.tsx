@@ -373,7 +373,6 @@ export function VolunteerHomeScreen({
       {home && signedIn ? (
         <AccountDialog
           open={state.account}
-          phone={phone}
           volunteer={home.volunteer}
           dirty={dirty}
           onClose={() => dispatch({ type: "account", open: false })}

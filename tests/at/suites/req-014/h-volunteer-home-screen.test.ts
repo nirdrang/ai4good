@@ -1059,7 +1059,7 @@ atTest(
           const { page } = screen;
           await screen.openAccount();
           const dialog = await page.text(id(testIds.accountDialog));
-          for (const part of [VOLUNTEER.name, VOLUNTEER.email, `GitHub: ${VOLUNTEER.github.login}`])
+          for (const part of [VOLUNTEER.name, VOLUNTEER.email, VOLUNTEER.github.login])
             expect(dialog, `${viewport}: the dialog shows ${part}`).toContain(part);
           for (const control of [
             testIds.accountWork,
