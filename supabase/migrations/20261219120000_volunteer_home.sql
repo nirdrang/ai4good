@@ -50,9 +50,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_facts jsonb := public.volunteer_invitation_facts(p_account_id, p_match_id);
-  v_answer_by timestamptz := (v_facts->'match'->>'answer_by')::timestamptz;
+  v_facts jsonb;
+  v_answer_by timestamptz;
 begin
+  perform public.assert_account_active(p_account_id);
+  v_facts := public.volunteer_invitation_facts(p_account_id, p_match_id);
+  v_answer_by := (v_facts->'match'->>'answer_by')::timestamptz;
   return jsonb_set(v_facts, '{match,answer_by_date}',
     to_jsonb(to_char(v_answer_by at time zone public.volunteer_time_zone(p_account_id), 'YYYY-MM-DD')));
 end;
@@ -62,6 +65,27 @@ grant execute on function public.volunteer_invitation(uuid, uuid) to service_rol
 revoke execute on function public.volunteer_invitation_facts(uuid, uuid) from public, anon, authenticated, service_role;
 
 alter table public.prd_answers add column read_at timestamptz;
+
+create function public.prd_answer_marked_read()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and old.read_at is null and new.read_at is not null
+     and (to_jsonb(new) - 'read_at') = (to_jsonb(old) - 'read_at') then
+    return new;
+  end if;
+  raise exception 'a PRD history row cannot be changed' using errcode = '42501';
+end;
+$$;
+revoke execute on function public.prd_answer_marked_read() from public, anon, authenticated, service_role;
+
+drop trigger prd_answers_immutable on public.prd_answers;
+create trigger prd_answers_immutable
+  before delete or update on public.prd_answers
+  for each row
+  execute function public.prd_answer_marked_read();
 
 insert into public.cause_labels (label) values
   ('food security'), ('housing'), ('education'), ('health'), ('environment'),
