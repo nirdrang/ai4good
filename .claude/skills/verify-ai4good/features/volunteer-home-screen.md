@@ -80,8 +80,8 @@ The URL and the view after each move, the HTTP answers in steps 2 and 5, the
 
 ## Gotchas
 
-- "Contributions this year" shows the count in `contribution_summary`, which is public GitHub
-  activity in the last 90 days.
+- "Recent GitHub activity" shows the importer's `contribution_summary` sentence as it is, for
+  example "1 public GitHub activity in the last 30 days".
 - The PRD workspace does not call `prd-answers-read` yet, so reading the answers there does not
   clear the home's count.
 - The acceptance suite's integration tier drives the same route

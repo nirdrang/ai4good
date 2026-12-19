@@ -15,7 +15,11 @@ export const VOLUNTEER: Volunteer = {
 };
 
 export const VOLUNTEER_PROFILE: Profile = {
-  github: { publicRepos: 42, contributionsThisYear: 1284, topLanguages: ["TypeScript", "Python"] },
+  github: {
+    publicRepos: 42,
+    recentActivity: "37 public GitHub activities in the last 30 days",
+    topLanguages: ["TypeScript", "Python"],
+  },
   skills: ["TypeScript", "React", "Postgres", "Accessibility"],
   causes: ["food", "education"],
   hours: 6,

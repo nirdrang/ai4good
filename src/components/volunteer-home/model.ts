@@ -41,7 +41,7 @@ export type AssignedProject = {
 
 export type GitHubFigures = {
   readonly publicRepos: number;
-  readonly contributionsThisYear: number;
+  readonly recentActivity: string;
   readonly topLanguages: readonly string[];
 };
 
@@ -198,7 +198,7 @@ export function initialsOf(name: string): string {
 }
 
 export function figuresLine(github: GitHubFigures): string {
-  return `${github.publicRepos.toLocaleString("en-US")} repositories · ${github.contributionsThisYear.toLocaleString("en-US")} contributions this year · ${github.topLanguages.join(", ")}`;
+  return `${github.publicRepos.toLocaleString("en-US")} repositories · ${github.recentActivity} · ${github.topLanguages.join(", ")}`;
 }
 
 export function causesText(causes: readonly CauseId[]): string {

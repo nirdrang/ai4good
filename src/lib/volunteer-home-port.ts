@@ -22,7 +22,7 @@ type Answer = {
   invitation: (Invitation & { matchId: string; organizationId: string }) | null;
   project: (AssignedProject & { organizationId: string }) | null;
   profile: {
-    github: { publicRepos: number; contributionsThisYear: number; topLanguages: string[] };
+    github: { publicRepos: number; recentActivity: string; topLanguages: string[] };
     skills: string[];
     causes: string[];
     hours: number;

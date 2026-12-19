@@ -234,7 +234,7 @@ begin
     'profile', jsonb_build_object(
       'github', jsonb_build_object(
         'publicRepos', v_profile.repository_count,
-        'contributionsThisYear', coalesce(substring(v_profile.contribution_summary from '^[0-9]+')::integer, 0),
+        'recentActivity', v_profile.contribution_summary,
         'topLanguages', to_jsonb(v_profile.top_languages)
       ),
       'skills', to_jsonb(v_profile.skills),

@@ -147,7 +147,7 @@ export async function seedHome(
     await sql`update public.volunteer_profiles set
         github_handle = ${VOLUNTEER.github.login},
         repository_count = ${profile.github.publicRepos},
-        contribution_summary = ${`${profile.github.contributionsThisYear} public GitHub activities in the last 90 days`},
+        contribution_summary = ${profile.github.recentActivity},
         top_languages = ${profile.github.topLanguages}::text[],
         skills = ${profile.skills}::text[],
         availability_hours_per_week = ${profile.hours},

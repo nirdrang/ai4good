@@ -61,5 +61,4 @@ The answers above, with `volunteer_profiles.time_zone` read back over `DB_URL`.
 
 - A new function on a stack started from another checkout answers 404 from the runtime.
   Serve this checkout with `bunx supabase functions serve --env-file supabase/functions/.env`.
-- "Contributions this year" on the screen is the count in `contribution_summary`, which the
-  GitHub import writes as public activity in the last 90 days.
+- `profile.github.recentActivity` is the importer's `contribution_summary` sentence, unchanged.

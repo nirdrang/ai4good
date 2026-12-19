@@ -440,8 +440,8 @@ atTest(
             for (const part of [
               "Public repositories",
               "42",
-              "Contributions this year",
-              "1,284",
+              "Recent GitHub activity",
+              VOLUNTEER_PROFILE.github.recentActivity,
               "Top languages",
               "TypeScript, Python",
             ])
@@ -485,7 +485,7 @@ atTest(
           );
           const form = await screen.text(testIds.profileForm);
           expect(form, `${viewport}: GitHub figures show read-only`).toContain(
-            "42 repositories · 1,284 contributions this year · TypeScript, Python",
+            "42 repositories · 37 public GitHub activities in the last 30 days · TypeScript, Python",
           );
           expect(form).toContain("You change them on GitHub, not here.");
           await page.back();
