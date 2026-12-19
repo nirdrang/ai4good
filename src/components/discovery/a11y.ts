@@ -125,7 +125,7 @@ export const TEXT = {
       reset.length > 0
         ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
         : "No free replies left today. Your draft stays; free replies return tomorrow.",
-    useFuel: "Use fuel instead",
+    useFuel: "Use project credit instead",
   },
   fuelBar: (fuel: string) => `Project credit left: ${fuel}`,
   fuelSwitch: {
@@ -133,7 +133,7 @@ export const TEXT = {
     body: (fuel: string) =>
       `From now on, replies use this project's credit (${fuel} left). Free replies come back tomorrow.`,
     wait: "Wait until tomorrow",
-    go: "Continue with fuel",
+    go: "Continue with project credit",
   },
   usedToday: (amount: string) => `Used today: ${amount}`,
   limitsFuel: "After your free replies, replies use this project's credit. It comes from your donation credit from ai4good.",

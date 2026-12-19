@@ -1550,7 +1550,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         expect(await screen.usage.lineCount(), 'the notice stands in for the usage line').toBe(0);
         expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);
         await screen.fuelNotice.go();
-        expect(await screen.fuelNotice.visible(), 'Continue with fuel hides the notice').toBe(false);
+        expect(await screen.fuelNotice.visible(), 'Continue with project credit hides the notice').toBe(false);
         const line = await screen.usage.line();
         expect(line, 'in paid mode the line says fuel is in use and shows the fuel left').toBe(TEXT.usageLine.fuel('$1.60'));
         expect(await screen.usage.fuelBarCount(), 'a small fuel bar sits on the line').toBe(1);
@@ -1594,8 +1594,8 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         expect(await screen.usage.line(), 'after a reload the line still waits for tomorrow').toBe(TEXT.usageLine.fuelWait(''));
         expect(await screen.composer.sendDisabled(), 'after a reload a paid reply stays blocked').toBe(true);
         await screen.usage.useFuel();
-        expect(await screen.usage.line(), 'Use fuel instead switches to fuel').toBe(TEXT.usageLine.fuel('$1.60'));
-        expect(await screen.composer.sendDisabled(), 'after Use fuel instead the reply can be sent').toBe(false);
+        expect(await screen.usage.line(), 'Use project credit instead switches to project credit').toBe(TEXT.usageLine.fuel('$1.60'));
+        expect(await screen.composer.sendDisabled(), 'after Use project credit instead the reply can be sent').toBe(false);
         const reply = await screen.composer.send();
         expect(reply, 'a paid reply ends with no cost line').not.toMatch(/\$\d|AI usage|platform fee/);
         expect(reply, 'a paid reply does not say it was free').not.toContain(TEXT.freeReceipt);
@@ -1619,7 +1619,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
       await screen.composer.fill('Sundays need two drivers');
       expect(await screen.composer.sendDisabled(), 'a paid reply waits until the NGO chooses').toBe(true);
       await screen.fuelNotice.go();
-      expect(await screen.composer.sendDisabled(), 'Continue with fuel lets the reply go').toBe(false);
+      expect(await screen.composer.sendDisabled(), 'Continue with project credit lets the reply go').toBe(false);
     });
     await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport: 'phone' }, async (screen) => {
       await screen.fuelNotice.go();
