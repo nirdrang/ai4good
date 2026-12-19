@@ -51,7 +51,7 @@ From the founder's review of the walkthrough videos:
 - **Volunteer screen chat.** The volunteer and the AI. After revision 1, only this chat can make a new revision.
 - **NGO screen chat.** The NGO and the AI, one lasting chat per screen. It reads the current revision. It never makes a revision.
 - **Request.** Made by the AI from the NGO screen chat when the NGO asks for it, the same way Mark answer complete works in the PRD side chat. It is a question or a change request, anchored to the screen and the revision the NGO saw. States: Open, Answered, Accepted in revision N, Declined with a reason the NGO sees.
-- **Volunteer question.** The volunteer can still ask the NGO a question about a screen. It reuses the PRD question and side chat flow.
+- **Volunteer question.** The volunteer can ask the NGO a question about a screen, either from an AI suggestion or directly with "Ask Maya about this screen", optionally pointing at one element (founder, 2026-12-19: "there should be an option for dev to send ngo question on a screen"). It reuses the PRD question and side chat flow.
 - **Sign-off.** The volunteer, the revision, the time, and the requests that were open or settled at that moment.
 
 Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. These are review states, not project lifecycle states. This is five states where REQ-036 has four (its design acceptance criterion "all four review states"): In progress becomes In review, and Changes requested is new. The doc-sync in unit 3 changes that criterion.
