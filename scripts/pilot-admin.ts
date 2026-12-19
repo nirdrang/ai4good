@@ -129,7 +129,7 @@ try {
     console.log(`credit granted: ${microsToDollars(command.amountMicros)}`);
     console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
   } else if (command.kind === 'allocate') {
-    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${command.projectTitle}`;
+    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${command.projectTitle} and deleted_at is null`;
     if (projects.length === 0) throw new Error(`no project of this organisation is titled ${JSON.stringify(command.projectTitle)}`);
     if (projects.length > 1) {
       const ids = projects.map((row: { id: string }) => row.id).join(', ');

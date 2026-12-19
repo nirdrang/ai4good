@@ -92,9 +92,10 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
         }
         return 'accepted';
       };
-      expect(await detail(() => allocate(seed.ngo.accountId, projectB, CREDIT - MOVE + BACK + 1)), 'moving more than the donation credit holds is refused').toBe('22023 insufficient-donation-credit');
+      expect(await detail(() => allocate(seed.ngo.accountId, projectA, CREDIT - MOVE + BACK + 1)), 'moving more than the donation credit holds is refused').toBe('22023 insufficient-donation-credit');
       expect(await detail(() => allocate(seed.ngo.accountId, projectA, -(MOVE - SPEND - BACK + 1))), 'moving back more than the project holds is refused').toBe('22023 insufficient-project-credit');
       expect(await refusal(() => allocate(seed.ngo.accountId, projectA, 0)), 'a zero move is refused').toBe('22023');
+      expect(await detail(() => allocate(seed.ngo.accountId, projectB, 1_000_000)), 'credit does not move into a draft that the NGO may still discard').toBe('22023 project-not-posted');
       const strangerEmail = w.email('stranger');
       await sut.needs.provisionVolunteer(strangerEmail);
       const [stranger] = await sql`select id from auth.users where email = ${strangerEmail}` as { id: string }[];

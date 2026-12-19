@@ -122,6 +122,12 @@ begin
   if p_amount_micros is null or p_amount_micros = 0 then
     raise exception 'an amount to move must not be zero' using errcode = '22023';
   end if;
+  if p_amount_micros > 0 and (
+    exists (select 1 from public.projects where id = p_project_id and deleted_at is not null)
+    or exists (select 1 from public.need_intakes where project_id = p_project_id and stage = 'draft')
+  ) then
+    raise exception 'credit moves only into a posted project that is not deleted' using errcode = '22023', detail = 'project-not-posted';
+  end if;
   v_donation := public.org_donation_credit_micros(v_org_id);
   v_project_credit := public.project_fuel_available_micros(p_project_id);
   if p_amount_micros > v_donation then
