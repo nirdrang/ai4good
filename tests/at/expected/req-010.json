@@ -99,13 +99,23 @@
         "AT-010.23": {
           "kind": "pending",
           "phase": "sut-missing"
+        },
+        "AT-010.33": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-010.34": {
+          "kind": "pending",
+          "phase": "sut-missing"
         }
       }
     },
     "integration": {
       "green": [
         "AT-010.04",
-        "AT-010.05"
+        "AT-010.05",
+        "AT-010.33",
+        "AT-010.34"
       ],
       "red": {
         "AT-010.01": {
