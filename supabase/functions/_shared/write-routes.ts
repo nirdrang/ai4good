@@ -192,6 +192,7 @@ export const WRITE_REFUSAL_KINDS = [
   'no-such-match',
   'terms-required',
   'already-answered',
+  'expired',
   'unknown-cause',
   'github-unavailable',
 ] as const;

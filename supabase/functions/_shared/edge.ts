@@ -209,6 +209,10 @@ export function readMatchLog(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('match_log', { p_account_id: accountId });
 }
 
+export function readVolunteerInvitation(accountId: string, matchId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId });
+}
+
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('account_status', { p_account_id: accountId });
 }
