@@ -153,8 +153,8 @@ begin
   if found then
     select * into v_prd from public.prd_records where project_id = v_project.id;
     if v_prd.state = 'closed' then
-      select created_at into v_closed_at from public.prd_revisions
-       where project_id = v_project.id and revision = v_prd.closed_revision;
+      select created_at into v_closed_at from public.prd_closes
+       where project_id = v_project.id;
     end if;
     select jsonb_build_object(
       'id', v_project.id,

@@ -91,4 +91,20 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     await sql`update public.projects set deleted_at = now() where id = ${gone.id}::uuid`;
     expect((await home(sql, maya.id)).invitation?.projectId).toBe(kept.id);
   });
+
+  it("says the PRD closed when the close is recent, whatever the age of the closed revision", async () => {
+    const maya = await volunteer(stack, sql);
+    const mine = await project(stack, sql, "Closed PRD project");
+    await sql`update public.projects set assigned_volunteer_id = ${maya.id}::uuid where id = ${mine.id}::uuid`;
+    await sql`insert into public.prd_records (project_id, discovery_revision, state, current_revision, snapshot_sequence, repo_name, repo_url)
+      values (${mine.id}::uuid, 1, 'open', 1, 0, 'closed-prd', 'https://github.com/example/closed-prd')`;
+    await sql`insert into public.prd_revisions (project_id, revision, discovery_revision, manifest, commit_sha, created_at)
+      values (${mine.id}::uuid, 1, 1, '{}'::jsonb, ${"0".repeat(40)}, now() - interval '3 days')`;
+    await sql`insert into public.prd_closes (project_id, revision, manifest, commit_sha, actor_id, closed_anyway)
+      values (${mine.id}::uuid, 1, '{}'::jsonb, ${"0".repeat(40)}, ${maya.id}::uuid, false)`;
+    await sql`update public.prd_records set state = 'closed', closed_revision = 1 where project_id = ${mine.id}::uuid`;
+    const read = await home(sql, maya.id);
+    expect(read.project?.step).toBe("design");
+    expect(read.notice).toBe("prd-closed");
+  });
 });
