@@ -61,7 +61,7 @@ atTest('AT-007.02', 'profile saves skills, causes, availability and an optional 
     const bio = '  I build tools\nfor food banks. ';
     expect(decide({ ...base, bio })).toMatchObject({ ok: true, args: { p_bio: bio } });
     expect(decide({ ...base, bio: '' })).toMatchObject({ ok: true, args: { p_bio: null } });
-    expect(decide({ ...base, bio: 'x'.repeat(1001) })).toMatchObject({ ok: false, kind: 'invalid-request' });
+    expect(decide({ ...base, bio: 'x'.repeat(501) })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, skills: [] })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, skills: ['Python', 'python'] })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, skills: ['\u0085\u00a0\v'] })).toMatchObject({ ok: false, kind: 'invalid-request' });

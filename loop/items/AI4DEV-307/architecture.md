@@ -162,7 +162,7 @@ volunteer can pick a cause no project has used yet.
 Lead call: the profile shows "Recent GitHub activity" with the importer's own
 `contribution_summary` sentence (for example "1 public GitHub activity in the last 30 days").
 Lead call: the home never deletes or alters profile data it does not show: a save keeps the
-causes outside the eight shown. The editor takes up to 20 skills and a 1000 character bio, the
+causes outside the eight shown. The editor takes up to 20 skills and a 500 character bio (Nir 2026-12-19: bio 500, backend tightened to match), the
 limits of `set-volunteer-profile` (the REQ-007 text names no numbers). A refusal shows the
 function's reason.
 Lead call: an answer is marked read by its question id; the newest answer version is the one

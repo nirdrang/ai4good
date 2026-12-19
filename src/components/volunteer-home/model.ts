@@ -72,7 +72,7 @@ export type Notice = "accepted" | "declined" | "prd-closed";
 
 export const SKILL_MAX = 40;
 export const SKILLS_MAX = 20;
-export const BIO_MAX = 1000;
+export const BIO_MAX = 500;
 export const HOURS_MIN = 1;
 export const HOURS_MAX = 40;
 
