@@ -45,7 +45,7 @@ async function home(sql: Sql, volunteerId: string, zone = "UTC"): Promise<Record
 
 async function local(sql: Sql, matchId: string, zone: string) {
   const [row] = (await sql`select to_char(answer_by at time zone ${zone}, 'YYYY-MM-DD HH24:MI:SS') as cutoff,
-      public.volunteer_invitation(volunteer_id, id)->'match'->>'answer_by_date' as invitation
+      public.volunteer_invitation(volunteer_id, id, null)->'match'->>'answer_by_date' as invitation
     from public.volunteer_matches where id = ${matchId}::uuid`) as { cutoff: string; invitation: string }[];
   return row!;
 }
@@ -155,7 +155,7 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
       returning id`) as { id: string }[];
     expect((await home(sql, maya.id, "Asia/Tokyo")).invitation).toBeNull();
     const [row] = (await sql`select m.state, e.reason,
-        public.volunteer_invitation(m.volunteer_id, m.id)->'match'->>'answer_by_date' as invitation
+        public.volunteer_invitation(m.volunteer_id, m.id, null)->'match'->>'answer_by_date' as invitation
       from public.volunteer_matches m
       join public.volunteer_match_events e on e.match_id = m.id and e.kind = 'expired'
       where m.id = ${match!.id}::uuid`) as { state: string; reason: string; invitation: string }[];
