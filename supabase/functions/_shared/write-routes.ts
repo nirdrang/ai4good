@@ -194,6 +194,7 @@ export const WRITE_REFUSAL_KINDS = [
   'already-answered',
   'expired',
   'unknown-cause',
+  'github-unavailable',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];

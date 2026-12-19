@@ -23,13 +23,10 @@
         "AT-007.13",
         "AT-007.16",
         "AT-007.18",
+        "AT-007.01",
         "AT-007.17"
       ],
       "red": {
-        "AT-007.01": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.03": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -130,13 +127,10 @@
         "AT-007.13",
         "AT-007.16",
         "AT-007.18",
+        "AT-007.01",
         "AT-007.17"
       ],
       "red": {
-        "AT-007.01": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-007.03": {
           "kind": "pending",
           "phase": "sut-missing"
