@@ -31,5 +31,6 @@ export interface PrdPort {
   chat(scope: ChatScope): ChatTransport<PrdUIMessage>;
   act(action: Action<ActionKind>): Promise<Result<PrdSnapshot>>;
   saveDraft(key: string, text: string): Promise<void>;
+  answersShown(questionIds: readonly QuestionId[]): Promise<void>;
   subscribe(listener: (snapshot: PrdSnapshot) => void): () => void;
 }

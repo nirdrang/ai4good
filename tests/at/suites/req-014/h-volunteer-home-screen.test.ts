@@ -3,18 +3,26 @@ import {
   INVITATION,
   NEWER_WAITING,
   OLDEST_WAITING,
-  PROJECT_ID,
   PROJECT_TITLE,
   REPO_URL,
   VOLUNTEER,
   VOLUNTEER_PROFILE,
 } from "../../../../design/astra/src/volunteer-home-fixture-data.ts";
+import { TIER } from "../../harness/registry.ts";
 import { atTest } from "./_bind.ts";
-import { HomePage, id, PLACEHOLDER, SIZES, testIds, volunteerHomeScreens } from "./_screen.ts";
+import {
+  dayMonth,
+  HomePage,
+  id,
+  PLACEHOLDER,
+  SIZES,
+  testIds,
+  volunteerHomeScreens,
+} from "./_screen.ts";
 import type { TestId } from "../../../../src/components/volunteer-home/testids.ts";
 
 const withHome = volunteerHomeScreens();
-const UI = { surface: "ui", timeoutMs: { loop: 120_000 } } as const;
+const UI = { surface: "ui", timeoutMs: { loop: 120_000, integration: 600_000 } } as const;
 
 const PRD_UNREAD =
   "2 new answers you have not read · 2 questions still waiting for the NGO. 2 of 4 answered.";
@@ -41,7 +49,7 @@ atTest(
           expect(
             await page.attribute(card, "data-testkey"),
             `${viewport}: keyed by the project`,
-          ).toBe(`inv-${PROJECT_ID}`);
+          ).toBe(`inv-${screen.projectId}`);
           const text = await page.text(card);
           for (const part of [
             INVITATION.title,
@@ -54,13 +62,21 @@ atTest(
           expect(await screen.text(testIds.invitationStatus)).toBe(
             "Invitation · waiting for your answer",
           );
+          const { matchedOn, answerBy, daysLeft } = screen.invitation;
+          if (TIER === "loop") {
+            expect(dayMonth(answerBy, true)).toBe("17 December 2026");
+            expect(daysLeft).toBe(6);
+            expect(dayMonth(matchedOn)).toBe("10 December");
+          }
           expect(await screen.text(testIds.invitationAnswerBy), `${viewport}: answer-by date`).toBe(
-            "Read the brief and answer by 17 December 2026 (6 days left).",
+            `Read the brief and answer by ${dayMonth(answerBy, true)} (${daysLeft} days left).`,
           );
           expect(await screen.text(testIds.invitationCutoff), `${viewport}: the cutoff`).toBe(
-            "Answer by 23:59 your time on 17 December. After that the invitation ends, and ai4good may match the project with another volunteer.",
+            `Answer by 23:59 your time on ${dayMonth(answerBy)}. After that the invitation ends, and ai4good may match the project with another volunteer.`,
           );
-          expect(text, `${viewport}: the match date`).toContain("matched you on 10 December");
+          expect(text, `${viewport}: the match date`).toContain(
+            `matched you on ${dayMonth(matchedOn)}`,
+          );
           expect(
             await page.count([{ testId: testIds.invitationCard }, { role: "button" }]),
             `${viewport}: the card has one button`,
@@ -83,10 +99,7 @@ atTest(
             "Invitation and consent",
             `${viewport}: Read and answer`,
           );
-          expect(
-            await page.count(id(PLACEHOLDER.accept)),
-            `${viewport}: accept lives on that page`,
-          ).toBe(1);
+          expect(await screen.answerable(), `${viewport}: accept lives on that page`).toBe(1);
         });
       }
     },
@@ -132,6 +145,7 @@ atTest(
           expect(await page.count(id(testIds.projectRepoLink)), `${viewport}: no link yet`).toBe(0);
 
           await screen.opensPlaceholder(prd, "PRD workspace", `${viewport}: first open`);
+          await screen.firstOpenMadeRepo();
           await screen.backHome();
           await screen.shows(
             id(testIds.projectRepoLink),
@@ -168,7 +182,7 @@ atTest(
             viewport,
           );
           await page.reload();
-          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: a reload keeps the page`);
+          await screen.showsAway("Invitation and consent", `${viewport}: a reload keeps the page`);
           await screen.backHome();
           await screen.opensPlaceholder(
             id(testIds.invitationOpen),
@@ -180,14 +194,21 @@ atTest(
           expect(await screen.text(testIds.homeBanner)).toContain("You accepted.");
 
           await page.forward();
-          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: Forward to the invitation page`);
-          expect(await page.text(id(PLACEHOLDER.screen))).toContain(
-            "You already answered this invitation.",
+          await screen.showsAway(
+            "Invitation and consent",
+            `${viewport}: Forward to the invitation page`,
           );
-          expect(await page.count(id(PLACEHOLDER.decline)), `${viewport}: no second answer`).toBe(
-            0,
-          );
-          expect(await page.count(id(PLACEHOLDER.accept))).toBe(0);
+          if (TIER === "loop")
+            expect(await page.text(id(PLACEHOLDER.screen))).toContain(
+              "You already answered this invitation.",
+            );
+          else
+            expect(
+              await screen.textOn("invitation-status"),
+              `${viewport}: the invitation page shows the answer`,
+            ).toBe("Accepted · writing the requirements (PRD)");
+          expect(await screen.declinable(), `${viewport}: no second answer`).toBe(0);
+          expect(await screen.answerable()).toBe(0);
           await screen.backHome();
           await screen.shows(id(testIds.projectCard), `${viewport}: the project stays`);
         });
@@ -222,7 +243,7 @@ atTest(
             "UI Design opens when you close the PRD. You close it in the PRD workspace.",
             `${viewport}: pressing it explains the rule`,
           );
-          expect(await page.count(id(PLACEHOLDER.screen)), `${viewport}: it opens nothing`).toBe(0);
+          expect(await screen.away(), `${viewport}: it opens nothing`).toBe(false);
 
           const repo = id(testIds.projectRepoLink);
           expect(await page.attribute(repo, "href")).toBe(REPO_URL);
@@ -261,7 +282,13 @@ atTest(
             "PRD workspace",
             viewport,
           );
-          expect(readOnly, `${viewport}: the PRD opens read-only`).toContain("read-only");
+          if (TIER === "loop")
+            expect(readOnly, `${viewport}: the PRD opens read-only`).toContain("read-only");
+          else
+            expect(
+              await screen.textOn("prd-closed-banner"),
+              `${viewport}: the PRD opens read-only`,
+            ).toContain("PRD closed");
           await screen.backHome();
           await screen.opensPlaceholder(id(testIds.projectPageLink), "Project page", viewport);
         });
@@ -321,9 +348,11 @@ atTest(
             "PRD workspace",
             `${viewport}: link`,
           );
-          await page.click(id(PLACEHOLDER.readAnswers));
-          await screen.gone(id(PLACEHOLDER.readAnswers), `${viewport}: the answers are read`);
-          await screen.shows(id(PLACEHOLDER.answersRead), `${viewport}: the stand-in says so`);
+          const read = await screen.readAnswers();
+          if (TIER === "loop") {
+            await screen.gone(id(PLACEHOLDER.readAnswers), `${viewport}: the answers are read`);
+            await screen.shows(id(PLACEHOLDER.answersRead), `${viewport}: the stand-in says so`);
+          } else expect(read, `${viewport}: the two answers are marked read`).toBe(2);
           await screen.backHome();
           expect(
             await screen.text(testIds.projectNgoQuestionsSummary),
@@ -411,8 +440,8 @@ atTest(
             for (const part of [
               "Public repositories",
               "42",
-              "Contributions this year",
-              "1,284",
+              "Recent GitHub activity",
+              VOLUNTEER_PROFILE.github.recentActivity,
               "Top languages",
               "TypeScript, Python",
             ])
@@ -456,7 +485,7 @@ atTest(
           );
           const form = await screen.text(testIds.profileForm);
           expect(form, `${viewport}: GitHub figures show read-only`).toContain(
-            "42 repositories · 1,284 contributions this year · TypeScript, Python",
+            "42 repositories · 37 public GitHub activities in the last 30 days · TypeScript, Python",
           );
           expect(form).toContain("You change them on GitHub, not here.");
           await page.back();
@@ -781,20 +810,37 @@ atTest(
           await asksFirst(screen, `${viewport} a jump to the workspace`, "You are leaving");
           await page.click(id(testIds.profileFormDiscardNo));
           await screen.gone(id(testIds.profileFormDiscard), `${viewport}: kept after the jump`);
-          expect(await page.count(id(PLACEHOLDER.screen))).toBe(0);
+          expect(await screen.away()).toBe(false);
           expect(await page.value(id(testIds.profileFormBio))).toBe("A changed bio.");
           await page.go(2);
           await screen.shows(id(testIds.profileFormDiscard), `${viewport}: the jump asks again`);
           await page.click(id(testIds.profileFormDiscardYes));
-          await screen.shows(id(PLACEHOLDER.screen), `${viewport}: Discard completes the jump`);
+          await screen.leftHome(`${viewport}: Discard completes the jump`);
         });
+
+        if (TIER === "integration")
+          await withHome(ctx, { scenario: "prd", viewport, viaSignIn: true }, async (screen) => {
+            const { page } = screen;
+            await screen.openEditor();
+            await editBio(screen);
+            await page.go(-2);
+            await asksFirst(screen, `${viewport} a jump to the sign-in page`, "You are leaving");
+            await page.click(id(testIds.profileFormDiscardNo));
+            await screen.gone(id(testIds.profileFormDiscard), `${viewport}: kept after the jump`);
+            expect(await screen.away()).toBe(false);
+            expect(await page.value(id(testIds.profileFormBio))).toBe("A changed bio.");
+            await page.go(-2);
+            await screen.shows(id(testIds.profileFormDiscard), `${viewport}: the jump asks again`);
+            await page.click(id(testIds.profileFormDiscardYes));
+            await screen.gone(id(testIds.profileForm), `${viewport}: Discard completes the jump`);
+          });
 
         await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
           const { page } = screen;
           await screen.openAccount();
           await page.click(id(testIds.accountSignOut));
-          await page.click(id(testIds.signedOutSignIn));
-          await screen.shows(id(testIds.homeHeading), `${viewport}: signed in again`);
+          await screen.signInAgain();
+          await screen.shows(id(testIds.homeHeading), `${viewport}: signed in again`, 10_000);
           await page.back();
           await screen.openEditor();
           await editBio(screen);
@@ -831,6 +877,7 @@ atTest(
             const what = `${viewport} ${way} while saving`;
             await screen.openEditor();
             await editBio(screen);
+            const release = await screen.holdSaves();
             await page.click(id(testIds.profileFormSave));
             await page.press(id(testIds.profileFormBio), "x");
             expect(await page.value(id(testIds.profileFormBio)), `${what}: fields locked`).toBe(
@@ -840,10 +887,11 @@ atTest(
             expect(await page.count(id(testIds.profileFormDiscard)), `${what}: no question`).toBe(
               0,
             );
+            await release();
             await screen.shows(id(lands), `${what}: leaves once the save is done`);
             if (lands === testIds.signedOutSignIn) {
-              await page.click(id(testIds.signedOutSignIn));
-              await screen.shows(id(testIds.homeHeading), `${what}: signed in again`);
+              await screen.signInAgain();
+              await screen.shows(id(testIds.homeHeading), `${what}: signed in again`, 10_000);
             } else
               expect(await screen.text(testIds.homeBanner), `${what}: says it saved`).toBe(
                 "Your profile is saved.",
@@ -1062,7 +1110,7 @@ atTest(
             "PRD workspace",
             viewport,
           );
-          await page.click(id(PLACEHOLDER.readAnswers));
+          await screen.readAnswers();
           await screen.backHome();
           const before = await screen.text(testIds.projectNgoQuestionsSummary);
           await screen.openAccount();
@@ -1072,13 +1120,19 @@ atTest(
             `${viewport}: Sign out opens the signed-out page`,
           );
           expect(await page.count(id(testIds.accountButton))).toBe(0);
-          await page.click(id(testIds.signedOutSignIn));
-          await screen.shows(id(testIds.homeHeading), `${viewport}: Sign in returns to the home`);
+          await screen.signInAgain();
+          await screen.shows(
+            id(testIds.homeHeading),
+            `${viewport}: Sign in returns to the home`,
+            10_000,
+          );
           expect(
             await screen.text(testIds.projectNgoQuestionsSummary),
             `${viewport}: in the same state`,
           ).toBe(before);
-          expect(await page.attribute(id(testIds.projectCard), "data-testkey")).toBe(PROJECT_ID);
+          expect(await page.attribute(id(testIds.projectCard), "data-testkey")).toBe(
+            screen.projectId,
+          );
 
           await screen.openEditor();
           await page.click(id(testIds.headerHome));

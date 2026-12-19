@@ -21,7 +21,7 @@ import {
   type Intent,
   type State,
 } from "./navigation";
-import type { OpenTarget, VolunteerHomePort } from "./port";
+import { ProfileNotSaved, type AskToLeave, type OpenTarget, type VolunteerHomePort } from "./port";
 import { ProfileEditor } from "./ProfileEditor";
 import { testIds } from "./testids";
 import { CARD, FIELD_ID, FOCUS, SMALL_MAIN } from "./ui";
@@ -32,6 +32,7 @@ export type VolunteerHomeScreenProps = {
   today?: string;
   startOn?: "home" | "profile";
   focusHeading?: boolean;
+  onEditsHeld?: (askToLeave: AskToLeave | null) => void;
 };
 
 function localToday(): string {
@@ -46,6 +47,7 @@ export function VolunteerHomeScreen({
   today = localToday(),
   startOn = "home",
   focusHeading = false,
+  onEditsHeld,
 }: VolunteerHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const [failed, setFailed] = useState(false);
@@ -66,6 +68,8 @@ export function VolunteerHomeScreen({
   const at = useRef(0);
   const pending = useRef(0);
   const released = useRef(false);
+  const ownPath = useRef(window.location.pathname);
+  const hostLeave = useRef<(() => void) | null>(null);
   const opened = useRef(onOpen);
 
   useEffect(() => {
@@ -110,6 +114,7 @@ export function VolunteerHomeScreen({
 
   useEffect(() => {
     const popped = (event: PopStateEvent) => {
+      if (window.location.pathname !== ownPath.current) return;
       const entry = readEntry(event.state);
       if (!entry) return;
       const to = entry.at;
@@ -191,6 +196,30 @@ export function VolunteerHomeScreen({
 
   const home = readyHome(state);
   const dirty = formDirty(state);
+  const holds = holdsEditor(state);
+
+  useEffect(() => {
+    if (!onEditsHeld) return;
+    if (!holds) {
+      onEditsHeld(null);
+      return;
+    }
+    onEditsHeld((leave) => {
+      const current = latest.current;
+      if (!holdsEditor(current)) {
+        leave();
+        return;
+      }
+      hostLeave.current = leave;
+      if (current.form?.saving) dispatch({ type: "leave-after-save", intent: "browser" });
+      else if (!current.discard) {
+        opener.current =
+          document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        dispatch({ type: "ask-discard", intent: "browser" });
+      }
+    });
+    return () => onEditsHeld(null);
+  }, [holds, onEditsHeld]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -203,8 +232,13 @@ export function VolunteerHomeScreen({
     if (intent === "account-sign-out")
       void port.signOut().then((snapshot) => dispatch({ type: "signed-out", snapshot }));
     else if (intent === "browser") {
-      released.current = true;
-      history.go(pending.current);
+      const leaveTo = hostLeave.current;
+      hostLeave.current = null;
+      if (leaveTo) leaveTo();
+      else {
+        released.current = true;
+        history.go(pending.current);
+      }
     } else dispatch({ type: "go-home", how: "push", intent });
   }
 
@@ -239,7 +273,11 @@ export function VolunteerHomeScreen({
         dispatch({ type: "saved", snapshot });
         if (exit) finish(exit);
       },
-      () => dispatch({ type: "save-failed" }),
+      (error) =>
+        dispatch({
+          type: "save-failed",
+          reason: error instanceof ProfileNotSaved ? error.reason : null,
+        }),
     );
   }
 
@@ -351,7 +389,10 @@ export function VolunteerHomeScreen({
       <DiscardDialog
         intent={state.discard?.intent ?? null}
         phone={phone}
-        onKeep={() => dispatch({ type: "keep-editing" })}
+        onKeep={() => {
+          hostLeave.current = null;
+          dispatch({ type: "keep-editing" });
+        }}
         onDiscard={() => {
           const intent = state.discard?.intent;
           if (intent) finish(intent);

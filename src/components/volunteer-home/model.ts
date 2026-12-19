@@ -41,7 +41,7 @@ export type AssignedProject = {
 
 export type GitHubFigures = {
   readonly publicRepos: number;
-  readonly contributionsThisYear: number;
+  readonly recentActivity: string;
   readonly topLanguages: readonly string[];
 };
 
@@ -71,6 +71,7 @@ export type ProfileInput = Omit<Profile, "github">;
 export type Notice = "accepted" | "declined" | "prd-closed";
 
 export const SKILL_MAX = 40;
+export const SKILLS_MAX = 20;
 export const BIO_MAX = 500;
 export const HOURS_MIN = 1;
 export const HOURS_MAX = 40;
@@ -198,7 +199,7 @@ export function initialsOf(name: string): string {
 }
 
 export function figuresLine(github: GitHubFigures): string {
-  return `${github.publicRepos.toLocaleString("en-US")} repositories · ${github.contributionsThisYear.toLocaleString("en-US")} contributions this year · ${github.topLanguages.join(", ")}`;
+  return `${github.publicRepos.toLocaleString("en-US")} repositories · ${github.recentActivity} · ${github.topLanguages.join(", ")}`;
 }
 
 export function causesText(causes: readonly CauseId[]): string {
@@ -291,6 +292,8 @@ export function validateDraft(draft: ProfileDraft, typed = ""): DraftProblem[] {
     problems.push({ field: "skills", message: `Keep each skill to ${SKILL_MAX} characters.` });
   else if (draft.skills.length === 0)
     problems.push({ field: "skills", message: "Add at least one skill." });
+  else if (draft.skills.length > SKILLS_MAX)
+    problems.push({ field: "skills", message: `Keep to ${SKILLS_MAX} skills.` });
   const hours = draft.hours.trim();
   if (!/^\d+$/.test(hours) || Number(hours) < HOURS_MIN || Number(hours) > HOURS_MAX)
     problems.push({
@@ -306,6 +309,6 @@ export function profileInput(draft: ProfileDraft): ProfileInput | null {
     skills: draft.skills,
     causes: CAUSES.map((cause) => cause.id).filter((id) => draft.causes.includes(id)),
     hours: Number(draft.hours.trim()),
-    bio: draft.bio.slice(0, BIO_MAX),
+    bio: draft.bio,
   };
 }

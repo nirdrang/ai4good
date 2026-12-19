@@ -101,6 +101,8 @@ function SignInPage() {
       leaving.current = true;
       setFinished(justFinished);
       if (returnTo !== null) return router.history.replace(returnTo);
+      if (account.type === "volunteer" && !justFinished)
+        return void navigate({ to: "/volunteer", replace: opts.replace });
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });

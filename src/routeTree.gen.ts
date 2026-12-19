@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as VolunteerRouteImport } from './routes/volunteer'
 import { Route as InvitationsMatchIdRouteImport } from './routes/invitations/$matchId'
 import { Route as ProjectsOrganizationIdRouteImport } from './routes/projects/$organizationId'
 import { Route as DiscoveryOrganizationIdProjectIdRouteImport } from './routes/discovery/$organizationId.$projectId'
@@ -31,6 +32,11 @@ const HomeRoute = HomeRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VolunteerRoute = VolunteerRouteImport.update({
+  id: '/volunteer',
+  path: '/volunteer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InvitationsMatchIdRoute = InvitationsMatchIdRouteImport.update({
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/volunteer': typeof VolunteerRoute
   '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/volunteer': typeof VolunteerRoute
   '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/volunteer': typeof VolunteerRoute
   '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/volunteer'
     | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/volunteer'
     | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/volunteer'
     | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HomeRoute: typeof HomeRoute
   SignInRoute: typeof SignInRoute
+  VolunteerRoute: typeof VolunteerRoute
   InvitationsMatchIdRoute: typeof InvitationsMatchIdRoute
   ProjectsOrganizationIdRoute: typeof ProjectsOrganizationIdRoute
   DiscoveryOrganizationIdProjectIdRoute: typeof DiscoveryOrganizationIdProjectIdRoute
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/volunteer': {
+      id: '/volunteer'
+      path: '/volunteer'
+      fullPath: '/volunteer'
+      preLoaderRoute: typeof VolunteerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invitations/$matchId': {
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HomeRoute: HomeRoute,
   SignInRoute: SignInRoute,
+  VolunteerRoute: VolunteerRoute,
   InvitationsMatchIdRoute: InvitationsMatchIdRoute,
   ProjectsOrganizationIdRoute: ProjectsOrganizationIdRoute,
   DiscoveryOrganizationIdProjectIdRoute: DiscoveryOrganizationIdProjectIdRoute,

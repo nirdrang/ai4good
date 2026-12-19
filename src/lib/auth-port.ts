@@ -312,7 +312,14 @@ export function authPort(client: SupabaseClient, opts: { redirectTo: string }): 
         signerTitle: input.title,
         authorityAttestation: AUTHORITY_STATEMENT,
       }),
-    finishVolunteer: () => completeSignup({}),
+    async finishVolunteer() {
+      const finished = await completeSignup({});
+      if (finished.ok)
+        await client.functions.invoke("volunteer-home", {
+          body: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+        });
+      return finished;
+    },
     async finishLater() {
       await quietly(() => client.auth.signOut());
       return ok(undefined);

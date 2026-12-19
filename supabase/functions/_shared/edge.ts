@@ -205,6 +205,14 @@ export function readVolunteerProfile(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('volunteer_profile', { p_account_id: accountId });
 }
 
+export function readVolunteerHome(accountId: string, timeZone: string | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('volunteer_home', { p_account_id: accountId, p_time_zone: timeZone });
+}
+
+export function markPrdAnswersRead(accountId: string, projectId: string, questionIds: readonly string[]): Promise<RpcOutcome> {
+  return callDatabaseFunction('mark_prd_answers_read', { p_account_id: accountId, p_project_id: projectId, p_question_ids: questionIds });
+}
+
 export function readMatchLog(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('match_log', { p_account_id: accountId });
 }

@@ -291,7 +291,8 @@ async function seedInvitation(
     if (scenario === "invitation-expired") {
       const answerBy = INVITATION_GIVEN[scenario].invitation.answerBy;
       await sql`update public.volunteer_matches
-        set created_at = ${`${answerBy}T10:00:00Z`}::timestamptz - interval '7 days', answer_by = ${`${answerBy}T10:00:00Z`}::timestamptz
+        set created_at = ${`${answerBy}T10:00:00Z`}::timestamptz - interval '7 days', answer_by = ${`${answerBy}T10:00:00Z`}::timestamptz,
+          answer_by_date = ${answerBy}::date
         where id = ${matchId}::uuid`;
     }
     if (scenario === "invitation-started") {
@@ -308,7 +309,7 @@ async function seedInvitation(
     }
 
     const [seeded] =
-      (await sql`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD') as answer_by,
+      (await sql`select to_char(answer_by_date, 'YYYY-MM-DD') as answer_by,
       to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as seeded_at
       from public.volunteer_matches where id = ${matchId}::uuid`) as {
         answer_by: string;

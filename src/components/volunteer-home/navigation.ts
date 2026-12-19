@@ -32,7 +32,7 @@ export type FormState = {
   readonly note: Note | null;
   readonly tried: boolean;
   readonly saving: { readonly then: Intent | null; readonly duplicate: string | null } | null;
-  readonly failed: boolean;
+  readonly failed: string | null;
 };
 
 export type HistoryMove = "push" | "return" | "none";
@@ -87,7 +87,7 @@ export type Event =
       readonly duplicate: string | null;
     }
   | { readonly type: "saved"; readonly snapshot: HomeSnapshot }
-  | { readonly type: "save-failed" }
+  | { readonly type: "save-failed"; readonly reason: string | null }
   | { readonly type: "leave-after-save"; readonly intent: Intent }
   | { readonly type: "account"; readonly open: boolean }
   | { readonly type: "locked-pressed" }
@@ -164,7 +164,7 @@ function moved(state: State, how: HistoryMove, page: Page): State["move"] {
 
 function newForm(home: ReadyHome): FormState {
   const saved = draftFromProfile(home.profile);
-  return { saved, draft: saved, typed: "", note: null, tried: false, saving: null, failed: false };
+  return { saved, draft: saved, typed: "", note: null, tried: false, saving: null, failed: null };
 }
 
 function goTo(state: State, page: Page, how: HistoryMove, extra: Partial<State> = {}): State {
@@ -287,7 +287,7 @@ export function reduce(state: State, event: Event): State {
         draft: event.draft,
         typed: "",
         saving: { then: null, duplicate: event.duplicate },
-        failed: false,
+        failed: null,
       }));
     case "saved": {
       if (event.snapshot.kind === "signed-out")
@@ -303,7 +303,11 @@ export function reduce(state: State, event: Event): State {
     }
     case "save-failed": {
       const then = state.form?.saving?.then;
-      return withForm(state, (form) => ({ ...form, saving: null, failed: true }), {
+      const failed =
+        event.reason === null
+          ? "The profile was not saved. Check your connection and try again."
+          : `The profile was not saved: ${event.reason}.`;
+      return withForm(state, (form) => ({ ...form, saving: null, failed }), {
         discard: then ? { intent: then } : null,
       });
     }
