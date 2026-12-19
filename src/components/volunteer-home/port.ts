@@ -26,6 +26,8 @@ export type OpenTarget =
   | { readonly kind: "ui-design"; readonly projectId: string }
   | { readonly kind: "project-page"; readonly projectId: string };
 
+export type AskToLeave = (leave: () => void) => void;
+
 export class ProfileNotSaved extends Error {
   constructor(readonly reason: string) {
     super(reason);

@@ -21,8 +21,12 @@ export function readEntry(state: unknown): Entry | null {
 }
 
 export function writeEntry(entry: Entry, how: "push" | "replace") {
-  const state = { ...(history.state as object | null), volunteerHome: entry };
-  if (how === "push") history.pushState(state, "");
+  const current = (history.state ?? {}) as { __TSR_index?: unknown };
+  const state = { ...current, volunteerHome: entry };
+  // TanStack Router reads an entry's position from __TSR_index, so a pushed entry takes the next one.
+  if (how === "push" && typeof current.__TSR_index === "number")
+    history.pushState({ ...state, __TSR_index: current.__TSR_index + 1 }, "");
+  else if (how === "push") history.pushState(state, "");
   else history.replaceState(state, "");
 }
 

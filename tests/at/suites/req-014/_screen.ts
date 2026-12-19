@@ -338,6 +338,10 @@ export class HomePage {
   async signInAgain(): Promise<void> {
     await this.page.click(id(testIds.signedOutSignIn));
     if (!this.live) return;
+    await this.signInHere();
+  }
+
+  async signInHere(): Promise<void> {
     await this.shows([{ testId: "signin-email" }], "the sign-in screen opens", 10_000);
     await this.page.fill([{ testId: "signin-email" }], VOLUNTEER.email);
     await this.page.fill([{ testId: "signin-password" }], PASSWORD);
@@ -359,7 +363,12 @@ export class HomePage {
   }
 }
 
-type Given = { scenario: VolunteerHomeScenario; viewport: Viewport; pace?: "test" | "demo" };
+type Given = {
+  scenario: VolunteerHomeScenario;
+  viewport: Viewport;
+  pace?: "test" | "demo";
+  viaSignIn?: boolean;
+};
 type Ctx = { atId: string; open(): Promise<unknown> };
 type World = { w: { email(tag: string): string }; sut: HomeSut };
 
@@ -394,13 +403,16 @@ function useVolunteerHomeScreens() {
       ? await seedHome(stack, world.sut, (tag) => world.w.email(`${tag}-${round}`), given.scenario)
       : null;
     const startOn = VOLUNTEER_HOME_GIVEN[given.scenario].startOn;
+    const viaSignIn = stack !== null && given.viaSignIn === true;
     const page = await driver.open({
       viewport: given.viewport,
       url: (base) =>
-        stack
-          ? `${base}/volunteer${startOn === "profile" ? "?view=profile" : ""}`
-          : shellUrl(base, given.scenario, "volunteer-home", given.pace),
-      ...(stack && seed
+        viaSignIn
+          ? `${base}/sign-in`
+          : stack
+            ? `${base}/volunteer${startOn === "profile" ? "?view=profile" : ""}`
+            : shellUrl(base, given.scenario, "volunteer-home", given.pace),
+      ...(stack && seed && !viaSignIn
         ? {
             storageState: (base: string) => ({
               cookies: [],
@@ -425,6 +437,7 @@ function useVolunteerHomeScreens() {
         given.viewport,
         stack && seed ? { stack, seed } : null,
       );
+      if (viaSignIn) await screen.signInHere();
       await screen.ready();
       await body(screen);
     } finally {

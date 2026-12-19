@@ -1,7 +1,12 @@
 import type { HistoryState } from "@tanstack/history";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { VolunteerHomeScreen, type OpenTarget } from "@/components/volunteer-home";
+import { useEffect, useRef, useState } from "react";
+import {
+  readEntry,
+  VolunteerHomeScreen,
+  type AskToLeave,
+  type OpenTarget,
+} from "@/components/volunteer-home";
 import { volunteerHomePort } from "@/lib/volunteer-home-port";
 
 export const Route = createFileRoute("/volunteer")({
@@ -11,49 +16,41 @@ export const Route = createFileRoute("/volunteer")({
   component: VolunteerHomePage,
 });
 
+const HERE = "/volunteer";
+
 const keepEntry = (state: HistoryState): HistoryState => ({ ...state, ...window.history.state });
-
-const awayEntry = (state: unknown): boolean =>
-  typeof (state as { volunteerHome?: { away?: unknown } }).volunteerHome?.away === "object";
-
-let mountedBefore = false;
-
-function screenSettles(): Promise<false> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      window.removeEventListener("popstate", done);
-      resolve(false);
-    };
-    const timer = setTimeout(done, 250);
-    window.addEventListener("popstate", done);
-  });
-}
 
 function VolunteerHomePage() {
   const navigate = useNavigate();
   const router = useRouter();
   const { view } = Route.useSearch();
-  const [returning] = useState(() => {
-    const before = mountedBefore;
-    mountedBefore = true;
-    return before && "volunteerHome" in (window.history.state ?? {});
-  });
+  const [returning] = useState(() => readEntry(window.history.state) !== null);
+  const askToLeave = useRef<AskToLeave | null>(null);
 
-  useEffect(
-    () =>
-      router.history.block({
-        enableBeforeUnload: false,
-        blockerFn: ({ nextLocation, action }) =>
-          action === "PUSH" || action === "REPLACE" || !awayEntry(nextLocation.state)
-            ? false
-            : screenSettles(),
-      }),
-    [router],
-  );
+  useEffect(() => {
+    const history = router.history;
+    return history.block({
+      enableBeforeUnload: false,
+      blockerFn: ({ currentLocation, nextLocation, action }) => {
+        const ask = askToLeave.current;
+        if (nextLocation.pathname === HERE || ask === null) return false;
+        ask(() => {
+          if (action === "PUSH")
+            history.push(nextLocation.href, nextLocation.state, { ignoreBlocker: true });
+          else if (action === "REPLACE")
+            history.replace(nextLocation.href, nextLocation.state, { ignoreBlocker: true });
+          else
+            history.go(nextLocation.state.__TSR_index - currentLocation.state.__TSR_index, {
+              ignoreBlocker: true,
+            });
+        });
+        return true;
+      },
+    });
+  }, [router]);
   const [port] = useState(() =>
     volunteerHomePort({
-      onSignIn: () => void navigate({ to: "/sign-in", search: { return: "/volunteer" } }),
+      onSignIn: () => void navigate({ to: "/sign-in", search: { return: HERE } }),
     }),
   );
 
@@ -107,6 +104,7 @@ function VolunteerHomePage() {
       startOn={view === "profile" ? "profile" : "home"}
       focusHeading={returning}
       onOpen={open}
+      onEditsHeld={(ask) => (askToLeave.current = ask)}
     />
   );
 }

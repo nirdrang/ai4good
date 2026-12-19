@@ -818,6 +818,23 @@ atTest(
           await screen.leftHome(`${viewport}: Discard completes the jump`);
         });
 
+        if (TIER === "integration")
+          await withHome(ctx, { scenario: "prd", viewport, viaSignIn: true }, async (screen) => {
+            const { page } = screen;
+            await screen.openEditor();
+            await editBio(screen);
+            await page.go(-2);
+            await asksFirst(screen, `${viewport} a jump to the sign-in page`, "You are leaving");
+            await page.click(id(testIds.profileFormDiscardNo));
+            await screen.gone(id(testIds.profileFormDiscard), `${viewport}: kept after the jump`);
+            expect(await screen.away()).toBe(false);
+            expect(await page.value(id(testIds.profileFormBio))).toBe("A changed bio.");
+            await page.go(-2);
+            await screen.shows(id(testIds.profileFormDiscard), `${viewport}: the jump asks again`);
+            await page.click(id(testIds.profileFormDiscardYes));
+            await screen.gone(id(testIds.profileForm), `${viewport}: Discard completes the jump`);
+          });
+
         await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
           const { page } = screen;
           await screen.openAccount();
