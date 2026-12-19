@@ -1,7 +1,13 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Dialog, DialogPortal, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const FOCUS =
@@ -12,7 +18,7 @@ function initials(name: string): string {
   const letters = name
     .split(/\s+/)
     .filter((word) => /^\p{L}/u.test(word))
-    .map((word) => word[0]!.toUpperCase());
+    .map((word) => String.fromCodePoint(word.codePointAt(0)!).toUpperCase());
   return letters.slice(0, 2).join("") || "?";
 }
 
@@ -33,6 +39,7 @@ export function SettingsPage(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       {props.trigger ? <DialogTrigger asChild>{props.trigger}</DialogTrigger> : null}
       <DialogPortal container={props.container}>
+        <DialogOverlay className="bg-background" />
         <DialogPrimitive.Content
           data-testid={props.testId}
           aria-describedby={undefined}
@@ -44,10 +51,11 @@ export function SettingsPage(props: {
           onCloseAutoFocus={(event) => {
             if (!props.trigger) event.preventDefault();
           }}
-          className="fixed inset-0 z-50 overflow-y-auto bg-muted text-foreground outline-none [overflow-wrap:anywhere]"
+          onFocus={(event) => event.target.scrollIntoView({ block: "nearest" })}
+          className="fixed inset-0 z-50 scroll-pt-16 overflow-y-auto bg-background text-foreground outline-none [overflow-wrap:anywhere]"
         >
           <div className="mx-auto flex w-full max-w-[560px] flex-col pb-8">
-            <div className="sticky top-0 z-10 flex min-h-14 items-center gap-1 bg-muted px-2">
+            <div className="sticky top-0 z-10 flex min-h-14 items-center gap-1 bg-background px-2">
               <button
                 type="button"
                 data-testid={props.closeTestId}
@@ -65,7 +73,7 @@ export function SettingsPage(props: {
             <div className="flex items-center gap-3 px-4 pb-5 pt-2">
               <span
                 aria-hidden="true"
-                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-background text-lg font-bold"
+                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-muted text-lg font-bold"
               >
                 {initials(props.name)}
               </span>
