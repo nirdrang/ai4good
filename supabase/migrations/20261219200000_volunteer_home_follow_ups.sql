@@ -8,25 +8,39 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_zone text := public.volunteer_time_zone(p_account_id);
+  v_zone text;
 begin
+  select time_zone into v_zone from public.volunteer_profiles where account_id = p_account_id for update;
+  v_zone := coalesce(v_zone, 'UTC');
   perform public.expire_volunteer_matches();
   if public.is_time_zone(p_time_zone) and p_time_zone <> v_zone then
     update public.volunteer_profiles set time_zone = p_time_zone where account_id = p_account_id;
     update public.volunteer_matches set answer_by = (answer_by_date + time '23:59:59') at time zone p_time_zone
      where volunteer_id = p_account_id and state = 'invited';
     v_zone := p_time_zone;
+    perform public.expire_volunteer_matches();
   end if;
-  update public.volunteer_matches
-     set answer_by_date = (created_at at time zone v_zone)::date + 7,
-         answer_by = (((created_at at time zone v_zone)::date + 7) + time '23:59:59') at time zone v_zone,
-         answer_by_set_at = now()
-   where volunteer_id = p_account_id and state = 'invited' and answer_by_set_at is null;
-  perform public.expire_volunteer_matches();
   return v_zone;
 end;
 $$;
 revoke execute on function public.note_volunteer_time_zone(uuid, text) from public, anon, authenticated, service_role;
+
+create function public.set_answer_by_at_first_read(p_match_id uuid, p_zone text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.volunteer_matches
+     set answer_by_date = (created_at at time zone p_zone)::date + 7,
+         answer_by = (((created_at at time zone p_zone)::date + 7) + time '23:59:59') at time zone p_zone,
+         answer_by_set_at = now()
+   where id = p_match_id and state = 'invited' and answer_by_set_at is null;
+  perform public.expire_volunteer_matches();
+end;
+$$;
+revoke execute on function public.set_answer_by_at_first_read(uuid, text) from public, anon, authenticated, service_role;
 
 create or replace function public.volunteer_home(p_account_id uuid, p_time_zone text)
 returns jsonb
@@ -58,6 +72,10 @@ begin
     join public.projects p on p.id = m.project_id and p.deleted_at is null
    where m.volunteer_id = p_account_id and m.state = 'invited'
    order by m.created_at desc limit 1;
+  if found then
+    perform public.set_answer_by_at_first_read(v_match.id, v_zone);
+    select * into v_match from public.volunteer_matches where id = v_match.id and state = 'invited';
+  end if;
   if found then
     select jsonb_build_object(
       'projectId', p.id,
@@ -185,7 +203,7 @@ declare
 begin
   perform public.assert_account_active(p_account_id);
   if exists (select 1 from public.volunteer_matches where id = p_match_id and volunteer_id = p_account_id) then
-    perform public.note_volunteer_time_zone(p_account_id, p_time_zone);
+    perform public.set_answer_by_at_first_read(p_match_id, public.note_volunteer_time_zone(p_account_id, p_time_zone));
   end if;
   v_facts := public.volunteer_invitation_facts(p_account_id, p_match_id);
   return jsonb_set(v_facts, '{match,answer_by_date}', to_jsonb((
