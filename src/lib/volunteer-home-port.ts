@@ -61,7 +61,8 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
     });
     if (response === null || response.status === 401) return SIGNED_OUT;
     const body = (await response.json().catch(() => null)) as (Answer & { ok: true }) | null;
-    if (!response.ok || body?.ok !== true) throw new Error(`volunteer-home answered ${response.status}`);
+    if (!response.ok || body?.ok !== true)
+      throw new Error(`volunteer-home answered ${response.status}`);
     links.clear();
     const { invitation, project } = body;
     if (invitation)

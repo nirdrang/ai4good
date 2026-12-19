@@ -43,6 +43,10 @@ function VolunteerHomePage() {
   }
 
   return (
-    <VolunteerHomeScreen port={port} startOn={view === "profile" ? "profile" : "home"} onOpen={open} />
+    <VolunteerHomeScreen
+      port={port}
+      startOn={view === "profile" ? "profile" : "home"}
+      onOpen={open}
+    />
   );
 }

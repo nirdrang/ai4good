@@ -41,7 +41,11 @@ async function seedProject(stack: Stack, sut: HomeSut, email: (tag: string) => s
       summary: INVITATION.summary,
       userStories: [],
       suggestedStack: INVITATION.skills,
-      complexity: { tier: "small", rationale: "One list of shifts.", startSmallAdvice: "Start with sign-up." },
+      complexity: {
+        tier: "small",
+        rationale: "One list of shifts.",
+        startSmallAdvice: "Start with sign-up.",
+      },
       riskFlags: [],
       dataSensitivity: { tier: "tier1", rationale: "Volunteer names and phone numbers." },
       maintainabilityFit: { verdict: "fit", rationale: "The coordinator can run it by chat." },
@@ -110,7 +114,9 @@ export async function seedHome(
     if (scenario !== "invited") {
       const answered = await functionPost(stack, "answer-match", answer, volunteerBearer);
       if (answered.status !== 200)
-        throw new Error(`answer-match answered ${answered.status}: ${JSON.stringify(answered.json)}`);
+        throw new Error(
+          `answer-match answered ${answered.status}: ${JSON.stringify(answered.json)}`,
+        );
     }
     if (scenario === "prd" || scenario === "design" || scenario === "accepted") {
       const sql2 = sqlClient(stack);

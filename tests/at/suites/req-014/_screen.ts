@@ -158,7 +158,8 @@ function useVolunteerHomeScreens() {
         "sut-missing",
         "the volunteer home runs at the loop and integration tiers",
       );
-    if (stack && !ON_REAL_DATA.has(ctx.atId)) throw new AtPending(ctx.atId, "sut-missing", SAMPLE_ONLY);
+    if (stack && !ON_REAL_DATA.has(ctx.atId))
+      throw new AtPending(ctx.atId, "sut-missing", SAMPLE_ONLY);
     const world = (await ctx.open()) as { w: { email(tag: string): string }; sut: HomeSut };
     const seed = stack
       ? await seedHome(stack, world.sut, (tag) => world.w.email(tag), given.scenario)
