@@ -1,4 +1,4 @@
-import { FILE_MAX_BYTES } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { FILE_LINK_LIFETIME_SECONDS, FILE_MAX_BYTES } from '../../../supabase/functions/_shared/discovery-files.ts';
 
 export interface AtConfigEntry {
   name: string;
@@ -117,10 +117,11 @@ export const AT_CONFIG = {
   },
   authorizedLinkTtlMinutes: {
     name: 'lifetime of a short-lived authorized file link',
-    value: 15,
+    value: FILE_LINK_LIFETIME_SECONDS / 60,
     unit: 'minutes',
     source:
-      'founder 2026-08-07: links are minted on demand from the project page, so none needs to survive — nobody is ever holding one they must come back to. Fifteen minutes bounds the damage when a link is pasted into a chat or forwarded, which is the realistic leak for files that may carry ordinary personal data.',
+      'founder 2026-08-07: links are minted on demand from the project page, so none needs to survive — nobody is ever holding one they must come back to. Fifteen minutes bounds the damage when a link is pasted into a chat or forwarded, which is the realistic leak for files that may carry ordinary personal data. ' +
+      'FILE_LINK_LIFETIME_SECONDS in supabase/functions/_shared/discovery-files.ts holds it; project-file signs every link with it.',
   },
   bindingCheckThresholdTokens: {
     name: 'request size at which the gateway enforces the project-binding check',
