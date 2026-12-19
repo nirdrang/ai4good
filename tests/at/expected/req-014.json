@@ -45,7 +45,11 @@
       }
     },
     "integration": {
-      "green": [],
+      "green": [
+        "AT-014.12",
+        "AT-014.13",
+        "AT-014.14"
+      ],
       "red": {
         "AT-014.01": {
           "kind": "pending",
@@ -88,18 +92,6 @@
           "phase": "sut-missing"
         },
         "AT-014.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.12": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.13": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-014.14": {
           "kind": "pending",
           "phase": "sut-missing"
         },

@@ -7,7 +7,12 @@ import {
   type ScreenPage,
   type Viewport,
 } from "../../harness/screen.ts";
-import type { VolunteerHomeScenario } from "../../../../design/astra/src/volunteer-home-givens.ts";
+import {
+  VOLUNTEER_HOME_GIVEN,
+  type VolunteerHomeScenario,
+} from "../../../../design/astra/src/volunteer-home-givens.ts";
+import { stackFromEnv } from "../../harness/live-stack.ts";
+import { seedHome, type HomeSut } from "./_home-seed.ts";
 import { testIds, type TestId } from "../../../../src/components/volunteer-home/testids.ts";
 import { AtPending } from "./_bind.ts";
 import { TIER } from "../../harness/registry.ts";
@@ -126,26 +131,63 @@ export class HomePage {
 type Given = { scenario: VolunteerHomeScenario; viewport: Viewport; pace?: "test" | "demo" };
 type Ctx = { atId: string; open(): Promise<unknown> };
 
+const ON_REAL_DATA: ReadonlySet<string> = new Set(["AT-014.12", "AT-014.13", "AT-014.14"]);
+
+const SAMPLE_ONLY =
+  "this test keys cards by the sample project id, dates the invitation by the sample clock, presses the design shell's stand-in pages (accept, decline, read answers, close the PRD) or signs in again without GitHub, none of which the real app has";
+
 function useVolunteerHomeScreens() {
+  const stack = TIER === "integration" ? stackFromEnv() : null;
   const driver = useScreenDriver({
     viteConfig: "design/astra/vite.config.ts",
-    enabled: TIER === "loop",
+    enabled: TIER === "loop" || TIER === "integration",
+    ...(stack
+      ? {
+          appEnv: { VITE_SUPABASE_URL: stack.apiUrl, VITE_SUPABASE_PUBLISHABLE_KEY: stack.anonKey },
+        }
+      : {}),
   });
   return async function withHome(
     ctx: Ctx,
     given: Given,
     body: (screen: HomePage) => Promise<void>,
   ) {
-    if (TIER !== "loop")
+    if (TIER !== "loop" && TIER !== "integration")
       throw new AtPending(
         ctx.atId,
         "sut-missing",
-        "the volunteer home runs on sample data at the loop tier; its edge functions ship at screen wiring",
+        "the volunteer home runs at the loop and integration tiers",
       );
-    await ctx.open();
+    if (stack && !ON_REAL_DATA.has(ctx.atId)) throw new AtPending(ctx.atId, "sut-missing", SAMPLE_ONLY);
+    const world = (await ctx.open()) as { w: { email(tag: string): string }; sut: HomeSut };
+    const seed = stack
+      ? await seedHome(stack, world.sut, (tag) => world.w.email(tag), given.scenario)
+      : null;
+    const startOn = VOLUNTEER_HOME_GIVEN[given.scenario].startOn;
     const opened = await driver.open({
       viewport: given.viewport,
-      url: (base) => shellUrl(base, given.scenario, "volunteer-home", given.pace),
+      url: (base) =>
+        stack
+          ? `${base}/volunteer${startOn === "profile" ? "?view=profile" : ""}`
+          : shellUrl(base, given.scenario, "volunteer-home", given.pace),
+      ...(stack && seed
+        ? {
+            storageState: (base: string) => ({
+              cookies: [],
+              origins: [
+                {
+                  origin: base,
+                  localStorage: [
+                    {
+                      name: `sb-${new URL(stack.apiUrl).hostname.split(".")[0]}-auth-token`,
+                      value: JSON.stringify(seed.session),
+                    },
+                  ],
+                },
+              ],
+            }),
+          }
+        : {}),
     });
     try {
       const screen = new HomePage(opened.page, given.viewport);

@@ -44,15 +44,18 @@ Notice (the banner the home shows on arrival), derived in SQL, newest fact wins:
   `availabilityHoursPerWeek`, `bio`). Its contract fits; the port reloads the home after it.
 - Answers read: new `prd-answers-read` (POST `{ projectId }`, verify_jwt) calls
   `public.mark_prd_answers_read(p_account_id, p_project_id)`, which sets `read_at` on every
-  unread answer of the project's NGO questions. Only the assigned volunteer may call it. The
-  PRD workspace calls it when the volunteer opens the answers target.
+  unread answer of the project's NGO questions. Only the assigned volunteer may call it. It is
+  not a `WRITE_ROUTES` row (that would pull it into the account-standing inventory of every
+  write); it checks the caller in SQL. The PRD workspace is the caller: it marks the answers
+  read when the volunteer reads them there. That call in the PRD workspace is not built here.
 - Time zone: `volunteer-home` takes `{ timeZone }` (the browser's IANA name) and stores it on
   `volunteer_profiles.time_zone` when it is a known zone and differs.
 
 ## Gap a: unread NGO answers
 
 `prd_answers.read_at timestamptz` (null = unread). Set only by `mark_prd_answers_read`, called
-by the `prd-answers-read` function. Lead call: the marker is on the answer version, so a new
+by the `prd-answers-read` function. Opening the answers target from the home does not mark them read: AT-014.11 says a visit
+without reading keeps the counts. Lead call: the marker is on the answer version, so a new
 answer version to the same question counts as unread again.
 
 ## Gap b: the answer-by cutoff
@@ -69,8 +72,9 @@ volunteer west of UTC sees the right day.
 
 `/volunteer` (`src/routes/volunteer.tsx`) mounts `VolunteerHomeScreen` with the real port
 `src/lib/volunteer-home-port.ts`. `today` is the browser's local date. `?view=profile` starts
-on the profile editor. `onOpen` goes to the real pages: invitation to `/invitations/<matchId>`,
-the PRD targets to `/prd/<org>/<project>`, project page to `/projects/<org>/<project>`. UI
+on the profile editor. The read also returns `matchId` and `organizationId` beside the
+invitation and the project; the port keeps them to build the links. `onOpen` goes to the real pages: invitation to `/invitations/<matchId>`,
+the PRD targets to `/prd/<org>/<project>` (`#answers` for the answers target), project page to `/projects/<org>/<project>`. UI
 Design has no page yet, so it opens the project page. Sign in goes to
 `/sign-in?return=/volunteer`. The design shell keeps its fixture port.
 
