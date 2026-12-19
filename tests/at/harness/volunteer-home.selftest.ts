@@ -146,6 +146,23 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     expect(after, "an answered match keeps its cutoff").toBe(before);
   });
 
+  it("expires an invitation at once when a zone change moves its cutoff into the past", async () => {
+    const maya = await volunteer(stack, sql, "Etc/GMT+12");
+    const admin = await account(stack, sql, "platform_admin");
+    const open = await project(stack, sql, "Moved cutoff");
+    const [match] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+      values (${open.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match')
+      returning id`) as { id: string }[];
+    await sql`update public.volunteer_matches
+      set answer_by_date = ((now() - interval '10 hours') at time zone 'UTC')::date,
+          answer_by = (((now() - interval '10 hours') at time zone 'UTC')::date + time '23:59:59') at time zone 'Etc/GMT+12',
+          answer_by_set_at = now()
+      where id = ${match!.id}::uuid`;
+    expect((await home(sql, maya.id, "Etc/GMT-14")).invitation).toBeNull();
+    const [row] = (await sql`select state from public.volunteer_matches where id = ${match!.id}::uuid`) as { state: string }[];
+    expect(row!.state).toBe("expired");
+  });
+
   it("names the stored answer-by date in the match log when an invitation lapses after a zone change", async () => {
     const maya = await volunteer(stack, sql, "Pacific/Honolulu");
     const admin = await account(stack, sql, "platform_admin");
