@@ -40,7 +40,6 @@ function VolunteerHomePage() {
     return before && "volunteerHome" in (window.history.state ?? {});
   });
 
-  // The router handles a history move before the screen can keep its unsaved profile edits, so it waits for the screen's answer.
   useEffect(
     () =>
       router.history.block({
