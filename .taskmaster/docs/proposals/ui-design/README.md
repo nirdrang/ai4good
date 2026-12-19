@@ -60,7 +60,8 @@ Recommendation (not taken): screens use the default look of the component librar
 
 **Answer: b, grey wireframe boxes.** The screens are still code (D9), drawn with a wireframe style: grey boxes and plain labels in place of styled controls. The look comes later.
 
-**D3. Must every element link to an acceptance test.**
+**D3. Must every element link to an acceptance criterion.**
+The criteria come from the closed PRD: its technical scope holds user stories, each with acceptance criteria in plain words (REQ-036). They become acceptance tests only later, in the planning package after the last sign-off.
 Recommendation: no, link per screen. Each screen lists the acceptance criteria it covers. A coverage check shows any acceptance criterion that needs a screen and has none, and any screen with no criterion. Per-element links are slow to keep current and break with each revision.
 
 **Answer: a, with the comment "Not clear".** Explained again in the thread; confirm before unit 3.
