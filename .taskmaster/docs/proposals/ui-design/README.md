@@ -50,7 +50,7 @@ Review status of a screen: Not started, In review, Changes requested (an NGO req
 
 ## Decisions for the founder
 
-Each decision has a recommendation. The plan below follows the recommendation until the founder answers.
+Each decision has a recommendation. The plan below follows the recommendation until the founder answers. The options are drawn as screens on the decision page https://claude.ai/artifact/EJhJYxLYxuG827BuV3bgTs (private to the founder).
 
 **D1. Sign off per screen or per flow.**
 Recommendation: per screen, with a flow check that warns but does not block. REQ-036 already rules that Build starts after one signed-off screen, and a push-mode coordinator gains from small units. Gaps between screens are real, so before a sign-off the AI walks the screen's journey across its neighbours and lists gaps. The volunteer can sign off anyway, as with Close PRD.
