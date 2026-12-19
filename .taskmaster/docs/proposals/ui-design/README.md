@@ -31,7 +31,8 @@ The PRD workspace backend is on main (the PRD workspace item, merged in PR 118).
 
 - **Screen.** Belongs to one project. Has a title, the journey it belongs to, the user stories and acceptance criteria it covers, its current revision, and a review status.
 - **Revision.** A numbered version of one screen. Records the commit in the project repository, the preview, and the volunteer turn that made it. Never changes after it exists.
-- **Volunteer screen chat.** The volunteer and the AI. Only this chat can make a new revision.
+- **First draft.** When the PRD closes, a background job proposes the screen inventory and the AI drafts revision 1 of each screen. No human turn is needed. The NGO chat of a screen opens with revision 1.
+- **Volunteer screen chat.** The volunteer and the AI. After revision 1, only this chat can make a new revision.
 - **NGO screen chat.** The NGO and the AI, one lasting chat per screen. It reads the current revision. It never makes a revision.
 - **Request.** Made by the AI from the NGO screen chat when the NGO asks for it, the same way Mark answer complete works in the PRD side chat. It is a question or a change request, anchored to the screen and the revision the NGO saw. States: Open, Answered, Accepted in revision N, Declined with a reason the NGO sees.
 - **Volunteer question.** The volunteer can still ask the NGO a question about a screen. It reuses the PRD question and side chat flow.
@@ -56,12 +57,12 @@ Recommendation: no, link per screen. Each screen lists the acceptance criteria i
 Recommendation: yes, as written text only. The request carries what to change and which acceptance criterion it touches. Nothing runs until the volunteer accepts it, and accepting starts a normal volunteer turn that makes the revision. This keeps the founder's rule that the NGO's AI never changes the screen, and it cuts the volunteer's work on small fixes.
 
 **D5. Does sign-off need the NGO's explicit OK.**
-Recommendation: no explicit OK. Sign-off is off while an NGO request on that screen is Open. The NGO can mark a screen "Looks right". Signing off without that mark shows a warning with Sign off anyway, the same pattern as Close PRD.
+Recommendation: no explicit OK. Sign-off is off while an NGO request on that screen is Open, and while a volunteer question to the NGO about that screen is unresolved (REQ-036 already blocks on the latter). The NGO can mark a screen "Looks right". Signing off without that mark shows a warning with Sign off anyway, the same pattern as Close PRD.
 
 **D6. How sign-off hands work to the proactive coordinator.**
-Recommendation: sign-off does two things in one transaction. It creates or updates the screen's one UI development item on the project's board (REQ-036 already says this), and it writes a "screen signed off" wake event to the coordinator's inbox. The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the item sits on the board.
+Recommendation: sign-off records the sign-off and two outbox events in one database transaction. One event creates or updates the screen's one UI development item on the project's board (REQ-036 already says this). The other is a "screen signed off" wake event for the coordinator's inbox. The board write runs from the outbox and retries until Linear accepts it, so a Linear failure never leaves a sign-off without its item or its wake. The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the item sits on the board.
 
-This follows REQ-036, which has both an item per sign-off and one planning package job after the last sign-off. The description of AI4DEV-250 (UI Design screen design) mentions only the job after the last sign-off. Unit 3 corrects that description.
+This follows REQ-036, which has both an item per sign-off and one planning package job after the last sign-off. REQ-036 also contradicts itself here: an acceptance criterion keeps the development tree empty until the planning package, and the UI item needs a PM requirement link before the package exists. The doc-sync in unit 3 settles both: the item per sign-off is the one exception to the empty tree, and it links to the kickoff-seeded PM requirement. The description of AI4DEV-250 (UI Design screen design) mentions only the job after the last sign-off. Unit 3 corrects that description.
 
 **D7. Drop turn ownership from the 2026-09-21 contract.**
 Recommendation: yes. Use the PRD workspace model: no turns, both humans work at the same time, each chat queues its own messages.
@@ -70,7 +71,7 @@ Recommendation: yes. Use the PRD workspace model: no turns, both humans work at 
 Recommendation: yes. Every screen has its NGO chat from the moment the screen has a first revision. This differs from the PRD workspace on purpose.
 
 **D9. Where the screens live and how the NGO sees them.**
-Recommendation: real code in the project repository, in a `screens/` folder, with sample data only, built with React, Tailwind and shadcn/ui. v0 imports any GitHub repository, so this keeps the handoff path open. Each revision builds a static preview that the platform stores and shows in a sandboxed frame, so no per-project server is needed. This is unproven and gets a spike (unit 2 below). The handoff target (Lovable, v0, or ai4good) is still open and can change this choice.
+Recommendation: real code in the project repository, in a `screens/` folder, with sample data only, built with React, Tailwind and shadcn/ui. v0 imports any GitHub repository, so this keeps the handoff path open. The PRD today makes Lovable mandatory (REQ-021) and has the NGO set up Lovable against the repository the platform creates. Lovable cannot import an existing repository (checked in its docs on 2026-10-25), so that PRD text already does not work, with or without screens in the repository. Each revision builds a static preview that the platform stores and shows in a sandboxed frame, so no per-project server is needed. This is unproven and gets a spike (unit 2 below). Choosing the handoff target changes REQ-021, and the choice can change this decision.
 
 ## Work, in order
 
@@ -81,7 +82,7 @@ Each unit ends in something a reviewer can check. Board item text follows the co
 3. **Screen design of the UI Design screen.** AI4DEV-250 (UI Design screen design), already on the board, In Progress with only a brief. The ui-design skill runs it: a Claude Design canvas in desktop and phone sizes, with volunteer and NGO personas. It ends by updating REQ-036 and `design/design-ui-contract.md` for D1 to D9 through doc-sync, and by writing the acceptance tests as pending stubs. Its description needs the decisions added.
 4. **Screen build.** AI4DEV-162 (UI Design screen build), already on the board. Real components on sample data.
 5. **Screen wiring, split into backend leaves.** The screen stages put the backend inside screen wiring, AI4DEV-163 (UI Design screen wiring). This backend is too large for one pull request, so AI4DEV-163 becomes a parent with these leaves, each its own pull request:
-   1. Screen inventory from the closed PRD: the AI proposes screens per journey with their acceptance criteria, and the volunteer edits the list.
+   1. Screen inventory and first drafts from the closed PRD: the AI proposes screens per journey with their acceptance criteria and drafts revision 1 of each, and the volunteer edits the list. When the PRD was closed with no technical scope, the inventory is empty: the volunteer adds screens by hand, or confirms that the project has no screens, which counts as the last sign-off for the planning package.
    2. Volunteer screen chat and revisions: a volunteer turn makes a commit in the project repository and a preview. Depends on unit 2.
    3. NGO screen chat and requests, reusing the PRD side chat pattern, including D4 proposals.
    4. Volunteer questions to the NGO about a screen, reusing the PRD question flow.
