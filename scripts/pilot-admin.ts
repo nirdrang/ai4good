@@ -4,7 +4,9 @@ const USAGE = 'usage: bun scripts/pilot-admin.ts "<organisation name>" <vet-evid
   + '  the JSON file holds organizationName, publicReferenceUrl, contactName, contactTitle, authorityAttestation, evidenceType, note,\n'
   + '  and for evidenceType emailed_registration_documents also registrationReceivedAt, registrationDocumentCount, registrationCopiesDeleted\n'
   + '       bun scripts/pilot-admin.ts credit "<organisation name>" <dollars> "<reason>"\n'
-  + '  grants the organisation a credit from ai4good, usable only as fuel inside ai4good';
+  + '  tops up the organisation\'s donation credit from ai4good, usable only as fuel inside ai4good\n'
+  + '       bun scripts/pilot-admin.ts allocate "<organisation name>" "<project title>" <dollars>\n'
+  + '  moves dollars from the donation credit into the project\'s credit; a leading - moves them back';
 
 function usage(): never {
   console.error(USAGE);
@@ -13,13 +15,15 @@ function usage(): never {
 
 type Command =
   | { kind: 'vet'; organizationName: string; evidencePath: string }
-  | { kind: 'credit'; organizationName: string; amountMicros: bigint; reason: string };
+  | { kind: 'credit'; organizationName: string; amountMicros: bigint; reason: string }
+  | { kind: 'allocate'; organizationName: string; projectTitle: string; amountMicros: bigint };
 
-function dollarsToMicros(text: string): bigint | null {
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+function dollarsToMicros(text: string, signed = false): bigint | null {
+  const match = (signed ? /^(-?)(\d+)(?:\.(\d{1,2}))?$/ : /^()(\d+)(?:\.(\d{1,2}))?$/).exec(text);
   if (!match) return null;
-  const micros = BigInt(match[1]) * 1_000_000n + BigInt((match[2] ?? '').padEnd(2, '0')) * 10_000n;
-  return micros > 0n ? micros : null;
+  const micros = BigInt(match[2]) * 1_000_000n + BigInt((match[3] ?? '').padEnd(2, '0')) * 10_000n;
+  if (micros === 0n) return null;
+  return match[1] === '-' ? -micros : micros;
 }
 
 function microsToDollars(micros: bigint): string {
@@ -38,6 +42,15 @@ function parseCommand(args: string[]): Command {
       usage();
     }
     return { kind: 'credit', organizationName: args[1], amountMicros, reason: args[3] };
+  }
+  if (args[0] === 'allocate' && args.length !== 2) {
+    if (args.length !== 4 || !args[1].trim() || !args[2].trim()) usage();
+    const amountMicros = dollarsToMicros(args[3], true);
+    if (amountMicros === null) {
+      console.error(`the amount must be dollars other than zero, like 5, 12.50 or -2; got ${JSON.stringify(args[3])}`);
+      usage();
+    }
+    return { kind: 'allocate', organizationName: args[1], projectTitle: args[2], amountMicros };
   }
   if (args.length !== 2 || !args[0].trim() || !args[1].trim()) usage();
   return { kind: 'vet', organizationName: args[0], evidencePath: args[1] };
@@ -114,7 +127,24 @@ try {
     const result = (typeof row.result === 'string' ? JSON.parse(row.result) : row.result) as Record<string, unknown>;
     console.log(`credit entry: ${result.entry_id}`);
     console.log(`credit granted: ${microsToDollars(command.amountMicros)}`);
-    console.log(`balance now: ${microsToDollars(BigInt(String(result.balance_micros)))}`);
+    console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
+  } else if (command.kind === 'allocate') {
+    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${command.projectTitle}`;
+    if (projects.length === 0) throw new Error(`no project of this organisation is titled ${JSON.stringify(command.projectTitle)}`);
+    if (projects.length > 1) {
+      const ids = projects.map((row: { id: string }) => row.id).join(', ');
+      throw new Error(`${projects.length} projects of this organisation are titled ${JSON.stringify(command.projectTitle)}: ${ids}`);
+    }
+    const projectId = String(projects[0].id);
+    console.log(`project: ${projectId}`);
+    const [row] = await sql`select public.allocate_project_credit(
+      ${accountId}::uuid, ${projectId}::uuid, ${command.amountMicros.toString()}::bigint
+    ) as result`;
+    const result = (typeof row.result === 'string' ? JSON.parse(row.result) : row.result) as Record<string, unknown>;
+    console.log(`allocation entry: ${result.entry_id}`);
+    console.log(`moved: ${microsToDollars(command.amountMicros)}`);
+    console.log(`project credit now: ${microsToDollars(BigInt(String(result.project_credit_micros)))}`);
+    console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
   } else {
     const [standing] = await sql`select vetted from public.org_vetting where org_id = ${organizationId}::uuid`;
     if (standing?.vetted === true) {
