@@ -120,7 +120,7 @@ Keep these values visible together in one Discovery usage card (revision 12). On
 | Next reply | Free · 1 turn | Free applies when daily capacity remains. |
 | Reset | Resets at 03:00 in your time zone | Convert 00:00 UTC to the viewer's actual local time. |
 
-If free capacity is exhausted, show **Paid · actual usage in USD** before Send.
+If free capacity is exhausted, the usage line says "Using fuel" with the fuel left; Send never names a price [founder 2026-12-10: no price per reply].
 Show the paid reservation or turn spending limit where the NGO can inspect it.
 If a concurrent request changes the displayed funding mode, refresh that mode before accepting a newly paid submission.
 A submission labeled Free cannot silently become Paid.
@@ -129,10 +129,9 @@ The **Buy fuel** action uses the existing project checkout, acknowledgment, and 
 There is no separate paid-credit SKU. A $10.00 example is a remaining balance, not a new minimum purchase.
 Buying fuel does not replenish daily turns.
 
-After a paid reply, show AI usage, the platform fee, and the total debit in USD.
-For example: $0.040 AI usage + $0.006 platform fee = $0.046 total.
+A paid reply carries no cost line [founder 2026-12-10: no price per reply]; Reply limits shows the fuel used today when it is known.
 Keep fractional cents in storage. Small charges must not appear as free because of display rounding.
-If final usage is missing, show **Usage pending** and retain the relevant reservation.
+If final usage is missing, retain the relevant reservation.
 
 ## Gauge behavior
 
