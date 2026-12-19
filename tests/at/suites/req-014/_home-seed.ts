@@ -11,8 +11,8 @@ import {
 } from "../../../../design/astra/src/volunteer-home-fixture-data.ts";
 import type { VolunteerHomeScenario } from "../../../../design/astra/src/volunteer-home-givens.ts";
 
-export type HomeSut = {
-  needs: NeedsSut & { organizations: { provisionPlatformAdmin(email: string): Promise<unknown> } };
+export type HomeSut = NeedsSut & {
+  organizations: { provisionPlatformAdmin(email: string): Promise<unknown> };
 };
 
 export type HomeSeed = { session: unknown; volunteerId: string; projectId: string | null };
@@ -21,8 +21,8 @@ const CAUSE_LABELS: Record<string, string> = { food: "food security", education:
 
 async function seedProject(stack: Stack, sut: HomeSut, email: (tag: string) => string) {
   const ngoEmail = email("home-ngo");
-  const ngo = await sut.needs.provisionNgo(ngoEmail, { emailVerified: true });
-  const started = await sut.needs.startNeed(ngo.session, {
+  const ngo = await sut.provisionNgo(ngoEmail, { emailVerified: true });
+  const started = await sut.startNeed(ngo.session, {
     organizationId: ngo.organizationId,
     title: PROJECT_TITLE,
     description: INVITATION.summary,
@@ -63,7 +63,7 @@ export async function seedHome(
   scenario: VolunteerHomeScenario,
 ): Promise<HomeSeed> {
   const volunteerEmail = email("home-volunteer");
-  const volunteer = await sut.needs.provisionVolunteer(volunteerEmail);
+  const volunteer = await sut.provisionVolunteer(volunteerEmail);
   const volunteerId = volunteer.accountId;
   const sql = sqlClient(stack);
   try {
@@ -92,7 +92,7 @@ export async function seedHome(
   if (scenario !== "new" && scenario !== "profile") {
     projectId = await seedProject(stack, sut, email);
     const adminEmail = email("home-admin");
-    await sut.needs.organizations.provisionPlatformAdmin(adminEmail);
+    await sut.organizations.provisionPlatformAdmin(adminEmail);
     const made = await functionPost(
       stack,
       "match-volunteer",
