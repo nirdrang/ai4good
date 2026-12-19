@@ -82,7 +82,7 @@ The URL and the view after each move, the HTTP answers in steps 2 and 5, the
 
 - "Recent GitHub activity" shows the importer's `contribution_summary` sentence as it is, for
   example "1 public GitHub activity in the last 30 days".
-- The PRD workspace does not call `prd-answers-read` yet, so reading the answers there does not
-  clear the home's count.
+- Reading an answer in the PRD workspace's answer review marks it read; opening the workspace
+  from the home does not.
 - The acceptance suite's integration tier drives the same route
   (`tests/at/suites/req-014/_screen.ts`, AT-014.08 to .16).

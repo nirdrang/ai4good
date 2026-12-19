@@ -116,10 +116,11 @@ try {
   await shot('03-desktop-questions');
   pass('with the PRD open: the repository link, "2 new answers you have not read · 2 questions still waiting", the oldest waiting question and the unread badge');
 
+  const questionIds = query(`select id from public.prd_questions where project_id = '${project}'::uuid and status = 'complete'`).map((row) => row.id);
   const marks = {
-    ngoAdmin: await call('prd-answers-read', ngoToken, { projectId: project }),
-    volunteer: await call('prd-answers-read', volunteerToken, { projectId: project }),
-    again: await call('prd-answers-read', volunteerToken, { projectId: project }),
+    ngoAdmin: await call('prd-answers-read', ngoToken, { projectId: project, questionIds }),
+    volunteer: await call('prd-answers-read', volunteerToken, { projectId: project, questionIds }),
+    again: await call('prd-answers-read', volunteerToken, { projectId: project, questionIds }),
   };
   assert.equal(marks.ngoAdmin.status, 403);
   assert.equal(marks.ngoAdmin.body.kind, 'refused');
