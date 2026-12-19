@@ -1,5 +1,5 @@
 create type public.work_state as enum ('working', 'waiting', 'idle', 'done');
-create type public.work_party as enum ('ngo', 'volunteer', 'fuel');
+create type public.work_party as enum ('ngo', 'volunteer', 'credit');
 
 create table public.work_state_changes (
   id bigint generated always as identity primary key,

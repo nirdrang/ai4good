@@ -5,7 +5,7 @@ import { atTest, AtPending } from "./_bind.ts";
 
 type Sql = ReturnType<typeof sqlClient>;
 type State = "working" | "waiting" | "idle" | "done";
-type Party = "ngo" | "volunteer" | "fuel";
+type Party = "ngo" | "volunteer" | "credit";
 type Cadence = {
   counts: Record<State, number>;
   changes: { current: number; prior: number };
@@ -103,7 +103,7 @@ atTest("AT-010.33", "work states are recorded once per change and cadence reads 
       expect(first.oldestWaiting?.waitingOn).toBe("ngo");
       expect(instant(first.oldestWaiting?.since)).toBe(Date.parse(before(30)));
 
-      expect(await record(sql, projectId, "f", "waiting", "fuel", before(2))).toBe(true);
+      expect(await record(sql, projectId, "f", "waiting", "credit", before(2))).toBe(true);
       const second = await cadence(sql, projectId);
       expect(second.counts).toEqual({ working: 2, waiting: 2, idle: 1, done: 2 });
       expect(second.oldestWaiting?.itemKey, "the older wait stays the oldest").toBe("b");
@@ -114,7 +114,7 @@ atTest("AT-010.33", "work states are recorded once per change and cadence reads 
       expect(third.changes).toEqual({ current: 7, prior: 1 });
       expect(instant(third.lastChangeAt)).toBe(Date.parse(before(1)));
       expect(third.oldestWaiting?.itemKey).toBe("f");
-      expect(third.oldestWaiting?.waitingOn).toBe("fuel");
+      expect(third.oldestWaiting?.waitingOn).toBe("credit");
       expect(instant(third.oldestWaiting?.since)).toBe(Date.parse(before(2)));
     } finally {
       await sql.close();
