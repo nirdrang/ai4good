@@ -216,7 +216,6 @@ function DiscoveryRoutes({
   port,
   draftKey,
   navigate,
-  onBuyFuel,
   showLimits,
   showPreview,
 }: {
@@ -224,7 +223,6 @@ function DiscoveryRoutes({
   port: DiscoveryPort;
   draftKey: string;
   navigate: (next: Route) => void;
-  onBuyFuel: () => void;
   showLimits: { route: Route; nonce: number } | null;
   showPreview: boolean;
 }) {
@@ -242,7 +240,6 @@ function DiscoveryRoutes({
           showLimits={showLimits?.route === "discovery" ? showLimits.nonce : null}
           draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
-          onBuyFuel={onBuyFuel}
         />
       </div>
       {route === "discovery-review" ? (
@@ -253,7 +250,6 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
-          onBuyFuel={onBuyFuel}
           showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
           showPreview={showPreview}
         />
@@ -622,7 +618,6 @@ function Workspace() {
               port={discoveryPort}
               draftKey={`discovery-draft:${selection.scenario}`}
               navigate={navigate}
-              onBuyFuel={() => navigate("funding")}
               showLimits={limitsRequest}
               showPreview={previewRequest}
             />

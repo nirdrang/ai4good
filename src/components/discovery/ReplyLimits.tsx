@@ -126,11 +126,11 @@ export function AccountLimits({ left, onOpen }: { left: number; onOpen(): void }
   );
 }
 
-function LimitsBody({ usage, onBuyFuel }: { usage: DiscoveryUsage; onBuyFuel?: () => void }) {
+function LimitsBody({ usage }: { usage: DiscoveryUsage }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <p className="m-0 text-xl font-semibold">{TEXT.limitsHeadline(usage.dailyLeft)}</p>
-      <UsageCard usage={usage} onBuyFuel={onBuyFuel} />
+      <UsageCard usage={usage} />
       {TEXT.limitsRules.map((rule) => (
         <p key={rule} className="m-0 text-sm text-muted-foreground">
           {rule}
@@ -143,12 +143,10 @@ function LimitsBody({ usage, onBuyFuel }: { usage: DiscoveryUsage; onBuyFuel?: (
 export function LimitsSide({
   usage,
   back,
-  onBuyFuel,
   onClose,
 }: {
   usage: DiscoveryUsage;
   back: string;
-  onBuyFuel?: () => void;
   onClose(): void;
 }) {
   return (
@@ -163,7 +161,7 @@ export function LimitsSide({
           {back}
         </Button>
       </div>
-      <LimitsBody usage={usage} onBuyFuel={onBuyFuel} />
+      <LimitsBody usage={usage} />
     </section>
   );
 }
@@ -171,12 +169,10 @@ export function LimitsSide({
 export function LimitsDialog({
   usage,
   back,
-  onBuyFuel,
   onClose,
 }: {
   usage: DiscoveryUsage;
   back: string;
-  onBuyFuel?: () => void;
   onClose(): void;
 }) {
   return (
@@ -193,7 +189,7 @@ export function LimitsDialog({
           <DialogTitle className="text-base">{SCREEN.limitsFull.name}</DialogTitle>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <LimitsBody usage={usage} onBuyFuel={onBuyFuel} />
+          <LimitsBody usage={usage} />
         </div>
       </DialogContent>
     </Dialog>

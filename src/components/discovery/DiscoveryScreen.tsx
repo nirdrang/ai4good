@@ -40,7 +40,6 @@ function ProjectScreen({
   port,
   account,
   onOpenReview,
-  onBuyFuel,
   active = true,
   returnFocus = null,
   showLimits = null,
@@ -49,7 +48,6 @@ function ProjectScreen({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
   active?: boolean;
   returnFocus?: { questionId: string; nonce: number } | null;
   showLimits?: number | null;
@@ -82,7 +80,6 @@ function ProjectScreen({
       account={account}
       initial={loaded}
       onOpenReview={onOpenReview}
-      onBuyFuel={onBuyFuel}
       active={active}
       returnFocus={returnFocus}
       showLimits={showLimits}
@@ -107,7 +104,6 @@ function Loaded({
   account,
   initial,
   onOpenReview,
-  onBuyFuel,
   active,
   returnFocus,
   showLimits,
@@ -117,7 +113,6 @@ function Loaded({
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
   active: boolean;
   returnFocus: { questionId: string; nonce: number } | null;
   showLimits: number | null;
@@ -396,7 +391,7 @@ function Loaded({
             {showFile ? (
               fileOverlay
             ) : discovery.panel?.kind === "limits" ? (
-              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -434,7 +429,7 @@ function Loaded({
         />
       ) : null}
       {phone && discovery.panel?.kind === "limits" ? (
-        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog

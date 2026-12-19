@@ -1,5 +1,4 @@
 import type { DiscoveryUsage } from "@/lib/discovery-stream";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { SCREEN, TEXT } from "./a11y";
 import { resetClock, usageView, type UsageTone } from "./model";
@@ -16,15 +15,8 @@ function fillWidth(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10}%`;
 }
 
-export function UsageCard({
-  usage,
-  onBuyFuel,
-}: {
-  usage: DiscoveryUsage;
-  onBuyFuel?: () => void;
-}) {
+export function UsageCard({ usage }: { usage: DiscoveryUsage }) {
   const view = usageView(usage, usage.nextResetAt ? resetClock(usage.nextResetAt) : "");
-  const showBuyFuel = usage.nextReply !== "free";
   return (
     <section role={SCREEN.usage.role} aria-label={SCREEN.usage.name} className="min-w-0 max-w-full shrink-0">
       <Card>
@@ -58,14 +50,6 @@ export function UsageCard({
             </p>
           )}
           <p className="m-0 text-sm text-muted-foreground">{view.footer}</p>
-          {showBuyFuel ? (
-            <div className="flex flex-col items-start gap-1">
-              <Button type="button" variant="outline" className="h-auto min-h-11" onClick={onBuyFuel}>
-                {TEXT.buyFuel}
-              </Button>
-              <p className="m-0 text-sm text-muted-foreground">{TEXT.buyFuelNote}</p>
-            </div>
-          ) : null}
         </CardContent>
       </Card>
     </section>
