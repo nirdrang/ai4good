@@ -529,15 +529,23 @@ export function InvitationView(props: ViewProps) {
         <p className="text-[15px] leading-[22px] text-foreground/80">
           <span data-testid={testIds.ngoName} className="font-semibold text-foreground">
             {invitation.ngoName}
-          </span>{" "}
-          · {invitation.ngoPlace} ·{" "}
-          <span className="font-semibold text-funds-ok">Vetted by ai4good</span>
+          </span>
+          {invitation.ngoPlace === "" ? null : ` · ${invitation.ngoPlace}`}
+          {invitation.ngoVetted ? (
+            <>
+              {" · "}
+              <span className="font-semibold text-funds-ok">Vetted by ai4good</span>
+            </>
+          ) : null}
         </p>
       </div>
       {match.kind === "invited" ? (
         <p data-testid={testIds.invitationIntro} className="text-base leading-6">
-          The ai4good team invites you to build this project. You marked interest on{" "}
-          {formatDate(invitation.interestOn)}. Read the brief, then accept or decline{" "}
+          The ai4good team invites you to build this project.{" "}
+          {invitation.interestOn === null
+            ? null
+            : `You marked interest on ${formatDate(invitation.interestOn)}. `}
+          Read the brief, then accept or decline{" "}
           <span data-testid={testIds.invitationAnswerBy} className="font-semibold">
             by {formatDate(invitation.answerBy)}
           </span>

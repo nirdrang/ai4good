@@ -19,7 +19,8 @@ import {
 
 import type { FileRow } from './discovery-files.ts';
 import { requireEnv } from './env.ts';
-import { githubConfig } from './github/app.ts';
+import { githubApp, githubConfig, type GithubApp } from './github/app.ts';
+import { readPublicGithubStats, type PublicGithubStatsResult } from './github/public-stats.ts';
 import { githubRepo } from './github/repo.ts';
 import { publishCloseTag, syncRepo } from './prd/git.ts';
 import { prdRelayDeps, type PrdRelayDeps } from './prd/relay.ts';
@@ -208,6 +209,10 @@ export function readMatchLog(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('match_log', { p_account_id: accountId });
 }
 
+export function readVolunteerInvitation(accountId: string, matchId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId });
+}
+
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('account_status', { p_account_id: accountId });
 }
@@ -263,6 +268,29 @@ export async function publishPrdCloseTag(projectId: string): Promise<void> {
   if (!published.ok) console.error(`prd close tag: ${published.reason}`);
 }
 
+let statsApp: GithubApp | null | undefined;
+
+function githubStatsApp(): GithubApp | null {
+  if (statsApp !== undefined) return statsApp;
+  const configured = githubConfig({
+    PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
+    GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
+    GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
+    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
+  });
+  statsApp = configured.ok ? githubApp(configured.config) : null;
+  return statsApp;
+}
+
+export async function readLinkedGithubStats(handle: string): Promise<PublicGithubStatsResult> {
+  const apiBase = Deno.env.get('GITHUB_API_URL')?.trim();
+  if (apiBase) return readPublicGithubStats({ handle, fetch, token: null, apiBase });
+  const app = githubStatsApp();
+  const minted = app ? await app.installationToken(fetch) : null;
+  const token = minted?.ok ? minted.token : null;
+  return readPublicGithubStats({ handle, fetch, token, apiBase: 'https://api.github.com' });
+}
+
 function settledRefusal(value: unknown): string | null {
   if (!isRecord(value) || value.ok !== false || typeof value.kind !== 'string' || typeof value.reason !== 'string') return null;
   return JSON.stringify({ kind: value.kind, reason: value.reason });
@@ -283,6 +311,14 @@ export function discoveryFileWorker() {
       method: 'POST', headers: { ...headers, 'content-type': file.type }, body: file,
     }),
     removeUpload: (projectId: string, fileId: string) => fetch(objectUrl(projectId, fileId), { method: 'DELETE', headers }),
+    sign: async (projectId: string, fileId: string, expiresInSeconds: number): Promise<string> => {
+      const response = await fetch(`${requireEnv('SUPABASE_URL')}/storage/v1/object/sign/discovery-files/${projectId}/${fileId}`, {
+        method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ expiresIn: expiresInSeconds }),
+      });
+      if (!response.ok) throw new Error(`signing the stored file answered ${response.status}`);
+      const { signedURL } = await response.json() as { signedURL: string };
+      return `/storage/v1${signedURL}`;
+    },
     startRead: (row: FileRow) => fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/discovery-file-read`, {
       method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(row),
     }).then((response) => response.body?.cancel()),

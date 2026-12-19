@@ -67,6 +67,7 @@ export const INVITATION: Invitation = {
   ngoName: "Harbor Community Kitchen",
   ngoShortName: "kitchen",
   ngoPlace: "London, United Kingdom",
+  ngoVetted: true,
   interestOn: "2026-12-03",
   answerBy: addDays(INVITED_ON, ANSWER_DAYS),
   brief: {

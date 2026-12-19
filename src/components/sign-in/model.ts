@@ -3,11 +3,15 @@ import { ACKNOWLEDGMENT_IDENTITY_COPY } from "../../../supabase/functions/_share
 export type AccountType = "ngo" | "volunteer";
 export type Provider = "google" | "github";
 
-export type GithubProfile = {
-  handle: string;
+export type GithubStats = {
   languages: string[];
   repositories: number;
-  contributions: number;
+  contributions: string;
+};
+
+export type GithubProfile = {
+  handle: string;
+  stats: GithubStats | null;
 };
 
 export type Account = {

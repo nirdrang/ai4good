@@ -10,8 +10,10 @@ export default defineConfig({
   },
   test: {
     include: ['suites/**/*.test.ts', 'harness/**/*.selftest.ts'],
+    globalSetup: ['harness/github-fixture.ts'],
     environment: 'node',
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    fileParallelism: process.env.AT_TIER !== 'integration',
   },
 });

@@ -1,6 +1,5 @@
 import { atTest, AtPending } from './_bind.ts';
 
-atTest('AT-007.01', 'GitHub profile import is public only', async () => { throw new AtPending('AT-007.01', 'sut-missing', 'The volunteer profile import from GitHub has not landed.'); });
 atTest('AT-007.03', 'dashboard shows the GitHub handle and open candidacies only', async () => { throw new AtPending('AT-007.03', 'sut-missing', 'The volunteer dashboard has not landed.'); });
 atTest('AT-007.04', 'marking interest records a candidacy', async () => { throw new AtPending('AT-007.04', 'sut-missing', 'Volunteer candidacy has not landed.'); });
 atTest('AT-007.05', 'candidacies never reach the NGO', async () => { throw new AtPending('AT-007.05', 'sut-missing', 'Volunteer candidacy has not landed.'); });

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as InvitationsMatchIdRouteImport } from './routes/invitations/$matchId'
 import { Route as ProjectsOrganizationIdRouteImport } from './routes/projects/$organizationId'
 import { Route as DiscoveryOrganizationIdProjectIdRouteImport } from './routes/discovery/$organizationId.$projectId'
 import { Route as PrdOrganizationIdProjectIdRouteImport } from './routes/prd/$organizationId.$projectId'
@@ -29,6 +30,11 @@ const HomeRoute = HomeRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitationsMatchIdRoute = InvitationsMatchIdRouteImport.update({
+  id: '/invitations/$matchId',
+  path: '/invitations/$matchId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsOrganizationIdRoute = ProjectsOrganizationIdRouteImport.update({
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
@@ -70,6 +78,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/home': typeof HomeRoute
   '/sign-in': typeof SignInRoute
+  '/invitations/$matchId': typeof InvitationsMatchIdRoute
   '/projects/$organizationId': typeof ProjectsOrganizationIdRoute
   '/discovery/$organizationId/$projectId': typeof DiscoveryOrganizationIdProjectIdRoute
   '/prd/$organizationId/$projectId': typeof PrdOrganizationIdProjectIdRoute
@@ -80,6 +89,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
@@ -96,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/home'
     | '/sign-in'
+    | '/invitations/$matchId'
     | '/projects/$organizationId'
     | '/discovery/$organizationId/$projectId'
     | '/prd/$organizationId/$projectId'
@@ -105,6 +117,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HomeRoute: typeof HomeRoute
   SignInRoute: typeof SignInRoute
+  InvitationsMatchIdRoute: typeof InvitationsMatchIdRoute
   ProjectsOrganizationIdRoute: typeof ProjectsOrganizationIdRoute
   DiscoveryOrganizationIdProjectIdRoute: typeof DiscoveryOrganizationIdProjectIdRoute
   PrdOrganizationIdProjectIdRoute: typeof PrdOrganizationIdProjectIdRoute
@@ -131,6 +144,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitations/$matchId': {
+      id: '/invitations/$matchId'
+      path: '/invitations/$matchId'
+      fullPath: '/invitations/$matchId'
+      preLoaderRoute: typeof InvitationsMatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$organizationId': {
@@ -161,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HomeRoute: HomeRoute,
   SignInRoute: SignInRoute,
+  InvitationsMatchIdRoute: InvitationsMatchIdRoute,
   ProjectsOrganizationIdRoute: ProjectsOrganizationIdRoute,
   DiscoveryOrganizationIdProjectIdRoute: DiscoveryOrganizationIdProjectIdRoute,
   PrdOrganizationIdProjectIdRoute: PrdOrganizationIdProjectIdRoute,

@@ -1,7 +1,7 @@
+import { FILE_LINK_LIFETIME_SECONDS } from '../_shared/discovery-files.ts';
 import { TENANT_NOT_FOUND, TENANT_READ_FAILED } from '../_shared/tenant-reads.ts';
 import {
   callerReads,
-  CORS_HEADERS,
   discoveryFileWorker,
   edgeHandler,
   json,
@@ -31,14 +31,7 @@ Deno.serve(edgeHandler('project-file', async (request: Request): Promise<Respons
   const file = read.value;
   if (file === null) return json(TENANT_NOT_FOUND.body, TENANT_NOT_FOUND.status);
 
-  const stored = await discoveryFileWorker().download(file.project_id, file.id);
-  if (!stored.ok) throw new Error(`the stored file answered ${stored.status}`);
-  return new Response(stored.body, {
-    status: 200,
-    headers: {
-      ...CORS_HEADERS,
-      'content-type': file.media_type,
-      'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
-    },
-  });
+  const expiresAt = new Date(Date.now() + FILE_LINK_LIFETIME_SECONDS * 1000).toISOString();
+  const signed = await discoveryFileWorker().sign(file.project_id, file.id, FILE_LINK_LIFETIME_SECONDS);
+  return json({ ok: true, url: `${signed}&download=${encodeURIComponent(file.name)}`, expiresAt }, 200);
 }));
