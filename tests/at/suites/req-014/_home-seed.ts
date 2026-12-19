@@ -1,9 +1,12 @@
 import { authPost, functionPost, sqlClient, type Stack } from "../../harness/live-stack.ts";
+import { testOpening } from "../../harness/discovery-topic-plan.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
 import { bearer, PASSWORD } from "../req-007/_match.ts";
 import {
   INVITATION,
+  NEWER_WAITING,
   NGO_NAME,
+  OLDEST_WAITING,
   PROJECT_TITLE,
   REPO_URL,
   VOLUNTEER,
@@ -15,7 +18,17 @@ export type HomeSut = NeedsSut & {
   organizations: { provisionPlatformAdmin(email: string): Promise<unknown> };
 };
 
-export type HomeSeed = { session: unknown; volunteerId: string; projectId: string | null };
+export type HomeSeed = {
+  session: unknown;
+  volunteerId: string;
+  projectId: string | null;
+  organizationId: string | null;
+  matchId: string | null;
+  matchedOn: string | null;
+  answerBy: string | null;
+};
+
+const SHA = "0".repeat(40);
 
 const CAUSE_LABELS: Record<string, string> = { food: "food security", education: "education" };
 
@@ -34,7 +47,7 @@ async function seedProject(stack: Stack, sut: HomeSut, email: (tag: string) => s
   try {
     await sql`update public.organizations set name = ${NGO_NAME} where id = ${ngo.organizationId}::uuid`;
     await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-      values (${projectId}::uuid, 1, '{}'::jsonb, ${ngo.accountId}::uuid)`;
+      values (${projectId}::uuid, 1, ${JSON.stringify(testOpening(INVITATION.summary).document)}::text::jsonb, ${ngo.accountId}::uuid)`;
     await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
       values (${projectId}::uuid, 1, ${ngo.accountId}::uuid, 'Dana Okonkwo', clock_timestamp(), '[]'::jsonb)`;
     const contract = {
@@ -57,7 +70,61 @@ async function seedProject(stack: Stack, sut: HomeSut, email: (tag: string) => s
   } finally {
     await sql.close();
   }
-  return projectId;
+  return { projectId, organizationId: ngo.organizationId };
+}
+
+async function seedQuestions(stack: Stack, projectId: string, volunteerId: string) {
+  const sql = sqlClient(stack);
+  try {
+    const [section] =
+      (await sql`insert into public.prd_sections (project_id, stable_key, title, ordinal, required, state, file_path)
+      values (${projectId}::uuid, 'shifts', 'Shifts', 1, true, 'open', 'shifts.md') returning id`) as {
+        id: string;
+      }[];
+    const [chat] = (await sql`insert into public.prd_chats (project_id, kind)
+      values (${projectId}::uuid, 'main') returning id`) as { id: string }[];
+    let ordinal = 0;
+    const message = async (actor: "ai" | "dev" | "ngo", text: string, at: string) => {
+      ordinal += 1;
+      const [row] =
+        (await sql`insert into public.prd_messages (project_id, chat_id, ordinal, actor_kind, actor_name, actor_id, parts, created_at)
+        values (${projectId}::uuid, ${chat!.id}::uuid, ${ordinal}, ${actor}, ${actor}, ${actor === "dev" ? volunteerId : null},
+          ${JSON.stringify([{ type: "text", text }])}::text::jsonb, ${at}::timestamptz) returning id`) as {
+          id: string;
+        }[];
+      return row!.id;
+    };
+    await message("dev", "Let us start with the shifts.", "2026-12-08T12:00:00Z");
+    const questions: { text: string; askedAt: string; answer: string | null }[] = [
+      {
+        text: "How many volunteers come on a weekday?",
+        askedAt: "2026-12-08T12:00:00Z",
+        answer: "About 12.",
+      },
+      {
+        text: "Who sends the shift reminders today?",
+        askedAt: "2026-12-08T13:00:00Z",
+        answer: "The coordinator, by text.",
+      },
+      { text: OLDEST_WAITING.text, askedAt: `${OLDEST_WAITING.askedOn}T12:00:00Z`, answer: null },
+      { text: NEWER_WAITING.text, askedAt: `${NEWER_WAITING.askedOn}T12:00:00Z`, answer: null },
+    ];
+    for (const question of questions) {
+      const intro = await message("ai", question.text, question.askedAt);
+      const [row] =
+        (await sql`insert into public.prd_questions (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message)
+        values (${projectId}::uuid, ${section!.id}::uuid, 'ngo', ${question.answer === null ? "posted" : "complete"}, ${question.text},
+          'The volunteer needs it to write the topic.', array['Yes', 'No']::text[], false, ${intro}::uuid) returning id`) as {
+          id: string;
+        }[];
+      if (question.answer === null) continue;
+      const said = await message("ngo", question.answer, question.askedAt);
+      await sql`insert into public.prd_answers (project_id, question_id, version, body, message_id)
+        values (${projectId}::uuid, ${row!.id}::uuid, 1, ${question.answer}, ${said}::uuid)`;
+    }
+  } finally {
+    await sql.close();
+  }
 }
 
 export async function seedHome(
@@ -69,6 +136,7 @@ export async function seedHome(
   const volunteerEmail = email("home-volunteer");
   const volunteer = await sut.provisionVolunteer(volunteerEmail);
   const volunteerId = volunteer.accountId;
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const sql = sqlClient(stack);
   try {
     await sql`update auth.users set email = 'retired-' || id || '@example.org' where email = ${VOLUNTEER.email}`;
@@ -83,7 +151,8 @@ export async function seedHome(
         top_languages = ${profile.github.topLanguages}::text[],
         skills = ${profile.skills}::text[],
         availability_hours_per_week = ${profile.hours},
-        bio = ${profile.bio}
+        bio = ${profile.bio},
+        time_zone = ${timeZone}
       where account_id = ${volunteerId}::uuid`;
     for (const cause of profile.causes)
       await sql`insert into public.volunteer_profile_causes (account_id, label)
@@ -93,8 +162,12 @@ export async function seedHome(
   }
 
   let projectId: string | null = null;
+  let organizationId: string | null = null;
+  let matchId: string | null = null;
+  let matchedOn: string | null = null;
+  let answerBy: string | null = null;
   if (scenario !== "new" && scenario !== "profile") {
-    projectId = await seedProject(stack, sut, email);
+    ({ projectId, organizationId } = await seedProject(stack, sut, email));
     const adminEmail = email("home-admin");
     await sut.organizations.provisionPlatformAdmin(adminEmail);
     const made = await functionPost(
@@ -105,7 +178,21 @@ export async function seedHome(
     );
     if (made.status !== 200)
       throw new Error(`match-volunteer answered ${made.status}: ${JSON.stringify(made.json)}`);
-    const matchId = String(made.json.matchId);
+    matchId = String(made.json.matchId);
+    const dated = sqlClient(stack);
+    try {
+      const [row] =
+        (await dated`select to_char(created_at at time zone ${timeZone}, 'YYYY-MM-DD') as matched_on,
+          to_char(answer_by at time zone ${timeZone}, 'YYYY-MM-DD') as answer_by
+        from public.volunteer_matches where id = ${matchId}::uuid`) as {
+          matched_on: string;
+          answer_by: string;
+        }[];
+      matchedOn = row!.matched_on;
+      answerBy = row!.answer_by;
+    } finally {
+      await dated.close();
+    }
     const volunteerBearer = await bearer(stack, VOLUNTEER.email);
     const answer =
       scenario === "declined"
@@ -125,9 +212,13 @@ export async function seedHome(
         await sql2`insert into public.prd_records (project_id, discovery_revision, state, current_revision, snapshot_sequence, closed_revision, repo_name, repo_url)
           values (${projectId}::uuid, 1, ${closed ? "closed" : "open"}, 1, 0, ${closed ? 1 : null},
             'harbor-volunteer-scheduling', ${scenario === "accepted" ? null : REPO_URL})`;
+        if (closed)
+          await sql2`insert into public.prd_revisions (project_id, revision, discovery_revision, manifest, commit_sha, created_at)
+            values (${projectId}::uuid, 1, 1, '{}'::jsonb, ${SHA}, now() - interval '3 days')`;
       } finally {
         await sql2.close();
       }
+      if (scenario === "prd") await seedQuestions(stack, projectId, volunteerId);
     }
   }
 
@@ -137,5 +228,13 @@ export async function seedHome(
   });
   if (typeof login.json.access_token !== "string")
     throw new Error(`signing the volunteer in answered ${login.status}`);
-  return { session: login.json, volunteerId, projectId };
+  return {
+    session: login.json,
+    volunteerId,
+    projectId,
+    organizationId,
+    matchId,
+    matchedOn,
+    answerBy,
+  };
 }
