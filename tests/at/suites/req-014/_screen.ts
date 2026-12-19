@@ -263,19 +263,7 @@ export class HomePage {
       await this.page.click(id(PLACEHOLDER.readAnswers));
       return null;
     }
-    const view: LocatorStep = { testId: "prd-ngo-question-view" };
-    if (this.phone) {
-      await this.shows([{ testId: "phone-tab-questions" }], "the workspace opens", 30_000);
-      await this.page.click([{ testId: "phone-tab-questions" }]);
-    }
-    await this.shows([view], "the workspace lists the answered questions", 30_000);
-    const answered = await this.page.count([view]);
-    for (let at = 0; at < answered; at += 1) {
-      await this.page.click([{ ...view, position: at }]);
-      await this.shows([{ testId: "prd-answer-review" }], `the workspace shows answer ${at + 1}`);
-      await this.page.click([{ role: "button", name: "All questions" }]);
-      await this.shows([view], "the workspace lists the questions again");
-    }
+    const answered = await this.showEachAnswer();
     const sql = sqlClient(this.live.stack);
     try {
       return await eventually(
@@ -292,6 +280,49 @@ export class HomePage {
       );
     } finally {
       await sql.close();
+    }
+  }
+
+  private async showEachAnswer(): Promise<number> {
+    const view: LocatorStep = { testId: "prd-ngo-question-view" };
+    if (this.phone) {
+      await this.shows([{ testId: "phone-tab-questions" }], "the workspace opens", 30_000);
+      await this.page.click([{ testId: "phone-tab-questions" }]);
+    }
+    await this.shows([view], "the workspace lists the answered questions", 30_000);
+    const answered = await this.page.count([view]);
+    for (let at = 0; at < answered; at += 1) {
+      await this.page.click([{ ...view, position: at }]);
+      await this.shows([{ testId: "prd-answer-review" }], `the workspace shows answer ${at + 1}`);
+      await this.page.click([{ role: "button", name: "All questions" }]);
+      await this.shows([view], "the workspace lists the questions again");
+    }
+    return answered;
+  }
+
+  async readAnswersAndGoBackAtOnce(): Promise<void> {
+    const live = this.live!;
+    const sql = sqlClient(live.stack);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let locked = () => {};
+    const taken = new Promise<void>((resolve) => (locked = resolve));
+    const held = sql
+      .begin(async (tx) => {
+        await tx`select 1 from public.prd_answers where project_id = ${live.seed.projectId}::uuid for update`;
+        locked();
+        await gate;
+      })
+      .finally(() => sql.close());
+    await taken;
+    try {
+      await this.showEachAnswer();
+      await this.page.back();
+      setTimeout(release, 1_500);
+      await this.shows(id(testIds.homeHeading), "the home shows again", 15_000);
+    } finally {
+      release();
+      await held;
     }
   }
 
