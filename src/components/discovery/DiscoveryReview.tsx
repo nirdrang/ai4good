@@ -27,7 +27,6 @@ export function DiscoveryReview({
   port,
   account,
   onBackToChat,
-  onBuyFuel,
   showLimits = null,
   showPreview = false,
   draftKey = null,
@@ -35,7 +34,6 @@ export function DiscoveryReview({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
-  onBuyFuel?: () => void;
   showLimits?: number | null;
   showPreview?: boolean;
   draftKey?: string | null;
@@ -67,7 +65,6 @@ export function DiscoveryReview({
       account={account}
       initial={loaded}
       onBackToChat={onBackToChat}
-      onBuyFuel={onBuyFuel}
       showLimits={showLimits}
       showPreview={showPreview}
       draftKey={draftKey}
@@ -80,7 +77,6 @@ function Loaded({
   account,
   initial,
   onBackToChat,
-  onBuyFuel,
   showLimits,
   showPreview,
   draftKey,
@@ -89,7 +85,6 @@ function Loaded({
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
-  onBuyFuel?: () => void;
   showLimits: number | null;
   showPreview: boolean;
   draftKey: string | null;
@@ -122,7 +117,6 @@ function Loaded({
   const limitsProps = {
     usage: review.usage,
     back: SCREEN.backToReview.name,
-    onBuyFuel,
     onClose: () => setLimitsOpen(false),
   };
   const limitsSide = limitsOpen && !phone && !showStatus ? <LimitsSide {...limitsProps} /> : null;

@@ -654,9 +654,9 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
   let headline: string;
   if (usage.nextReply === "free") headline = `Next reply is free · ${usage.dailyLeft} left today`;
   else if (usage.nextReply === "unavailable") headline = `Not available now.${returns}`;
-  else if (!coversHold) headline = `Using fuel · ${fuel} left. More fuel needed to reply.${returns}`;
-  else if (fuelTone === "green") headline = `Using fuel · ${fuel} left.`;
-  else headline = `Using fuel · ${fuel} left. Low fuel. Replies still work.`;
+  else if (!coversHold) headline = `Using project credit · ${fuel} left. More credit needed to reply.${returns}`;
+  else if (fuelTone === "green") headline = `Using project credit · ${fuel} left.`;
+  else headline = `Using project credit · ${fuel} left. Low credit. Replies still work.`;
   const footer = `${TEXT.limitsFuel} ${TEXT.limitsReset(resetLocalTime)}`;
   return {
     headline,
@@ -668,7 +668,7 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
     bar: {
       free: freeFill(usage),
       fuel: fuelFill(usage),
-      label: `${freeTitle} ${freeCount}. Paid fuel ${fuel}.`,
+      label: `${freeTitle} ${freeCount}. Project credit ${fuel}.`,
       freeTone,
       fuelTone: usage.nextReply === "free" ? freeTone : fuelTone,
     },
