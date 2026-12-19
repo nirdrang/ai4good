@@ -1,7 +1,6 @@
 import type { ProjectPagePort, ProjectPageSnapshot, Viewer } from "../components/project-page";
 import type { ProjectPageSnapshot as Answer } from "../../supabase/functions/_shared/project-page";
 import type { ReferenceFile } from "../components/project-page/model";
-import { saveBlob } from "./save-blob";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const fitsTheScreen = (answer: Answer): ProjectPageSnapshot => answer;
@@ -69,7 +68,8 @@ export function projectPagePort(opts: {
     async downloadFile(file: ReferenceFile) {
       const response = await post("project-file", { fileId: file.id });
       if (!response.ok) throw new Error(`project-file answered ${response.status}`);
-      saveBlob(await response.blob(), file.name);
+      const { url } = (await response.json()) as { url: string };
+      window.location.assign(url);
     },
     notes: {
       file: "Download the file to open it on your device.",

@@ -28,8 +28,8 @@ Design, Your work (the volunteer home), the brief for anyone but the NGO admin (
 admin in the public preview), and Public projects for any other signed-in person, because the
 organisation's list answers 404 to a non-member and no public list exists outside an
 organisation. A file's Open
-opens a dialog whose `file-download` button fetches the file from `project-file` with the
-caller's session and saves it.
+opens a dialog whose `file-download` button asks `project-file` for a short-lived signed link
+with the caller's session and follows it.
 
 ## Prepare and reach the screen
 
@@ -66,7 +66,7 @@ each move, and screenshots. The acceptance suite's integration tier drives every
 
 - The seed stores no file bytes. To prove a download, upload bytes first to
   `storage/v1/object/discovery-files/<project>/<file>` with the service role key, or
-  `project-file` answers 500.
+  the signed link answers 404.
 - An OAuth or email-link return to `/sign-in?return=...` works locally because
   `additional_redirect_urls` in `supabase/config.toml` allows `http://127.0.0.1:*/**`. On a hosted
   project, check that its redirect URL list allows `/sign-in` with a query string.
