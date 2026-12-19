@@ -77,7 +77,7 @@ Design intent: model the project page and the in-progress card on a code-host's 
 - **Readiness %** `[deferred → RM-62]` — modeled on GitHub's Community Standards checklist → ai4good completion-readiness (README, RUNBOOK, deploy instructions, ≥1 passing CI run, LICENSE, live URL). Not a v1 gate; the checklist ships with the formal completion ceremony.
 - **Topics** → cause tags.
 
-**Cadence = work states (d118, replaces d38's task progression + commits):** cadence reads the project's work items, each in one state (working, waiting on the NGO, the volunteer or fuel, idle, done), the way a project coordinator tracks its threads. Every state change is one row in the platform database, written by the platform action or the project coordinator that made it. "Time since last activity", the sparkline, the per-state counts, and the oldest wait all read those rows. No GitHub event feed and no commit count feeds cadence.
+**Cadence = work states (d118, replaces d38's task progression + commits):** cadence reads the project's work items, each in one state (working, waiting on the NGO, the volunteer or credit, idle, done), the way a project coordinator tracks its threads. Every state change is one row in the platform database, written by the platform action or the project coordinator that made it. "Time since last activity", the sparkline, the per-state counts, and the oldest wait all read those rows. No GitHub event feed and no commit count feeds cadence.
 
 **Skip — popularity/vanity (clashes with no-public-ratings, Out-of-Scope #11, and the private-candidacy rule d36):** stars, forks, watchers, "used by"/dependents, trending counts. Reputation is completion credit, not popularity; interest/candidacy is admin-only, never public.
 
