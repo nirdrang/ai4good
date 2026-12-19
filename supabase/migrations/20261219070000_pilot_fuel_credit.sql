@@ -1,4 +1,5 @@
 create unique index projects_id_org_id_key on public.projects (id, org_id);
+create unique index discovery_turns_id_project_id_key on public.discovery_turns (id, project_id);
 
 create type public.fuel_entry_kind as enum ('platform_credit', 'project_allocation', 'reply_spend');
 
@@ -6,19 +7,20 @@ create table public.fuel_ledger_entries (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id),
   project_id uuid references public.projects (id),
-  turn_id uuid unique references public.discovery_turns (id),
+  turn_id uuid unique,
   kind public.fuel_entry_kind not null,
   amount_micros bigint not null,
   reason text,
   created_by uuid references public.accounts (id),
   created_at timestamptz not null default clock_timestamp(),
   constraint fuel_ledger_entries_project_of_org foreign key (project_id, org_id) references public.projects (id, org_id),
+  constraint fuel_ledger_entries_turn_of_project foreign key (turn_id, project_id) references public.discovery_turns (id, project_id),
   constraint fuel_ledger_entries_kind_shape check (
     (kind = 'platform_credit' and amount_micros > 0 and project_id is null and turn_id is null
       and coalesce(reason, '') ~ ('[^[:space:]' || chr(160) || ']') and created_by is not null)
     or (kind = 'project_allocation' and amount_micros <> 0 and project_id is not null and turn_id is null
       and created_by is not null)
-    or (kind = 'reply_spend' and amount_micros < 0 and project_id is not null)
+    or (kind = 'reply_spend' and amount_micros < 0 and project_id is not null and turn_id is not null)
   )
 );
 
@@ -105,6 +107,7 @@ declare
   v_role public.org_role;
   v_donation bigint;
   v_project_credit bigint;
+  v_held bigint;
   v_entry_id uuid;
 begin
   perform public.assert_account_active(p_account_id);
@@ -130,10 +133,12 @@ begin
   end if;
   v_donation := public.org_donation_credit_micros(v_org_id);
   v_project_credit := public.project_fuel_available_micros(p_project_id);
-  if p_amount_micros > v_donation then
+  if p_amount_micros > 0 and p_amount_micros > v_donation then
     raise exception 'the donation credit holds less than the amount to move' using errcode = '22023', detail = 'insufficient-donation-credit';
   end if;
-  if -p_amount_micros > v_project_credit then
+  select coalesce(sum(reserved_micros), 0) into v_held from public.discovery_turns
+    where project_id = p_project_id and billing = 'fuel' and status = 'open';
+  if p_amount_micros < 0 and p_amount_micros < v_held - v_project_credit then
     raise exception 'the project credit holds less than the amount to move back' using errcode = '22023', detail = 'insufficient-project-credit';
   end if;
   insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros, created_by)

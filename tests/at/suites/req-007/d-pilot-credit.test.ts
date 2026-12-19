@@ -7,6 +7,7 @@ const CREDIT = 25_000_000;
 const SPEND = 1_250_000;
 const MOVE = 10_000_000;
 const BACK = 3_000_000;
+const HOLD = 100_000;
 
 function sqlState(error: unknown): string {
   const carrier = error as Record<string, unknown> | null;
@@ -73,8 +74,15 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
       expect(loaded.status, JSON.stringify(loaded.json)).toBe(200);
       expect((loaded.json.usage as { availableMicros: number }).availableMicros, 'the planning chat of project A shows its project credit').toBe(MOVE);
 
-      await sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
-        values (${orgId}::uuid, ${projectA}::uuid, 'reply_spend', ${-SPEND}::bigint)`;
+      const turn = (seq: number, status: 'open' | 'settled') =>
+        sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day, user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, opened_at, settled_at)
+          values (${projectA}::uuid, ${orgId}::uuid, ${seq}, ${status}::public.discovery_turn_status, 'fuel', current_date, 'reply', '{}'::jsonb, 1000, ${HOLD}::bigint, 0, now(), ${status === 'settled' ? new Date() : null})
+          returning id` as Promise<{ id: string }[]>;
+      const [settled] = await turn(1, 'settled');
+      expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
+        values (${orgId}::uuid, ${projectA}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend names the reply it pays for').toBe('23514');
+      await sql`insert into public.fuel_ledger_entries (org_id, project_id, turn_id, kind, amount_micros)
+        values (${orgId}::uuid, ${projectA}::uuid, ${settled.id}::uuid, 'reply_spend', ${-SPEND}::bigint)`;
       expect(await projectCredit(projectA), 'a reply spend lowers project A by its amount').toBe(MOVE - SPEND);
       expect(await projectCredit(projectB), 'a reply spend on A leaves project B alone').toBe(0);
       expect(await donationCredit(), 'a reply spend on A leaves the donation credit alone').toBe(CREDIT - MOVE);
@@ -84,6 +92,7 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
       expect(await projectCredit(projectA), 'moving money back lowers project A').toBe(MOVE - SPEND - BACK);
       expect(await donationCredit(), 'moving money back raises the donation credit').toBe(CREDIT - MOVE + BACK);
 
+      await turn(2, 'open');
       const detail = async (run: () => Promise<unknown>) => {
         try {
           await run();
@@ -93,7 +102,7 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
         return 'accepted';
       };
       expect(await detail(() => allocate(seed.ngo.accountId, projectA, CREDIT - MOVE + BACK + 1)), 'moving more than the donation credit holds is refused').toBe('22023 insufficient-donation-credit');
-      expect(await detail(() => allocate(seed.ngo.accountId, projectA, -(MOVE - SPEND - BACK + 1))), 'moving back more than the project holds is refused').toBe('22023 insufficient-project-credit');
+      expect(await detail(() => allocate(seed.ngo.accountId, projectA, -(MOVE - SPEND - BACK))), 'moving back money that an open reply holds is refused').toBe('22023 insufficient-project-credit');
       expect(await refusal(() => allocate(seed.ngo.accountId, projectA, 0)), 'a zero move is refused').toBe('22023');
       expect(await detail(() => allocate(seed.ngo.accountId, projectB, 1_000_000)), 'credit does not move into a draft that the NGO may still discard').toBe('22023 project-not-posted');
       const strangerEmail = w.email('stranger');
@@ -118,8 +127,11 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
       expect(await refusal(() => sql`update public.fuel_ledger_entries set amount_micros = amount_micros * 2 where org_id = ${orgId}::uuid`), 'a ledger row cannot be updated').toBe('42501');
       expect(await refusal(() => sql`delete from public.fuel_ledger_entries where org_id = ${orgId}::uuid`), 'a ledger row cannot be deleted').toBe('42501');
       expect(await refusal(() => sql`truncate public.fuel_ledger_entries`), 'the ledger cannot be truncated').toBe('42501');
-      expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
-        values (${other.organizationId}::uuid, ${projectA}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend cannot charge another NGO for this project').toBe('23503');
+      const [unpaid] = await turn(3, 'settled');
+      expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, turn_id, kind, amount_micros)
+        values (${other.organizationId}::uuid, ${projectA}::uuid, ${unpaid.id}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend cannot charge another NGO for this project').toBe('23503');
+      expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, turn_id, kind, amount_micros)
+        values (${orgId}::uuid, ${projectB}::uuid, ${unpaid.id}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a reply on project A cannot be charged to project B').toBe('23503');
       expect(await projectCredit(projectA), 'the refused writes leave project A as it was').toBe(MOVE - SPEND - BACK);
       expect(await donationCredit(), 'the refused writes leave the donation credit as it was').toBe(CREDIT - MOVE + BACK);
     } finally {
