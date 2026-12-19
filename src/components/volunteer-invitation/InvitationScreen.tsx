@@ -91,7 +91,11 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
     dispatch({ type: "saving", saving: kind });
     work().then(
       (next) => dispatch({ type: "saved", match: next }),
-      () => dispatch({ type: "save-failed" }),
+      () =>
+        port.load().then(
+          (snapshot) => dispatch({ type: "save-failed", snapshot }),
+          () => dispatch({ type: "save-failed", snapshot: null }),
+        ),
     );
   }
 
@@ -228,6 +232,7 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
           standing={match.terms}
           ticked={dialog.ticked}
           tried={dialog.tried}
+          failed={state.answerFailed}
           saving={saving !== null}
           onTick={(ticked) => dispatch({ type: "tick", ticked })}
           onSubmit={agree}
@@ -241,6 +246,7 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
           ngoShortName={ready.invitation.ngoShortName}
           draft={state.decline}
           kept={state.dialog.kind === "decline" && state.dialog.kept}
+          failed={state.answerFailed}
           saving={saving !== null}
           onReason={(reason) => dispatch({ type: "pick-reason", reason })}
           onNote={(note) => dispatch({ type: "note", note })}

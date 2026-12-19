@@ -25,6 +25,7 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   volunteer_profiles: 'unreachable-by-client-roles',
   volunteer_profile_causes: 'unreachable-by-client-roles',
   volunteer_match_events: 'unreachable-by-client-roles',
+  volunteer_terms_versions: 'unreachable-by-client-roles',
   audit_events: 'unreachable-by-client-roles',
   org_escalation_contacts: 'unreachable-by-client-roles',
   org_vetting: 'unreachable-by-client-roles',

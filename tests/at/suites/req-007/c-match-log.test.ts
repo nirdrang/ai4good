@@ -1,12 +1,11 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
-import { functionPost, functionPostRaw, restGet, stackFromEnv } from '../../harness/live-stack.ts';
+import { functionPost, functionPostRaw, restGet, sqlClient, stackFromEnv } from '../../harness/live-stack.ts';
 import { bearer, seedProject } from './_match.ts';
 import { matchLogAnswer } from '../../../../supabase/functions/_shared/match-log.ts';
 import { VOLUNTEER_TERMS_VERSION } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 
-const UNBUILT_KINDS = 'The pilot also needs expiry, which waits for the invitation wiring.';
 const EVENT = {
   match_id: '3b8e1f62-2c4d-4e7a-9f10-5a6b7c8d9e01', project_id: '7c2d9e41-8a3b-4c5d-8e6f-1a2b3c4d5e6f',
   volunteer_id: '0f1d6a2e-6d1c-4a3b-9a7e-2c5b8d4f1a90', kind: 'invited', reason: 'pilot match',
@@ -35,7 +34,6 @@ atTest('AT-007.17', 'the admin reads every match event in the log', { timeoutMs:
   loop: async ({ open }) => {
     await open();
     expect(matchLogAnswer({ ok: true, value: [EVENT] })).toEqual({ status: 200, body: { ok: true, events: [EVENT] } });
-    throw new AtPending('AT-007.17', 'sut-missing', `The log carries invitation, consent and decline. ${UNBUILT_KINDS}`);
   },
   integration: async ({ open }) => {
     const world = await matchedWorld(open);
@@ -54,6 +52,18 @@ atTest('AT-007.17', 'the admin reads every match event in the log', { timeoutMs:
     const declined = await functionPost(world.stack, 'answer-match', { matchId: declinedMatch, answer: 'decline', reason: 'skills', note: 'not my stack' }, declinerBearer);
     expect(declined.status, JSON.stringify(declined.json)).toBe(200);
 
+    const third = await seedProject(world.stack, sut.needs, w.email('ngo-3'), true);
+    const silentEmail = w.email('volunteer-3');
+    const silent = await sut.needs.provisionVolunteer(silentEmail);
+    const lapsed = await functionPost(world.stack, 'match-volunteer', { projectId: third.projectId, volunteerId: silent.accountId, reason: 'third pilot match' }, world.adminBearer);
+    const lapsedMatch = String(lapsed.json.matchId);
+    const sql = sqlClient(world.stack);
+    try {
+      await sql`update public.volunteer_matches set created_at = now() - interval '8 days', answer_by = now() - interval '1 day' where id = ${lapsedMatch}::uuid`;
+    } finally {
+      await sql.close();
+    }
+
     const log = await functionPost(world.stack, 'match-log', {}, world.adminBearer);
     expect(log.status, JSON.stringify(log.json)).toBe(200);
     const events = log.json.events as Record<string, unknown>[];
@@ -67,8 +77,10 @@ atTest('AT-007.17', 'the admin reads every match event in the log', { timeoutMs:
     const secondEvents = events.filter((event) => event.match_id === declinedMatch);
     expect(secondEvents.map((event) => event.kind).sort()).toEqual(['declined', 'invited']);
     expect(secondEvents.find((event) => event.kind === 'declined')).toMatchObject({ reason: 'skills: not my stack', actor_id: decliner.accountId });
-    for (const event of [...first, ...secondEvents]) expect(Number.isNaN(Date.parse(String(event.occurred_at)))).toBe(false);
-    throw new AtPending('AT-007.17', 'sut-missing', `The log carries invitation, consent and decline. ${UNBUILT_KINDS}`);
+    const thirdEvents = events.filter((event) => event.match_id === lapsedMatch);
+    expect(thirdEvents.map((event) => event.kind).sort()).toEqual(['expired', 'invited']);
+    expect(String(thirdEvents.find((event) => event.kind === 'expired')!.reason).trim()).not.toBe('');
+    for (const event of [...first, ...secondEvents, ...thirdEvents]) expect(Number.isNaN(Date.parse(String(event.occurred_at)))).toBe(false);
   },
   default: async () => { throw new AtPending('AT-007.17', 'sut-missing', 'The drill stack has not been configured.'); },
 });

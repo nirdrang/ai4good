@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { DialogFrame } from "./DialogFrame";
 import { formatDate, type Terms, type TermsStanding } from "./model";
 import { testIds } from "./testids";
-import { ERROR, PRIMARY, SECONDARY } from "./ui";
+import { ANSWER_NOT_SAVED, ERROR, PRIMARY, SECONDARY } from "./ui";
 
 export type TermsDialogProps = {
   phone: boolean;
@@ -15,6 +15,7 @@ export type TermsDialogProps = {
   standing: TermsStanding;
   ticked: boolean;
   tried: boolean;
+  failed: boolean;
   saving: boolean;
   onTick: (ticked: boolean) => void;
   onSubmit: () => void;
@@ -140,6 +141,11 @@ export function TermsDialog(props: TermsDialogProps) {
               className={ERROR}
             >
               Tick the box to agree before you accept.
+            </span>
+          ) : null}
+          {props.failed ? (
+            <span data-testid={testIds.answerError} role="alert" className={ERROR}>
+              {ANSWER_NOT_SAVED}
             </span>
           ) : null}
           <div className={cn("flex gap-2.5", phone ? "flex-col" : "flex-wrap")}>
