@@ -40,6 +40,7 @@ import { invitationFixturePort, invitationSelection } from "./volunteer-invitati
 import { ProjectPageScreen } from "@/components/project-page";
 import { projectPageFixturePort, projectPageSelection } from "./project-page-fixture-port";
 import { IntakeShell } from "./IntakeShell";
+import { VolunteerHomeShell } from "./VolunteerHomeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
@@ -424,6 +425,12 @@ function Workspace() {
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
         <OrgHomeScreen port={orgHomePort} />
+      </div>
+    );
+  if (route === "volunteer-home")
+    return (
+      <div data-runtime="fixtures-only">
+        <VolunteerHomeShell />
       </div>
     );
   if (route === "volunteer-invitation")

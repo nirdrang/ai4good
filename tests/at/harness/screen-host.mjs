@@ -216,6 +216,14 @@ const ops = {
     await entry(page).page.goBack({ waitUntil: 'commit' });
     return null;
   },
+  async forward({ page }) {
+    await entry(page).page.goForward({ waitUntil: 'commit' });
+    return null;
+  },
+  async go({ page, delta }) {
+    await entry(page).page.evaluate((steps) => history.go(steps), delta);
+    return null;
+  },
   async url({ page }) {
     return entry(page).page.url();
   },

@@ -3,6 +3,7 @@ import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  cutoffLine,
   fileCountText,
   formatDate,
   formatShortDate,
@@ -329,10 +330,11 @@ function ExpiredPanel({ invitation, onOpen }: { invitation: Invitation; onOpen: 
     >
       <h2 className={PANEL_TITLE}>This invitation has ended</h2>
       <p className={PANEL_TEXT}>
-        You did not answer by {formatDate(invitation.answerBy)}, so the ai4good team has offered the
-        project to another volunteer. The brief is no longer shown to you. Missing the date does not
-        count against you. You can mark interest in other projects, and the ai4good team reads every
-        one. If you were away and still want this kind of project, tell the team.
+        You did not answer by {formatDate(invitation.answerBy)}, so the invitation ended, and the
+        ai4good team may match the project with another volunteer. The brief is no longer shown to
+        you. Missing the date does not count against you. You can mark interest in other projects,
+        and the ai4good team reads every one. If you were away and still want this kind of project,
+        tell the team.
       </p>
       <EndActions onOpen={onOpen} />
     </section>
@@ -550,6 +552,11 @@ export function InvitationView(props: ViewProps) {
             by {formatDate(invitation.answerBy)}
           </span>
           . Until you accept, nothing is shared with you beyond this page.
+        </p>
+      ) : null}
+      {match.kind === "invited" ? (
+        <p data-testid={testIds.invitationCutoff} className="text-base leading-6">
+          {cutoffLine(invitation.answerBy)}
         </p>
       ) : null}
       {match.kind === "started" ? (
