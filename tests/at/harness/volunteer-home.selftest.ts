@@ -146,6 +146,24 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     expect(after, "an answered match keeps its cutoff").toBe(before);
   });
 
+  it("sets the answer-by date only of the invitation a read shows", async () => {
+    const maya = await volunteer(stack, sql);
+    const admin = await account(stack, sql, "platform_admin");
+    const older = await project(stack, sql, "Older invitation");
+    const newer = await project(stack, sql, "Newer invitation");
+    const [hidden] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${older.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'first match', now() - interval '1 hour')
+      returning id`) as { id: string }[];
+    await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+      values (${newer.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'second match')`;
+    await sql`update public.volunteer_matches set answer_by_set_at = null where volunteer_id = ${maya.id}::uuid`;
+    expect((await home(sql, maya.id)).invitation?.projectId).toBe(newer.id);
+    const [row] = (await sql`select answer_by_set_at from public.volunteer_matches where id = ${hidden!.id}::uuid`) as {
+      answer_by_set_at: Date | null;
+    }[];
+    expect(row!.answer_by_set_at, "the older invitation is still unread").toBeNull();
+  });
+
   it("expires an invitation at once when a zone change moves its cutoff into the past", async () => {
     const maya = await volunteer(stack, sql, "Etc/GMT+12");
     const admin = await account(stack, sql, "platform_admin");
