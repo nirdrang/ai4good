@@ -722,13 +722,8 @@ atTest(
         const text = await screen.usage.text();
         expect(text, 'Free today is used up').toContain('0 of 10');
         expect(text, 'no fuel is available').toContain('$0.00');
-        expect(text, 'Buy fuel shows when the next reply is not free').toContain(TEXT.buyFuel);
-        expect(text, 'adding fuel is optional and names the smallest top-up').toContain('Add fuel (optional, from $50)');
-        expect(text, 'the note says fuel does not add free replies').toContain(TEXT.buyFuelNote);
-        if (TIER === 'loop') {
-          await screen.usage.buyFuel();
-          await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
-        } else {
+        expect(text, 'no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
+        if (TIER !== 'loop') {
           const state = await screen.backend!.read();
           expect(state.usage.nextReply).toBe('unavailable');
           expect(state.usage.dailyLeft).toBe(0);
@@ -1503,10 +1498,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
           const keptBefore = await keptOpen();
           await screen.chat.question(owner.question).pick(NAME.notSure);
           await screen.composer.press();
-          await screen.usage.buyFuel();
-          await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
-          await screen.fuel.back();
-          expect(await screen.composer.value(), 'an answer sent before Buy fuel does not come back as a draft').toBe('');
+          expect(await screen.composer.value(), 'a sent answer does not come back as a draft').toBe('');
           await eventually('the sent answer keeps its question open', keptOpen, (count) => count === keptBefore + 1);
           await screen.reload();
           await eventually('the kept-open answer is in the chat', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
@@ -1572,7 +1564,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         await screen.limits.openFromLine();
         const values = await screen.limits.text();
         expect(values, 'Reply limits shows the project credit').toContain('Project credit');
-        expect(values, 'Reply limits offers to add fuel').toContain(TEXT.buyFuel);
+        expect(values, 'Reply limits offers no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
         expect(values, 'Reply limits says in plain words how fuel is used').toContain(TEXT.limitsFuel);
         expect(values, 'Reply limits names the clock the free replies reset on').toContain(TEXT.limitsReset(''));
         expect(values, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
@@ -1585,10 +1577,9 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
         expect(await screen.usage.line(), 'the line follows the paid send').toBe(TEXT.usageLine.fuel('$1.60'));
         const draft = 'Name and phone, and an emergency contact';
         await screen.composer.fill(draft);
-        await screen.usage.buyFuel();
-        await eventually('Buy fuel opens the fuel page', () => screen.fuel.visible(), (open) => open);
-        await screen.fuel.back();
-        expect(await screen.composer.value(), 'Return to your project keeps the draft').toBe(draft);
+        await screen.limits.openFromLine();
+        await screen.limits.back();
+        expect(await screen.composer.value(), 'Reply limits and Back to chat keep the draft').toBe(draft);
       });
       await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
         const [owner] = GIVEN['mid-interview-paid'].open;

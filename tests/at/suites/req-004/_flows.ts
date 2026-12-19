@@ -553,7 +553,7 @@ export async function expectExhaustedScreen(screen: DiscoveryPage, grant: number
   const usage = await screen.usage.text();
   expect(usage, 'no free reply is left today').toMatch(new RegExp(`(?:^|\\D)0 of ${grant ?? '\\d+'}(?!\\d)`));
   expect(usage, 'no fuel is available').toContain('$0.00');
-  expect(usage, 'Buy fuel offers the ordinary fuel checkout').toContain(TEXT.buyFuel);
+  expect(usage, 'no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
   expect(usage, 'the card names the next daily reset').toContain('Free replies return at');
   const backend = screen.backend;
   const turnCount = async (): Promise<number | null> => {

@@ -183,8 +183,6 @@ export const TEXT = {
   showTogether: "Show questions together",
   nextQuestion: "Next question",
   previousQuestion: "Previous question",
-  buyFuel: "Add fuel (optional, from $50)",
-  buyFuelNote: "Fuel does not add free replies.",
   send: "Send",
   keptOpenFree: `Send sends “${NAME.notSure}” at no charge.`,
   keptOpenOnly: (held: number) =>

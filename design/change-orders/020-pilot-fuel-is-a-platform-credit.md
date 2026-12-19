@@ -37,3 +37,10 @@ On 2026-12-19 the founder refined the ruling: "What I want is that in the billin
 - A project's replies spend only that project's credit.
 
 The pilot fuel credit item builds this: one ledger with platform top-ups, moves between the donation credit and a project, and reply spends; both balances derive from its rows. Until the NGO has a screen for moving money, the pilot admin script moves it for the NGO. That screen needs its own design pass.
+
+## Amendment, 2026-12-19: top-ups happen on one account page
+
+Nir, 2026-12-19: "All project top up is from a single page of the ngo account. There users can buy credit or use the platform donated credits ." And: "We don’t need add fuel buttons it’s clear that user uses their account settings to top up this is how chat apps operate"
+
+- One billing page in the NGO account holds the donation credit, buying credit (later, with real money) and each project's credit.
+- The planning chat has no Add fuel button. Reply limits shows the balances only.
