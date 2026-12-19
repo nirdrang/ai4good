@@ -43,6 +43,7 @@ const causeLabel = (id: CauseId): string =>
 
 export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteerHomePort {
   const links = new Map<string, HomeLinks>();
+  let unshownCauses: string[] = [];
 
   async function post(fn: string, body: Record<string, unknown>): Promise<Response | null> {
     const { data } = await getSupabase().auth.getSession();
@@ -68,6 +69,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
     if (!response.ok || body?.ok !== true)
       throw new Error(`volunteer-home answered ${response.status}`);
     links.clear();
+    unshownCauses = body.profile.causes.filter((label) => causeId(label) === null);
     const { invitation, project } = body;
     if (invitation)
       links.set(invitation.projectId, {
@@ -94,7 +96,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
     async saveProfile(input: ProfileInput) {
       const response = await post("set-volunteer-profile", {
         skills: input.skills,
-        causes: input.causes.map(causeLabel),
+        causes: [...input.causes.map(causeLabel), ...unshownCauses],
         availabilityHoursPerWeek: input.hours,
         bio: input.bio.trim() === "" ? null : input.bio,
       });
@@ -102,6 +104,10 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
         throw new ProfileNotSaved(
           "you are signed out. Sign in again in another tab, then press Save",
         );
+      if (response.status >= 400 && response.status < 500) {
+        const refusal = (await response.json().catch(() => null)) as { reason?: unknown } | null;
+        if (typeof refusal?.reason === "string") throw new ProfileNotSaved(refusal.reason);
+      }
       if (!response.ok) throw new Error(`set-volunteer-profile answered ${response.status}`);
       return load();
     },

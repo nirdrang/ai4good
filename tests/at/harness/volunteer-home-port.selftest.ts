@@ -17,7 +17,12 @@ vi.mock("../../../src/lib/supabase", () => ({
 import { volunteerHomePort } from "../../../src/lib/volunteer-home-port.ts";
 import { ProfileNotSaved } from "../../../src/components/volunteer-home/port.ts";
 import { initialState, reduce } from "../../../src/components/volunteer-home/navigation.ts";
-import type { ProfileInput } from "../../../src/components/volunteer-home/model.ts";
+import {
+  draftFromProfile,
+  profileInput,
+  validateDraft,
+  type ProfileInput,
+} from "../../../src/components/volunteer-home/model.ts";
 
 const HOME = {
   ok: true,
@@ -85,5 +90,56 @@ describe("the real volunteer home port", () => {
     expect(saved.page).toBe("profile");
     expect(saved.form?.draft.bio).toBe("my unsaved bio");
     expect(saved.form?.failed).toContain("signed out");
+  });
+
+  it("saves the causes the editor does not show along with the ones it does", async () => {
+    const sent = answering({
+      "volunteer-home": {
+        status: 200,
+        body: { ...HOME, profile: { ...HOME.profile, causes: ["food security", "mental health"] } },
+      },
+      "set-volunteer-profile": { status: 200, body: { ok: true } },
+    });
+    const port = volunteerHomePort({ onSignIn: () => {} });
+    await port.load();
+    await port.saveProfile({ ...INPUT, causes: ["food", "housing"] });
+    expect(sent["set-volunteer-profile"]).toMatchObject({
+      causes: ["food security", "housing", "mental health"],
+    });
+  });
+
+  it("shows the server's reason when it refuses the profile", async () => {
+    answering({
+      "volunteer-home": { status: 200, body: HOME },
+      "set-volunteer-profile": {
+        status: 400,
+        body: {
+          ok: false,
+          kind: "invalid-request",
+          reason: "the skills are refused: name at most 20 skills",
+        },
+      },
+    });
+    const port = volunteerHomePort({ onSignIn: () => {} });
+    await port.load();
+    const refused = await port.saveProfile(INPUT).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ProfileNotSaved);
+    expect((refused as ProfileNotSaved).reason).toBe(
+      "the skills are refused: name at most 20 skills",
+    );
+  });
+
+  it("holds the editor to the profile function's limits and keeps a long bio whole", () => {
+    const draft = draftFromProfile({
+      github: HOME.profile.github,
+      skills: Array.from({ length: 21 }, (_, n) => `Skill ${n}`),
+      causes: [],
+      hours: 4,
+      bio: "b".repeat(600),
+    });
+    expect(validateDraft(draft)).toEqual([{ field: "skills", message: "Keep to 20 skills." }]);
+    const fewer = { ...draft, skills: draft.skills.slice(0, 20) };
+    expect(validateDraft(fewer)).toEqual([]);
+    expect(profileInput(fewer)?.bio).toHaveLength(600);
   });
 });

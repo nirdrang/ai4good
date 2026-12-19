@@ -504,7 +504,7 @@ atTest(
           await page.click([{ testId: testIds.profileFormCause, text: "Housing" }]);
           await page.fill(id(testIds.profileFormHours), "10");
           await page.fill(id(testIds.profileFormBio), "I build booking tools.");
-          expect(await screen.text(testIds.profileFormBioCount)).toBe("22 of 500 characters");
+          expect(await screen.text(testIds.profileFormBioCount)).toBe("22 of 1000 characters");
           await page.click(id(testIds.profileFormSave));
           await screen.shows(id(testIds.homeBanner), `${viewport}: the save returns home`);
           expect(await screen.text(testIds.homeBanner)).toBe("Your profile is saved.");
@@ -625,12 +625,12 @@ atTest(
           );
           expect(await page.count(id(testIds.profileErrorLink))).toBe(1);
 
-          await page.fill(id(testIds.profileFormBio), "b".repeat(510));
+          await page.fill(id(testIds.profileFormBio), "b".repeat(1010));
           expect(
             (await page.value(id(testIds.profileFormBio))).length,
-            `${viewport}: the bio stops at 500`,
-          ).toBe(500);
-          expect(await screen.text(testIds.profileFormBioCount)).toBe("500 of 500 characters");
+            `${viewport}: the bio stops at 1000`,
+          ).toBe(1000);
+          expect(await screen.text(testIds.profileFormBioCount)).toBe("1000 of 1000 characters");
           await page.fill(id(testIds.profileFormHours), "40");
           await page.click(id(testIds.profileFormSave));
           await screen.shows(id(testIds.homeBanner), `${viewport}: valid values save`);
