@@ -172,7 +172,7 @@ try {
   await phonePage.locator(id('invitation-card')).waitFor();
   const shown = await phonePage.locator(id('invitation-answer-by')).innerText();
   await phonePage.screenshot({ path: join(outDir, '08-phone-second-invitation.png'), fullPage: true });
-  run(`update public.volunteer_matches set created_at = now() - interval '7 days 1 minute', answer_by = now() - interval '1 minute' where id = '${laterMatch}'::uuid`);
+  run(`update public.volunteer_matches set created_at = now() - interval '7 days 1 minute', answer_by = now() - interval '1 minute', answer_by_date = ((now() - interval '1 minute') at time zone '${KIRITIMATI}')::date where id = '${laterMatch}'::uuid`);
   const expiredHome = await call('volunteer-home', volunteerToken, {});
   assert.equal(expiredHome.body.invitation, null);
   const event = query(`select e.reason, to_char(m.answer_by at time zone '${KIRITIMATI}', 'YYYY-MM-DD') as local_day,
