@@ -67,6 +67,31 @@ function localToday(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+type Tx = Parameters<Parameters<ReturnType<typeof sqlClient>["begin"]>[0]>[0];
+
+async function holdRows(
+  stack: Stack,
+  lock: (tx: Tx) => Promise<unknown>,
+): Promise<() => Promise<void>> {
+  const sql = sqlClient(stack);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let locked = () => {};
+  const taken = new Promise<void>((resolve) => (locked = resolve));
+  const held = sql
+    .begin(async (tx) => {
+      await lock(tx);
+      locked();
+      await gate;
+    })
+    .finally(() => sql.close());
+  await taken;
+  return async () => {
+    release();
+    await held;
+  };
+}
+
 export class HomePage {
   constructor(
     readonly page: ScreenPage,
@@ -302,27 +327,18 @@ export class HomePage {
 
   async readAnswersAndGoBackAtOnce(): Promise<void> {
     const live = this.live!;
-    const sql = sqlClient(live.stack);
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    let locked = () => {};
-    const taken = new Promise<void>((resolve) => (locked = resolve));
-    const held = sql
-      .begin(async (tx) => {
-        await tx`select 1 from public.prd_answers where project_id = ${live.seed.projectId}::uuid for update`;
-        locked();
-        await gate;
-      })
-      .finally(() => sql.close());
-    await taken;
+    const release = await holdRows(
+      live.stack,
+      (tx) =>
+        tx`select 1 from public.prd_answers where project_id = ${live.seed.projectId}::uuid for update`,
+    );
     try {
       await this.showEachAnswer();
       await this.page.back();
-      setTimeout(release, 1_500);
+      setTimeout(() => void release(), 1_500);
       await this.shows(id(testIds.homeHeading), "the home shows again", 15_000);
     } finally {
-      release();
-      await held;
+      await release();
     }
   }
 
@@ -346,24 +362,12 @@ export class HomePage {
 
   async holdSaves(): Promise<() => Promise<void>> {
     if (!this.live) return async () => {};
-    const sql = sqlClient(this.live.stack);
     const volunteerId = this.live.seed.volunteerId;
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    let locked = () => {};
-    const taken = new Promise<void>((resolve) => (locked = resolve));
-    const held = sql
-      .begin(async (tx) => {
-        await tx`select 1 from public.volunteer_profiles where account_id = ${volunteerId}::uuid for update`;
-        locked();
-        await gate;
-      })
-      .finally(() => sql.close());
-    await taken;
-    return async () => {
-      release();
-      await held;
-    };
+    return holdRows(
+      this.live.stack,
+      (tx) =>
+        tx`select 1 from public.volunteer_profiles where account_id = ${volunteerId}::uuid for update`,
+    );
   }
 
   async signInAgain(): Promise<void> {

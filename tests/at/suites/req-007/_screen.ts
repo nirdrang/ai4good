@@ -491,7 +491,9 @@ function useInvitationScreens() {
 
 export const invitationScreens = useInvitationScreens;
 
-export async function checkAnswerBySetAtFirstRead(ctx: AtContext<"req-007", "matching">): Promise<void> {
+export async function checkAnswerBySetAtFirstRead(
+  ctx: AtContext<"req-007", "matching">,
+): Promise<void> {
   const stack = stackFromEnv();
   const { w, sut } = await ctx.open();
   const seed = await seedInvitation(stack, sut as Sut, w, "invitation-first");
@@ -523,7 +525,8 @@ export async function checkAnswerBySetAtFirstRead(ctx: AtContext<"req-007", "mat
       (home.json.invitation as { answerBy: unknown }).answerBy,
       "a later read in another zone keeps the date",
     ).toBe(far!.answer_by);
-    const [stored] = (await sql`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') as cutoff
+    const [stored] =
+      (await sql`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') as cutoff
       from public.volunteer_matches where id = ${seed.matchId}::uuid`) as { cutoff: string }[];
     expect(stored!.cutoff, "the cutoff is 23:59:59 on that date in the current zone").toBe(
       `${far!.answer_by} 23:59:59`,
