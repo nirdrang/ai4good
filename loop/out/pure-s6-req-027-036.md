@@ -53,7 +53,7 @@ REQ-013/014/015/016 (drafted P1) are P0-feature dependencies, reclassified P0 wi
 
 #### REQ-013: NGO Dashboard (minimal v1 + v1.5 enhancements)
 One NGO-wide view supporting the stepwise-funding moments (Promise §6).
-- v1: for each project, status, requirement-based percent complete, the fuel balance and the Lovable credit status, and the assigned volunteer, plus cadence signals (last commit, requirements done of total, current requirement) (→ RM-23); a cross-project fuel summary; the general balance shown as redeployable credit (non-cash, no expiry, never removed); and a prominent surface of items needing NGO action (open blockers, open scope-addition discussions, background-review returns awaiting the NGO). No applicant queue (concierge).
+- v1: for each project, status, requirement-based percent complete, the fuel balance and the Lovable credit status, and the assigned volunteer, plus cadence signals (time since the last state change, requirements done of total, current requirement, and the oldest waiting item with whom it waits on) (→ RM-23); a cross-project fuel summary; the general balance shown as redeployable credit (non-cash, no expiry, never removed); and a prominent surface of items needing NGO action (open blockers, open scope-addition discussions, background-review returns awaiting the NGO). No applicant queue (concierge).
 - (→ RM-42)
 
 #### REQ-014: Volunteer Dashboard + Completion Credit (v1 minimal)

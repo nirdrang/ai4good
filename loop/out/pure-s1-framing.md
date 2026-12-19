@@ -35,7 +35,7 @@ No project is guaranteed to reach completion: volunteers may ghost (inactivity �
 - A genuine attempt to ship: motivated volunteers, AI leverage, real NGO problems.
 
 ### 6. Progress over promises (stepwise funding by design)
-NGOs are steered toward small, frequent funding steps; each fuel run-out is a review of visible work — the PM task view (REQ-026), commit cadence (REQ-010), and the volunteer's next steps — before top-up. Low-fuel blockers (REQ-024) make stepwise funding the path of least resistance.
+NGOs are steered toward small, frequent funding steps; each fuel run-out is a review of visible work — the PM task view (REQ-026), the work-state cadence (REQ-010), and the volunteer's next steps — before top-up. Low-fuel blockers (REQ-024) make stepwise funding the path of least resistance.
 
 ### 7. Fuel is non-cash, project-scoped credit — it stays yours and working
 Fuel is fundable from draft onward — typically at match acceptance, or earlier to continue Discovery past the free pool. It is project-scoped: unused fuel survives a volunteer change (the successor inherits it, REQ-027). On genuine finish or abandonment, leftover credit becomes redeployable NGO general-balance credit that auto-applies at any NGO funding checkout, can satisfy the $50 minimum, with any remainder on card. There is no donation flow and no cash-out or withdrawal — no money-out path means no laundering risk and no ACH/AML/KYC machinery. Nothing is ever silently removed. The funding flow discloses plainly, before commitment, that fuel funds AI work, is not cash-refundable, and that unused fuel stays as credit for the NGO's projects.

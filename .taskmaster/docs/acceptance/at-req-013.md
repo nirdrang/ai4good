@@ -7,7 +7,7 @@ Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, R
 ## A. Per-project rows
 
 - **AT-013.01 (P0)** — Given an NGO with two projects seeded with distinct fixtures, When the dashboard renders, Then each project's row shows its status, its requirement-based percent complete — a fixture of 10 P0 tasks with 3 done PLUS non-P0 decoy tasks renders exactly 30% (an all-task denominator fails; progress counts completed P0 over all P0) — the fuel balance, the Lovable credit status, and the assigned volunteer — all five per project, each matching its fixture. [cx r2: decoy tasks pin the P0 denominator]
-- **AT-013.02 (P0)** — Given cadence fixtures (a known last-commit timestamp, requirements done of total, a named current requirement), When the row renders, Then the three cadence signals appear and match. [cross: AT-010 owns cadence computation]
+- **AT-013.02 (P0)** — Given cadence fixtures (a known last work-item state change, requirements done of total, a named current requirement, and an oldest waiting item with its age and the party it waits on), When the row renders, Then the four cadence signals appear and match, and a commit newer than the last state change does not change the time shown. [d118: last commit replaced by the last state change and the oldest wait] [cross: AT-010 owns cadence computation]
 - **AT-013.03 (P0)** — Given one project at known values (3 of 10 P0 done, a known last commit, a named current requirement), When one more P0 task completes and the dashboard is next viewed, Then percent complete reads exactly 40% and requirements-done reads 4 of 10, WHILE last commit and current requirement are explicitly UNCHANGED (a task completion pushes no commit and names no new current requirement in this fixture) — the affected signals move, the unaffected ones hold. [cx r2: exact before/after values; unaffected signals pinned]
 
 ## B. Money views
@@ -29,7 +29,7 @@ Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, R
 | REQ-013 clause | Tests |
 |---|---|
 | Per-project: status, P0-denominator % complete (decoy-proofed), fuel, Lovable credit status, volunteer | 01 [cx r2] |
-| Cadence signals (last commit, done-of-total, current requirement) | 02 |
+| Cadence signals (last state change, done-of-total, current requirement, oldest wait) | 02 |
 | Current state, not stale (exact deltas; unaffected signals hold) | 03 [cx r2] |
 | Cross-project fuel summary | 04 |
 | General balance = redeployable credit (non-cash, no expiry — year-scale advance with jobs drained; completion-settlement fixture) | 05 [cx r2] |

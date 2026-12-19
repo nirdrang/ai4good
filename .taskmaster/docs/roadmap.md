@@ -92,10 +92,10 @@ Deferred to v1.5 with organic browse: overlap badges and the match score (decisi
 **Trigger/Gate:** v1.5 — gate: organic volunteer signup
 The key-leak canary and the volunteer self-audit usage view are deferred to v1.5 — at hand-vetted pilot scale, caps + project binding + the fuel gate already bound exposure.
 
-### RM-23: Cadence stats enhancements — 12-week commit sparkline, task close rate, Active/Quiet/Stalled health badge
+### RM-23: Cadence stats enhancements — 12-week state-change sparkline, task close rate, Active/Quiet/Stalled health badge
 **Source:** REQ-010; REQ-013
 **Trigger/Gate:** v1.5 — presentation polish at 15-project scale
-Deferred to v1.5: the 12-week commit sparkline, task close rate, and the Active/Quiet/Stalled health badge replicated on cards and dashboards.
+Deferred to v1.5: the 12-week state-change sparkline (work states, REQ-010), task close rate, and the Active/Quiet/Stalled health badge replicated on cards and dashboards.
 
 ### RM-24: NGO-satisfaction signal → private matching weight
 **Source:** REQ-011; REQ-014; Out of Scope #11

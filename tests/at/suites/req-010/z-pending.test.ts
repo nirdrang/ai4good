@@ -17,8 +17,8 @@ atTest('AT-010.12', 'the Q&A log persists who asked, who answered and when', pag
 atTest('AT-010.13', 'an unresolved clarification is flagged', pagePending('AT-010.13'));
 atTest('AT-010.14', 'the fuel balance tracks provider truth', pagePending('AT-010.14'));
 atTest('AT-010.15', 'no GitHub Issue, PR or commit lists appear', pagePending('AT-010.15'));
-atTest('AT-010.16', 'liveness draws on requirement progression and commits', pagePending('AT-010.16'));
-atTest('AT-010.17', 'cadence shows current versus prior per signal and time since last', pagePending('AT-010.17'));
+atTest('AT-010.16', 'cadence is read from work states and ignores commits', pagePending('AT-010.16'));
+atTest('AT-010.17', 'cadence shows counts per state, state changes, last change and oldest wait', pagePending('AT-010.17'));
 atTest('AT-010.18', 'the stale indication discriminates at its boundary', pagePending('AT-010.18'));
 atTest('AT-010.19', 'repo-derived signals show for in-progress and completed projects', pagePending('AT-010.19'));
 atTest('AT-010.20', 'popularity metrics never appear', pagePending('AT-010.20'));
