@@ -95,28 +95,49 @@ Seeds per scenario:
   `closed`) with the repository URL.
 
 Placeholder actions at the integration tier: accept and decline are `answer-match`, read
-answers is `prd-answers-read`, close PRD is the PRD workspace's close. They live on the real
-pages, not on a stand-in, so the tests that press the design shell's stand-in buttons cannot
-run on the real app as written. See "Assertions that cannot hold on real data".
+answers is `prd-answers-read`, close PRD is a seed step. See the next section.
 
-## Assertions that cannot hold on real data
+## The screen tests at the integration tier
 
-The screen tests were written against the sample data. These literals do not survive the real
-backend, and the tests may not change in this item:
-- AT-014.08 and AT-014.16 key cards by `volunteer-shift-scheduling`; a real project id is a uuid.
-- AT-014.08 expects "17 December 2026 (6 days left)": the database clock is the real clock, and
-  an invitation dated 17 December is expired after that day.
-- AT-014.09, .10, .11, .15 and .16 press the design shell's stand-in pages (`next-screen-*`:
-  accept, decline, read answers, close PRD). The real app opens the real invitation page and
-  PRD workspace, which have other controls.
-- AT-014.15 and .16 sign out and press Sign in, then expect the home at once. The real sign-in
-  goes through GitHub.
-- AT-014.09 and .10 expect the literal repository URL created when the PRD workspace first opens.
+Lead ruling: the screen tests are adapted the way the invitation wiring adapted
+`tests/at/suites/req-007/h-invitation-screen.test.ts`. Every behavior asserted at the loop tier
+is asserted at the integration tier; the sample literals stay under `TIER === "loop"`.
 
-These tests stay pending at the integration tier with that reason. The fix is in the tests (read
-the seeded id and dates, as req-007 does with `screen.answerBy`), and needs a decision.
+- Cards are keyed by the seeded project id. The invitation dates are read from the seed, in
+  the volunteer's time zone (the seed stores the host's zone before the match), and the
+  answer-by and cutoff lines are checked against them.
+- A press of a design-shell stand-in becomes the real action, then browser Back to the home:
+  accept and decline call `answer-match`; reading the answers calls `prd-answers-read`;
+  closing the PRD is a seed step (a revision, a close row, the record `closed`), because the
+  real close needs the PRD chat. The first open of the PRD workspace is a seed step that writes
+  the repository URL, because `prd-open` needs a GitHub App.
+- Opening a target checks the real page's path and that it replaced the home. The read-only
+  PRD is the real workspace's closed banner. The answered invitation is the real invitation
+  page's "Accepted" status with no accept or decline button.
+- Signing in again goes through `/sign-in?return=/volunteer` with the password.
+- A save "in flight" is held by a row lock on `volunteer_profiles`, released after the leave.
+- The `prd` seed has four NGO questions (two answered, two waiting since 9 and 10 December).
+- One fixture world serves every seed of a test, so the stack's connection slots last.
 
-Lead call: `/volunteer` is the route; sign-in still lands a volunteer on its own signed-in step.
+## What the real app needed beyond the read
+
+- `prd_answers` was immutable, so `mark_prd_answers_read` failed. The trigger now allows one
+  change: `read_at` from null to a time.
+- The match log's `expired` reason formats the answer-by date in the volunteer's zone
+  (`20261219130000_match_log_local_answer_by.sql`).
+- The route opens an outside page with `replace` and keeps the screen's history entry, so the
+  browser's Back returns to the home in one step and a history jump from unsaved profile edits
+  still asks first. A router blocker waits up to 250 ms for the screen's own answer on a move
+  to an outside page. The router does not restore scroll on `/volunteer`; the screen places
+  focus itself. A remount on a return passes `focusHeading`, so focus goes back to the button
+  that left.
+- A volunteer who signs in lands on `/volunteer` (one who has just finished sign-up still sees
+  the "Sign-up complete" page).
+- The PRD workspace does not call `prd-answers-read`: it shows NGO answers one at a time in its
+  answer review and has no moment where all answers are read, so the call needs a product
+  decision first.
+
+Lead call: `/volunteer` is the route.
 Lead call: UI Design opens the project page until UI Design has a page.
 Lead call: the time zone is captured on every home load, not at sign-up, so
 `set-volunteer-profile` keeps its contract.

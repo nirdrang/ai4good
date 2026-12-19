@@ -1,0 +1,77 @@
+{
+  "email": "verify-discovery-1797699819973-b781c7@example.com",
+  "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+  "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+  "transcript": [
+    {
+      "name": "complete-signup",
+      "request": {
+        "accountType": "ngo",
+        "organizationName": "Discovery drive 1797699820236",
+        "acknowledgmentTextVersion": "tos-platform-promise-v1",
+        "signerName": "Discovery verifier",
+        "signerTitle": "Coordinator",
+        "authorityAttestation": "I attest that I have the authority to make this acknowledgment for my organisation — to bind it, to fund non-refundable model-fuel purchases, and to accept services that carry no SLA."
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "accountId": "1e576d81-8419-4a44-85de-612b0ba68567",
+        "accountType": "ngo",
+        "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd"
+      }
+    },
+    {
+      "name": "project-need",
+      "request": {
+        "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+        "action": "start",
+        "title": "Volunteer scheduling",
+        "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+        "urgency": "soon"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "changed": true,
+        "need": {
+          "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "title": "Volunteer scheduling",
+          "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "urgency": "soon",
+          "stage": "draft",
+          "causeLabels": [],
+          "tier2ClassifiedAt": null,
+          "submittedAt": null,
+          "updatedAt": "2026-12-19T17:03:40.387741+00:00"
+        }
+      }
+    },
+    {
+      "name": "project-need",
+      "request": {
+        "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+        "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+        "action": "submit"
+      },
+      "status": 200,
+      "response": {
+        "ok": true,
+        "changed": true,
+        "need": {
+          "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "title": "Volunteer scheduling",
+          "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "urgency": "soon",
+          "stage": "discovery_in_progress",
+          "causeLabels": [],
+          "tier2ClassifiedAt": null,
+          "submittedAt": "2026-12-19T17:03:40.477642+00:00",
+          "updatedAt": "2026-12-19T17:03:40.477642+00:00"
+        }
+      }
+    }
+  ]
+}
