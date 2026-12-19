@@ -11,7 +11,7 @@ To our backend"
 
 ## What this means
 
-- A project's cadence is read from its work items. Each item is in one state: working, waiting (on the NGO, the volunteer, or fuel), idle, or done.
+- A project's cadence is read from its work items: PM requirements, development items, and questions waiting for a person's answer. Each item is in one state: working, waiting (on the NGO, the volunteer, or fuel), idle, or done.
 - Every state change is one row in the platform database. No GitHub event feed, and commits are not a cadence input.
 - Cadence shows the count per state, the state changes this period against the last, the time since the last state change, and the oldest waiting item with whom it waits on.
 
