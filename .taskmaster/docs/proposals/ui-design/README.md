@@ -61,7 +61,21 @@ Four persona runs reviewed the decision screens and both flow videos. Codex and 
 12. **Acceptance criteria show their PRD wording,** not only their ids.
 13. **The Questions tab shows an unread count.**
 
-Not adopted yet, for the founder: voice notes for the NGO, a "needs my check" list, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
+A second round on the re-recorded videos found 1 blocker where the first found 7. It added these changes:
+
+14. **"Looks right" and "Request a change" sit under every screen that needs the NGO's look,** from the first visit, not only after a change. Before the tap the NGO reads "You can take this back until Priya approves".
+15. **An approved screen offers "Tell Priya about a problem"** for that screen. Both people see the same lock wording.
+16. **The volunteer sees the NGO's request in the NGO's own words,** with the part the NGO pointed at. The sketch is labelled "AI draft for Maya's request", and the NGO sees the same sketch before sending.
+17. **Every draft uses the Before / Draft toggle.** This covers the volunteer's AI edits, persona fixes and NGO requests. Every changed part is marked, and the pre-confirm action is "Discard draft".
+18. **"Ask Maya" appears on every screen and on each NGO request card.** One composer shows who the message goes to.
+19. **The volunteer's Questions tab counts what needs the volunteer.** A disabled sign-off button says what blocks it.
+20. **One status bar is pinned above the chat** and updates in place. The NGO's counter reads "checked 1 of 4" as soon as the NGO taps.
+21. **The sign-off button names the screen and version,** for example "Sign off Shift details v2 and start build".
+22. **A persona suggestion that needs the NGO opens as an editable question,** and it can be declined.
+23. **Messages say "ai4good's build agent", not "the coordinator".** An NGO's own staff often have the title coordinator.
+24. **The answer to a volunteer question goes in one "Reply to Priya" box.** The chips fill that box, "Back to questions" sits at the top, and the unread count clears on send.
+
+Not adopted yet, for the founder: voice notes for the NGO, a "needs my check" list, resume where you stopped, test samples such as the last place left, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
 
 ## The data shape
 
