@@ -30,16 +30,26 @@ as $$
 declare
   v_zone text := public.volunteer_time_zone(new.volunteer_id);
 begin
-  new.answer_by := (((new.created_at at time zone v_zone)::date + 7) + time '23:59:59') at time zone v_zone;
+  new.answer_by_date := (new.created_at at time zone v_zone)::date + 7;
+  new.answer_by := (new.answer_by_date + time '23:59:59') at time zone v_zone;
   return new;
 end;
 $$;
 revoke execute on function public.set_volunteer_match_answer_by() from public, anon, authenticated, service_role;
 
+alter table public.volunteer_matches add column answer_by_date date;
+
 update public.volunteer_matches m
-   set answer_by = (((m.created_at at time zone z.zone)::date + 7) + time '23:59:59') at time zone z.zone
+   set answer_by_date = case when m.state = 'invited' then (m.created_at at time zone z.zone)::date + 7
+                             else (m.answer_by at time zone z.zone)::date end
   from (select v.id, public.volunteer_time_zone(v.volunteer_id) as zone from public.volunteer_matches v) z
- where z.id = m.id and m.state = 'invited';
+ where z.id = m.id;
+
+update public.volunteer_matches m
+   set answer_by = (m.answer_by_date + time '23:59:59') at time zone public.volunteer_time_zone(m.volunteer_id)
+ where m.state = 'invited';
+
+alter table public.volunteer_matches alter column answer_by_date set not null;
 
 alter function public.volunteer_invitation(uuid, uuid) rename to volunteer_invitation_facts;
 
@@ -51,13 +61,11 @@ set search_path = ''
 as $$
 declare
   v_facts jsonb;
-  v_answer_by timestamptz;
 begin
   perform public.assert_account_active(p_account_id);
   v_facts := public.volunteer_invitation_facts(p_account_id, p_match_id);
-  v_answer_by := (v_facts->'match'->>'answer_by')::timestamptz;
-  return jsonb_set(v_facts, '{match,answer_by_date}',
-    to_jsonb(to_char(v_answer_by at time zone public.volunteer_time_zone(p_account_id), 'YYYY-MM-DD')));
+  return jsonb_set(v_facts, '{match,answer_by_date}', to_jsonb((
+    select to_char(m.answer_by_date, 'YYYY-MM-DD') from public.volunteer_matches m where m.id = p_match_id)));
 end;
 $$;
 revoke execute on function public.volunteer_invitation(uuid, uuid) from public, anon, authenticated, service_role;
@@ -118,6 +126,8 @@ begin
 
   if public.is_time_zone(p_time_zone) and p_time_zone <> v_profile.time_zone then
     update public.volunteer_profiles set time_zone = p_time_zone where account_id = p_account_id;
+    update public.volunteer_matches set answer_by = (answer_by_date + time '23:59:59') at time zone p_time_zone
+     where volunteer_id = p_account_id and state = 'invited';
     v_profile.time_zone := p_time_zone;
   end if;
   v_zone := v_profile.time_zone;
@@ -137,7 +147,7 @@ begin
       'summary', coalesce(s.contract->>'summary', ''),
       'skills', coalesce(s.contract->'suggestedStack', '[]'::jsonb),
       'matchedOn', to_char(v_match.created_at at time zone v_zone, 'YYYY-MM-DD'),
-      'answerBy', to_char(v_match.answer_by at time zone v_zone, 'YYYY-MM-DD'),
+      'answerBy', to_char(v_match.answer_by_date, 'YYYY-MM-DD'),
       'matchId', v_match.id,
       'organizationId', o.id
     ) into v_invitation

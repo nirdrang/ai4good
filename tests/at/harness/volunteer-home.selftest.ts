@@ -43,6 +43,13 @@ async function home(sql: Sql, volunteerId: string, zone = "UTC"): Promise<Record
   return row!.home;
 }
 
+async function local(sql: Sql, matchId: string, zone: string) {
+  const [row] = (await sql`select to_char(answer_by at time zone ${zone}, 'YYYY-MM-DD HH24:MI:SS') as cutoff,
+      public.volunteer_invitation(volunteer_id, id)->'match'->>'answer_by_date' as invitation
+    from public.volunteer_matches where id = ${matchId}::uuid`) as { cutoff: string; invitation: string }[];
+  return row!;
+}
+
 async function project(stack: Stack, sql: Sql, name: string): Promise<{ id: string; ngo: string }> {
   const ngo = await account(stack, sql, "ngo");
   const [org] = (await sql`insert into public.organizations (name) values (${`${name} org`}) returning id`) as {
@@ -106,5 +113,52 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     const read = await home(sql, maya.id);
     expect(read.project?.step).toBe("design");
     expect(read.notice).toBe("prd-closed");
+  });
+
+  it("keeps the answer-by date of a match through a time zone change and moves the cutoff to 23:59 there", async () => {
+    const maya = await volunteer(stack, sql, "Pacific/Honolulu");
+    const admin = await account(stack, sql, "platform_admin");
+    const open = await project(stack, sql, "Open invitation");
+    const answered = await project(stack, sql, "Answered invitation");
+    const [invited] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${open.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match', now() - interval '1 day')
+      returning id, to_char(created_at at time zone 'Pacific/Honolulu', 'YYYY-MM-DD') as matched`) as {
+      id: string;
+      matched: string;
+    }[];
+    const [consented] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${answered.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match', now() - interval '2 days')
+      returning id`) as { id: string }[];
+    await sql`update public.volunteer_matches set state = 'consented', answered_at = now() where id = ${consented!.id}::uuid`;
+    const [{ due }] = (await sql`select to_char(${invited!.matched}::date + 7, 'YYYY-MM-DD') as due`) as { due: string }[];
+    const [{ before }] = (await sql`select answer_by::text as before from public.volunteer_matches where id = ${consented!.id}::uuid`) as {
+      before: string;
+    }[];
+
+    expect(await local(sql, invited!.id, "Pacific/Honolulu")).toEqual({ cutoff: `${due} 23:59:59`, invitation: due });
+    expect((await home(sql, maya.id, "Pacific/Honolulu")).invitation?.answerBy).toBe(due);
+
+    expect((await home(sql, maya.id, "Asia/Tokyo")).invitation?.answerBy).toBe(due);
+    expect(await local(sql, invited!.id, "Asia/Tokyo")).toEqual({ cutoff: `${due} 23:59:59`, invitation: due });
+    const [{ after }] = (await sql`select answer_by::text as after from public.volunteer_matches where id = ${consented!.id}::uuid`) as {
+      after: string;
+    }[];
+    expect(after, "an answered match keeps its cutoff").toBe(before);
+  });
+
+  it("names the stored answer-by date in the match log when an invitation lapses after a zone change", async () => {
+    const maya = await volunteer(stack, sql, "Pacific/Honolulu");
+    const admin = await account(stack, sql, "platform_admin");
+    const lapsed = await project(stack, sql, "Lapsed invitation");
+    const [match] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${lapsed.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match', '2001-01-01 20:00:00+00')
+      returning id`) as { id: string }[];
+    expect((await home(sql, maya.id, "Asia/Tokyo")).invitation).toBeNull();
+    const [row] = (await sql`select m.state, e.reason,
+        public.volunteer_invitation(m.volunteer_id, m.id)->'match'->>'answer_by_date' as invitation
+      from public.volunteer_matches m
+      join public.volunteer_match_events e on e.match_id = m.id and e.kind = 'expired'
+      where m.id = ${match!.id}::uuid`) as { state: string; reason: string; invitation: string }[];
+    expect(row).toEqual({ state: "expired", reason: "no answer by 2001-01-08", invitation: "2001-01-08" });
   });
 });

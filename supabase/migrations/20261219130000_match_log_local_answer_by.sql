@@ -13,7 +13,7 @@ begin
       when 'invited' then new.reason
       when 'consented' then 'the volunteer accepted the invitation'
       when 'declined' then new.decline_reason || coalesce(': ' || new.decline_note, '')
-      when 'expired' then 'no answer by ' || to_char(new.answer_by at time zone public.volunteer_time_zone(new.volunteer_id), 'YYYY-MM-DD')
+      when 'expired' then 'no answer by ' || to_char(new.answer_by_date, 'YYYY-MM-DD')
     end,
     case new.state when 'invited' then new.matched_by when 'expired' then null else new.volunteer_id end,
     coalesce(new.answered_at, new.created_at)

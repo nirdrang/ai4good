@@ -183,7 +183,7 @@ export async function seedHome(
     try {
       const [row] =
         (await dated`select to_char(created_at at time zone ${timeZone}, 'YYYY-MM-DD') as matched_on,
-          to_char(answer_by at time zone ${timeZone}, 'YYYY-MM-DD') as answer_by
+          to_char(answer_by_date, 'YYYY-MM-DD') as answer_by
         from public.volunteer_matches where id = ${matchId}::uuid`) as {
           matched_on: string;
           answer_by: string;
