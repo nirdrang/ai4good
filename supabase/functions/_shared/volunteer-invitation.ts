@@ -242,7 +242,7 @@ export function renderVolunteerInvitation(value: unknown): VolunteerInvitation {
       ngoPlace: text(organization.country),
       ngoVetted: organization.vetted === true,
       interestOn: null,
-      answerBy: day(match.answer_by),
+      answerBy: text(match.answer_by_date),
       brief: { confirmedOn: day(brief.confirmed_at), ...briefOf(document, shortName) },
       facts: {
         tier: tier === undefined ? '' : TIER_SENTENCE[tier],
