@@ -66,9 +66,16 @@ atTest('AT-007.45', 'a pilot credit from ai4good is the NGO fuel on every projec
       expect(await refusal(grant(adminId, 0, 'zero')), 'a zero amount is refused').toBe('22023');
       expect(await refusal(grant(adminId, -SPEND, 'negative')), 'a negative amount is refused').toBe('22023');
       expect(await refusal(grant(adminId, CREDIT, '   ')), 'a blank reason is refused').toBe('22023');
+      for (const blank of ['\t', '\n\n', '\u00a0']) {
+        expect(await refusal(grant(adminId, CREDIT, blank)), `a reason of only ${JSON.stringify(blank)} is refused`).toBe('22023');
+      }
 
       expect(await refusal(() => sql`update public.fuel_ledger_entries set amount_micros = amount_micros * 2 where org_id = ${orgId}::uuid`), 'a ledger row cannot be updated').toBe('42501');
       expect(await refusal(() => sql`delete from public.fuel_ledger_entries where org_id = ${orgId}::uuid`), 'a ledger row cannot be deleted').toBe('42501');
+      expect(await refusal(() => sql`truncate public.fuel_ledger_entries`), 'the ledger cannot be truncated').toBe('42501');
+      const other = await sut.needs.provisionNgo(w.email('other-ngo'), { emailVerified: true });
+      expect(await refusal(() => sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros)
+        values (${other.organizationId}::uuid, ${seed.projectId}::uuid, 'reply_spend', ${-SPEND}::bigint)`), 'a spend cannot charge another NGO for this project').toBe('23503');
       expect(await fuelOf(seed.projectId), 'the refused writes leave the balance as it was').toBe(CREDIT - SPEND);
     } finally {
       await sql.close();

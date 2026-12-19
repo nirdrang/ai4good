@@ -30,7 +30,7 @@ function microsToDollars(micros: bigint): string {
 }
 
 function parseCommand(args: string[]): Command {
-  if (args[0] === 'credit') {
+  if (args[0] === 'credit' && args.length !== 2) {
     if (args.length !== 4 || !args[1].trim() || !args[3].trim()) usage();
     const amountMicros = dollarsToMicros(args[2]);
     if (amountMicros === null) {
