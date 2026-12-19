@@ -40,6 +40,7 @@ import { invitationFixturePort, invitationSelection } from "./volunteer-invitati
 import { ProjectPageScreen } from "@/components/project-page";
 import { projectPageFixturePort, projectPageSelection } from "./project-page-fixture-port";
 import { IntakeShell } from "./IntakeShell";
+import { VolunteerHomeShell } from "./VolunteerHomeShell";
 import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
@@ -216,7 +217,6 @@ function DiscoveryRoutes({
   port,
   draftKey,
   navigate,
-  onBuyFuel,
   showLimits,
   showPreview,
 }: {
@@ -224,7 +224,6 @@ function DiscoveryRoutes({
   port: DiscoveryPort;
   draftKey: string;
   navigate: (next: Route) => void;
-  onBuyFuel: () => void;
   showLimits: { route: Route; nonce: number } | null;
   showPreview: boolean;
 }) {
@@ -242,7 +241,6 @@ function DiscoveryRoutes({
           showLimits={showLimits?.route === "discovery" ? showLimits.nonce : null}
           draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
-          onBuyFuel={onBuyFuel}
         />
       </div>
       {route === "discovery-review" ? (
@@ -253,7 +251,6 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
-          onBuyFuel={onBuyFuel}
           showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
           showPreview={showPreview}
         />
@@ -424,6 +421,12 @@ function Workspace() {
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
         <OrgHomeScreen port={orgHomePort} />
+      </div>
+    );
+  if (route === "volunteer-home")
+    return (
+      <div data-runtime="fixtures-only">
+        <VolunteerHomeShell />
       </div>
     );
   if (route === "volunteer-invitation")
@@ -622,7 +625,6 @@ function Workspace() {
               port={discoveryPort}
               draftKey={`discovery-draft:${selection.scenario}`}
               navigate={navigate}
-              onBuyFuel={() => navigate("funding")}
               showLimits={limitsRequest}
               showPreview={previewRequest}
             />

@@ -78,6 +78,9 @@ project is still operator SQL (see `project-workspace.md`).
 | Receive a GitHub push for the PRD | [prd-github-hook.md](prd-github-hook.md) |
 | Wired volunteer invitation screen (accept, decline, expired; desktop and phone) | [volunteer-invitation-screen.md](volunteer-invitation-screen.md) |
 | Volunteer invitation (the matched volunteer's own invitation read) | [volunteer-invitation-read.md](volunteer-invitation-read.md) |
+| Wired volunteer home screen (invitation, project, profile; desktop and phone) | [volunteer-home-screen.md](volunteer-home-screen.md) |
+| Volunteer home (the volunteer's own home read) | [volunteer-home-read.md](volunteer-home-read.md) |
+| Mark the NGO answers read (assigned volunteer only) | [prd-answers-read.md](prd-answers-read.md) |
 
 Not mapped yet, deliberately: screens other than Discovery and the PRD workspace, and the Google/GitHub OAuth consent step.
 Consent is a human browser step. Configuration well-formedness is checkable; the handshake

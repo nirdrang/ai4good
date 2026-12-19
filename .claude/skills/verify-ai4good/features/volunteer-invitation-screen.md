@@ -49,7 +49,7 @@ three projects, one volunteer, the operator steps above and three matches. Then 
 own Vite and runs these steps at 1440 by 1000, with a phone pass at 390 by 844. It prints one
 `PASS` line per step and never prints the credentials.
 
-1. Sign in as the volunteer on `/sign-in`, open the first match. The title, NGO name and
+1. Sign in as the volunteer on `/sign-in` (it lands on `/volunteer`), open the first match. The title, NGO name and
    country, six brief sections, one open question and "Small tool" show.
    `brief-files-locked` shows and `reference-file-list` does not.
 2. Phone: the same invitation, files still locked.

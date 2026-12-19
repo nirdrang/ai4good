@@ -122,6 +122,9 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
         const answerBy = formatDate(screen.answerBy);
         if (TIER === "loop") expect(answerBy).toBe("17 December 2026");
         expect(await page.text(id(testIds.invitationAnswerBy))).toBe(`by ${answerBy}`);
+        expect(await page.text(id(testIds.invitationCutoff)), "the cutoff and what follows").toBe(
+          `Answer by 23:59 your time on ${answerBy.replace(/ \d{4}$/, "")}. After that the invitation ends, and ai4good may match the project with another volunteer.`,
+        );
 
         const sections = INVITATION.brief.sections;
         expect(await page.count(id(testIds.briefSection))).toBe(sections.length);

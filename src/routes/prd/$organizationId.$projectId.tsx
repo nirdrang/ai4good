@@ -51,6 +51,7 @@ function openingPort(organizationId: string, projectId: string): PrdPort {
     chat: (scope) => port.chat(scope),
     act: (action) => port.act(action),
     saveDraft: (key, text) => port.saveDraft(key, text),
+    answersShown: (questionIds) => port.answersShown(questionIds),
     subscribe: (listener) => port.subscribe(listener),
   };
 }

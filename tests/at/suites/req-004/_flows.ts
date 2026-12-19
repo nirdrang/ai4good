@@ -154,8 +154,8 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
   expect(usage, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
-  if (usage.includes('Using fuel')) {
-    expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
+  if (usage.includes('Using project credit')) {
+    expect(line, 'in paid mode the usage line says the project credit is in use and shows what is left').toMatch(/^Using project credit · \$\d+\.\d{2} left$/);
     expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
     expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
@@ -163,11 +163,11 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
   const freeAt = label.indexOf('free replies');
-  const paidAt = label.indexOf('paid fuel');
+  const creditAt = label.indexOf('project credit');
   expect(freeAt, 'the bar names free replies').toBeGreaterThanOrEqual(0);
-  expect(paidAt, 'the bar names paid fuel after free replies').toBeGreaterThan(freeAt);
+  expect(creditAt, 'the bar names the project credit after free replies').toBeGreaterThan(freeAt);
   expect(usage, 'the values line names Free today').toContain('Free today');
-  expect(usage, 'the values line names Fuel').toContain('Fuel');
+  expect(usage, 'the values line names the project credit').toContain('Project credit');
   const form = await screen.composer.formText();
   expect(form, 'no dollar amount sits beside Send').not.toContain('$');
   expect(form, 'no reply count sits beside Send').not.toContain('left today');
@@ -218,7 +218,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
   const link = await screen.usage.limitsLinkBox();
   await screen.limits.openFromLine();
   const free = await screen.usage.labelBox('Free today');
-  const fuel = await screen.usage.labelBox('Fuel');
+  const fuel = await screen.usage.labelBox('Project credit');
   for (const [what, box] of [
     ['Finish Discovery', finish],
     ['Send', send],
@@ -226,7 +226,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
     ['the usage line', line],
     ['Reply limits', link],
     ['Free today', free],
-    ['Fuel', fuel],
+    ['Project credit', fuel],
   ] as const) {
     expect(box.width, `${what} has width`).toBeGreaterThan(0);
     expect(box.height, `${what} has height`).toBeGreaterThan(0);
@@ -553,7 +553,7 @@ export async function expectExhaustedScreen(screen: DiscoveryPage, grant: number
   const usage = await screen.usage.text();
   expect(usage, 'no free reply is left today').toMatch(new RegExp(`(?:^|\\D)0 of ${grant ?? '\\d+'}(?!\\d)`));
   expect(usage, 'no fuel is available').toContain('$0.00');
-  expect(usage, 'Buy fuel offers the ordinary fuel checkout').toContain(TEXT.buyFuel);
+  expect(usage, 'no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
   expect(usage, 'the card names the next daily reset').toContain('Free replies return at');
   const backend = screen.backend;
   const turnCount = async (): Promise<number | null> => {

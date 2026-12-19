@@ -2,14 +2,61 @@ import { SQL } from 'bun';
 
 const USAGE = 'usage: bun scripts/pilot-admin.ts "<organisation name>" <vet-evidence.json>\n'
   + '  the JSON file holds organizationName, publicReferenceUrl, contactName, contactTitle, authorityAttestation, evidenceType, note,\n'
-  + '  and for evidenceType emailed_registration_documents also registrationReceivedAt, registrationDocumentCount, registrationCopiesDeleted';
+  + '  and for evidenceType emailed_registration_documents also registrationReceivedAt, registrationDocumentCount, registrationCopiesDeleted\n'
+  + '       bun scripts/pilot-admin.ts credit "<organisation name>" <dollars> "<reason>"\n'
+  + '  tops up the organisation\'s donation credit from ai4good, usable only as fuel inside ai4good\n'
+  + '       bun scripts/pilot-admin.ts allocate "<organisation name>" "<project title>" <dollars>\n'
+  + '  moves dollars from the donation credit into the project\'s credit; a leading - moves them back';
 
-const args = process.argv.slice(2);
-if (args.length !== 2 || !args[0].trim() || !args[1].trim()) {
+function usage(): never {
   console.error(USAGE);
   process.exit(2);
 }
-const [organizationName, evidencePath] = args;
+
+type Command =
+  | { kind: 'vet'; organizationName: string; evidencePath: string }
+  | { kind: 'credit'; organizationName: string; amountMicros: bigint; reason: string }
+  | { kind: 'allocate'; organizationName: string; projectTitle: string; amountMicros: bigint };
+
+function dollarsToMicros(text: string, signed = false): bigint | null {
+  const match = (signed ? /^(-?)(\d+)(?:\.(\d{1,2}))?$/ : /^()(\d+)(?:\.(\d{1,2}))?$/).exec(text);
+  if (!match) return null;
+  const micros = BigInt(match[2]) * 1_000_000n + BigInt((match[3] ?? '').padEnd(2, '0')) * 10_000n;
+  if (micros === 0n) return null;
+  return match[1] === '-' ? -micros : micros;
+}
+
+function microsToDollars(micros: bigint): string {
+  const sign = micros < 0n ? '-' : '';
+  const abs = micros < 0n ? -micros : micros;
+  const cents = (abs % 1_000_000n).toString().padStart(6, '0').replace(/0{1,4}$/, '');
+  return `${sign}$${abs / 1_000_000n}.${cents}`;
+}
+
+function parseCommand(args: string[]): Command {
+  if (args[0] === 'credit' && args.length !== 2) {
+    if (args.length !== 4 || !args[1].trim() || !args[3].trim()) usage();
+    const amountMicros = dollarsToMicros(args[2]);
+    if (amountMicros === null) {
+      console.error(`the amount must be dollars above zero, like 50 or 12.50; got ${JSON.stringify(args[2])}`);
+      usage();
+    }
+    return { kind: 'credit', organizationName: args[1], amountMicros, reason: args[3] };
+  }
+  if (args[0] === 'allocate' && args.length !== 2) {
+    if (args.length !== 4 || !args[1].trim() || !args[2].trim()) usage();
+    const amountMicros = dollarsToMicros(args[3], true);
+    if (amountMicros === null) {
+      console.error(`the amount must be dollars other than zero, like 5, 12.50 or -2; got ${JSON.stringify(args[3])}`);
+      usage();
+    }
+    return { kind: 'allocate', organizationName: args[1], projectTitle: args[2], amountMicros };
+  }
+  if (args.length !== 2 || !args[0].trim() || !args[1].trim()) usage();
+  return { kind: 'vet', organizationName: args[0], evidencePath: args[1] };
+}
+
+const command = parseCommand(process.argv.slice(2));
 
 function env(name: string): string {
   const value = process.env[name];
@@ -41,9 +88,9 @@ function expectOk(label: string, answer: { status: number; json: Record<string, 
   return answer.json;
 }
 
-const evidence: unknown = JSON.parse(await Bun.file(evidencePath).text());
-if (typeof evidence !== 'object' || evidence === null || Array.isArray(evidence)) {
-  throw new Error(`${evidencePath} must hold a JSON object`);
+const evidence: unknown = command.kind === 'vet' ? JSON.parse(await Bun.file(command.evidencePath).text()) : null;
+if (command.kind === 'vet' && (typeof evidence !== 'object' || evidence === null || Array.isArray(evidence))) {
+  throw new Error(`${command.evidencePath} must hold a JSON object`);
 }
 
 const sql = new SQL(dbUrl);
@@ -61,6 +108,7 @@ try {
     throw new Error(`account ${accountId} (${email}) is a ${account.account_type} account, not platform_admin; refusing to retype it`);
   }
 
+  const organizationName = command.organizationName;
   const organizations = await sql`select id from public.organizations where name = ${organizationName}`;
   if (organizations.length === 0) throw new Error(`no organisation is named ${JSON.stringify(organizationName)}`);
   if (organizations.length > 1) {
@@ -72,25 +120,52 @@ try {
   console.log(`admin: ${email} (account ${accountId})`);
   console.log(`organisation: ${organizationId}`);
 
-  const [standing] = await sql`select vetted from public.org_vetting where org_id = ${organizationId}::uuid`;
-  if (standing?.vetted === true) {
-    console.log('already vetted: no new vet written');
-  } else {
-    const vetting = await call('/functions/v1/set-organization-vetting', {
-      key: anonKey,
-      bearer,
-      body: { ...evidence, organizationId, action: 'vet' },
-    });
-    if (vetting.status >= 400) {
-      const reason = typeof vetting.json?.reason === 'string' ? vetting.json.reason : JSON.stringify(vetting.json);
-      throw new Error(`vetting answered ${vetting.status}: ${reason}`);
+  if (command.kind === 'credit') {
+    const [row] = await sql`select public.grant_platform_credit(
+      ${accountId}::uuid, ${organizationId}::uuid, ${command.amountMicros.toString()}::bigint, ${command.reason}
+    ) as result`;
+    const result = (typeof row.result === 'string' ? JSON.parse(row.result) : row.result) as Record<string, unknown>;
+    console.log(`credit entry: ${result.entry_id}`);
+    console.log(`credit granted: ${microsToDollars(command.amountMicros)}`);
+    console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
+  } else if (command.kind === 'allocate') {
+    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${command.projectTitle} and deleted_at is null`;
+    if (projects.length === 0) throw new Error(`no project of this organisation is titled ${JSON.stringify(command.projectTitle)}`);
+    if (projects.length > 1) {
+      const ids = projects.map((row: { id: string }) => row.id).join(', ');
+      throw new Error(`${projects.length} projects of this organisation are titled ${JSON.stringify(command.projectTitle)}: ${ids}`);
     }
-    if (vetting.json.vetted !== true) throw new Error(`vetting answered without vetting: ${JSON.stringify(vetting.json)}`);
-    console.log('vetted now');
-  }
+    const projectId = String(projects[0].id);
+    console.log(`project: ${projectId}`);
+    const [row] = await sql`select public.allocate_project_credit(
+      ${accountId}::uuid, ${projectId}::uuid, ${command.amountMicros.toString()}::bigint
+    ) as result`;
+    const result = (typeof row.result === 'string' ? JSON.parse(row.result) : row.result) as Record<string, unknown>;
+    console.log(`allocation entry: ${result.entry_id}`);
+    console.log(`moved: ${microsToDollars(command.amountMicros)}`);
+    console.log(`project credit now: ${microsToDollars(BigInt(String(result.project_credit_micros)))}`);
+    console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
+  } else {
+    const [standing] = await sql`select vetted from public.org_vetting where org_id = ${organizationId}::uuid`;
+    if (standing?.vetted === true) {
+      console.log('already vetted: no new vet written');
+    } else {
+      const vetting = await call('/functions/v1/set-organization-vetting', {
+        key: anonKey,
+        bearer,
+        body: { ...(evidence as Record<string, unknown>), organizationId, action: 'vet' },
+      });
+      if (vetting.status >= 400) {
+        const reason = typeof vetting.json?.reason === 'string' ? vetting.json.reason : JSON.stringify(vetting.json);
+        throw new Error(`vetting answered ${vetting.status}: ${reason}`);
+      }
+      if (vetting.json.vetted !== true) throw new Error(`vetting answered without vetting: ${JSON.stringify(vetting.json)}`);
+      console.log('vetted now');
+    }
 
-  const [grant] = await sql`select public.discovery_daily_grant(true) as grant`;
-  console.log(`daily grant: ${grant.grant}`);
+    const [grant] = await sql`select public.discovery_daily_grant(true) as grant`;
+    console.log(`daily grant: ${grant.grant}`);
+  }
 } finally {
   await sql.close();
 }

@@ -302,10 +302,6 @@ export class DiscoveryPage {
       const fuel = await waitBox(this.page, [this.usageRoot(), { testId: 'bar-fuel' }], 'the fuel part of the bar');
       return fuel.x - (free.x + free.width);
     },
-    buyFuel: async (): Promise<void> => {
-      await this.limits.open();
-      await this.page.click([this.usageRoot(), landmark('button', TEXT.buyFuel)]);
-    },
     inChat: (): Promise<number> => this.page.count([this.chatRoot(), this.usageRoot()]),
     line: (): Promise<string> => readText(this.page, [{ testId: 'usage-line' }]),
     lineCount: (): Promise<number> => this.page.count([{ testId: 'usage-line' }]),
@@ -464,18 +460,6 @@ export class DiscoveryPage {
     }
     return small;
   }
-
-  readonly fuel = {
-    visible: (): Promise<boolean> => this.page.visible([landmark('heading', 'Fuel for your project')]),
-    back: async (): Promise<void> => {
-      await this.page.click([{ testId: 'fuel-return-to-project' }]);
-      await eventually(
-        'Return to your project shows the chat',
-        () => this.page.visible([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
-        (open) => open,
-      );
-    },
-  };
 
   readonly steps = {
     done: (label: string): Promise<boolean> => this.page.visible([{ role: 'link', name: `${label}, done` }]),

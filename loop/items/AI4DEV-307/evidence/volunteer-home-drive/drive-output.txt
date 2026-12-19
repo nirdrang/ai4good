@@ -1,0 +1,9 @@
+PASS a volunteer who signs in lands on /volunteer: the invitation card names the project and the NGO, answer by in 7 days, no project yet
+PASS volunteer-home: 401 with no bearer, 403 not-a-volunteer for the NGO admin, 200 with the invitation for the volunteer
+PASS Read and answer opens /invitations/<match>; accepting there and going Back shows the project at the PRD step, "You accepted.", UI Design locked
+PASS with the PRD open: the repository link, "2 new answers you have not read · 2 questions still waiting", the oldest waiting question and the unread badge
+PASS prd-answers-read: 403 refused for the NGO admin, 200 read 2 then read 0 for the volunteer; both answers carry read_at and the home shows no unread answers
+PASS the profile editor saves a skill, hours 10 and the bio: the home says "Your profile is saved." and the row holds all three
+PASS phone in Pacific/Kiritimati: the home renders and the volunteer's time zone is stored as Pacific/Kiritimati
+PASS a match made after the zone is stored ends at 2026-12-27 23:59:59 Pacific/Kiritimati; after expiry the home drops it and the match log says "no answer by 2026-12-20" (UTC day 2026-12-19)
+

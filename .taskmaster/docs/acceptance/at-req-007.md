@@ -75,6 +75,12 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 - **AT-007.43 (P0)** — Given any dialog of the screen (`terms-dialog`, `decline-dialog`, `account-dialog`), Then focus moves into it on opening, Tab and Shift+Tab stay inside it (a radio group is one stop), Escape closes it, and a tap outside closes `terms-dialog` and `decline-dialog` (as Not now or Keep the invitation would) and Back (`account-close`) closes the full-screen `account-dialog`, except while an answer is being saved; and while an accept or a decline is being saved, `terms-submit-button`, `decline-submit-button`, `consent-accept-button` and `consent-decline-button` are disabled so one press records one answer; and at 390 px wide no page scrolls sideways and every control's tap target (for a checkbox or a radio button, its label) is at least 44 px high.
 - **AT-007.44 [retired — d115: an accepted volunteer starts at once; the project holds fuel before an invitation is sent, so no consented match waits for funding]**
 
+## I. Pilot fuel credit
+
+In the pilot ai4good tops up an NGO's donation credit, usable only as fuel inside ai4good (d117). The NGO moves money from its donation credit into the credit of each project, and back. A project's replies spend only that project's credit. The NGO loads fuel before an invitation is sent (d115), so the match needs fuel that exists. This is the pilot subset of the REQ-006 ledger: the Stripe top-up comes after the pilot.
+
+- **AT-007.45 (P0)** — Given a platform admin tops up an NGO's donation credit, Then the donation credit rises by the amount and every project of the NGO still holds no credit; When the NGO admin moves money from the donation credit into project A, Then the donation credit falls and project A's credit rises by the amount while project B stays at zero, and the planning chat of project A shows project A's credit; a reply spend on project A lowers only project A; moving money from project A back raises the donation credit; moving more than the donation credit holds, moving back money that an open reply holds, moving money into a draft the NGO may still discard, a zero amount, an account outside the NGO and a member of another NGO are refused; a non-admin top-up, a zero or negative top-up and a blank reason (spaces, tab, newline or no-break space) are refused; a ledger row cannot be updated, deleted or truncated; and a spend must name its reply and cannot charge another NGO or another project for it.
+
 ## Coverage map
 
 | REQ-007 clause | Tests |
@@ -100,3 +106,4 @@ The canvas copy in `design/canvas/volunteer-invitation/project/` is the screen t
 | Org removal: voluntary / AUP ("promptly" = provisional 15-min bound, founder number pending) / 24-month inactivity (boundary + persisted-access probes); reversal = AUP-path re-enable + key re-issue only | 21–24 |
 | Public listing: newest-first, exact field set, open-only (in_progress showcase → REQ-011), read-only v1 (no sort/filter/badge; mutation rejected) | 25–27, 30 [cx] |
 | Mark interest from the intake card; matching only once `open` [d96] | 32 |
+| Pilot fuel credit: ai4good tops up the NGO donation credit, the NGO moves money into and out of each project's credit, a reply spend lowers only its project, the ledger is append-only [d117] | 45 |
