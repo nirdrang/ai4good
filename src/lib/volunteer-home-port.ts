@@ -1,4 +1,8 @@
-import type { HomeSnapshot, VolunteerHomePort } from "../components/volunteer-home";
+import {
+  ProfileNotSaved,
+  type HomeSnapshot,
+  type VolunteerHomePort,
+} from "../components/volunteer-home/port";
 import {
   CAUSES,
   type AssignedProject,
@@ -94,7 +98,10 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
         availabilityHoursPerWeek: input.hours,
         bio: input.bio.trim() === "" ? null : input.bio,
       });
-      if (response === null) return SIGNED_OUT;
+      if (response === null || response.status === 401)
+        throw new ProfileNotSaved(
+          "you are signed out. Sign in again in another tab, then press Save",
+        );
       if (!response.ok) throw new Error(`set-volunteer-profile answered ${response.status}`);
       return load();
     },

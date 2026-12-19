@@ -26,6 +26,12 @@ export type OpenTarget =
   | { readonly kind: "ui-design"; readonly projectId: string }
   | { readonly kind: "project-page"; readonly projectId: string };
 
+export class ProfileNotSaved extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
+
 export interface VolunteerHomePort {
   load(): Promise<HomeSnapshot>;
   saveProfile(input: ProfileInput): Promise<HomeSnapshot>;

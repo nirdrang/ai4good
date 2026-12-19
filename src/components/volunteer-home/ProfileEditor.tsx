@@ -321,7 +321,7 @@ export function ProfileEditor(props: ProfileEditorProps) {
         </div>
         {form.failed ? (
           <span role="alert" className="text-sm font-semibold text-destructive">
-            The profile was not saved. Check your connection and try again.
+            {form.failed}
           </span>
         ) : null}
       </form>

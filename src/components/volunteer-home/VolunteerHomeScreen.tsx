@@ -21,7 +21,7 @@ import {
   type Intent,
   type State,
 } from "./navigation";
-import type { OpenTarget, VolunteerHomePort } from "./port";
+import { ProfileNotSaved, type OpenTarget, type VolunteerHomePort } from "./port";
 import { ProfileEditor } from "./ProfileEditor";
 import { testIds } from "./testids";
 import { CARD, FIELD_ID, FOCUS, SMALL_MAIN } from "./ui";
@@ -239,7 +239,11 @@ export function VolunteerHomeScreen({
         dispatch({ type: "saved", snapshot });
         if (exit) finish(exit);
       },
-      () => dispatch({ type: "save-failed" }),
+      (error) =>
+        dispatch({
+          type: "save-failed",
+          reason: error instanceof ProfileNotSaved ? error.reason : null,
+        }),
     );
   }
 
