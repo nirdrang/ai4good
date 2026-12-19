@@ -17,6 +17,8 @@ The real PRD route `/prd/:organizationId/:projectId` mounts the PRD workspace be
 
 The real invitation route `/invitations/:matchId` mounts the volunteer invitation screen behind an edge-function port (`volunteer-invitation` read, `answer-match` writes). Its live recipe is [features/volunteer-invitation-screen.md](features/volunteer-invitation-screen.md), driven by `scripts/drive-invitation-screen.ts` on desktop and phone. No provider key is needed; the linked GitHub identity and the confirmed brief are operator SQL, named in the transcript.
 
+The real volunteer home route `/volunteer` mounts the volunteer home screen behind an edge-function port (`volunteer-home` read, `set-volunteer-profile` save); a volunteer sign-in lands there. Its live recipe is [features/volunteer-home-screen.md](features/volunteer-home-screen.md), driven by `scripts/drive-volunteer-home-screen.ts` on desktop and phone.
+
 All model calls go through `discoveryModelPort()`, except file reads, which always use OpenAI Responses through `fileReadModelPort()` with `OPENAI_API_KEY` and `FILE_READ_MODEL`. `DISCOVERY_PROVIDER` selects Anthropic, OpenAI-compatible Chat Completions, or OpenAI Responses. The chosen adapter reads its model and credential settings from `supabase/functions/.env`. Never print or commit those settings. The write-route registry remains the authority for admission. Acceptance execution and the live screen drive are separate checks.
 
 **One stack per machine.** The stack on the 44321 block is THE stack, the one

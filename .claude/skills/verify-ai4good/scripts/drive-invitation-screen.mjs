@@ -53,7 +53,7 @@ try {
   page.setDefaultTimeout(30_000);
   const shot = (name) => page.screenshot({ path: join(outDir, `${name}.png`) });
 
-  await signIn(page, input.volunteer, (p) => p.locator(id('signed-in-home')).waitFor());
+  await signIn(page, input.volunteer, (p) => p.waitForURL(`${baseUrl}/volunteer`));
   await openInvitation(page, startedMatch);
   assert.equal(await page.locator(id('project-title')).innerText(), 'Volunteer scheduling');
   const sections = await listList(page.locator(id('brief-section')));
