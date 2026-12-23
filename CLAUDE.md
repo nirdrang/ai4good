@@ -9,10 +9,10 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
 Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
+- State your assumptions explicitly.
 - If multiple interpretations exist, present them - don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+- If something is unclear and the choice is reversible, pick the sensible option, say so, and continue. Ask only when a wrong guess would be costly or hard to undo.
 
 ## 2. Simplicity First
 
@@ -213,4 +213,4 @@ Change it with `/setup-pstack-project`, never with the plugin's `/setup-pstack` 
 - **Code carries almost no comments** (founder 2026-10-03: "Stacks almost none is the thing"). New code has a comment only of a kind pstack's comment audit keeps: a license header, a constraint forced by something we cannot change (a vendor, platform, or protocol), a doc comment on a public API, or a link to an issue that explains a constraint. Do not match the comment density of the file you work in. An old comment beside your change stays until a comment sweep removes it.
 - **UI never touches the DB directly, and never holds a secret** (founder 2026-10-03). UI code reads and writes the database only through an edge function. UI code may call our own edge functions, and outside APIs that need no key. An outside service that needs a key (Anthropic, Stripe, GitHub, opencode, any token or secret) is called only from an edge function, with the key in that function's environment. A `VITE_` value ships to the browser, so it never holds a secret.
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+**These guidelines are working if:** fewer unnecessary changes in diffs and fewer rewrites due to overcomplication.
