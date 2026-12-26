@@ -5,10 +5,30 @@ import { organizationIdField, refuseWrite } from '../_shared/write-routes.ts';
 
 const uploads = new WeakMap<Record<string, unknown>, File>();
 
+// The edge runtime truncates multipart filenames at semicolons and equals signs.
+function uploadName(bytes: ArrayBuffer, contentType: string) {
+  const boundary = contentType.match(/;\s*boundary=(?:"([^"]+)"|([^;\s]+))/i);
+  if (!boundary) return;
+  const body = new TextDecoder().decode(bytes);
+  const delimiter = '--' + (boundary[1] ?? boundary[2]) + '\r\n';
+  let start = body.indexOf(delimiter);
+  while (start !== -1) {
+    start += delimiter.length;
+    const end = body.indexOf('\r\n\r\n', start);
+    if (end === -1) return;
+    const headers = body.slice(start, end);
+    const name = headers.match(/^content-disposition:\s*form-data;\s*name="file";\s*filename="([^"]*)"/im)?.[1];
+    if (name !== undefined) return name.replaceAll('%22', '"').replaceAll('%0D', '\r').replaceAll('%0A', '\n');
+    start = body.indexOf('\r\n' + delimiter, end);
+    if (start !== -1) start += 2;
+  }
+}
+
 Deno.serve(writeRoute({
   name: 'discovery-file', target: organizationIdField,
   readBody: async (request) => {
-    if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+    const contentType = request.headers.get('content-type');
+    if (!contentType?.startsWith('multipart/form-data')) {
       const body = await readJsonBody(request);
       if (body.ok && body.value.fileId) body.value.file = { id: body.value.fileId };
       return body;
@@ -16,15 +36,16 @@ Deno.serve(writeRoute({
     if (Number(request.headers.get('content-length')) > FILE_MAX_BYTES + 65536) {
       return { ok: false, kind: 'file-too-large', status: 413, reason: 'Choose a file of 10 MB or less.' };
     }
-    const form = await request.formData().catch(() => null);
-    if (form === null) return { ok: false, kind: 'invalid-request', status: 400, reason: 'Add a file as a multipart upload.' };
+    const bytes = await request.arrayBuffer().catch(() => null);
+    const form = bytes && await new Response(bytes, { headers: { 'content-type': contentType } }).formData().catch(() => null);
+    if (bytes === null || form === null) return { ok: false, kind: 'invalid-request', status: 400, reason: 'Add a file as a multipart upload.' };
     const file = form.get('file');
     if (!(file instanceof File)) return { ok: false, reason: 'Choose a file to add.' };
     if (file.size > FILE_MAX_BYTES) return { ok: false, kind: 'file-too-large', status: 413, reason: 'Choose a file of 10 MB or less.' };
     const contentHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
       .map((byte) => byte.toString(16).padStart(2, '0')).join('');
     const value = { action: form.get('action') ?? 'add', organizationId: form.get('organizationId'), projectId: form.get('projectId'),
-      file: { id: crypto.randomUUID(), name: file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
+      file: { id: crypto.randomUUID(), name: uploadName(bytes, contentType) ?? file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
     uploads.set(value.file, file);
     return { ok: true, value };
   },
