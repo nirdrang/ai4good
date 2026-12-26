@@ -398,6 +398,7 @@ atTest(
           }
         });
         if (TIER === 'loop') await withDiscovery(ctx, { scenario: 'mid-interview-paid', viewport }, async (screen) => {
+          await screen.fuelNotice.go();
           const before = await screen.usage.text();
           expect(before, 'the paid balance starts at $1.60').toContain('$1.60');
           await addRota(screen);

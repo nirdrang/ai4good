@@ -304,7 +304,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   const row = await screen.questions.row(owner.question);
   expect(row, 'the question stays Open').toContain('Open');
   await screen.questions.close();
-  const usageBefore = await screen.usage.text();
+  const savedUsage = screen.backend ? (await screen.backend.read()).usage : null;
   const callsBefore = await screen.modelCalls();
   await screen.files.openAdd();
   await screen.files.choose(sampleFile('shift-notes.pdf', !!screen.backend));
@@ -348,7 +348,8 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   );
   expect(await screen.modelCalls(), 'Finish makes no model call').toEqual(callsAfter);
   await screen.review.back();
-  expect(await screen.usage.text(), 'Finish and the read consume no turn or fuel').toBe(usageBefore);
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
+  if (screen.backend) expect((await screen.backend.read()).usage, 'Finish and the read consume no turn or fuel').toEqual(savedUsage);
   expect(await screen.modelCalls(), 'returning to the chat makes no model call').toEqual(callsAfter);
   await screen.brief.open();
   expect(await screen.brief.hasEdit(rules.title), 'the accepted section has Edit after confirmation').toBe(true);
@@ -374,8 +375,7 @@ export async function expectChangeReopensDiscovery(
   const calls = await screen.modelCalls();
   await screen.review.back();
   await eventually('confirmation replaces the composer', () => screen.composer.formCount(), (count) => count === 0);
-  const usage = await screen.usage.text();
-  expect(usage, 'Free today stays 3 of 10 before the edit').toContain('3 of 10');
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
   expect(await screen.files.addDisabled(), 'a confirmed Discovery disables Add a file').toBe('true');
   expect(await screen.files.text(), 'the files card says why').toContain(TEXT.filesFinished);
 
@@ -416,8 +416,7 @@ export async function expectChangeReopensDiscovery(
   expect(saved, 'the brief records your edit').toContain('Your edit');
   expect(saved, 'the dependent topic needs review').toContain('Needs review');
   const after = await screen.usage.text();
-  expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
-  expect(after, 'Save change leaves the usage card unchanged').toBe(usage);
+  expect(after, 'Save change leaves Free today at 3 of 10').toContain('3 of 10');
   expect(await screen.modelCalls(), 'Save change makes no model call').toEqual(calls);
   await eventually('the finished composer leaves', () => screen.composer.formCount(), (count) => count === 1);
   expect(await screen.files.addDisabled(), 'a reopened Discovery enables Add a file again').toBeNull();

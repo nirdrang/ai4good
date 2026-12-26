@@ -123,6 +123,7 @@ export class DiscoveryPage {
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
     requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
     requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
+    closedNoteVisible: (): Promise<boolean> => this.page.visible([{ text: TEXT.finishedClosed }]),
     openBriefFromRequest: (): Promise<void> =>
       this.page.click([{ testId: 'request-changed' }, landmark('button', TEXT.openYourBrief)]),
     oneAtATime: (): Promise<void> =>
