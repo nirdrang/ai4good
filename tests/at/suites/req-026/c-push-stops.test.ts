@@ -51,17 +51,19 @@ atTest('AT-026.30', 'the coordinator asks at a merge and keeps starting other wo
       expect((await p.board()).get(menu.identifier)?.state, 'nothing new starts while the push is paused').toBe('todo');
       expect((await p.push('resume')).json).toMatchObject({ push: { state: 'on' } });
       expect((await p.board()).get(menu.identifier)?.state, 'resuming starts the waiting requirement').toBe('in_progress');
+      await p.move(store, 'started', 'In Review');
+      expect((await p.board()).get(store.identifier)?.state).toBe('in_review');
 
       await p.sql`update public.projects set assigned_volunteer_id = null where id = ${p.projectId}::uuid`;
       const [ended] = await p.sql`select state, ended_reason from public.coord_pushes where project_id = ${p.projectId}::uuid` as { state: string; ended_reason: string }[];
       expect(ended, 'the push ends when its volunteer is released').toEqual({ state: 'ended', ended_reason: 'volunteer_left' });
       expect((await p.pulls()).every((pull) => pull.voided_at !== null), 'the released volunteer holds no pull').toBe(true);
-      expect((await merges()).map((ask) => ask.status), 'the released volunteer no longer holds an open ask').toEqual(['answered', 'withdrawn']);
+      expect((await merges()).map((ask) => ask.status), 'the released volunteer no longer holds an open ask').toEqual(['answered', 'withdrawn', 'withdrawn']);
       board = await p.board();
       for (const item of [signup, store, rota, menu]) {
-        expect(board.get(item.identifier), `${item.identifier} returns to the backlog when its volunteer leaves`).toMatchObject({ state: 'backlog', coord_thread_id: null });
+        expect(board.get(item.identifier), `${item.identifier} returns to the backlog when its volunteer leaves, work it started in review included`).toMatchObject({ state: 'backlog', coord_thread_id: null });
       }
-      expect(board.get(form.identifier)?.state, 'work in review stays in review').toBe('in_review');
+      expect(board.get(form.identifier)?.state, 'review work the push never started stays in review').toBe('in_review');
       await p.move(rota, 'backlog');
       const fresh = await p.issue('pm', 'Donor list', 'unstarted');
       board = await p.board();

@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
 import { stackFromEnv } from '../../harness/live-stack.ts';
-import { coordinatorProject } from './_coordinator.ts';
+import { coordinatorProject, type Item } from './_coordinator.ts';
 
 atTest('AT-026.29', 'under a push the coordinator pulls unblocked requirements and starts their dev items, and reports each action (the worker running in the thread waits for worker threads)', { timeoutMs: { integration: 180_000 } }, {
   loop: async () => { throw new AtPending('AT-026.29', 'sut-missing', 'The coordinator runs on the database and the edge functions, which the loop tier does not have.'); },
@@ -16,6 +16,8 @@ atTest('AT-026.29', 'under a push the coordinator pulls unblocked requirements a
       const form = await p.issue('dev', 'Sign-up form', 'unstarted', signup);
       const store = await p.issue('dev', 'Store sign-ups', 'backlog', signup);
       await p.blocks(form, store);
+      const vetting: Item = { id: crypto.randomUUID(), identifier: 'PRJPM-90', team: 'PRJPM', title: 'Volunteer vetting', parentId: null };
+      await p.blocks(vetting, reminders);
       expect(await p.pulls(), 'nothing is pulled before the push').toEqual([]);
 
       const asked = await p.push('on');
@@ -44,9 +46,11 @@ atTest('AT-026.29', 'under a push the coordinator pulls unblocked requirements a
       board = await p.board();
       expect(board.get(store.identifier), 'a dev item that becomes unblocked starts without a further request').toMatchObject({ state: 'in_progress', coord_thread_id: pull!.coord_thread_id });
       await p.move(store, 'unstarted');
-      expect((await p.board()).get(store.identifier)?.state, 'the mirror follows a later Linear delivery that never learned of the start').toBe('todo');
+      expect((await p.board()).get(store.identifier), 'a later Linear delivery that never learned of the start does not put started work back').toMatchObject({ state: 'in_progress', coord_thread_id: pull!.coord_thread_id });
 
       await p.move(signup, 'completed');
+      expect((await p.board()).get(reminders.identifier)?.state, 'a blocker that has not reached the board yet still blocks').toBe('backlog');
+      await p.move(vetting, 'completed');
       board = await p.board();
       expect(board.get(reminders.identifier)?.state, 'a requirement that becomes unblocked is pulled without a further request').toBe('in_progress');
       const later = (await p.pulls()).find((row) => row.identifier === reminders.identifier);
