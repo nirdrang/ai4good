@@ -68,7 +68,7 @@ type TurnJson = {
   brief?: unknown;
 };
 
-const CALLER: Caller = { id: ACTOR, githubHandle: null, emailVerified: true };
+const CALLER: Caller = { id: ACTOR, githubHandle: null, githubUserId: null, emailVerified: true };
 const BRIEF = {
   schemaVersion: 1,
   need: { text: "Schedule kitchen volunteers", source: { kind: "intake" } },

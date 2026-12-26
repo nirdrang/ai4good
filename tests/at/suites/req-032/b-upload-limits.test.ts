@@ -19,7 +19,7 @@ const REFUSAL = 'Add a PDF or a picture (PNG, JPEG, GIF or WebP).';
 
 function addInput(name: string, mediaType: string, sizeBytes: number): AccountWriteRouteInput {
   return {
-    caller: { id: 'ngo', emailVerified: true, githubHandle: null }, target: 'org', subject: null, ip: null,
+    caller: { id: 'ngo', emailVerified: true, githubHandle: null, githubUserId: null }, target: 'org', subject: null, ip: null,
     standing: { kind: 'account', accountType: 'ngo', lifecycle: 'active', orgExists: true, orgRole: 'admin', orgSeatAccountId: 'ngo', subject: null },
     body: { projectId: '00000000-0000-4000-8000-000000000001', action: 'add', file: {
       id: '00000000-0000-4000-8000-000000000002', name, sizeBytes, mediaType, contentHash: 'a'.repeat(64),

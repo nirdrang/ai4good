@@ -35,7 +35,7 @@ function transferBody(overrides: Record<string, unknown>): Record<string, unknow
 
 function transferInput(overrides: Partial<AccountWriteRouteInput> = {}): AccountWriteRouteInput {
   return {
-    caller: { id: ADMIN, githubHandle: null, emailVerified: true },
+    caller: { id: ADMIN, githubHandle: null, githubUserId: null, emailVerified: true },
     standing: ADMIN_STANDING,
     body: TRANSFER_BODY,
     target: ORG,
@@ -204,7 +204,7 @@ function contactBody(overrides: Record<string, unknown>): Record<string, unknown
 
 function contactInput(overrides: Partial<AccountWriteRouteInput> = {}): AccountWriteRouteInput {
   return {
-    caller: { id: ADMIN, githubHandle: null, emailVerified: true },
+    caller: { id: ADMIN, githubHandle: null, githubUserId: null, emailVerified: true },
     standing: ADMIN_STANDING,
     body: CONTACT_BODY,
     target: ORG,

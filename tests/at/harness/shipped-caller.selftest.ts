@@ -11,7 +11,7 @@ const PLAIN_USER = {
 
 const LINKED_USER = {
   ...PLAIN_USER,
-  identities: [{ provider: 'github', identity_data: { user_name: 'riverside-dev' } }],
+  identities: [{ provider: 'github', identity_data: { user_name: 'riverside-dev', provider_id: '583231', sub: '583231' } }],
 };
 
 describe('the shipped caller module fails closed', () => {
@@ -20,6 +20,7 @@ describe('the shipped caller module fails closed', () => {
     expect(caller, 'a well-formed 200 must resolve a caller').not.toBeNull();
     expect(caller?.id).toBe(PLAIN_USER.id);
     expect(caller?.githubHandle).toBeNull();
+    expect(caller?.githubUserId).toBeNull();
     expect(caller?.emailVerified, 'a confirmed GoTrue body must carry emailVerified true').toBe(true);
   });
 
@@ -36,6 +37,7 @@ describe('the shipped caller module fails closed', () => {
       caller?.githubHandle,
       'the handle must be extracted from identities[] on the body this function was given',
     ).toBe('riverside-dev');
+    expect(caller?.githubUserId, 'the numeric GitHub user id must come from the same identity').toBe('583231');
 
     const narrowed = callerFromAuthAnswer(200, { id: LINKED_USER.id });
     expect(narrowed?.id, 'a pre-narrowed body still resolves an id — which is why it is dangerous').toBe(LINKED_USER.id);
@@ -104,5 +106,24 @@ describe('the shipped caller module fails closed', () => {
       handleOf([null, { provider: 'google', identity_data: {} }, { provider: 'github', identity_data: { user_name: 'riverside-dev' } }]),
       'a real GitHub identity behind junk entries must still be found',
     ).toBe('riverside-dev');
+  });
+
+  it('reads the numeric GitHub user id from provider_id, else sub, and only when it is a decimal id', () => {
+    const idOf = (identity_data: unknown): string | null =>
+      callerFromAuthAnswer(200, { id: PLAIN_USER.id, identities: [{ provider: 'github', identity_data }] })?.githubUserId ?? null;
+
+    expect(idOf({ user_name: 'a', provider_id: '42', sub: '7' }), 'provider_id comes first').toBe('42');
+    expect(idOf({ user_name: 'a', sub: '7' }), 'sub stands in when provider_id is missing').toBe('7');
+    expect(idOf({ user_name: 'a', provider_id: 'abc', sub: '7' }), 'a non-numeric provider_id falls back to sub').toBe('7');
+    expect(idOf({ user_name: 'a' }), 'no id fields means no id').toBeNull();
+    expect(idOf({ provider_id: 42 }), 'a number is not the decimal string Supabase stores').toBeNull();
+    expect(idOf({ provider_id: '042' }), 'a leading zero is not a GitHub id').toBeNull();
+    expect(idOf({ provider_id: '0' }), 'zero is not a GitHub id').toBeNull();
+    expect(idOf({ provider_id: '12 ' }), 'padding is not accepted').toBeNull();
+    expect(idOf({ provider_id: '-5' }), 'a negative number is not a GitHub id').toBeNull();
+    expect(
+      callerFromAuthAnswer(200, { id: PLAIN_USER.id, identities: [{ provider: 'google', identity_data: { provider_id: '9' } }] })?.githubUserId,
+      'another provider is not GitHub',
+    ).toBeNull();
   });
 });

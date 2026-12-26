@@ -76,7 +76,7 @@ it('passes only completed live digests to later turns and composes the report', 
 });
 
 it('refuses unsupported, oversized and non-admin uploads before storage', () => {
-  const input = { caller: { id: 'ngo', emailVerified: true, githubHandle: null }, target: 'org', subject: null, ip: null,
+  const input = { caller: { id: 'ngo', emailVerified: true, githubHandle: null, githubUserId: null }, target: 'org', subject: null, ip: null,
     standing: { kind: 'account', accountType: 'ngo', lifecycle: 'active', orgExists: true, orgRole: 'admin', orgSeatAccountId: 'ngo', subject: null },
     body: { projectId: '00000000-0000-4000-8000-000000000001', action: 'add', file: {
       id: '00000000-0000-4000-8000-000000000002', name: 'rota.pdf', sizeBytes: 42, mediaType: 'application/pdf', contentHash: 'a'.repeat(64),

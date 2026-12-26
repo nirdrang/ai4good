@@ -447,7 +447,7 @@ it('replaces stale options when the AI recommends a new answer, and keeps the la
 
 const ORG_ID = '22222222-2222-4222-8222-222222222222';
 const PROJECT_ID = '11111111-1111-4111-8111-111111111111';
-const CALLER: Caller = { id: 'account-1', githubHandle: null, emailVerified: true };
+const CALLER: Caller = { id: 'account-1', githubHandle: null, githubUserId: null, emailVerified: true };
 
 function briefInput(body: Record<string, unknown>): AccountWriteRouteInput {
   return {
