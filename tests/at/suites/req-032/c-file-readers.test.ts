@@ -101,6 +101,15 @@ atTest('AT-032.04', 'attachment actor access matrix', { timeoutMs: { integration
       expect(anonymous.status, 'a request with only the public key is refused').toBe(401);
       expect((await request(null)).status, 'a request with no bearer is refused').toBe(401);
 
+      for (const [who, accountId, bearer] of [['the project NGO', seed.ngo.accountId, seed.bearer], ['the assigned volunteer', assigned.accountId, assigned.bearer], ['the platform admin', admin.accountId, admin.bearer]] as const) {
+        await seed.sql`select public.change_account_lifecycle(${accountId}::uuid, 'deactivated', ${admin.accountId}::uuid, 'AT-032.04')`;
+        const refused = await request(bearer);
+        expect(refused.status, `${who}, deactivated, is refused`).toBe(404);
+        expect(refused.text, `${who}, deactivated, sees none of the file`).not.toContain(sentinel);
+        await seed.sql`select public.change_account_lifecycle(${accountId}::uuid, 'active', ${admin.accountId}::uuid, 'AT-032.04')`;
+        expect((await request(bearer)).status, `${who}, reactivated, is given a link again`).toBe(200);
+      }
+
       await seed.sql`update public.projects set assigned_volunteer_id = null where id = ${seed.projectId}::uuid`;
       expect((await request(assigned.bearer)).status, 'a released volunteer is refused').toBe(404);
     } finally { await seed.sql.close(); }

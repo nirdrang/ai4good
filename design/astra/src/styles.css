@@ -1272,10 +1272,10 @@ hr {
   display: flex;
   width: 100%;
 }
-.fuel-form h2 {
+.credit-form h2 {
   margin-top: 20px;
 }
-.fuel-form > p {
+.credit-form > p {
   color: var(--muted-foreground);
   font-size: 12px;
 }

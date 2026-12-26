@@ -222,7 +222,7 @@ begin
         using errcode = 'P0001', detail = 'mode-changed';
     end if;
     if not v_kept_open and v_next is distinct from 'free' and v_next is distinct from 'paid' then
-      raise exception 'discovery_allowance refuses: organisation % has no Discovery credits left today — fund project fuel to continue now, or wait for the next UTC day', p_organization_id
+      raise exception 'discovery_allowance refuses: organisation % has no Discovery credits left today — add project credit to continue now, or wait for the next UTC day', p_organization_id
         using errcode = 'P0001', detail = 'daily-limit';
     end if;
     if v_kept_open then

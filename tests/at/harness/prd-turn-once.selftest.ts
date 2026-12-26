@@ -271,6 +271,7 @@ it("an unrelated caller must not finish another projects uncertain turn before a
   const stranger = {
     id: "99999999-9999-4999-8999-999999999999",
     githubHandle: null,
+    githubUserId: null,
     emailVerified: true,
   };
   const prepared = await prdMessagePrepare(deps)(

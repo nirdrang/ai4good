@@ -55,7 +55,7 @@ button{font:inherit;color:inherit}
 </div>
 <div style="display: flex; justify-content: space-between; gap: 8px; color: #475569">
 <span>Free today {{ u.daily }} · Beta {{ u.beta }}</span>
-<span>Fuel <strong style="color: #0f172a">{{ u.fuel }}</strong></span>
+<span>Project credit <strong style="color: #0f172a">{{ u.fuel }}</strong></span>
 </div>
 <div style="margin-top: 3px; font-size: 11px; color: #64748b">{{ u.foot }}</div>
 </section>
@@ -106,8 +106,8 @@ class Component extends DCLogic {
     const pending = { dot: '#cbd5e1', answerColor: '#64748b', editable: false };
     const paid = (this.props.usageMode ?? 'free') === 'paid';
     const u = paid
-      ? { headline: 'Next reply is paid · actual usage in USD', daily: '0 of 10', beta: '18 of 50', fuel: '$1.60', freeFill: '0%', freeColor: '#15803d', fuelFill: '16%', fuelColor: '#b45309', foot: 'Low fuel · replies still work · $0.25 hold per reply', barLabel: 'Free replies used up today. Paid fuel 84% used.' }
-      : { headline: 'Next reply is free · 3 left today', daily: '3 of 10', beta: '18 of 50', fuel: '$10.00', freeFill: '30%', freeColor: '#15803d', fuelFill: '100%', fuelColor: '#1d4ed8', foot: 'Free first, then fuel · resets at 03:00', barLabel: 'Free replies 3 of 10 left today. Paid fuel full.' };
+      ? { headline: 'Next reply is paid · actual usage in USD', daily: '0 of 10', beta: '18 of 50', fuel: '$1.60', freeFill: '0%', freeColor: '#15803d', fuelFill: '16%', fuelColor: '#b45309', foot: 'Low project credit · replies still work · $0.25 hold per reply', barLabel: 'Free replies used up today. Project credit 84% used.' }
+      : { headline: 'Next reply is free · 3 left today', daily: '3 of 10', beta: '18 of 50', fuel: '$10.00', freeFill: '30%', freeColor: '#15803d', fuelFill: '100%', fuelColor: '#1d4ed8', foot: 'Free first, then project credit · resets at 03:00', barLabel: 'Free replies 3 of 10 left today. Project credit full.' };
     return {
       u,
       sendLabel: paid ? 'Send paid reply' : 'Send message',

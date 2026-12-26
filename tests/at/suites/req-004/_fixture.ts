@@ -254,7 +254,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     briefAction: async (session, request) => {
       const actor = actors.get(session.sessionId);
       if (!actor) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
-      const caller = { id: session.accountId, githubHandle: null, emailVerified: actor.emailVerified };
+      const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified };
       const decision = decideDiscoveryBrief({ caller, target: request.organizationId, subject: null, ip: null, body: request,
         standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: true,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
@@ -322,7 +322,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     sendMessage: async (session, request) => {
       const actor = session === null ? undefined : actors.get(session.sessionId);
       if (!actor || actor.session.accountId !== session?.accountId) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
-      const caller = { id: session.accountId, githubHandle: null, emailVerified: actor.emailVerified };
+      const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified };
       const decision = writePipeline(SEND_SPEC, { caller, target: request.organizationId, subject: null, ip: null, body: { mode: 'answer', userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'free', ...request },
         standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: await organizations.profile(request.organizationId) !== null,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
@@ -401,7 +401,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
       if (!actor || actor.session.accountId !== session?.accountId) {
         return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
       }
-      const caller = { id: session.accountId, githubHandle: null, emailVerified: actor.emailVerified };
+      const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified };
       const decision = writePipeline(SWITCH_SPEC, {
         caller, target: request.organizationId, subject: null, ip: null, body: { mode: 'answer', userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'free', ...request },
         standing: {

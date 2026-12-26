@@ -217,8 +217,8 @@ export function readMatchLog(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('match_log', { p_account_id: accountId });
 }
 
-export function readVolunteerInvitation(accountId: string, matchId: string): Promise<RpcOutcome> {
-  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId });
+export function readVolunteerInvitation(accountId: string, matchId: string, timeZone: string | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId, p_time_zone: timeZone });
 }
 
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {
@@ -294,13 +294,13 @@ function githubStatsApp(): GithubApp | null {
   return statsApp;
 }
 
-export async function readLinkedGithubStats(handle: string): Promise<PublicGithubStatsResult> {
+export async function readLinkedGithubStats(userId: string): Promise<PublicGithubStatsResult> {
   const apiBase = Deno.env.get('GITHUB_API_URL')?.trim();
-  if (apiBase) return readPublicGithubStats({ handle, fetch, token: null, apiBase });
+  if (apiBase) return readPublicGithubStats({ userId, fetch, token: null, apiBase });
   const app = githubStatsApp();
   const minted = app ? await app.installationToken(fetch) : null;
   const token = minted?.ok ? minted.token : null;
-  return readPublicGithubStats({ handle, fetch, token, apiBase: 'https://api.github.com' });
+  return readPublicGithubStats({ userId, fetch, token, apiBase: 'https://api.github.com' });
 }
 
 function settledRefusal(value: unknown): string | null {
