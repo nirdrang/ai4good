@@ -26,7 +26,13 @@ function HomePage() {
   const router = useRouter();
   const { return: returnTo } = Route.useSearch();
   const [port] = useState(() => {
-    const real = orgHomePort({ onSignIn: () => void navigate({ to: "/sign-in" }) });
+    const real = orgHomePort({
+      onSignIn: () =>
+        void navigate({
+          to: "/sign-in",
+          search: returnTo === undefined ? {} : { return: returnTo },
+        }),
+    });
     if (returnTo === undefined) return real;
     const onward = (snapshot: HomeSnapshot) => {
       if (snapshot.kind === "ready") router.history.replace(returnTo);
