@@ -662,3 +662,18 @@ verify_jwt = true
 [functions.prd-github-hook]
 verify_jwt = false
 
+
+[functions.coordinator-push]
+verify_jwt = true
+
+[functions.coordinator-message]
+verify_jwt = true
+
+[functions.coordinator-ask-answer]
+verify_jwt = true
+
+[functions.coordinator-linear-hook]
+verify_jwt = false
+
+[functions.coordinator-turn]
+verify_jwt = false

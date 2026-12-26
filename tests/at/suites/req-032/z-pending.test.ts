@@ -4,4 +4,3 @@ atTest('AT-032.01', 'the three upload moments and completion boundary', async ()
 atTest('AT-032.06', 'sample data disclosure and tier two acknowledgment', async () => { throw new AtPending('AT-032.06', 'sut-missing', 'The attachment acknowledgment gate has not landed.'); });
 atTest('AT-032.09', 'file reads add no credit or fuel charge', async () => { throw new AtPending('AT-032.09', 'sut-missing', 'The differential free and funded read acceptance proof has not landed.'); });
 atTest('AT-032.10', 'volunteer downloads stay outside tracked repository content', async () => { throw new AtPending('AT-032.10', 'sut-missing', 'Volunteer downloads have not landed.'); });
-atTest('AT-032.11', 'attachment listing, removal, recovery and audit', async () => { throw new AtPending('AT-032.11', 'sut-missing', 'The attachment recovery path has not landed.'); });
