@@ -9,15 +9,12 @@ import { atTest } from './_bind.ts';
 const PAST_EVERY_DEADLINE_DAYS = 800;
 const DAY_MS = 86_400_000;
 
-const TIME_DRIVEN_EVENTS_AFTER_SCOPED = [
-  'abandonment.released', 'abandonment.reminder_14d', 'blocker.aging_48h', 'blocker.aging_7d',
-  'funding.deadline_expired', 'funding.pre_deadline_reminder', 'lovable.setup_reminder',
-  'match.declined_or_expired', 'open_project.unmatched_aging',
+const DEADLINE_EVENTS = [
+  'abandonment.released', 'abandonment.reminder_14d', 'funding.deadline_expired', 'funding.pre_deadline_reminder',
 ];
 
-function timeDrivenEvents(): string[] {
-  return TAXONOMY.filter((row) => row.class === 'deadline' || /aging|reminder|expired|deadline/.test(row.event))
-    .map((row) => row.event).sort();
+function deadlineEvents(): string[] {
+  return TAXONOMY.filter((row) => row.class === 'deadline').map((row) => row.event).sort();
 }
 
 async function scopedProject(stack: Stack, needs: NeedsSut, ngo: NgoActor) {
@@ -39,6 +36,8 @@ async function scopedProject(stack: Stack, needs: NeedsSut, ngo: NgoActor) {
 }
 
 async function observe(stack: Stack, needs: NeedsSut, ngo: NgoActor, ngoBearer: string, projectId: string) {
+  const home = await functionPost(stack, 'project-intake', { organizationId: ngo.organizationId }, ngoBearer);
+  const dashboard = await functionPost(stack, 'organization-dashboard', { organizationId: ngo.organizationId }, ngoBearer);
   const conversation = await functionPost(stack, 'discovery-conversation', { projectId }, ngoBearer);
   const need = await needs.readNeed(ngo.session, projectId);
   const page = await needs.publicProjectPage(projectId);
@@ -46,6 +45,10 @@ async function observe(stack: Stack, needs: NeedsSut, ngo: NgoActor, ngoBearer: 
   const card = (cards.json.cards as { id: string; state: string; postedAt: string }[]).find((row) => row.id === projectId);
   return {
     view: {
+      home: home.status,
+      listed: (home.json.projects as { id: string }[] | undefined)?.find((row) => row.id === projectId) ?? null,
+      dashboard: dashboard.status,
+      dashboardRow: (dashboard.json.projects as { projectId: string }[] | undefined)?.find((row) => row.projectId === projectId) ?? null,
       conversation: conversation.status,
       revision: (conversation.json.brief as { revision: number } | null)?.revision ?? null,
       confirmed: (conversation.json.confirmation as { revision: number } | null)?.revision ?? null,
@@ -69,6 +72,24 @@ async function outbox(stack: Stack, keys: string[]): Promise<string[]> {
       ...events.filter((row) => keys.some((key) => row.body.includes(key))).map((row) => `${row.event} ${row.id}`),
       ...deliveries.filter((row) => keys.includes(row.recipient)).map((row) => `${row.event} ${row.id}`),
     ].sort();
+  } finally { await sql.close(); }
+}
+
+async function runTimeDrivenJobs(stack: Stack): Promise<void> {
+  const sql = sqlClient(stack);
+  try {
+    await sql`do $$
+      declare
+        j record;
+      begin
+        if to_regclass('cron.job') is not null then
+          for j in execute 'select command from cron.job order by jobid' loop
+            execute j.command;
+          end loop;
+        end if;
+        perform public.expire_volunteer_matches();
+      end
+    $$`;
   } finally { await sql.close(); }
 }
 
@@ -129,10 +150,10 @@ async function ageWorld(stack: Stack, ids: { project: string; organization: stri
 atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline', { timeoutMs: { integration: 120_000 } }, {
   default: async ({ open }) => {
     await open();
-    expect(timeDrivenEvents()).toEqual(TIME_DRIVEN_EVENTS_AFTER_SCOPED);
+    expect(deadlineEvents()).toEqual(DEADLINE_EVENTS);
   },
   integration: async ({ open }) => {
-    expect(timeDrivenEvents()).toEqual(TIME_DRIVEN_EVENTS_AFTER_SCOPED);
+    expect(deadlineEvents()).toEqual(DEADLINE_EVENTS);
     const { w, sut } = await open();
     const stack = stackFromEnv();
     const admin = await sut.organizations.provisionPlatformAdmin(w.email('admin'));
@@ -151,6 +172,8 @@ atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline
 
     const before = await observe(stack, sut.needs, ngo, ngoBearer, projectId);
     expect(before.view).toEqual({
+      home: 200, listed: expect.objectContaining({ id: projectId, title: 'Shelter bed board' }),
+      dashboard: 200, dashboardRow: expect.objectContaining({ projectId }),
       conversation: 200, revision: 1, confirmed: 1, published: null, stage: 'discovery_in_progress', page: 'planning_chat', card: 'intake',
     });
     const outboxBefore = await outbox(stack, keys);
@@ -159,6 +182,7 @@ atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline
     expect(aged).toEqual(expect.arrayContaining([
       'projects.created_at', 'need_intakes.submitted_at', 'discovery_confirmations.confirmed_at', 'brief_revisions.created_at',
     ]));
+    await runTimeDrivenJobs(stack);
 
     const after = await observe(stack, sut.needs, ngo, ngoBearer, projectId);
     expect(after.view).toEqual(before.view);
