@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DiscoveryReview, DiscoveryScreen } from "@/components/discovery";
-import { PasswordSignIn } from "@/components/password-sign-in";
 import { discoveryPort } from "@/lib/discovery-port";
 import { getSupabase } from "@/lib/supabase";
 
@@ -36,9 +35,17 @@ function DiscoveryPage() {
     return () => window.removeEventListener("hashchange", update);
   }, []);
 
-  if (session === "unknown") return null;
-  if (session === "signed-out") return <PasswordSignIn />;
-  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut().then(() => navigate({ to: "/sign-in" })); } };
+  useEffect(() => {
+    if (session === "signed-out")
+      void navigate({
+        to: "/sign-in",
+        search: { return: location.pathname + location.hash },
+        replace: true,
+      });
+  }, [session, navigate]);
+
+  if (session !== "signed-in") return null;
+  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut(); } };
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
