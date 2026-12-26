@@ -21,7 +21,7 @@ ai4good connects the parties and funds AI compute; no party owes any specific ou
 Every repo remains MIT-licensed (a public volunteer portfolio): a repo is born private — the platform creates it private when the developer opens the project PRD — and the platform flips it public at setup validation, within the first days of the build; from then on its canonical GitHub visibility is public unless an active, audited founder break-glass hide (REQ-031) requires it to be private. **v1 is public-only:** needs genuinely requiring a closed/confidential codebase are declined at Discovery (→ RM-2) — the hide is an emergency action, never a private-project option. A hide limits FUTURE access through ai4good-controlled surfaces and the canonical repo only; it cannot recall clones or forks, revoke rights in copies already obtained, or provide retroactive confidentiality. Throughout this PRD, statements that projects, pages, listings, showcases, requirement trees, portfolios, or repos are public describe their normal state, subject only to this exception. This is separate from data sensitivity — a tool handling sensitive *data* is still served with public code and synthetic fixtures, and the NGO connects real Tier-2 data itself post-completion, never into the repo (REQ-004). Never allowed: commercial or closed-source-for-resale work, surveillance tooling, spam infrastructure, illegal use, acceptable-use violations.
 
 ### 3. Credit funds AI usage on this project — not deliverables
-Credit pays for AI compute: NGO Discovery scoping past the free credit pool and volunteer build work. Lovable credits are separate — the NGO pays Lovable directly from its own workspace, never through credit (REQ-021). Credit does NOT buy a working tool, a fixed scope, or an outcome; the NGO or volunteer may spend it in full without a viable deliverable, a risk NGOs knowingly assume.
+Project credit pays for AI compute: NGO Discovery scoping past the free credit pool and volunteer build work. Lovable credits are separate — the NGO pays Lovable directly from its own workspace, never through project credit (REQ-021). Credit does NOT buy a working tool, a fixed scope, or an outcome; the NGO or volunteer may spend it in full without a viable deliverable, a risk NGOs knowingly assume.
 
 ### 4. No SLA, no completion guarantee
 No project is guaranteed to reach completion: volunteers may ghost (inactivity → auto-release + rematch, REQ-027), AI may consume credit without progress, scopes may prove infeasible, NGOs may cancel. Inactivity flows surface stalls early, and the platform always strives to attribute every token consumed to a specific work item (REQ-034) — even when the outcome disappoints, the NGO sees exactly what its credit was spent attempting.
@@ -37,7 +37,7 @@ No project is guaranteed to reach completion: volunteers may ghost (inactivity �
 ### 6. Progress over promises (stepwise funding by design)
 NGOs are steered toward small, frequent funding steps; each credit run-out is a review of visible work — the PM task view (REQ-026), commit cadence (REQ-010), and the volunteer's next steps — before top-up. Low-credit blockers (REQ-024) make stepwise funding the path of least resistance.
 
-### 7. Credit is non-cash, project-scoped credit — it stays yours and working
+### 7. Project credit is non-cash and project-scoped — it stays yours and working
 Credit is fundable from draft onward — typically at match acceptance, or earlier to continue Discovery past the free pool. It is project-scoped: unused credit survives a volunteer change (the successor inherits it, REQ-027). On genuine finish or abandonment, leftover credit becomes redeployable NGO general-balance credit that auto-applies at any NGO funding checkout, can satisfy the $50 minimum, with any remainder on card. There is no donation flow and no cash-out or withdrawal — no money-out path means no laundering risk and no ACH/AML/KYC machinery. Nothing is ever silently removed. The funding flow discloses plainly, before commitment, that credit funds AI work, is not cash-refundable, and that unused credit stays available for the NGO's projects.
 
 ### 8. Minimize admin intervention
@@ -226,7 +226,7 @@ Eight states: `draft`, `discovery_in_progress`, `scoped`, `open`, `matched_pendi
 Transition rules:
 
 - Any NGO — including unvetted — can create a draft. Vetting gates publishing, never Discovery.
-- draft → Discovery requires submitted intake, an email-verified NGO admin, and Discovery capacity (free credits or funded credit); otherwise the transition is blocked and the NGO is shown its remedies (verify, fund now, or return later).
+- draft → Discovery requires submitted intake, an email-verified NGO admin, and Discovery capacity (free credits or funded project credit); otherwise the transition is blocked and the NGO is shown its remedies (verify, fund now, or return later).
 - Discovery completion → `scoped` requires valid output and the NGO's explicit confirmation of that output revision. Record the actor, revision, and timestamp. Before confirmation, remain `discovery_in_progress`. A stale approval or approval from another actor cannot advance the project. Invalid output receives bounded retries, then admin escalation. A valid retry still requires NGO confirmation.
 - **`discovery_in_progress` → `cancelled` on a Discovery fit decline** (REQ-004): a maintainability or confidential-codebase decline lands in the same terminal state a review decline does, rather than inventing a ninth state. Actor: the Discovery fit check — the only machine-initiated cancellation in the table. Side effects: the durable decline record on the project, the platform-admin ops item and its notification, the NGO's decline message, and the ordinary cancellation effects for a Discovery-stage project — no keys or volunteer exist yet, and any funded credit returns to the NGO's general balance, which auto-applies at its next funding.
 - **`cancelled` → `discovery_in_progress` — the one reverse transition, admin-only, machine-declines only.** Available solely to the platform admin, solely when disposing a fit-decline ops item as *overturned*, and audited. Every cancellation a human chose stays irreversibly terminal: the NGO's own cancellation below, and the background-review decline (REQ-023). The asymmetry is the point — only a cancellation that no human decided can be undone.
@@ -749,7 +749,7 @@ Delivery defaults: email for critical events (money, deadlines, blockers, comple
 13. **Paid-only Discovery in the pilot** — the enrolled project uses 10 free turns per UTC day first, or 30 when its NGO is vetted. The initial cohort admits at most 20 NGOs with one sponsored project each. After the daily cap, paid credit permits continuation. Daily reset restores free-first routing without rollover. Vetting raises the daily grant from 10 to 30; funding does not increase it (REQ-002/004/006).
 13a. **Paid "Discovery wallet"** — out for v1 and v1.5; the post-allowance path is a regular project-credit purchase (single-pot).
 14. **ai4good-funded Lovable infrastructure** — the NGO owns and pays for its Lovable workspace, never billed against project credit; the platform reads the workspace-level Lovable credit status through its monitoring account (REQ-021) and never meters or caps Lovable usage — the only spend bound is the NGO-set credit cap, native to Lovable.
-15. **Multi-tool credit metering** — credit covers Anthropic (Claude Code) only; other tools are NGO-direct or volunteer-personal unless they ship metering-compatible APIs.
+15. **Multi-tool credit metering** — project credit covers Anthropic (Claude Code) only; other tools are NGO-direct or volunteer-personal unless they ship metering-compatible APIs.
 16. **Lovable credit reselling through ai4good** — NGOs buy from Lovable directly; a deep-linked "top up" route only (→ RM-28).
 17. **Service-level agreements / completion guarantees** — none: ghosting, credit burn without a deliverable, and infeasible scopes are all possible; the platform bounds financial risk (per-project credit caps) and surfaces stalls but never underwrites.
 18. **Closed-source / proprietary builds** — MIT (or a compatible permissive license) by default; closed-source is not served.
@@ -820,7 +820,7 @@ A firm "no," to prevent re-litigation:
 - Platform skim on volunteer tips — 0%.
 - Hosted production environment for NGO-built tools — completion means NGO ownership.
 - NGO-to-NGO tool-sharing marketplace — out of mission.
-- Multi-tool credit metering — only Anthropic spend routes through credit.
+- Multi-tool credit metering — only Anthropic spend routes through project credit.
 - Collection of volunteer prompt content — privacy posture.
 
 ### Open issues to resolve before public launch

@@ -60,7 +60,7 @@
 13. **Paid-only Discovery in the pilot** — the enrolled project uses 10 free turns per UTC day first, or 30 when its NGO is vetted. The initial cohort admits at most 20 NGOs with one sponsored project each. After the daily cap, paid credit permits continuation. Daily reset restores free-first routing without rollover. Vetting raises the daily grant from 10 to 30; funding does not increase it (REQ-002/004/006).
 13a. **Paid "Discovery wallet"** — out for v1 and v1.5; the post-allowance path is a regular project-credit purchase (single-pot).
 14. **ai4good-funded Lovable infrastructure** — the NGO owns and pays for its Lovable workspace, never billed against project credit; the platform reads the workspace-level Lovable credit status through its monitoring account (REQ-021) and never meters or caps Lovable usage — the only spend bound is the NGO-set credit cap, native to Lovable.
-15. **Multi-tool credit metering** — credit covers Anthropic (Claude Code) only; other tools are NGO-direct or volunteer-personal unless they ship metering-compatible APIs.
+15. **Multi-tool credit metering** — project credit covers Anthropic (Claude Code) only; other tools are NGO-direct or volunteer-personal unless they ship metering-compatible APIs.
 16. **Lovable credit reselling through ai4good** — NGOs buy from Lovable directly; a deep-linked "top up" route only (→ RM-28).
 17. **Service-level agreements / completion guarantees** — none: ghosting, credit burn without a deliverable, and infeasible scopes are all possible; the platform bounds financial risk (per-project credit caps) and surfaces stalls but never underwrites.
 18. **Closed-source / proprietary builds** — MIT (or a compatible permissive license) by default; closed-source is not served.

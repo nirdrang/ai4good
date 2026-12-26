@@ -19,7 +19,7 @@ Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at bounda
 - **AT-005.5.07 (P0)** — Given a draft without submitted intake, When the NGO attempts to start Discovery, Then the transition is blocked and the remedy is shown. [cross: REQ-003 owns intake]
 - **AT-005.5.08 (P0)** — Given an NGO admin whose email is unverified, When they attempt to start Discovery, Then the transition is blocked and "verify" is named as a remedy.
 - **AT-005.5.09 (P0)** — Given no eligible free turn and no available credit, starting Discovery is blocked. Name credit checkout and the next daily reset only when beta capacity remains. Preserve the draft. [d92]
-- **AT-005.5.10 (P0)** — Given an NGO with zero free credits but funded credit on the project, When it starts Discovery, Then the transition succeeds — capacity via funded credit. [cross: REQ-006]
+- **AT-005.5.10 (P0)** — Given an NGO with zero free credits but funded project credit on the project, When it starts Discovery, Then the transition succeeds — capacity via funded credit. [cross: REQ-006]
 
 ## C. discovery_in_progress → scoped
 

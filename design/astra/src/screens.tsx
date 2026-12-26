@@ -548,7 +548,7 @@ export function Funding({
             <div className="amount-field">
               <span>$</span>
               <input
-                data-testid="credit-amount"
+                data-testid="fuel-amount"
                 type="number"
                 inputMode="decimal"
                 min="50"
@@ -566,7 +566,7 @@ export function Funding({
           </label>
           <label className="checkbox-field">
             <input
-              data-testid="credit-acknowledgment"
+              data-testid="fuel-acknowledgment"
               type="checkbox"
               required
               checked={agreed}
@@ -589,13 +589,13 @@ export function Funding({
             This checkout uses fixtures. It takes no payment and asks for no card details.
           </p>
           {receipt !== null && (
-            <div className="callout success" role="status" data-testid="credit-purchase-receipt">
+            <div className="callout success" role="status" data-testid="fuel-purchase-receipt">
               <strong>{usd(receipt)} added to the sample balance.</strong>
             <p>Daily free turns stay unchanged.</p>
             </div>
           )}
           <Button
-            testId="credit-return-to-project"
+            testId="fuel-return-to-project"
             variant="quiet"
             onClick={() => navigate(returnTo)}
           >

@@ -54,7 +54,7 @@ A firm "no," to prevent re-litigation:
 - Platform skim on volunteer tips — 0%.
 - Hosted production environment for NGO-built tools — completion means NGO ownership.
 - NGO-to-NGO tool-sharing marketplace — out of mission.
-- Multi-tool credit metering — only Anthropic spend routes through credit.
+- Multi-tool credit metering — only Anthropic spend routes through project credit.
 - Collection of volunteer prompt content — privacy posture.
 
 ### Open issues to resolve before public launch
