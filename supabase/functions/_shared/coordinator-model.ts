@@ -45,7 +45,20 @@ const TOOLS: ToolSpec[] = [
 ];
 
 type FunctionCall = { type: 'function_call'; call_id: string; name: string; arguments: string };
-type ResponseBody = { id?: unknown; output?: unknown; output_text?: unknown };
+type ResponseBody = { id?: unknown; output?: unknown };
+
+function messageText(output: unknown[]): string | null {
+  const parts: string[] = [];
+  for (const item of output) {
+    const message = item as { type?: unknown; content?: unknown };
+    if (message?.type !== 'message' || !Array.isArray(message.content)) continue;
+    for (const part of message.content as { type?: unknown; text?: unknown }[]) {
+      if (part?.type === 'output_text' && typeof part.text === 'string') parts.push(part.text);
+    }
+  }
+  const text = parts.join('\n').trim();
+  return text === '' ? null : text;
+}
 
 function outcome(called: Called): string {
   return JSON.stringify(called.ok ? called.value : { error: called.message });
@@ -89,36 +102,36 @@ export function coordinatorTalk(settings: { apiKey: string; model: string; fetch
 
   return async (projectId, call) => {
     const context = await call('coord_turn_context', { p_project_id: projectId });
-    if (!context.ok) return { reply: null, requests: 0 };
+    if (!context.ok) throw new Error(`coord_turn_context failed: ${context.message}`);
     const volunteerId = typeof (context.value as { volunteer_id?: unknown }).volunteer_id === 'string'
       ? (context.value as { volunteer_id: string }).volunteer_id : null;
     const tools = TOOLS.map((tool) => ({ type: 'function', name: tool.name, description: tool.description, parameters: tool.parameters, strict: false }));
     let requests = 0;
-    try {
-      let input: unknown[] = [{ role: 'user', content: `The conversation so far and the open asks, as JSON:\n${JSON.stringify(context.value)}` }];
-      let previous: string | null = null;
-      while (requests < MAX_REQUESTS) {
-        requests += 1;
-        const answer = await post({
-          model: settings.model, instructions: INSTRUCTIONS, input, tools, max_output_tokens: MAX_OUTPUT_TOKENS,
-          ...(previous === null ? {} : { previous_response_id: previous }),
-        });
-        previous = typeof answer.id === 'string' ? answer.id : null;
-        const calls = (Array.isArray(answer.output) ? answer.output : []).filter((item): item is FunctionCall =>
-          typeof item === 'object' && item !== null && (item as { type?: unknown }).type === 'function_call');
-        if (calls.length === 0) return { reply: typeof answer.output_text === 'string' ? answer.output_text : null, requests };
-        const replied = calls.find((item) => item.name === 'reply');
-        if (replied) return { reply: String(parseArguments(replied.arguments).text ?? ''), requests };
-        input = [];
-        for (const item of calls) {
-          input.push({ type: 'function_call_output', call_id: item.call_id, output: await runTool(call, projectId, volunteerId, item.name, parseArguments(item.arguments)) });
+    let input: unknown[] = [{ role: 'user', content: `The conversation so far and the open asks, as JSON:\n${JSON.stringify(context.value)}` }];
+    let previous: string | null = null;
+    while (requests < MAX_REQUESTS) {
+      requests += 1;
+      const answer = await post({
+        model: settings.model, instructions: INSTRUCTIONS, input, tools, max_output_tokens: MAX_OUTPUT_TOKENS,
+        ...(previous === null ? {} : { previous_response_id: previous }),
+      });
+      previous = typeof answer.id === 'string' ? answer.id : null;
+      const output = Array.isArray(answer.output) ? answer.output : [];
+      const calls = output.filter((item): item is FunctionCall =>
+        typeof item === 'object' && item !== null && (item as { type?: unknown }).type === 'function_call');
+      if (calls.length === 0) return { reply: messageText(output), requests };
+      input = [];
+      let reply: string | null = null;
+      for (const item of calls) {
+        if (item.name === 'reply') {
+          reply = String(parseArguments(item.arguments).text ?? '');
+          continue;
         }
-        if (previous === null) return { reply: null, requests };
+        input.push({ type: 'function_call_output', call_id: item.call_id, output: await runTool(call, projectId, volunteerId, item.name, parseArguments(item.arguments)) });
       }
-      return { reply: null, requests };
-    } catch (error) {
-      console.error(`coordinator talk failed: ${error instanceof Error ? error.message : String(error)}`);
-      return { reply: null, requests };
+      if (reply !== null) return { reply, requests };
+      if (previous === null) return { reply: null, requests };
     }
+    return { reply: null, requests };
   };
 }
