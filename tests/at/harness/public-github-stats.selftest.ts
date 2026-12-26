@@ -166,9 +166,9 @@ describe("readPublicGithubStats", () => {
   it("reads every repository page the public count needs and counts languages from all of them", async () => {
     const seen: string[] = [];
     const pages: Record<string, unknown[]> = {
-      "1": Array.from({ length: 100 }, () => repo("Go", 1)),
-      "2": Array.from({ length: 100 }, () => repo("Rust", 2)),
-      "3": Array.from({ length: 50 }, () => repo("Elixir", 3)),
+      "1": Array.from({ length: 100 }, () => repo("Go", 1, { owner: { id: 77 } })),
+      "2": Array.from({ length: 100 }, () => repo("Rust", 2, { owner: { id: 77 } })),
+      "3": Array.from({ length: 50 }, () => repo("Elixir", 3, { owner: { id: 77 } })),
     };
     const fetch = async (url: string) => {
       seen.push(url);
@@ -197,6 +197,70 @@ describe("readPublicGithubStats", () => {
           `http://127.0.0.1:9/users/many/repos?type=owner&sort=pushed&per_page=100&page=${page}`,
       ),
     );
+  });
+
+  const renamed = (repos: unknown[], events: unknown[]) => async (url: string) => {
+    const value = url.includes("/user/")
+      ? { id: 111, login: "alice", public_repos: repos.length }
+      : url.includes("/repos")
+        ? repos
+        : events;
+    return new Response(JSON.stringify(value), { status: 200 });
+  };
+
+  it("answers uncertain when a listed repository belongs to another account", async () => {
+    const read = await readPublicGithubStats({
+      userId: "111",
+      fetch: renamed(
+        [
+          repo("Go", 1, { owner: { id: 111, login: "alice" } }),
+          repo("Cobol", 1, { owner: { id: 999, login: "alice" } }),
+        ],
+        [],
+      ),
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+      now: NOW,
+    });
+    expect(read).toMatchObject({ ok: false, kind: "uncertain" });
+  });
+
+  it("answers uncertain when a listed event was made by another account", async () => {
+    const read = await readPublicGithubStats({
+      userId: "111",
+      fetch: renamed(
+        [repo("Go", 1, { owner: { id: 111, login: "alice" } })],
+        [
+          { ...event(1), actor: { id: 111 } },
+          { ...event(2), actor: { id: 999, login: "alice" } },
+        ],
+      ),
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+      now: NOW,
+    });
+    expect(read).toMatchObject({ ok: false, kind: "uncertain" });
+  });
+
+  it("counts repositories and events whose numeric owner and actor ids match the requested id", async () => {
+    const read = await readPublicGithubStats({
+      userId: "111",
+      fetch: renamed(
+        [repo("Go", 1, { owner: { id: 111, login: "alice" } })],
+        [{ ...event(1), actor: { id: 111, login: "alice" } }],
+      ),
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+      now: NOW,
+    });
+    expect(read).toEqual({
+      ok: true,
+      stats: {
+        topLanguages: ["Go"],
+        repositoryCount: 1,
+        contributionSummary: "1 public GitHub activity in the last 30 days",
+      },
+    });
   });
 
   it("stops at ten repository pages", async () => {

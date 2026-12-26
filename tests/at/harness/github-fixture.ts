@@ -41,22 +41,24 @@ type Account = { user: Record<string, unknown>; repos: unknown[]; events: unknow
 function derivedAccount(handle: string, now: Date): Account {
   const stats = fixtureGithubStatsFor(handle);
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  const self = { id: fixtureGithubIdFor(handle), login: handle };
   return {
     user: { login: handle, public_repos: stats.repositoryCount },
     repos: stats.topLanguages.map((language, index) => ({
       name: `${handle}-${language.toLowerCase()}`,
-      private: false, visibility: 'public', fork: false, language, pushed_at: ago((index + 1) * DAY_MS),
+      owner: self, private: false, visibility: 'public', fork: false, language, pushed_at: ago((index + 1) * DAY_MS),
     })),
     events: Array.from({ length: activityCount(handle) }, (_, index) => ({
-      type: 'PushEvent', public: true, created_at: ago((index + 1) * HOUR_MS),
+      type: 'PushEvent', actor: self, public: true, created_at: ago((index + 1) * HOUR_MS),
     })),
   };
 }
 
 function privateMixAccount(now: Date): Account {
   const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS).toISOString();
+  const self = { id: fixtureGithubIdFor(PRIVATE_MIX_HANDLE), login: PRIVATE_MIX_HANDLE };
   const source = (name: string, language: string, days: number) => ({
-    name, private: false, visibility: 'public', fork: false, language, pushed_at: daysAgo(days),
+    name, owner: self, private: false, visibility: 'public', fork: false, language, pushed_at: daysAgo(days),
   });
   return {
     user: { login: PRIVATE_MIX_HANDLE, public_repos: 4, total_private_repos: 9, owned_private_repos: 9, private_gists: 3 },
@@ -66,17 +68,17 @@ function privateMixAccount(now: Date): Account {
       source('flood-model', 'Python', 40),
       { ...source('forked-parser', 'Rust', 1), fork: true },
       ...['ledger', 'payroll', 'crm', 'billing', 'reports'].map((name, index) => ({
-        name: `client-${name}`, private: true, visibility: 'private', fork: false, language: 'Haskell', pushed_at: daysAgo(index),
+        name: `client-${name}`, owner: self, private: true, visibility: 'private', fork: false, language: 'Haskell', pushed_at: daysAgo(index),
       })),
-      { name: 'client-infra', private: true, visibility: 'internal', fork: false, language: 'Go', pushed_at: daysAgo(3) },
+      { name: 'client-infra', owner: self, private: true, visibility: 'internal', fork: false, language: 'Go', pushed_at: daysAgo(3) },
     ],
     events: [
-      { type: 'PushEvent', public: true, created_at: daysAgo(1) },
-      { type: 'PullRequestEvent', public: true, created_at: daysAgo(20) },
-      { type: 'PushEvent', public: false, created_at: daysAgo(1) },
-      { type: 'PushEvent', public: false, created_at: daysAgo(2) },
-      { type: 'IssuesEvent', public: false, created_at: daysAgo(3) },
-      { type: 'PushEvent', public: true, created_at: daysAgo(45) },
+      { actor: self, type: 'PushEvent', public: true, created_at: daysAgo(1) },
+      { actor: self, type: 'PullRequestEvent', public: true, created_at: daysAgo(20) },
+      { actor: self, type: 'PushEvent', public: false, created_at: daysAgo(1) },
+      { actor: self, type: 'PushEvent', public: false, created_at: daysAgo(2) },
+      { actor: self, type: 'IssuesEvent', public: false, created_at: daysAgo(3) },
+      { actor: self, type: 'PushEvent', public: true, created_at: daysAgo(45) },
     ],
   };
 }

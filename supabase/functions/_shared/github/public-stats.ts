@@ -97,6 +97,16 @@ export function summarizePublicGithub(input: {
   };
 }
 
+function ownedBy(item: unknown, field: "owner" | "actor", userId: string): boolean {
+  if (!isRecord(item) || !isRecord(item[field])) return false;
+  const id = item[field].id;
+  return (typeof id === "number" || typeof id === "string") && String(id) === userId;
+}
+
+function changedHands(reason: string): GithubFailure {
+  return { ok: false, kind: "uncertain", reason };
+}
+
 async function getJson(
   fetchImpl: GithubFetch,
   url: string,
@@ -178,6 +188,17 @@ export async function readPublicGithubStats(input: {
     repos.push(...page.value);
   }
   if (!events.ok) return events;
+  if (!repos.every((repo) => ownedBy(repo, "owner", input.userId)))
+    return changedHands(
+      "GitHub listed a repository that another account owns; the login may have changed hands",
+    );
+  if (
+    Array.isArray(events.value) &&
+    !events.value.every((event) => ownedBy(event, "actor", input.userId))
+  )
+    return changedHands(
+      "GitHub listed an event that another account made; the login may have changed hands",
+    );
   return summarizePublicGithub({
     user: profile.value,
     repos,
