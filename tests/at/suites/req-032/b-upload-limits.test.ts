@@ -9,7 +9,7 @@ import { seedFileProject, uploadFile } from './_files.ts';
 const PROJECT_FILES_MAX_BYTES = 100 * 1024 * 1024;
 
 const SUPPORTED_TYPES = [
-  ['brief.pdf', 'application/pdf'],
+  ['kitchen "rota"; v2=final.pdf', 'application/pdf'],
   ['photo.png', 'image/png'],
   ['photo.jpg', 'image/jpeg'],
   ['photo.gif', 'image/gif'],
