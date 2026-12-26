@@ -40,7 +40,8 @@ export function VolunteerSettings({ dirty = false, ...props }: VolunteerSettings
             data-testid="account-unsaved-note"
             className="m-0 px-1 text-sm leading-5 text-funds-warn"
           >
-            You have unsaved profile changes. We ask before anything discards them.
+            You have unsaved profile changes. Open Your profile to save them. Signing out asks
+            before it discards them.
           </p>
         ) : null}
         <SettingsGroup>

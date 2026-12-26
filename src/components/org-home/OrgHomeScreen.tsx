@@ -34,6 +34,7 @@ export type OrgHomeScreenProps = {
   leave?: (target: NextTarget, projectId: string | null, back: HomeReturn) => void;
   resume?: HomeReturn | null;
   startOn?: "home" | "profile";
+  onProfileDone?: () => void;
 };
 
 const MARGIN = 16;
@@ -107,6 +108,7 @@ export function OrgHomeScreen({
   leave,
   resume = null,
   startOn = "home",
+  onProfileDone,
 }: OrgHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const [failed, setFailed] = useState(false);
@@ -130,6 +132,17 @@ export function OrgHomeScreen({
       live = false;
     };
   }, [port, resume, startOn]);
+
+  const visiting = useRef(startOn === "profile" && onProfileDone !== undefined);
+  const editing = state.view.kind === "edit";
+  const wasEditing = useRef(editing);
+  useEffect(() => {
+    if (visiting.current && wasEditing.current && !editing) {
+      visiting.current = false;
+      onProfileDone?.();
+    }
+    wasEditing.current = editing;
+  }, [editing, onProfileDone]);
 
   useFocusRequest(state.focus, rootRef, bodyRef);
   const reveal = useCallback((element: HTMLElement) => revealIn(bodyRef.current, element), []);
@@ -214,7 +227,9 @@ export function OrgHomeScreen({
         orgName={orgName}
         nav={orgName === null ? null : headerNav(view)}
         back={orgName !== null && (view.kind === "edit" || view.kind === "next-screen")}
-        backTo={backDestination(view)}
+        backTo={
+          visiting.current && view.kind === "edit" ? "the previous screen" : backDestination(view)
+        }
         busy={form?.saving ?? false}
         onBack={() =>
           dispatch(
@@ -237,7 +252,11 @@ export function OrgHomeScreen({
               mode={view.kind === "edit" ? "edit" : "setup"}
               form={view.form}
               phone={phone}
-              backTo={backDestination(view)}
+              backTo={
+                visiting.current && view.kind === "edit"
+                  ? "the previous screen"
+                  : backDestination(view)
+              }
               onBack={() =>
                 dispatch({ type: "cancel", origin: "form-back", scrollTop: scrollTop() })
               }

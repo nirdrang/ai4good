@@ -576,7 +576,7 @@ atTest(
         await screen.focusOn(byId(testIds.signOut), 'Shift+Tab wraps to the last control');
         await screen.page.press(byId(testIds.signOut), 'Tab');
         await screen.focusOn(byId(testIds.accountClose), 'Tab wraps to the first control');
-        await screen.page.click([...dialog, { text: 'dana@harborkitchen.org' }]);
+        await screen.page.click([...dialog, { text: 'dana@harborkitchen.org.uk' }]);
         await inside('a click on the text keeps focus in the dialog');
         await screen.page.press(dialog, 'Shift+Tab');
         await inside('Shift+Tab after a click stays in the dialog');

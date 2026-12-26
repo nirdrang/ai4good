@@ -422,7 +422,11 @@ function Workspace() {
   if (route === "org-home")
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
-        <OrgHomeScreen port={orgHomePort} startOn={startsOnProfile() ? "profile" : "home"} />
+        <OrgHomeScreen
+          port={orgHomePort}
+          startOn={startsOnProfile() ? "profile" : "home"}
+          onProfileDone={() => history.back()}
+        />
       </div>
     );
   if (route === "volunteer-home")

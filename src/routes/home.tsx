@@ -52,5 +52,13 @@ function HomePage() {
     }
   }
 
-  return <OrgHomeScreen port={port} leave={leave} resume={resume} startOn={view ?? "home"} />;
+  return (
+    <OrgHomeScreen
+      port={port}
+      leave={leave}
+      resume={resume}
+      startOn={view ?? "home"}
+      onProfileDone={router.history.canGoBack() ? () => router.history.back() : undefined}
+    />
+  );
 }
