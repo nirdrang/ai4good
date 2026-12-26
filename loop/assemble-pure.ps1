@@ -20,8 +20,8 @@ if ($heads -ne 29) { $fail += "REQ headings: $heads (expected 29)" }
 # 2) no decision-NN references
 $dec = [regex]::Matches($doc, 'decision-\d+').Count
 if ($dec -ne 0) { $fail += "decision-NN refs: $dec (expected 0)" }
-# 3) banned vague words (whole words, case-insensitive)
-$banned = 'fast','quick','slow','good','bad','poor','user-friendly','easy','simple','secure','safe','scalable','flexible','performant','efficient','robust','seamless'
+# 3) banned words (whole words, case-insensitive)
+$banned = 'fast','quick','slow','good','bad','poor','user-friendly','easy','simple','secure','safe','scalable','flexible','performant','efficient','robust','seamless','fuel'
 foreach ($w in $banned) {
     $n = [regex]::Matches($doc, "(?i)\b$([regex]::Escape($w))\b").Count
     if ($n -gt 0) { $fail += "banned word '$w': $n" }

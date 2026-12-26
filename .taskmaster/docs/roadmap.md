@@ -12,7 +12,7 @@ No public profile page or badge display in v1. Public display and badges arrive 
 ### RM-5: Automated spend-anomaly detection engine
 **Source:** Platform Promise §8; REQ-009; REQ-024; Out of Scope #26
 **Trigger/Gate:** v1.5 (decision-14); trigger: organic/EU signup
-Deferred to v1.5: v1 keeps deterministic loss caps (no cash-out, the $200 first-fund cap, per-key caps + the gateway's real-time fuel gate), the NGO's instant "revoke access now" action, and daily human review of the money dashboard. Automated scoring only reduced detection latency, which does not bind at the concierge pilot's ~10–15 hand-vetted projects. If built, it lands as a gateway escalation rung. Audit metadata per request (timestamp, IP, User-Agent, endpoint, payload size, Anthropic cost, fuel delta) is captured in v1 for this future engine. Spend-anomaly review (REQ-024) and a second spend-anomaly signal via provider alert emails (RM-52) are later layers on top of this engine.
+Deferred to v1.5: v1 keeps deterministic loss caps (no cash-out, the $200 first-fund cap, per-key caps + the gateway's real-time credit gate), the NGO's instant "revoke access now" action, and daily human review of the money dashboard. Automated scoring only reduced detection latency, which does not bind at the concierge pilot's ~10–15 hand-vetted projects. If built, it lands as a gateway escalation rung. Audit metadata per request (timestamp, IP, User-Agent, endpoint, payload size, Anthropic cost, credit delta) is captured in v1 for this future engine. Spend-anomaly review (REQ-024) and a second spend-anomaly signal via provider alert emails (RM-52) are later layers on top of this engine.
 
 ### RM-6: NGO self-serve verification pipeline + KYC tier
 **Source:** Platform Promise §8; REQ-002; Out of Scope #8
@@ -21,8 +21,8 @@ The self-serve verification pipeline — doc upload UI, pending-review queue, do
 
 ### RM-7: Auto-top-up
 **Source:** Platform Promise §8; REQ-006
-**Trigger/Gate:** v1.5 — pilot NGOs report fuel-low interrupts as friction; adoption when pitched manually exceeds 30%
-v1 fuel top-up is manual: the fuel-low warning (20%) and blocker (0%) drive the NGO to top up from the project page. Off-session charging adds consent, cap, dispute, and failure-recovery machinery; build it only after pilot fuel-low patterns confirm demand. Auto-top-up events join the notification taxonomy once built.
+**Trigger/Gate:** v1.5 — pilot NGOs report credit-low interrupts as friction; adoption when pitched manually exceeds 30%
+v1 credit top-up is manual: the credit-low warning (20%) and blocker (0%) drive the NGO to top up from the project page. Off-session charging adds consent, cap, dispute, and failure-recovery machinery; build it only after pilot credit-low patterns confirm demand. Auto-top-up events join the notification taxonomy once built.
 
 ### RM-8: Organic/self-serve marketplace — volunteer browse, filter, sort, apply flow; NGO applicant-review queue + auto-approve settings
 **Source:** Goal 5; Story 3; REQ-005.5; REQ-007; REQ-011
@@ -32,16 +32,16 @@ Self-serve browse + apply, the NGO applicant-review queue, and auto-approve sett
 ### RM-9: LLM gateway escalation ladder (documented, not built in v1)
 **Source:** Story 4; REQ-009 (OD-5)
 **Trigger/Gate:** v1.5 (OD-5) for the first rungs; last rung trigger: "probably never"
-Abuse protections beyond virtual keys, caps, inline metering, and the fuel gate are documented but not built in v1 (listed so the decision not to surveil stays visible): activity-vs-burn reconciliation on shape signals only, phase-aware (trigger: real ledger anomalies — OD-5); marker rotation with a mandatory grace window (trigger: adverse offboarding or a leak); a short-lived per-volunteer signed token checked pairwise against the key (trigger: repeated anomalies that conversations don't resolve); sampled content classification (trigger: probably never).
+Abuse protections beyond virtual keys, caps, inline metering, and the credit gate are documented but not built in v1 (listed so the decision not to surveil stays visible): activity-vs-burn reconciliation on shape signals only, phase-aware (trigger: real ledger anomalies — OD-5); marker rotation with a mandatory grace window (trigger: adverse offboarding or a leak); a short-lived per-volunteer signed token checked pairwise against the key (trigger: repeated anomalies that conversations don't resolve); sampled content classification (trigger: probably never).
 
 ### RM-10: Structured Change Requests (CR) — v1.5 surface
 **Source:** REQ-025 (v1.5 spec, decision-29/r1); REQ-015; REQ-016; REQ-026; REQ-028
 **Trigger/Gate:** v1.5 (decision-29/r1, amending decision-16); "Full Change-Request workflow UI" trigger: pilot NGOs find the minimal CR surface too thin; "AI Change-Request Agent" trigger: NGOs find the raw CR flow too thin and need help articulating
-v1.5 restores the structured surface (the original REQ-025 design). NGOs raise structured Change Requests (CRs) for additional scope while a project is in progress; the assigned volunteer accepts or declines — a binary decision, not an estimation exercise. Fuel is progressive: no upfront per-CR quote or top-up; accepted CRs join the working scope and burn from the existing pool.
+v1.5 restores the structured surface (the original REQ-025 design). NGOs raise structured Change Requests (CRs) for additional scope while a project is in progress; the assigned volunteer accepts or declines — a binary decision, not an estimation exercise. Credit is progressive: no upfront per-CR quote or top-up; accepted CRs join the working scope and burn from the existing pool.
 
 **Principles (locked):** the NGO raises, the volunteer decides — keeping power symmetric; the volunteer is the work-acceptance authority. No upfront estimation by the volunteer. Declining is a legitimate boundary and never penalizes public completion credit.
 
-**Flow:** the NGO submits a 3-field form (title, description, rationale), available only while in progress. The CR surfaces as an actionable row on the project page plus a notification carrying inline Accept/Decline. Accept → the platform creates one top-priority task under a "Change Request: [title]" parent — accepted CR work blocks handoff exactly like original scope; the volunteer may split it into sub-tasks (inheriting top priority), and downgrading one is an explicit, history-visible action. No GitHub issues are created. Decline → recorded with an optional note; the NGO may revise and re-raise. Work proceeds under the existing fuel systems with no CR-level instrumentation; completion is implicit.
+**Flow:** the NGO submits a 3-field form (title, description, rationale), available only while in progress. The CR surfaces as an actionable row on the project page plus a notification carrying inline Accept/Decline. Accept → the platform creates one top-priority task under a "Change Request: [title]" parent — accepted CR work blocks handoff exactly like original scope; the volunteer may split it into sub-tasks (inheriting top priority), and downgrading one is an explicit, history-visible action. No GitHub issues are created. Decline → recorded with an optional note; the NGO may revise and re-raise. Work proceeds under the existing credit systems with no CR-level instrumentation; completion is implicit.
 
 **Guardrails (decision-16):** a CR never interrupts and never auto-assigns work: the notification is low-tone (in-app + a CR inbox; no per-CR email), surfaced at session start or between tasks; only Accept creates the task. One open CR per project — the NGO cannot submit another until the volunteer decides the current one. Decline is penalty-free and presented as a normal choice.
 
@@ -50,7 +50,7 @@ Also folded in here: the CR inbox on the Skill session banner; the structured CR
 ### RM-11: Volunteer tips at handoff (Stripe Connect for Volunteer Tips)
 **Source:** REQ-022; Story 6; REQ-012; REQ-014 (NGO-satisfaction tie-in)
 **Trigger/Gate:** v1.5 — build trigger: the first pilot handoff where an NGO asks how to thank the volunteer with money
-NGOs may send optional gratitude tips directly to volunteers at handoff; the platform takes 0% on tips — only standard processing fees apply. Deferred because payout onboarding, dispute/refund handling, and tax reporting are meaningful infrastructure and not load-bearing for the core thesis; v1 handoff presents no tip CTA. When built: volunteer opt-in from their dashboard, gated to at least one completed handoff; preset and custom amounts; tips recorded separately from fuel; a held-intent flow (30 days to claim, else refund) when the volunteer has not onboarded; tax forms handled by the payment provider. Arrives alongside the tips/satisfaction handoff UX (see RM-24).
+NGOs may send optional gratitude tips directly to volunteers at handoff; the platform takes 0% on tips — only standard processing fees apply. Deferred because payout onboarding, dispute/refund handling, and tax reporting are meaningful infrastructure and not load-bearing for the core thesis; v1 handoff presents no tip CTA. When built: volunteer opt-in from their dashboard, gated to at least one completed handoff; preset and custom amounts; tips recorded separately from credit; a held-intent flow (30 days to claim, else refund) when the volunteer has not onboarded; tax forms handled by the payment provider. Arrives alongside the tips/satisfaction handoff UX (see RM-24).
 
 ### RM-12: Teammate invites, per-NGO roles, multi-NGO membership
 **Source:** REQ-001
@@ -65,7 +65,7 @@ A distinct `suspended` account state arrives with the v1.5 suspension machinery 
 ### RM-15: Lovable-only / Claude-Code-only kickoff modes
 **Source:** REQ-004
 **Trigger/Gate:** v1.5 — Lovable-only-suitable projects appear at meaningful volume
-v1 always emits the split workflow (all matched v1 projects require an Anthropic fuel kickoff). Lovable-only and Claude-Code-only kickoff modes, and a kickoff path without Anthropic fuel, are reserved post-v1.
+v1 always emits the split workflow (all matched v1 projects require an Anthropic credit kickoff). Lovable-only and Claude-Code-only kickoff modes, and a kickoff path without Anthropic credit, are reserved post-v1.
 
 ### RM-17: Project pause/resume (`paused` lifecycle state)
 **Source:** REQ-005.5 (decision-17); REQ-027
@@ -90,7 +90,7 @@ Deferred to v1.5 with organic browse: overlap badges and the match score (decisi
 ### RM-22: Key-leak canary + volunteer self-audit usage view
 **Source:** REQ-009 (decision-26); REQ-014
 **Trigger/Gate:** v1.5 — gate: organic volunteer signup
-The key-leak canary and the volunteer self-audit usage view are deferred to v1.5 — at hand-vetted pilot scale, caps + project binding + the fuel gate already bound exposure.
+The key-leak canary and the volunteer self-audit usage view are deferred to v1.5 — at hand-vetted pilot scale, caps + project binding + the credit gate already bound exposure.
 
 ### RM-23: Cadence stats enhancements — 12-week commit sparkline, task close rate, Active/Quiet/Stalled health badge
 **Source:** REQ-010; REQ-013
@@ -214,10 +214,10 @@ After handoff, new repo issues labeled feature-request / bug would surface on th
 **Trigger/Gate:** v2 — project complexity outgrows the single-volunteer model
 Teams of 2–3 volunteers per project, with role splits (frontend/backend/QA). v1 is strictly single-dev (decision-28); volunteer teams are post-v1.
 
-### RM-16: Precise AI fuel estimator
+### RM-16: Precise AI credit estimator
 **Source:** REQ-004
 **Trigger/Gate:** v2
-A precise AI fuel estimator is v2 — AI-coding spend is hard to predict, and overconfident estimates harm more than they help.
+A precise AI credit estimator is v2 — AI-coding spend is hard to predict, and overconfident estimates harm more than they help.
 
 ### RM-28: Lovable credit reselling
 **Source:** REQ-021 (Non-goals); Out of Scope #16
@@ -334,4 +334,4 @@ v1 Discovery answers every message as part of scoping and does not classify requ
 ### RM-66: Volunteer build LLM gateway
 **Source:** REQ-009 (removed from the MVP; its full text and its 38 acceptance tests are in git history before this entry)
 **Trigger/Gate:** removed from the MVP (founder 2026-12-09, on a decision card: "Cancel it" for the gateway requirement); returns only if volunteers build with Claude Code on platform-paid AI; no release assigned
-The pilot ends at the confirmed Discovery brief, and Discovery, file reading and the PRD workspace call their model from edge functions with a server-held key, so nothing in the pilot uses a gateway. This item holds the design that returns with a volunteer Claude Code build: a platform-controlled proxy with one provider workspace per project and one workspace-scoped virtual key per volunteer and project pair (a successor volunteer inherits the project workspace), the project-binding check, governance-prompt injection, the provider-executed fuel stop and re-arm, the reserve of pre-created workspace and key pairs, the stale-data watchdog that fails closed, instant revocation, and per-request attribution telemetry. Requirements that still name RM-66 (fuel, repo seeding, completion, dashboard, notifications, attribution) describe the build path this item would restore. Pilot cost is bounded instead by the daily Discovery turn grant and by the AI provider's own hard spend limits on the organization, the project and each key.
+The pilot ends at the confirmed Discovery brief, and Discovery, file reading and the PRD workspace call their model from edge functions with a server-held key, so nothing in the pilot uses a gateway. This item holds the design that returns with a volunteer Claude Code build: a platform-controlled proxy with one provider workspace per project and one workspace-scoped virtual key per volunteer and project pair (a successor volunteer inherits the project workspace), the project-binding check, governance-prompt injection, the provider-executed credit stop and re-arm, the reserve of pre-created workspace and key pairs, the stale-data watchdog that fails closed, instant revocation, and per-request attribution telemetry. Requirements that still name RM-66 (credit, repo seeding, completion, dashboard, notifications, attribution) describe the build path this item would restore. Pilot cost is bounded instead by the daily Discovery turn grant and by the AI provider's own hard spend limits on the organization, the project and each key.

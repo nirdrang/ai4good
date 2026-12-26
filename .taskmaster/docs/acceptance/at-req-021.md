@@ -2,14 +2,14 @@
 
 Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ-005, REQ-007, REQ-008, REQ-010, REQ-024.
 
-**Boundary note:** REQ-021 owns the Lovable relationship: setup flow + gate, roles + billing isolation, orchestration posture, the two purses, credit-status reading, and completion ownership. Discovery output shape is REQ-004's; the scope doc REQ-005's; repo validation REQ-008's; fuel metering RM-66's; the page display REQ-010's — `[cross:]` here.
+**Boundary note:** REQ-021 owns the Lovable relationship: setup flow + gate, roles + billing isolation, orchestration posture, the two purses, credit-status reading, and completion ownership. Discovery output shape is REQ-004's; the scope doc REQ-005's; repo validation REQ-008's; credit metering RM-66's; the page display REQ-010's — `[cross:]` here.
 
 ## A. Discovery & fit
 
 - **AT-021.01 (P0)** — Given an otherwise-fit Discovery need (not pure-backend), When Discovery completes, Then its output DOES recommend Lovable, carries a rationale, and contains ZERO dollar fields or estimates — the recommendation is asserted, not presupposed. [cx r2: fixture rebased to an unrecommended starting state] [cross: REQ-004 owns Discovery output]
-> **Resolved [founder, d72]:** the two rules protect different things and both stand — "no dollar figure" was over-broad wording. The scope doc bans PROJECT-SPECIFIC dollar estimates and fuel-budget figures (no cost anchoring, per the pick-your-own-amount rulings) while the standard ~$25/month Lovable subscription disclosure is REQUIRED (REQ-004/Promise §10 transparency). REQ-021 reworded; AT-021.02's provisional reading is now final.
+> **Resolved [founder, d72]:** the two rules protect different things and both stand — "no dollar figure" was over-broad wording. The scope doc bans PROJECT-SPECIFIC dollar estimates and credit-budget figures (no cost anchoring, per the pick-your-own-amount rulings) while the standard ~$25/month Lovable subscription disclosure is REQUIRED (REQ-004/Promise §10 transparency). REQ-021 reworded; AT-021.02's provisional reading is now final.
 
-- **AT-021.02 (P0)** — Given the rendered scope doc of such a project, When inspected, Then it states Lovable is paid directly (never from fuel), carries the standard ~$25/mo subscription disclosure, and contains no project-specific dollar estimate or fuel-budget figure. [cx: reconciled] [d72: the disclosure is now REQUIRED, not merely permitted] [cross: REQ-005 owns the scope doc]
+- **AT-021.02 (P0)** — Given the rendered scope doc of such a project, When inspected, Then it states Lovable is paid directly (never from credit), carries the standard ~$25/mo subscription disclosure, and contains no project-specific dollar estimate or credit-budget figure. [cx: reconciled] [d72: the disclosure is now REQUIRED, not merely permitted] [cross: REQ-005 owns the scope doc]
 - **AT-021.03 (P0)** — Given a pure-backend need with no Lovable app surface, When the Discovery fit check evaluates it, Then it is declined at Discovery on the fit dimension; UI-heavy and backend-heavy mixes both pass (two passing fixtures). REQ-004's OTHER decline reasons (developer-grade one-off, unfit Tier-2 data, confidential codebase) remain in force and are owned by AT-REQ-004. [cx: "only fit-check failure" narrowed to the UI/backend-mix dimension] [cross: REQ-004]
 
 ## B. Setup: mandatory, gated, validated
@@ -36,8 +36,8 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 
 ## E. Two purses
 
-- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are fuel-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero fuel. A direct Claude Code backend task moves fuel with zero Lovable credits. The purses never cross — but orchestration itself is never fuel-free. [cx: corrected — the original demanded ZERO fuel on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: RM-66/034]
-- **AT-021.17 (P0)** — Given the money ledger after Lovable activity, When scanned, Then no Lovable cost appears in any fuel/ledger row — Lovable cost is never debited from fuel; asserted fully locally. [cx: wrong REQ-006.25 delegation dropped — that test proves row completeness, not Lovable exclusion]
+- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are credit-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero project credit. A direct Claude Code backend task moves project credit with zero Lovable credits. The purses never cross — but orchestration itself is never credit-free. [cx: corrected — the original demanded ZERO credit on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: RM-66/034]
+- **AT-021.17 (P0)** — Given the money ledger after Lovable activity, When scanned, Then no Lovable cost appears in any credit/ledger row — Lovable cost is never debited from credit; asserted fully locally. [cx: wrong REQ-006.25 delegation dropped — that test proves row completeness, not Lovable exclusion]
 
 ## F. Orchestration posture
 
@@ -63,7 +63,7 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 - **AT-021.28 (P0)** — Given repo-creation permission, When its grant time is audited, Then it was granted at volunteer onboarding (first consent), not per project. [cross: AT-007.19]
 - **AT-021.31 (P0)** — Given a project approaching kickoff, When the pre-kickoff reminder fires, Then it reaches the NGO BEFORE kickoff and names both workspace setup and the required invitations. [cx: added — the reminder clause had no test] [cross: REQ-016]
 - **AT-021.32 (P0)** — Given the NGO runs the account/billing setup, When it creates the workspace, funds it, sets the credit cap, and sends both invites, Then all succeed with ZERO platform-admin actions and NO NGO GitHub account or credential anywhere in the flow; and the two invitation events carry timestamps INSIDE the kickoff-setup window, before the membership gate releases the volunteer — invitation timing asserted, not assumed. [cx: added] [cx r2: kickoff-timing timestamps added — no test observed WHEN the invites happen]
-- **AT-021.33 (P0)** — Given Claude Code task fixtures for backend, logic, tests, and docs work (four), When each completes, Then each burns fuel and lands as commits in the shared repo — Claude Code handles all four categories; the enforced project-scope rule on those requests is owned by RM-66. [cx: added — logic/tests/docs were uncovered; scope enforcement cross-delegated]
+- **AT-021.33 (P0)** — Given Claude Code task fixtures for backend, logic, tests, and docs work (four), When each completes, Then each burns credit and lands as commits in the shared repo — Claude Code handles all four categories; the enforced project-scope rule on those requests is owned by RM-66. [cx: added — logic/tests/docs were uncovered; scope enforcement cross-delegated]
 - **AT-021.34 (P0)** — Given workspace creation at kickoff, When ownership is probed then and at every later lifecycle point (build, completion), Then the NGO is the workspace owner throughout and no transfer event ever occurs — day-one ownership, not completion-day ownership. [cx: added — ownership was only tested post-completion]
 
 ## J. Non-goals (absences)
@@ -86,8 +86,8 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 | Connector added by NGO owner | 12 |
 | AC6: build-only role; billing never accessible; native credit cap (only bound) | 13, 14 |
 | Monitoring account read-only (observe-only, no billing/admin) | 15 |
-| Two purses: Lovable action→credits, orchestrating Claude Code requests→fuel (never fuel-free), in-browser→credits only; Lovable never debited from fuel | 16, 17 |
-| Claude Code handles backend/logic/tests/docs (fuel + commits); scope enforcement → RM-66 | 33 [cx] |
+| Two purses: Lovable action→credits, orchestrating Claude Code requests→credit (never credit-free), in-browser→credits only; Lovable never debited from credit | 16, 17 |
+| Claude Code handles backend/logic/tests/docs (credit + commits); scope enforcement → RM-66 | 33 [cx] |
 | Orchestrated calls bill NGO workspace, audit-logged, attributed; own account | 18 |
 | Degradation path (in-browser, same repo, never dead) | 19 |
 | No ai4good connector; Lovable never calls ai4good | 20 |

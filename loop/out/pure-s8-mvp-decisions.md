@@ -19,12 +19,12 @@ Authoritative reference: Out of Scope = never built; this section = when feature
 - REQ-023 — Founder background review of each project when it first goes public, with a no-authority AI advisory pass; the autonomous screener is deferred (→ RM-64).
 
 **Funding & Money:**
-- REQ-006 — Stripe top-up + fuel ledger + match-to-fund, non-cash and no-cash-out; leftover auto-applies at checkouts; no donation flow; chargeback handling + first-fund caps (→RM-19); no refunds (→RM-7).
+- REQ-006 — Stripe top-up + credit ledger + match-to-fund, non-cash and no-cash-out; leftover auto-applies at checkouts; no donation flow; chargeback handling + first-fund caps (→RM-19); no refunds (→RM-7).
 - No tips UI at completion (→RM-11).
 
 **Project Execution:**
 - REQ-008 — GitHub repo per project in the platform org; dev-internal issues only.
-- REQ-010 — Project page + cadence stats + the fuel and Lovable meters.
+- REQ-010 — Project page + cadence stats + the credit and Lovable meters.
 - REQ-021 — Lovable as the deliverable vehicle; the volunteer's Claude Code drives Lovable via its MCP; credit status via the monitoring account, manual fallback (→RM-27).
 - REQ-024 — Lifecycle-independent blockers + requirement-anchored clarifications.
 - REQ-025 minimal — Informal scope-addition protocol (→RM-10).
@@ -33,8 +33,8 @@ Authoritative reference: Out of Scope = never built; this section = when feature
 - REQ-034 — Task-level attribution (→RM-39).
 
 **Comms & Dashboards (minimal v1):**
-- REQ-013 minimal — NGO dashboard: projects + fuel + task progress + items needing action (→RM-42).
-- REQ-014 minimal — Volunteer dashboard: projects + fuel + completion-credit events (→RM-3).
+- REQ-013 minimal — NGO dashboard: projects + credit + task progress + items needing action (→RM-42).
+- REQ-014 minimal — Volunteer dashboard: projects + credit + completion-credit events (→RM-3).
 - REQ-015 — Project comment thread (→RM-43).
 - REQ-016 minimal — Event notifications, documented defaults (→RM-45).
 
@@ -46,21 +46,21 @@ Additional post-MVP items with no other v1-doc mention: →RM-50, RM-51, RM-52, 
 ### Permanently out of scope (will not build)
 
 A firm "no," to prevent re-litigation:
-- Crypto, on-chain tokens, tradeable fuel — Stripe-backed fiat only.
+- Crypto, on-chain tokens, tradeable credit — Stripe-backed fiat only.
 - Native mobile apps — web-responsive only.
 - Closed-source/proprietary builds — all projects MIT-licensed by default.
 - Service-level agreements / completion guarantees — contradicts the Platform Promise.
-- Fuel-spend insurance / refund-on-no-deliverable — spent tokens cannot be un-spent.
+- Credit-spend insurance / refund-on-no-deliverable — spent tokens cannot be un-spent.
 - Platform skim on volunteer tips — 0%.
 - Hosted production environment for NGO-built tools — completion means NGO ownership.
 - NGO-to-NGO tool-sharing marketplace — out of mission.
-- Multi-tool fuel metering — only Anthropic spend routes through fuel.
+- Multi-tool credit metering — only Anthropic spend routes through credit.
 - Collection of volunteer prompt content — privacy posture.
 
 ### Open issues to resolve before public launch
 
 Decisions/policies needing external (legal, accounting, business) input — not features:
-1. Fuel legal/tax characterization — DECIDED: prepaid, fully-consumable, non-cash-refundable service credit; a one-line counsel confirmation is still wanted.
+1. Credit legal/tax characterization — DECIDED: prepaid, fully-consumable, non-cash-refundable service credit; a one-line counsel confirmation is still wanted.
 2. Refund/donation/chargeback mechanics — dissolved: no refunds, no donation flow, chargeback-after-consumption handled (→RM-19).
 3. Abandonment/rematch state machine — RESOLVED as REQ-027.
 4. Sensitive-data vs open-source conflict — RESOLVED: public MIT only (→RM-2); Tier-2 fixtures-only; an acceptable-use document is still owed (ops work, not a launch blocker).

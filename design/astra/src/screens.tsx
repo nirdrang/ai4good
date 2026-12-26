@@ -68,7 +68,7 @@ export function Dashboard({
           </small>
         </div>
         <div className="summary-stat">
-          <span>Project fuel available</span>
+          <span>Project credit available</span>
           <strong>{usd(discovery.usage.availableMicros)}</strong>
           <small>Free Discovery turns are used first</small>
         </div>
@@ -518,12 +518,12 @@ export function Funding({
   const [purchases, setPurchases] = useState<{ id: number; amount: number }[]>([]);
   return (
     <>
-      <PageTitle eyebrow="Your project / Fuel" title="Fuel for your project">
-        Free Discovery turns are always used first. Paid fuel covers actual AI usage after that.
+      <PageTitle eyebrow="Your project / Credit" title="Credit for your project">
+        Free Discovery turns are always used first. Paid credit covers actual AI usage after that.
       </PageTitle>
       <div className="form-grid">
         <form
-          className="panel fuel-form"
+          className="panel credit-form"
           onSubmit={(event) => {
             event.preventDefault();
             const value = Number(amount);
@@ -534,21 +534,21 @@ export function Funding({
             setReceipt(micros);
             setAmount("");
             setAgreed(false);
-            notify("Sample fuel added. No payment was taken.");
+            notify("Sample credit added. No payment was taken.");
           }}
         >
           <Badge>Simulated checkout</Badge>
-          <h2>Add project fuel</h2>
+          <h2>Add project credit</h2>
           <p>
-            Start small. Fuel can be fully spent without a finished tool. Unused project fuel stays
-            in the platform as credit.
+            Start small. Credit can be fully spent without a finished tool. Unused project credit stays
+            in the platform for your projects.
           </p>
           <label className="field">
             Amount in USD
             <div className="amount-field">
               <span>$</span>
               <input
-                data-testid="fuel-amount"
+                data-testid="credit-amount"
                 type="number"
                 inputMode="decimal"
                 min="50"
@@ -566,14 +566,14 @@ export function Funding({
           </label>
           <label className="checkbox-field">
             <input
-              data-testid="fuel-acknowledgment"
+              data-testid="credit-acknowledgment"
               type="checkbox"
               required
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
             />
             <span>
-              I understand that fuel is not refundable as cash and does not guarantee delivery.
+              I understand that credit is not refundable as cash and does not guarantee delivery.
             </span>
           </label>
           <Button
@@ -583,27 +583,27 @@ export function Funding({
             disabled={!agreed || Number(amount) < 50}
           >
             <Plus size={16} />
-            Add sample fuel
+            Add sample credit
           </Button>
           <p className="small muted">
             This checkout uses fixtures. It takes no payment and asks for no card details.
           </p>
           {receipt !== null && (
-            <div className="callout success" role="status" data-testid="fuel-purchase-receipt">
+            <div className="callout success" role="status" data-testid="credit-purchase-receipt">
               <strong>{usd(receipt)} added to the sample balance.</strong>
             <p>Daily free turns stay unchanged.</p>
             </div>
           )}
           <Button
-            testId="fuel-return-to-project"
+            testId="credit-return-to-project"
             variant="quiet"
             onClick={() => navigate(returnTo)}
           >
             <Next>Return to your project</Next>
           </Button>
         </form>
-        <aside className="panel fuel-overview">
-          <h2>Current project fuel</h2>
+        <aside className="panel credit-overview">
+          <h2>Current project credit</h2>
           <p className="large-balance">{usd(usage.availableMicros)}</p>
           <dl className="balance-list">
             <div>

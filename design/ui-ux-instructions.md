@@ -14,8 +14,8 @@
 > **Updated 2026-07-20** to d82 — the two-tree task model: the NGO-facing panel renders the
 > **PM requirement tree** only (In Progress from the volunteer's pull, Done from verified
 > completion); the volunteer's dev tree never surfaces; burn attribution is **per requirement**
-> — and to the d69 fuel-stop mechanics (the platform monitor stops spending via provider key
-> status; stop causes are ranked, so a top-up clears only the out-of-fuel stop).
+> — and to the d69 credit-stop mechanics (the platform monitor stops spending via provider key
+> status; stop causes are ranked, so a top-up clears only the out-of-credit stop).
 > **Updated 2026-07-24** to d86 — all NGO-facing communication (status-panel comments,
 > clarifying questions, accepted scope-addition items) anchors at the **requirement** level or
 > project level, never the dev tree; dev-tree detail may ride as free text in a question body
@@ -37,7 +37,7 @@
 
 ai4good is a **nonprofit-operated, open-source marketplace** connecting NGOs that need small
 custom internal tools (intake forms, CRUD trackers, directories, dashboards) with **volunteer
-AI-augmented developers**. NGOs fund **"fuel"** — prepaid, non-cash, project-scoped credit that
+AI-augmented developers**. NGOs fund **"credit"** — prepaid, non-cash, project-scoped credit that
 pays for AI compute during the build. The volunteer builds the first version through Claude
 Code orchestrating **Lovable**; the deliverable is a **deployed, running app the non-technical
 NGO owns and keeps evolving itself via chat**. ai4good is a *coordination layer*, not a vendor
@@ -61,11 +61,11 @@ NGO owns and keeps evolving itself via chat**. ai4good is a *coordination layer*
 ## 3. Voice, tone & emotional target
 
 - **"Coordination layer, not a vendor."** Warm, human, honest, civic — not corporate SaaS.
-- **Radically transparent about money and risk.** Never hide that fuel can be fully spent
+- **Radically transparent about money and risk.** Never hide that credit can be fully spent
   without a viable deliverable; never imply an SLA. Honesty is the trust mechanism.
 - **Calm and low-anxiety.** A non-technical NGO is spending money on something it doesn't fully
   understand. Reduce dread: clear next actions, no jargon, visible safety rails.
-- **Instructive, never accusatory.** Rejection/failure copy (key 401s, fuel exhaustion, setup
+- **Instructive, never accusatory.** Rejection/failure copy (key 401s, credit exhaustion, setup
   failures) tells the user what happened and what to do next — first-week errors are
   onboarding UX, not abuse (RM-66).
 - **Declines are plain and kind.** Discovery declines a bad-fit need (needs ongoing developer
@@ -114,12 +114,12 @@ contract rather than to classes, structure, or button text.
 
 > **Test handles:** Every interactive control, state-bearing display, list, list item, and
 > empty/error state gets **`data-testid`** in kebab-case requirement vocabulary
-> (`fuel-balance`, `requirement-item`), with **`data-testkey="<domain id>"`** on repeated items.
+> (`credit-balance`, `requirement-item`), with **`data-testkey="<domain id>"`** on repeated items.
 > Preserve existing handles verbatim on every regeneration; never rename on restyle; add handles
 > to new elements per the grammar. Layout/visual names (`left-panel`, `card-2`) are forbidden.
 
 - **Grammar:** `<surface>-<thing>[-<qualifier>]`, kebab-case, drawn from **requirement**
-  vocabulary — never visual or layout vocabulary. Good: `fuel-balance`, `requirement-list`,
+  vocabulary — never visual or layout vocabulary. Good: `credit-balance`, `requirement-list`,
   `blocker-raise-button`, `notif-item`. Forbidden: `left-panel`, `card-3`, `blue-button`.
 - **Vocabulary follows d82/d86 like all other screen language.** On NGO and public surfaces the
   unit is the **requirement** — `requirement-list` / `requirement-item`, never `task-*`. The
@@ -129,16 +129,16 @@ contract rather than to classes, structure, or button text.
 - **What carries a handle** — exactly what a test observes, not every element:
   1. every interactive control an acceptance test exercises (buttons, inputs, state-changing
      links);
-  2. every state-bearing display a test asserts on (fuel gauge, status chip, runway figure,
+  2. every state-bearing display a test asserts on (credit gauge, status chip, runway figure,
      counters);
   3. every list plus its repeated item (`requirement-list` / `requirement-item`);
-  4. every distinct empty / error / alert state (`fuel-depleted-banner`, `requirements-empty`).
+  4. every distinct empty / error / alert state (`credit-depleted-banner`, `requirements-empty`).
 - **Repeated items** share one `data-testid` and carry `data-testkey="<domain id>"` for row
   identity (e.g. `data-testid="requirement-item" data-testkey="AI4PM-20"`). The key is a
   **domain id, never an array index**.
 - **Uniqueness:** a singleton handle appears at most once **per real screen (route)**. Two
-  screens may reuse a name only for the same requirement-level thing (fuel balance on the
-  project page and on the dashboard are both `fuel-balance`).
+  screens may reuse a name only for the same requirement-level thing (credit balance on the
+  project page and on the dashboard are both `credit-balance`).
 - **Component reference sheets are exempt from uniqueness.** `tokens-and-badges`,
   `money-components`, `coordination-components`, and `app-shell` are catalogs: they render one
   component many times (nine lifecycle badges, five shell variants, several gauge states), so
@@ -160,7 +160,7 @@ contract rather than to classes, structure, or button text.
   - Volunteer: Dashboard · Open projects · My projects · Profile · Help. The volunteer home design (2026-12-11) uses two items, Your work and Your profile, with the Account menu; open projects and help join when their screens exist.
   - Admin: Concierge (matching + vetting) · Review queue · Money · Ops
 - **"Action needed" rail** — a recurring panel surfacing the user's next required action (fund
-  a match, answer a clarification, resolve a blocker, top up fuel, complete Lovable setup).
+  a match, answer a clarification, resolve a blocker, top up credit, complete Lovable setup).
   A signature pattern: design it once, reuse on both dashboards and the project page.
 - Global patterns to define once: empty states, error states, loading skeletons, toast,
   degraded-service banner (see §13).
@@ -178,17 +178,17 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
 
 1. **Lifecycle status badge** — one chip per project state; exactly **9 states** (§9). There is
    no `paused` and no handoff state — never design pause/resume or handoff affordances.
-2. **Fuel gauge / balance chip** — project fuel in real dollars-and-cents, burn rate, runway;
+2. **Credit gauge / balance chip** — project credit in real dollars-and-cents, burn rate, runway;
    the live gauge is the platform monitor's minute-cadence read of the provider's usage
    reporting (billed cost is the final record — REQ-006, RM-66). Threshold states: 20% = NGO
    top-up warning · 5% = volunteer warned · at the stop the platform has the provider reject
    further requests — composer/build blocked with the cause stated + top-up CTA; the depleted
    blocker is a status mirror of the provider-side stop, never its own enforcement (d67/d69).
    Top-up restores service automatically — no "reactivation" step to show. **Stop causes are
-   ranked (d69):** a top-up clears only the out-of-fuel stop — a chargeback/enforcement stop
+   ranked (d69):** a top-up clears only the out-of-credit stop — a chargeback/enforcement stop
    renders its own distinct blocked state that a top-up never clears.
 3. **Lovable credit chip** — the second purse. Every funding surface shows **both meters
-   distinctly** (fuel = Anthropic build compute vs Lovable credits = NGO-paid app layer,
+   distinctly** (credit = Anthropic build compute vs Lovable credits = NGO-paid app layer,
    REQ-010/021); they are never conflated, never summed. States: setup-pending → connected →
    low → exhausted (with a direct route to Lovable top-up).
 4. **Discovery usage gauge** — show only the current gate gauge, daily free turns left of the grant, paid USD, and the next reply mode.
@@ -214,7 +214,7 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
    errors; totals always reconcile to visible lines.
 7. **Blocker badge + card** — orthogonal to lifecycle status (REQ-024). Types: clarifying
    question, awaiting NGO review, external dependency, GitHub collaborator needed, Lovable
-   setup pending, fuel top-up needed, Lovable credits. Severity + 48h reminder / 7d escalation
+   setup pending, credit top-up needed, Lovable credits. Severity + 48h reminder / 7d escalation
    aging; auto-raised types keep one instance that upgrades in place. Visible wherever the
    project is listed.
 8. **Acknowledgment modal** — hard, checkbox-gated, warm-but-unmissable. Distinct variants
@@ -243,18 +243,18 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
 
 ## 8. Money rules that shape UI (get these exactly right)
 
-- **Fuel is non-cash, project-scoped, fully consumable.** No cash-out, no withdrawal, no
+- **Credit is non-cash, project-scoped, fully consumable.** No cash-out, no withdrawal, no
   refunds — never design a money-out affordance. A wronged NGO is made whole in credit.
-- **Gross display:** a $100 top-up shows $100 of fuel. The platform share (15%) is recognized
+- **Gross display:** a $100 top-up shows $100 of credit. The platform share (15%) is recognized
   at consumption, never at top-up — no fee line on the checkout.
-- **No donation flow.** Leftover fuel at completion/cancellation releases to the NGO **general
+- **No donation flow.** Leftover credit at completion/cancellation releases to the NGO **general
   balance**: non-cash redeployable credit, no expiry, never silently removed; it **auto-applies
   at any funding checkout** and can satisfy the $50 minimum (remainder on card).
 - **Two funding moments** (REQ-006): mid-Discovery ("keep going now" when free credits run
   out) and match funding (the default). Same checkout. Funding buys continuation, **not
   speed** — copy says "keep going now," never "go faster."
 - **Match-to-fund:** consent ≠ kickoff. After volunteer consent the NGO has **7 calendar days**
-  to fund ≥ $50; the acknowledgment gate (naming the volunteer, fuel ≠ deliverable, no SLA,
+  to fund ≥ $50; the acknowledgment gate (naming the volunteer, credit ≠ deliverable, no SLA,
   data tier, "your chosen amount is your maximum exposure") **precedes** the funding CTA.
 - **The NGO picks its own amount** — no prefilled estimate, no suggested dollar figure; the
   complexity tier is context only, with start-small / top-up-stepwise guidance. **First-fund
@@ -262,13 +262,13 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
   punishment.
 - **Free Discovery turns:** one completed reply consumes one turn. Each enrolled project receives 10 daily turns, or 30 when vetted.
   The first cohort has 20 NGOs and one sponsored project per NGO. Vetting raises the daily grant from 10 to 30.
-  Use free capacity first, including on funded projects. After the daily cap, use paid USD fuel.
-  Show **Buy fuel** and the next UTC reset time when blocked.
+  Use free capacity first, including on funded projects. After the daily cap, use paid USD credit.
+  Show **Buy credit** and the next UTC reset time when blocked.
   Paid receipts show API-priced usage and the existing 15% fee separately, with fractional cents where needed.
   Checkout still credits the full gross amount and uses the existing $50 minimum.
   Upload, reading, manual editing, and NGO review or approval consume no turns.
-- **Honest cost line near every spend:** fuel powers AI work, is not cash-refundable, and
-  unused fuel stays as credit for the NGO's projects. Later top-ups carry a passive Promise
+- **Honest cost line near every spend:** credit powers AI work, is not cash-refundable, and
+  unused credit stays available for the NGO's projects. Later top-ups carry a passive Promise
   link only — no repeated hard modals.
 - **Ledger view:** every project shows purchases, consumption, and balance in real time;
   EU/UK NGOs get VAT invoices; failed payments get clear feedback.
@@ -287,13 +287,13 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
   repo throughout, so there is **no delivery ceremony, no sign-off screen, no
   acceptance/rejection loop** (REQ-012).
 - Abandonment/rematch is a transition (`in_progress → open`), not a state: ex-volunteer access
-  revoked, fuel **stays on the project**, project re-opens with rematch priority (REQ-027).
+  revoked, credit **stays on the project**, project re-opens with rematch priority (REQ-027).
 - **Fit decline is a transition to `cancelled`, not a state (d89):** the declined project
   stays visible in the NGO's complete project list, carrying its durable decline record
   (cause, date, reshaping suggestion). The **only reverse transition in the table**: the
   platform admin, disposing the decline's review item as OVERTURNED, reopens Discovery —
   same conversation, NGO notified. Human-chosen cancellations (the NGO's own, the background-review
-  decline) remain irreversibly terminal. Fuel released to the general balance at decline
+  decline) remain irreversibly terminal. Credit released to the general balance at decline
   does not return on reopen — the reopened Discovery runs on free daily credits.
 - Each screen reflects state: a project in `open` shows "mark interest" (volunteer view); in
   `matched_pending_fuel` shows the funding gate + countdown; in `in_progress` shows the live
@@ -331,7 +331,7 @@ lifecycle badges.
 ### Batch 1 — Public & onboarding
 | # | Screen | Purpose & key elements | States | REQ |
 |---|--------|------------------------|--------|-----|
-| 1 | Marketing landing + waitlist | Explain the model honestly (coordination layer, fuel, open source); dual CTAs (NGO / volunteer); allow-list beta → waitlist form | open-beta / waitlist | Promise |
+| 1 | Marketing landing + waitlist | Explain the model honestly (coordination layer, credit, open source); dual CTAs (NGO / volunteer); allow-list beta → waitlist form | open-beta / waitlist | Promise |
 | 2 | Sign up / log in | Email+password, GitHub, Google. **Volunteer signup requires GitHub link** (imports stats). NGO signup fires the full ToS+Promise acknowledgment (gates project creation; captures name/title/authority). The approved canvas copy is `design/canvas/sign-in/project/` (screen design 2026-11-27: account type first, confirm the email before sign-in, one finish step per account type, Finish later). | error, loading, awaiting-email-confirm | REQ-001/007 |
 | 3 | NGO org profile | Name, mission, country, website, logo. Vetting status display: unverified (10 credits/day, can't publish) vs **Vetted by ai4good** (30/day, can publish+fund). No self-serve doc upload — vetting happens in concierge onboarding. **Screen design 2026-11-28 (d108):** sign-up names the organisation; the first sign-in opens this page to finish the profile (mission and country required, website and logo optional, logo PNG/JPEG/WebP of any size since d109, initials without one); the page says the profile shows beside each posted project and the admin's own name and email stay private; later sign-ins open Your projects with the organisation card, its vetting state and the projects by stage. **Change 2026-12-04 (d109, change order 019):** the vetted label is "Vetted by ai4good"; vetting is a check of the organisation's registration details by the ai4good team, not a call (the not-vetted line says "ai4good checks your organisation's registration details"); the logo has no size limit: PNG/JPEG/WebP of any size, shrunk on the device to at most 512 px on its longest side and stored as PNG or WebP under 2 MB, and the hint reads "PNG, JPEG or WebP, any size" | unverified / vetted | REQ-002 |
 | 4 | Volunteer profile | GitHub-imported stats (languages, repos, contributions), skills, causes, availability h/week, optional bio | import loading | REQ-007 |
@@ -340,7 +340,7 @@ lifecycle badges.
 | # | Screen | Purpose & key elements | States | REQ |
 |---|--------|------------------------|--------|-----|
 | 5 | Project intake | Title, problem description, urgency (no cause tags at intake); no file upload (d101); **drafts persist automatically** (no save button). **On submit the title and description are public (d96):** the form says so before submit and asks for no names, health, or other personal details of beneficiaries. **Screen design 2026-11-27 (d106):** Your projects lists the projects and the one draft (Continue, Discard with confirmation); the admin checks the exact public card before posting and ticks a confirmation; an email address, phone number or street address blocks posting, a name only warns; posting opens the Discovery chat; a member without the admin role sees who the admin is. Canvas copy in design/canvas/project-intake/ | empty / draft saving and saved / field errors / contact details blocked / name warning / posting / posted / member without admin role / signed out | REQ-003 |
-| 6 | **Discovery chat** | NGO and AI question workspace with live brief. Reuse intake facts; order dependent questions; support suggested, custom, and uncertain answers. Show only the Discovery gauge, daily turns left of the grant, paid USD, and Free/Paid before Send. Inherit the app font and src/styles.css tokens. NGO confirms the current brief. Revision 5 usability rules: a compact progress strip keeps Finish Discovery on screen; one finish action; each AI reply lists the brief topics it added; labeled Edit buttons; the brief before the usage card; one plain cost sentence first in the usage card; fuel left and low-fuel warning beside Send in paid mode; Buy fuel only after free replies are used, with its $50 minimum. Revisions 7 to 9: independent questions together by default; a suggested approach on each question; guidance on uncertain answers; "Send paid reply" in paid mode; "More fuel needed to reply" when fuel cannot cover the hold; expandable brief sections and a whole-brief view with Back to chat; no opening View brief shortcut. Revision 10: Finish Discovery is always active; review lists missing critical information; the NGO can acknowledge the gaps and finish anyway; accepted gaps stay in the brief and coverage stays accurate. See discovery-ui-contract.md (section "Usability rules from the NGO critique") and change orders 008, 009, 010, and 011 | free; paid; daily cap; no fuel; pending usage; streaming; retry; edited answer needs review; brief ready; approved; existing decline and admin-overturn states | REQ-004/002/005.5/006 |
+| 6 | **Discovery chat** | NGO and AI question workspace with live brief. Reuse intake facts; order dependent questions; support suggested, custom, and uncertain answers. Show only the Discovery gauge, daily turns left of the grant, paid USD, and Free/Paid before Send. Inherit the app font and src/styles.css tokens. NGO confirms the current brief. Revision 5 usability rules: a compact progress strip keeps Finish Discovery on screen; one finish action; each AI reply lists the brief topics it added; labeled Edit buttons; the brief before the usage card; one plain cost sentence first in the usage card; credit left and low-credit warning beside Send in paid mode; Buy credit only after free replies are used, with its $50 minimum. Revisions 7 to 9: independent questions together by default; a suggested approach on each question; guidance on uncertain answers; "Send paid reply" in paid mode; "More credit needed to reply" when credit cannot cover the hold; expandable brief sections and a whole-brief view with Back to chat; no opening View brief shortcut. Revision 10: Finish Discovery is always active; review lists missing critical information; the NGO can acknowledge the gaps and finish anyway; accepted gaps stay in the brief and coverage stays accurate. See discovery-ui-contract.md (section "Usability rules from the NGO critique") and change orders 008, 009, 010, and 011 | free; paid; daily cap; no credit; pending usage; streaming; retry; edited answer needs review; brief ready; approved; existing decline and admin-overturn states | REQ-004/002/005.5/006 |
 | 7 | Reference files | Upload mid-Discovery or from the project page (pre-completion); never at intake (d101). PDF and images (PNG, JPEG, GIF, WebP) only at this stage; another type gets an upload error that names them (d105). List with name/type/uploader/description; data-responsibility disclosure ("redacted/sample data only — ai4good and the volunteer will see these"); downloads restricted to NGO/volunteer/admin | default disclosure / **Tier-2 hard fixtures-only acknowledgment** / upload error | REQ-032 |
 | 8 | Discovery document (no separate editor) | **Retired as a separate screen (d94, d96).** The NGO reviews and edits the Discovery document only in the Discovery screen (`design/discovery-ui-contract.md`); the technical scope is in the PRD workspace. Editable from `scoped` until the volunteer starts PRD work; then frozen as the PRD source and read-only | read-only after consent | REQ-004/005 |
 | 9 | Publish → open | Publish CTA (vetted only; unvetted see "get vetted to publish"). **Publishing is never gated (d96):** the project, public since intake, becomes open for matching at once and its card shows the Discovery document — no "under review" state. The founder's background review may later return it to scoped with a reason note (edit in Discovery + republish, open again at once) or terminally decline it | unvetted-blocked / open / returned-to-scoped / terminally-declined | REQ-005/023 |
@@ -348,12 +348,12 @@ lifecycle badges.
 ### Batch 3 — NGO: dashboard, fund, run, complete
 | # | Screen | Purpose & key elements | States | REQ |
 |---|--------|------------------------|--------|-----|
-| 10 | **NGO dashboard** | Per project: status badge, % complete (done top-priority PM requirements / all — d82), fuel chip, Lovable chip, volunteer, cadence signals (last commit, requirements done/total, current requirement). Cross-project fuel summary; **general balance** as redeployable credit; action-needed rail (blockers by severity/age, scope-addition discussions, funding deadlines); a fit-declined project remains in the complete list with its decline record (cause, date, reshaping suggestion — d89) | empty (no projects) | REQ-013 |
+| 10 | **NGO dashboard** | Per project: status badge, % complete (done top-priority PM requirements / all — d82), credit chip, Lovable chip, volunteer, cadence signals (last commit, requirements done/total, current requirement). Cross-project credit summary; **general balance** as redeployable credit; action-needed rail (blockers by severity/age, scope-addition discussions, funding deadlines); a fit-declined project remains in the complete list with its decline record (cause, date, reshaping suggestion — d89) | empty (no projects) | REQ-013 |
 | 11 | **Funding screen** | Ack gate naming the volunteer **before** the CTA → amount input (no prefill, $50 min, first-fund cap notice, tier as context, start-small copy) → Stripe redirect. General balance auto-applies. 7-day countdown; no-refund disclosure; Lovable setup reminder when recommended | first-fund ack / repeat top-up (passive Promise link) / deadline reminder / **expired** (project → open, restart CTA) / payment failed | REQ-006 |
 | 12 | Lovable setup checklist | Who-acts-next stepper. NGO: create workspace, fund it, set volunteer credit cap, invite volunteer (build-only) + ai4good monitoring account. Gate: both memberships validated. Volunteer: provision project, DB, GitHub sync, inject conventions. Platform: validate repo → flip public → notify both. Validated paste-back for transferred info | pending per step / validation failed (specific fix shown) / stalled → blocker | REQ-021 |
-| 13 | **Project page** (the flagship screen — public; **two-layer rule, d80:** the public STATUS PROJECTION is identical for every viewer, while three role-gated elements render only for their roles — the participants-only thread, reference-file downloads, the NGO assistant) | Projection: identity (title, NGO, status, volunteer, repo link **with plain-language empty state**, tier, causes) · **PM requirement tree = primary content** (never dev-tree content — d82) + current work + progress · PRD-phase status (the bootstrap item on the PM tree + score state, REQ-036) · plain-language activity feed (task titles, never commit jargon) · fuel gauge (provider truth) + Lovable chip side by side · burn-per-requirement (tokens) · blockers · Q&A log · reference-file METADATA · cadence + code-host-style signals (stack, last activity, contributor, license). Role-gated: comment thread (participants) · file downloads (NGO/volunteer/admin) · **NGO-only** assistant entry point · **Pilot design 2026-12-11 (d112):** the NGO admin and the assigned volunteer see a private "Your workspaces" panel (PRD workspace, then UI Design locked until the PRD closes; the NGO sees waiting questions with the oldest one's age and "Answer Maya's 2 questions"), "See what anyone sees" previews the public page, stage steps for every viewer, requirement list after PRD close, uploader named as the organisation; canvas copy `design/canvas/project-page/` | per lifecycle state; blocked; fuel-low; PRD-phase vs build-phase; **fit-declined** (cancelled, showing the durable decline record: cause, date, reshaping suggestion — d89); hidden (break-glass — page publicly unreachable) | REQ-010 |
-| 14 | NGO project assistant | Chat reframed at **first kickoff** (d78 — NOT at funding: a funded project pre-kickoff still shows Discovery): read-only project Q&A (status, blockers explained, progress, runway). Available first kickoff → terminal — stays through abandonment/rematch windows; the bot interface ends at completed/cancelled while the static page surfaces remain. Per-turn fuel cost + fuel visible. **Only the project's NGO account ever sees it** (not the volunteer, not admins, not visitors). Scope asks → explains the informal protocol + pre-fills a draft comment the NGO posts | pre-kickoff (Discovery only) / active / **fuel-zero** (composer disabled, top-up CTA) / terminal (bot gone) | REQ-033 |
-| 15 | Completion & offboarding (NGO) | `completed` notice: leftover fuel → general balance (shown). Offboarding prompts with confirm: remove volunteer + ai4good monitoring account from Lovable workspace; choose whether dev keeps read-only repo access. Everything else goes read-only | prompts pending / done | REQ-012 |
+| 13 | **Project page** (the flagship screen — public; **two-layer rule, d80:** the public STATUS PROJECTION is identical for every viewer, while three role-gated elements render only for their roles — the participants-only thread, reference-file downloads, the NGO assistant) | Projection: identity (title, NGO, status, volunteer, repo link **with plain-language empty state**, tier, causes) · **PM requirement tree = primary content** (never dev-tree content — d82) + current work + progress · PRD-phase status (the bootstrap item on the PM tree + score state, REQ-036) · plain-language activity feed (task titles, never commit jargon) · credit gauge (provider truth) + Lovable chip side by side · burn-per-requirement (tokens) · blockers · Q&A log · reference-file METADATA · cadence + code-host-style signals (stack, last activity, contributor, license). Role-gated: comment thread (participants) · file downloads (NGO/volunteer/admin) · **NGO-only** assistant entry point · **Pilot design 2026-12-11 (d112):** the NGO admin and the assigned volunteer see a private "Your workspaces" panel (PRD workspace, then UI Design locked until the PRD closes; the NGO sees waiting questions with the oldest one's age and "Answer Maya's 2 questions"), "See what anyone sees" previews the public page, stage steps for every viewer, requirement list after PRD close, uploader named as the organisation; canvas copy `design/canvas/project-page/` | per lifecycle state; blocked; credit-low; PRD-phase vs build-phase; **fit-declined** (cancelled, showing the durable decline record: cause, date, reshaping suggestion — d89); hidden (break-glass — page publicly unreachable) | REQ-010 |
+| 14 | NGO project assistant | Chat reframed at **first kickoff** (d78 — NOT at funding: a funded project pre-kickoff still shows Discovery): read-only project Q&A (status, blockers explained, progress, runway). Available first kickoff → terminal — stays through abandonment/rematch windows; the bot interface ends at completed/cancelled while the static page surfaces remain. Per-turn credit cost + credit visible. **Only the project's NGO account ever sees it** (not the volunteer, not admins, not visitors). Scope asks → explains the informal protocol + pre-fills a draft comment the NGO posts | pre-kickoff (Discovery only) / active / **credit-zero** (composer disabled, top-up CTA) / terminal (bot gone) | REQ-033 |
+| 15 | Completion & offboarding (NGO) | `completed` notice: leftover credit → general balance (shown). Offboarding prompts with confirm: remove volunteer + ai4good monitoring account from Lovable workspace; choose whether dev keeps read-only repo access. Everything else goes read-only | prompts pending / done | REQ-012 |
 
 ### Batch 4 — Volunteer: browse → candidacy → build → done
 | # | Screen | Purpose & key elements | States | REQ |
@@ -361,14 +361,14 @@ lifecycle badges.
 | 16 | **Public listings** | Newest-first, read-only (no filters/sort in v1). Intake cards from submission, vetted or not (title, need, urgency, NGO, state "Intake", posted date; no files, no edit signal) (d96) + open-project cards (static) + in-progress showcase cards (live, code-host style). One action: **"mark interest"** (candidate for this project) — feeds the admin match log only | empty; logged-out (no action button) | REQ-011 |
 | 17 | Match consent | Canvas: `design/canvas/volunteer-invitation/` (d113). Invitation (from concierge match) shows the confirmed brief without Tier-2 data and an answer-by date (7 days, then it expires) → one-action consent. First consent fires the combined account-held disclaimer (coordination layer, open-source MIT, per-project key, Tier-2 fixtures-only + confidentiality, deactivation risk) as a tick-box dialog **before any project access, reference files, coordinator name or messages**; a material text change shows what changed and asks again. Decline takes one of four reasons and an optional note (needed for "something else"), seen only by the admin. Consent ≠ kickoff — "waiting for NGO funding" (the pilot, paid by the platform, starts the project at once: "Accepted · writing the requirements (PRD)") | disclaimer unsigned / already-signed / changed / consented-awaiting-funding / consented (pilot) / declined / expired | REQ-007 |
 | 28 | **PRD workspace** (private: the assigned developer and the NGO; d97, d99) | The developer drives the PRD with the AI after kickoff; there are no turns. Main chat, a chat per PRD section, and the PRD panel with section states, progress, the "Still open" list, the completion-check score line, Close PRD, and the PRD funds gauge. Only the developer posts questions to the NGO; the NGO answers each in a side chat with the AI. Every chat queues messages sent while the AI answers. Close PRD freezes the revision and opens UI Design. Approved canvas: `design/canvas/prd-workspace/`. Contract: `design/prd-ui-contract.md` | Dev and NGO views; AI answering (queue); funds short; check gaps (Close anyway / Keep working); closed (read-only banner for both); phone with three tabs | REQ-036 |
-| 18 | **Volunteer dashboard** | Current projects (status, fuel, Lovable status, in-progress tasks, unresolved blockers/clarifications), open candidacies, GitHub handle, **virtual-key reveal card** (show-once at kickoff; replacement flow), completion-credit events + "Shipped first tool" badge (private — no public profile in v1). The canvas copy of the first screen, the volunteer home (ready for founder review), is `design/canvas/volunteer-home/project/` (screen design 2026-12-11: open invitation card with answer-by date leading to the invitation page; the assigned project's step, PRD then UI Design, with UI Design locked until the PRD is closed; NGO question counts with the oldest waiting question; the private profile shown and edited here, edits never discarded without asking; fuel, Lovable credit, completion credit and the key reveal join later) | empty / invited / PRD / UI Design / profile edit | REQ-014, REQ-007, RM-66 |
+| 18 | **Volunteer dashboard** | Current projects (status, credit, Lovable status, in-progress tasks, unresolved blockers/clarifications), open candidacies, GitHub handle, **virtual-key reveal card** (show-once at kickoff; replacement flow), completion-credit events + "Shipped first tool" badge (private — no public profile in v1). The canvas copy of the first screen, the volunteer home (ready for founder review), is `design/canvas/volunteer-home/project/` (screen design 2026-12-11: open invitation card with answer-by date leading to the invitation page; the assigned project's step, PRD then UI Design, with UI Design locked until the PRD is closed; NGO question counts with the oldest waiting question; the private profile shown and edited here, edits never discarded without asking; credit, Lovable credit, completion credit and the key reveal join later) | empty / invited / PRD / UI Design / profile edit | REQ-014, REQ-007, RM-66 |
 | 19 | Volunteer actions on the project page | Same public page (no separate dev view) + role-gated actions: raise blocker (type, severity, title, body + **never-paste-real-data warning**), raise a requirement-anchored or project-level clarifying question, reply to thread, view reference files | — | REQ-010/024 |
 | 20 | Mark done / completion readiness | Readiness check (all top-priority PM requirements Done through verified completion — dev work merged + acceptance evidenced, repo URL recorded, README/runbook, work pushed) → mark done → private "credit earned" confirmation. Disabled with named gaps while incomplete | blocked-incomplete / done | REQ-012/028 |
 
 ### Batch 5 — Comms & in-project flows
 | # | Screen | Purpose & key elements | States | REQ |
 |---|--------|------------------------|--------|-----|
-| 21 | Comment thread (full view) | Plain-text chronological stream (§7.10 — **participants-only read+post, d80**; never rendered to visitors/unrelated accounts). Requirement-anchored NGO comments on queued/in-progress requirements only (from the requirement panel → relayed onto that requirement's PM-tree item; reply returns to thread). Scope-addition discussions live here: guidance copy (additions consume existing fuel, may extend timeline, volunteer-optional; **one active discussion at a time**) | empty / one-discussion-active / read-only post-terminal (participants keep history) | REQ-015/025 |
+| 21 | Comment thread (full view) | Plain-text chronological stream (§7.10 — **participants-only read+post, d80**; never rendered to visitors/unrelated accounts). Requirement-anchored NGO comments on queued/in-progress requirements only (from the requirement panel → relayed onto that requirement's PM-tree item; reply returns to thread). Scope-addition discussions live here: guidance copy (additions consume existing credit, may extend timeline, volunteer-optional; **one active discussion at a time**) | empty / one-discussion-active / read-only post-terminal (participants keep history) | REQ-015/025 |
 | 22 | Notifications center | In-app inbox; read/unread; low-tone vs escalation tier; email mirrors critical events (money, deadlines, blockers, completion, decisions). Taxonomy in REQ-016; d89 adds three rows: **fit declined → NGO** (email + in-app; cause, reshaping suggestion, oversight sentence) · **fit-decline review → platform admin** (email + in-app; opens the ops item) · **decline overturned → NGO** (email + in-app; Discovery reopened). An UPHELD disposition sends the NGO nothing — the decline already stands | empty | REQ-016 |
 | 23 | Blocker detail | Card + Q&A + project-thread link; severity; 48h reminder / 7d admin-escalation aging shown; resolution requires a note; auto-raised types upgrade in place | escalated (7d) / resolved | REQ-024 |
 
@@ -384,13 +384,13 @@ lifecycle badges.
 
 - Draw the **default** for every screen; add listed states for the high-traffic ones
   (Discovery chat, both dashboards, project page, funding, listings).
-- Reuse Batch-0 components verbatim — never reinvent the fuel gauge, status badge, or blocker
+- Reuse Batch-0 components verbatim — never reinvent the credit gauge, status badge, or blocker
   card per screen.
 - Annotate each screen with: the **lifecycle state(s)** it represents, the **primary action**,
   and its **empty/error** condition.
 - Keep NGO screens (Batches 2–3) noticeably calmer and more guided than volunteer (Batch 4)
   and admin (Batch 6) screens.
-- **Units discipline:** fuel and ledgers in dollars-and-cents; Discovery credits unitless
+- **Units discipline:** credit and ledgers in dollars-and-cents; Discovery credits unitless
   (never $); burn-per-requirement in tokens. Never mix units in one figure.
 - Acknowledgment modals are legally load-bearing: full text visible (not behind a link),
   checkbox-gated, distinct per variant, and never pre-checked.

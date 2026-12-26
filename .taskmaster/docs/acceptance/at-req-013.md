@@ -2,17 +2,17 @@
 
 Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, REQ-006, REQ-010, REQ-021, REQ-023, REQ-024, REQ-025.
 
-**Boundary note:** REQ-013 owns the NGO-wide dashboard view: what it aggregates and surfaces. The underlying data truths are owned elsewhere — fuel by REQ-006, Lovable credit status by REQ-021, cadence computation by REQ-010, blockers by REQ-024, the general-balance ledger semantics by REQ-006 — `[cross:]` here; this suite asserts the dashboard RENDERS them.
+**Boundary note:** REQ-013 owns the NGO-wide dashboard view: what it aggregates and surfaces. The underlying data truths are owned elsewhere — credit by REQ-006, Lovable credit status by REQ-021, cadence computation by REQ-010, blockers by REQ-024, the general-balance ledger semantics by REQ-006 — `[cross:]` here; this suite asserts the dashboard RENDERS them.
 
 ## A. Per-project rows
 
-- **AT-013.01 (P0)** — Given an NGO with two projects seeded with distinct fixtures, When the dashboard renders, Then each project's row shows its status, its requirement-based percent complete — a fixture of 10 P0 tasks with 3 done PLUS non-P0 decoy tasks renders exactly 30% (an all-task denominator fails; progress counts completed P0 over all P0) — the fuel balance, the Lovable credit status, and the assigned volunteer — all five per project, each matching its fixture. [cx r2: decoy tasks pin the P0 denominator]
+- **AT-013.01 (P0)** — Given an NGO with two projects seeded with distinct fixtures, When the dashboard renders, Then each project's row shows its status, its requirement-based percent complete — a fixture of 10 P0 tasks with 3 done PLUS non-P0 decoy tasks renders exactly 30% (an all-task denominator fails; progress counts completed P0 over all P0) — the credit balance, the Lovable credit status, and the assigned volunteer — all five per project, each matching its fixture. [cx r2: decoy tasks pin the P0 denominator]
 - **AT-013.02 (P0)** — Given cadence fixtures (a known last-commit timestamp, requirements done of total, a named current requirement), When the row renders, Then the three cadence signals appear and match. [cross: AT-010 owns cadence computation]
 - **AT-013.03 (P0)** — Given one project at known values (3 of 10 P0 done, a known last commit, a named current requirement), When one more P0 task completes and the dashboard is next viewed, Then percent complete reads exactly 40% and requirements-done reads 4 of 10, WHILE last commit and current requirement are explicitly UNCHANGED (a task completion pushes no commit and names no new current requirement in this fixture) — the affected signals move, the unaffected ones hold. [cx r2: exact before/after values; unaffected signals pinned]
 
 ## B. Money views
 
-- **AT-013.04 (P0)** — Given two funded projects with distinct fuel balances, When the dashboard renders, Then a cross-project fuel summary presents both projects' fuel consistently with the per-project figures. [cross: AT-006/010.14 own the gauge truth]
+- **AT-013.04 (P0)** — Given two funded projects with distinct credit balances, When the dashboard renders, Then a cross-project credit summary presents both projects' credit consistently with the per-project figures. [cross: AT-006/010.14 own the gauge truth]
 - **AT-013.05 (P0)** — Given a general balance from a COMPLETED project after provider final-cost settlement (fixture — leftover releases to general balance only at completion/cancellation, never at volunteer release), When the dashboard renders it, Then it is presented as redeployable CREDIT — non-cash, with NO expiry shown and no cash-out control — and after a SUBSTANTIAL deterministic clock advance (a year-scale fixture) with every due scheduled job run, the balance is unchanged and available absent spending, chargeback, or another legitimate ledger movement — no expiry path exists. [cx: completion-settlement fixture; AT-006 delegation] [cx r2: the advance given a scale + scheduled jobs drained — a short hop could have missed a finite expiry] [cross: AT-006 owns the ledger semantics and the no-cash-out invariant]
 
 ## C. Needs-action surface
@@ -28,10 +28,10 @@ Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, R
 
 | REQ-013 clause | Tests |
 |---|---|
-| Per-project: status, P0-denominator % complete (decoy-proofed), fuel, Lovable credit status, volunteer | 01 [cx r2] |
+| Per-project: status, P0-denominator % complete (decoy-proofed), credit, Lovable credit status, volunteer | 01 [cx r2] |
 | Cadence signals (last commit, done-of-total, current requirement) | 02 |
 | Current state, not stale (exact deltas; unaffected signals hold) | 03 [cx r2] |
-| Cross-project fuel summary | 04 |
+| Cross-project credit summary | 04 |
 | General balance = redeployable credit (non-cash, no expiry — year-scale advance with jobs drained; completion-settlement fixture) | 05 [cx r2] |
 | Needs-action surface (blockers, scope discussions, background-review returns awaiting the NGO), observably prominent, live | 06 [cx] [d96] |
 | One NGO-wide view; own projects only incl. needs-action cross-tenant isolation; no applicant queue | 07 [cx r2] |
