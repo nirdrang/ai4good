@@ -2,6 +2,7 @@ import { requireEnv } from './env.ts';
 import { requestBody } from './openai-compatible-request.ts';
 import { conversationId } from './openai-responses-request.ts';
 import { JsonTextFieldDecoder } from './json-text-decoder.ts';
+import type { ModelUsage } from './discovery-metering.ts';
 import type { DiscoveryModelAnswer, DiscoveryModelRequest, MessagesPort } from './discovery-turn.ts';
 
 const completionsUrl = (): string => {
@@ -25,11 +26,13 @@ async function post(request: DiscoveryModelRequest, stream: boolean, signal?: Ab
   });
 }
 
-function usageOf(value: unknown, fallbackOutput: number): { inputTokens: number; outputTokens: number } {
-  const usage = value !== null && typeof value === 'object' ? value as { prompt_tokens?: unknown; completion_tokens?: unknown } : {};
+function usageOf(value: unknown, fallbackOutput: number): ModelUsage {
+  const usage = value !== null && typeof value === 'object'
+    ? value as { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } } : {};
+  const cached = usage.prompt_tokens_details?.cached_tokens;
   const inputTokens = typeof usage.prompt_tokens === 'number' && Number.isFinite(usage.prompt_tokens) ? usage.prompt_tokens : 0;
   const outputTokens = typeof usage.completion_tokens === 'number' && Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : fallbackOutput;
-  return { inputTokens, outputTokens };
+  return { inputTokens, outputTokens, cachedInputTokens: typeof cached === 'number' && Number.isFinite(cached) ? cached : 0 };
 }
 
 function toolFromArguments(name: string, raw: unknown): { name: string; input: unknown } | null {
@@ -144,7 +147,8 @@ function withEarlierUsage(earlier: DiscoveryModelAnswer, answer: DiscoveryModelA
   return { ...answer, usage: {
     inputTokens: earlier.usage.inputTokens + answer.usage.inputTokens,
     outputTokens: earlier.usage.outputTokens + answer.usage.outputTokens,
-  } };
+    cachedInputTokens: (earlier.usage.cachedInputTokens ?? 0) + (answer.usage.cachedInputTokens ?? 0),
+  }, requestUsage: [earlier.usage, answer.usage] };
 }
 
 export function openaiCompatiblePort(): MessagesPort {
