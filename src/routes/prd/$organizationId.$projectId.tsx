@@ -1,9 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { PrdWorkspaceScreen } from "@/components/prd-workspace";
 import type { PrdPort, Selection } from "@/components/prd-workspace/port";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { prdPort } from "@/lib/prd-port";
 import { parseRefusal, type PrdRefusal, type PrdSnapshot, type Result } from "@/lib/prd-stream";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "@/lib/supabase";
@@ -18,6 +16,7 @@ export const Route = createFileRoute("/prd/$organizationId/$projectId")({
 
 function PrdPage() {
   const { organizationId, projectId } = Route.useParams();
+  const navigate = useNavigate();
   const [session, setSession] = useState<"unknown" | "signed-out" | "signed-in">("unknown");
   const port = useMemo(() => openingPort(organizationId, projectId), [organizationId, projectId]);
 
@@ -28,8 +27,16 @@ function PrdPage() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (session === "unknown") return null;
-  if (session === "signed-out") return <SignInForm />;
+  useEffect(() => {
+    if (session === "signed-out")
+      void navigate({
+        to: "/sign-in",
+        search: { return: location.pathname + location.hash },
+        replace: true,
+      });
+  }, [session, navigate]);
+
+  if (session !== "signed-in") return null;
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <PrdWorkspaceScreen port={port} start={START} />
@@ -104,58 +111,4 @@ function refusalFrom(value: unknown): PrdRefusal {
     if (typeof reason === "string" && reason !== "") return { kind: "invalid", reason };
   }
   return { kind: "invalid", reason: "The PRD did not open." };
-}
-
-function SignInForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    setPending(true);
-    setError(null);
-    const { error: signInError } = await getSupabase().auth.signInWithPassword({ email, password });
-    setPending(false);
-    if (signInError) {
-      setError(
-        (signInError.status ?? 0) >= 500
-          ? "Sign-in is not available right now. Try again in a minute."
-          : signInError.message,
-      );
-    }
-  }
-
-  return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-4">
-      <h1 className="text-xl font-semibold">Sign in</h1>
-      <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-        <label className="flex flex-col gap-1 text-sm">
-          Email
-          <Input
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <Input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-        </label>
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={pending}>
-          Sign in
-        </Button>
-      </form>
-    </main>
-  );
 }
