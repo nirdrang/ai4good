@@ -917,6 +917,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "finish-tier-0") return finishOpenState(0);
   if (scenario === "finish-tier-2") return finishOpenState(2);
   if (scenario === "confirmed-tier-2" || scenario === "confirmed-tier-1") return confirmedState(scenario);
+  if (scenario === "confirmed-unvetted") return confirmedState("confirmed-tier-1");
   if (scenario === "daily-empty") return dailyEmptyState();
   if (scenario === "mid-interview" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();

@@ -74,7 +74,8 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
     },
     briefAction: async (session, request) => {
       const answer = await functionPost(opts.stack, 'discovery-brief', request, inner.bearerOf(session));
-      if (answer.json.ok !== true) return { ok: false, status: answer.status, kind: parseWriteRefusalKind(answer.json.kind), reason: String(answer.json.reason) };
+      if (answer.json.ok !== true) return { ok: false, status: answer.status,
+        kind: answer.status === 401 ? 'unauthenticated' : parseWriteRefusalKind(answer.json.kind), reason: String(answer.json.reason) };
       return { ok: true, brief: answer.json.brief as import('../../../../supabase/functions/_shared/discovery-brief.ts').BriefSnapshot, confirmation: answer.json.confirmation as import('../../../../supabase/functions/_shared/discovery-brief.ts').Confirmation | null, lines: [],
         published: (answer.json.published ?? null) as { revision: number } | null };
     },
@@ -270,6 +271,6 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
       ];
     },
   };
-  return { sut: { discovery: sut }, fixtures: inner.fixtures,
+  return { sut: { discovery: sut }, organizations, fixtures: inner.fixtures,
     teardown: async () => { try { await inner.teardown(); } finally { await sql.close(); adminTokens.clear(); } } };
 }
