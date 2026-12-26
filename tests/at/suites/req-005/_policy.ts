@@ -62,6 +62,7 @@ const ORG = "ai4good-projects";
 
 export async function createRepoUnder(
   env: Record<string, string>,
+  existing?: "public" | "private",
 ): Promise<{ posted: Record<string, unknown>[]; created: CreateRepoResult }> {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -90,12 +91,30 @@ export async function createRepoUnder(
     if (method === "POST" && url.endsWith(`/orgs/${ORG}/repos`)) {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       posted.push(body);
+      if (existing !== undefined)
+        return reply(422, {
+          message: "Repository creation failed.",
+          errors: [{ message: "name already exists on this account" }],
+        });
       return reply(201, {
         id: 7,
         full_name: `${ORG}/${String(body.name)}`,
         html_url: `https://github.com/${ORG}/${String(body.name)}`,
         visibility: body.visibility,
         private: body.private,
+      });
+    }
+    if (
+      method === "GET" &&
+      existing !== undefined &&
+      url.endsWith(`/repos/${ORG}/food-bank-rota`)
+    ) {
+      return reply(200, {
+        id: 7,
+        full_name: `${ORG}/food-bank-rota`,
+        html_url: `https://github.com/${ORG}/food-bank-rota`,
+        visibility: existing,
+        private: existing === "private",
       });
     }
     if (method === "PUT" && url.endsWith("/protection")) return reply(200, {});

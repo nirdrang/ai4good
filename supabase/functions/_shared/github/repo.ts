@@ -265,6 +265,8 @@ export function githubRepo(config: GithubConfig, fetchImpl: GithubFetch): Github
       const repo = readRepo(existing.value);
       if (repo === null)
         return invalid("GitHub returned an existing repository the client could not read");
+      if (repo.visibility !== REPOSITORY_POLICY.visibility)
+        return invalid(`the existing repository ${repo.fullName} is ${repo.visibility}, and project repositories are public`);
       const protectedExisting = await protectMain(auth.token, name);
       if (!protectedExisting.ok) return protectedExisting;
       return { ok: true, result: "exists", ...repo };

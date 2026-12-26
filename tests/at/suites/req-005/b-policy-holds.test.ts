@@ -86,6 +86,13 @@ async function attemptThroughTheIntake(sut: NeedsSut, w: World): Promise<Submitt
       PRD_GITHUB_REPO_LICENSE: "gpl-3.0",
     }),
   );
+  const takenByAPrivateRepo = await createRepoUnder({}, "private");
+  expect(takenByAPrivateRepo.created).toMatchObject({ ok: false });
+  expect((await createRepoUnder({}, "public")).created).toMatchObject({
+    ok: true,
+    result: "exists",
+    visibility: "public",
+  });
   return project;
 }
 
