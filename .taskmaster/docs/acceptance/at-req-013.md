@@ -2,7 +2,7 @@
 
 Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, REQ-006, REQ-010, REQ-021, REQ-023, REQ-024, REQ-025.
 
-**Boundary note:** REQ-013 owns the NGO-wide dashboard view: what it aggregates and surfaces. The underlying data truths are owned elsewhere — credit by REQ-006, Lovable credit status by REQ-021, cadence computation by REQ-010, blockers by REQ-024, the general-balance ledger semantics by REQ-006 — `[cross:]` here; this suite asserts the dashboard RENDERS them.
+**Boundary note:** REQ-013 owns the NGO-wide dashboard view: what it aggregates and surfaces. The underlying data truths are owned elsewhere — project credit by REQ-006, Lovable credit status by REQ-021, cadence computation by REQ-010, blockers by REQ-024, the general-balance ledger semantics by REQ-006 — `[cross:]` here; this suite asserts the dashboard RENDERS them.
 
 ## A. Per-project rows
 
@@ -28,7 +28,7 @@ Source: requirements/req-013.md (prd-mvp.md REQ-013). Dependencies: REQ-005.5, R
 
 | REQ-013 clause | Tests |
 |---|---|
-| Per-project: status, P0-denominator % complete (decoy-proofed), credit, Lovable credit status, volunteer | 01 [cx r2] |
+| Per-project: status, P0-denominator % complete (decoy-proofed), project credit, Lovable credit status, volunteer | 01 [cx r2] |
 | Cadence signals (last commit, done-of-total, current requirement) | 02 |
 | Current state, not stale (exact deltas; unaffected signals hold) | 03 [cx r2] |
 | Cross-project credit summary | 04 |
