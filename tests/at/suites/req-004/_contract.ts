@@ -34,7 +34,7 @@ export type DiscoverySut = NeedsSut & {
   writeSpendRowAsOperator(row: SpendRow): Promise<void>;
   spendRows(organizationId: string): Promise<SpendRow[]>;
   sendMessage(session: Session | null, request: DiscoveryMessageRequest): Promise<DiscoveryMessageOutcome>;
-  briefAction(session: Session, request: Record<string, unknown> & { organizationId: string; projectId: string }): Promise<({ ok: true } & ReturnType<typeof import('../../../../supabase/functions/_shared/discovery-brief-write.ts').renderDiscoveryBrief>) | WriteRefusal>;
+  briefAction(session: Session | null, request: Record<string, unknown> & { organizationId: string; projectId: string }): Promise<({ ok: true } & ReturnType<typeof import('../../../../supabase/functions/_shared/discovery-brief-write.ts').renderDiscoveryBrief>) | WriteRefusal>;
   seedCauseLabelsAsOperator(labels: string[]): Promise<void>;
   causeLabelRows(): Promise<CauseLabelRow[]>;
   turnRows(projectId: string): Promise<DiscoveryTurnView[]>;
@@ -42,7 +42,7 @@ export type DiscoverySut = NeedsSut & {
   settleTurnAsOperator(input: OperatorSettleInput): Promise<DiscoveryMessageOutcome>;
   notificationEvents(event: string): Promise<{ event: string; payload: Record<string, unknown> }[]>;
   backdateOpenTurnAsOperator(turnId: string, openedAt: string): Promise<void>;
-  readConversation(session: Session | null, projectId: string): Promise<TenantReadOutcome<{ ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null; brief?: import("../../../../supabase/functions/_shared/discovery-brief.ts").BriefSnapshot | null }>>;
+  readConversation(session: Session | null, projectId: string): Promise<TenantReadOutcome<{ ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null; brief?: import("../../../../supabase/functions/_shared/discovery-brief.ts").BriefSnapshot | null; published?: import("../../../../supabase/functions/_shared/discovery-brief.ts").BriefSnapshot | null }>>;
   setProjectFundingAsOperator(projectId: string, funding: { fundedAt: string | null; fuelMicros: number }): Promise<void>;
   projectFundingAsOperator(projectId: string): Promise<{ fundedAt: string | null; fuelMicros: number }>;
   setDiscoverySwitch(session: Session | null, request: { organizationId: string; enabled: boolean; reason: string }): Promise<DiscoverySwitchOutcome>;

@@ -198,6 +198,17 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
       turn: row, allowance: sqlAllowance(after.allowance),
     }) };
   };
+  const briefPayload = (projectId: string) => {
+    const latest = briefs.get(projectId);
+    const confirmation = confirmations.get(projectId) ?? null;
+    const publishedAt = publications.get(projectId);
+    const previous = latest === undefined ? undefined : history.get(projectId)?.get(latest.revision - 1);
+    return { revision: latest?.revision ?? null, document: latest?.document ?? null, confirmation, lines: [],
+      vocabulary: [...vocabulary.keys()].sort(),
+      published: publishedAt === undefined || confirmation === null ? null : { revision: confirmation.revision,
+        document: history.get(projectId)?.get(confirmation.revision) ?? null, published_at: publishedAt },
+      previous: latest === undefined || previous === undefined ? null : { revision: latest.revision - 1, document: previous } };
+  };
   const sut: DiscoverySut = {
     ...needs,
     provisionNgo: async (email, options) => {
@@ -252,30 +263,22 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
       return read.ok ? { ...read, value: { ...read.value, need: { ...read.value.need, causeLabels: needCauseLabels.get(projectId) ?? read.value.need.causeLabels } } } : read;
     },
     briefAction: async (session, request) => {
-      const actor = actors.get(session.sessionId);
-      if (!actor) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
+      const actor = session === null ? undefined : actors.get(session.sessionId);
+      if (!session || !actor) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
       const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified };
       const decision = decideDiscoveryBrief({ caller, target: request.organizationId, subject: null, ip: null, body: request,
         standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: true,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
       if (!decision.ok) return decision;
-      const payload = () => {
-        const latest = briefs.get(request.projectId);
-        const confirmation = confirmations.get(request.projectId) ?? null;
-        const publishedAt = publications.get(request.projectId);
-        const previous = latest === undefined ? undefined : history.get(request.projectId)?.get(latest.revision - 1);
-        return { revision: latest?.revision ?? null, document: latest?.document ?? null, confirmation, lines: [],
-          published: publishedAt === undefined || confirmation === null ? null : { revision: confirmation.revision,
-            document: history.get(request.projectId)?.get(confirmation.revision) ?? null, published_at: publishedAt },
-          previous: latest === undefined || previous === undefined ? null : { revision: latest.revision - 1, document: previous } };
-      };
-      const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true, value: payload() }) });
+      if ((await needs.needRow(request.projectId))?.organizationId !== request.organizationId) return refuse('no-such-project', 'no such project in this organisation');
+      const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true, value: briefPayload(request.projectId) }) });
       if (!prepared.ok) return prepared;
       const current = briefs.get(request.projectId);
       if (!current) return refuse('invalid-request', 'Discovery has no brief yet.');
       if (prepared.args.p_base_revision !== current.revision) return refuse('stale-revision', 'The brief changed.');
       if (prepared.args.p_action === 'publish') {
         if (confirmations.get(request.projectId)?.revision !== current.revision) return refuse('not-confirmed', BRIEF_REASONS.notConfirmed);
+        if ((await organizations.vettingRecord(request.organizationId))?.vetted !== true) return refuse('not-vetted', BRIEF_REASONS.notVetted);
         if (!publications.has(request.projectId)) publications.set(request.projectId, now());
       }
       if (prepared.args.p_document) keepBrief(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
@@ -285,7 +288,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         needCauseLabels.set(request.projectId, [...labels]);
         for (const label of labels) if (!vocabulary.has(label)) vocabulary.set(label, { label, firstProjectId: request.projectId });
       }
-      return { ok: true, ...renderDiscoveryBrief(payload()) };
+      return { ok: true, ...renderDiscoveryBrief(briefPayload(request.projectId)) };
     },
     seedCauseLabelsAsOperator: async (labels) => {
       for (const raw of labels) {
@@ -364,7 +367,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
           org_id: need.value.need.organizationId, assigned_volunteer_id: null }] }),
         discoveryTurnsOf: async () => ({ ok: true, rows: structuredClone(turns.get(projectId) ?? []) }),
         discoveryScopesOf: async () => ({ ok: true, rows: [] }),
-        discoveryBriefOf: async () => ({ ok: true, value: { revision: briefs.get(projectId)?.revision ?? null, document: briefs.get(projectId)?.document ?? null, confirmation: null, lines: [], vocabulary: [...vocabulary.keys()].sort() } }),
+        discoveryBriefOf: async () => ({ ok: true, value: briefPayload(projectId) }),
         discoveryAllowance: async (organizationId) => {
           const original = [...actors.values()].find((entry) => entry.session.accountId === actor.session.accountId)!;
           const result = await organizations.readAllowance(original.session, organizationId);
@@ -501,5 +504,5 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
       return problems;
     },
   };
-  return { sut: { discovery: sut }, fixtures: inner.fixtures, teardown: async () => { await inner.teardown(); actors.clear(); turns.clear(); vocabulary.clear(); needCauseLabels.clear(); funding.clear(); switches.clear(); switchAudits.length = 0; notificationRows.length = 0; declines.clear(); opsItems.length = 0; projectsByOrg.clear(); } };
+  return { sut: { discovery: sut }, organizations, fixtures: inner.fixtures, teardown: async () => { await inner.teardown(); actors.clear(); turns.clear(); vocabulary.clear(); needCauseLabels.clear(); funding.clear(); switches.clear(); switchAudits.length = 0; notificationRows.length = 0; declines.clear(); opsItems.length = 0; projectsByOrg.clear(); } };
 }

@@ -270,6 +270,6 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
       ];
     },
   };
-  return { sut: { discovery: sut }, fixtures: inner.fixtures,
+  return { sut: { discovery: sut }, organizations, fixtures: inner.fixtures,
     teardown: async () => { try { await inner.teardown(); } finally { await sql.close(); adminTokens.clear(); } } };
 }

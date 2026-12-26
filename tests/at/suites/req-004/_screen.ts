@@ -402,6 +402,10 @@ export class DiscoveryPage {
       await this.page.click([{ testId: 'publish-confirm' }]);
       await eventually('Publish brief publishes', () => this.page.visible([{ testId: 'published' }]), (open) => open);
     },
+    publishRefused: async (): Promise<string> => {
+      await this.page.click([{ testId: 'publish-confirm' }]);
+      return eventually('the publish refusal shows', () => readText(this.page, [this.statusRoot(), { role: 'alert' }]), (text) => text.length > 0);
+    },
     seeBrief: async (): Promise<void> => {
       await this.page.click([{ testId: 'see-brief' }]);
       await eventually('See your brief reopens the brief', () => this.page.visible([{ testId: 'saved-banner' }]), (open) => open);
