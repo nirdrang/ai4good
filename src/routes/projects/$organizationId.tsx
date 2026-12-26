@@ -43,6 +43,7 @@ function ProjectsPage() {
       port={port}
       start={start}
       onSignIn={() => void navigate({ to: "/sign-in" })}
+      onOrgProfile={() => void navigate({ to: "/home", search: { view: "profile" } })}
       discoveryChat={(projectId) => (
         <Link
           to="/discovery/$organizationId/$projectId"

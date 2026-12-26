@@ -3,7 +3,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
-import { AccountDialog } from "./AccountDialog";
+import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { DiscardDialog } from "./DiscardDialog";
 import { Header } from "./Header";
 import { readEntry, writeEntry } from "./history";
@@ -371,11 +371,13 @@ export function VolunteerHomeScreen({
         ) : null}
       </div>
       {home && signedIn ? (
-        <AccountDialog
+        <VolunteerSettings
           open={state.account}
-          volunteer={home.volunteer}
+          onOpenChange={(open) => (open ? undefined : dispatch({ type: "account", open: false }))}
+          name={home.volunteer.name}
+          email={home.volunteer.email}
+          github={home.volunteer.github.login}
           dirty={dirty}
-          onClose={() => dispatch({ type: "account", open: false })}
           onProfile={openProfile}
           onSignOut={() => leave("account-sign-out")}
         />

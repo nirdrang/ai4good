@@ -548,9 +548,11 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
         await screen.shows(id(testIds.accountDialog), "the Account dialog opens");
         await screen.isFocused(id(testIds.accountClose), "focus moves into the Account dialog");
         await page.press(id(testIds.accountClose), "Tab");
-        await screen.isFocused(id(testIds.accountSignOut), "Tab wraps to Sign out");
-        await page.press(id(testIds.accountSignOut), "Shift+Tab");
-        await screen.isFocused(id(testIds.accountClose), "Shift+Tab wraps to Back");
+        await screen.isFocused(id(testIds.accountProfile), "Tab moves to Your profile");
+        await page.press(id(testIds.accountClose), "Shift+Tab");
+        await screen.isFocused(id(testIds.accountSignOut), "Shift+Tab from Back wraps to Sign out");
+        await page.press(id(testIds.accountSignOut), "Tab");
+        await screen.isFocused(id(testIds.accountClose), "Tab from Sign out wraps to Back");
         await page.click(id(testIds.accountClose));
         await closedTo(screen, testIds.accountDialog, testIds.accountButton, "Back");
         await page.click(id(testIds.accountButton));

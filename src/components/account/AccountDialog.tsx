@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SettingsGroup, SettingsItem, SettingsPage, SettingsRow } from "./SettingsPage";
+import { NgoSettings } from "./NgoSettings";
 
 export type AccountViewer = { name: string; email: string; orgName: string };
 
@@ -16,6 +16,7 @@ export function AccountDialog({
   disabled,
   onOpenChange,
   onSignOut,
+  onOrgProfile,
   trigger,
   children,
 }: {
@@ -24,16 +25,20 @@ export function AccountDialog({
   disabled: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
+  onOrgProfile: () => void;
   trigger?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <SettingsPage
+    <NgoSettings
       open={open}
       onOpenChange={onOpenChange}
-      closeTestId="account-close"
       name={viewer.name}
-      detail={`${viewer.orgName} · Admin`}
+      email={viewer.email}
+      organisation={viewer.orgName}
+      signOutTestId="sign-out"
+      onOrgProfile={onOrgProfile}
+      onSignOut={onSignOut}
       trigger={
         trigger ?? (
           <Button
@@ -49,15 +54,7 @@ export function AccountDialog({
         )
       }
     >
-      <SettingsGroup label="Account" plain>
-        <SettingsItem label="Email" value={viewer.email} />
-      </SettingsGroup>
-      {children ? <SettingsGroup label="Credit">{children}</SettingsGroup> : null}
-      <SettingsGroup>
-        <SettingsRow testId="sign-out" danger onClick={onSignOut}>
-          Sign out
-        </SettingsRow>
-      </SettingsGroup>
-    </SettingsPage>
+      {children}
+    </NgoSettings>
   );
 }

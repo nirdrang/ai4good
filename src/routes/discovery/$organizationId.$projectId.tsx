@@ -38,7 +38,7 @@ function DiscoveryPage() {
 
   if (session === "unknown") return null;
   if (session === "signed-out") return <PasswordSignIn />;
-  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut().then(() => navigate({ to: "/sign-in" })); } };
+  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut().then(() => navigate({ to: "/sign-in" })); }, onOrgProfile: () => void navigate({ to: "/home", search: { view: "profile" } }) };
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">

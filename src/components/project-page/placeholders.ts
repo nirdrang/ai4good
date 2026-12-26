@@ -60,6 +60,16 @@ export function placeholderCopy(
         title: "Public projects",
         text: "This opens the list of public projects. That screen is not part of this page.",
       };
+    case "org-profile":
+      return {
+        title: "Organisation profile",
+        text: `This opens ${view.project.ngo.name}'s profile on Your projects, ready to edit. That screen is not part of this page.`,
+      };
+    case "volunteer-profile":
+      return {
+        title: "Your profile",
+        text: "This opens your profile on Your work, ready to edit. That screen is not part of this page.",
+      };
     case "sign-in":
       return {
         title: "Sign in",

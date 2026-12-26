@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { AccountDialog } from "./AccountDialog";
 import { DeclineDialog } from "./DeclineDialog";
 import { Header } from "./Header";
 import { ConsentActions, InvitationView, type OpenNext } from "./InvitationView";
@@ -15,7 +15,7 @@ import { TermsDialog } from "./TermsDialog";
 import { testIds } from "./testids";
 import { HEADING_FOCUS, PRIMARY, SECONDARY } from "./ui";
 
-export type InvitationScreenProps = { port: InvitationPort };
+export type InvitationScreenProps = { port: InvitationPort; onProfile: () => void };
 
 const FOCUSABLE = "button:not([disabled]), input:not([disabled]), textarea:not([disabled])";
 const MARGIN = 16;
@@ -51,7 +51,7 @@ function useFocusRequest(request: FocusRequest | null, bodyRef: RefObject<HTMLDi
   }, [request, bodyRef]);
 }
 
-export function InvitationScreen({ port }: InvitationScreenProps) {
+export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const phone = useIsMobile();
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -256,11 +256,16 @@ export function InvitationScreen({ port }: InvitationScreenProps) {
         />
       ) : null}
       {ready && dialog.kind === "account" ? (
-        <AccountDialog
+        <VolunteerSettings
+          open
+          onOpenChange={(open) => (open ? undefined : dispatch({ type: "close-dialog" }))}
           container={root}
-          viewer={ready.viewer}
+          initialFocus="account-close"
+          name={ready.viewer.name}
+          email={ready.viewer.email}
+          github={ready.viewer.github}
+          onProfile={onProfile}
           onSignOut={() => session(port.signOut())}
-          onClose={() => dispatch({ type: "close-dialog" })}
         />
       ) : null}
     </div>

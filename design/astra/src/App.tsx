@@ -45,6 +45,7 @@ import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
 import { SAMPLE_ACCOUNT } from "./givens";
+import { openOrgProfile, openVolunteerProfile, startsOnProfile } from "./settings-links";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -264,6 +265,7 @@ const SIGNED_IN = {
   onSignOut: () => {
     location.hash = "auth/sign-in";
   },
+  onOrgProfile: openOrgProfile,
 };
 
 function isAuthHash(): boolean {
@@ -420,7 +422,7 @@ function Workspace() {
   if (route === "org-home")
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
-        <OrgHomeScreen port={orgHomePort} />
+        <OrgHomeScreen port={orgHomePort} startOn={startsOnProfile() ? "profile" : "home"} />
       </div>
     );
   if (route === "volunteer-home")
@@ -432,7 +434,7 @@ function Workspace() {
   if (route === "volunteer-invitation")
     return (
       <div className="volunteer-invitation-shell" data-runtime="fixtures-only">
-        <InvitationScreen port={invitationPort} />
+        <InvitationScreen port={invitationPort} onProfile={openVolunteerProfile} />
       </div>
     );
   if (route === "project-page")
@@ -499,6 +501,7 @@ function Workspace() {
             disabled={false}
             onOpenChange={setAccountOpen}
             onSignOut={SIGNED_IN.onSignOut}
+            onOrgProfile={openOrgProfile}
             trigger={
               <button type="button" className="avatar" data-testid="header-account" aria-label="Account">
                 {SAMPLE_ACCOUNT.name
