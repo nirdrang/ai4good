@@ -173,6 +173,7 @@ function AccountMenu({
       disabled={false}
       onOpenChange={onOpenChange}
       onSignOut={account.onSignOut}
+      onOrgProfile={account.onOrgProfile}
     >
       <AccountLimits
         left={freeLeft}

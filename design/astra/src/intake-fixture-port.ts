@@ -33,7 +33,7 @@ const DELAY_MS: Record<Pace, { save: number; post: number; opening: number }> = 
 
 const DANA: Viewer = {
   name: "Dana Okonkwo",
-  email: "dana@harborkitchen.org",
+  email: "dana@harborkitchen.org.uk",
   orgName: "Harbor Community Kitchen",
 };
 

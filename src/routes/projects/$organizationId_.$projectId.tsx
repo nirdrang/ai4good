@@ -75,6 +75,10 @@ function ProjectPageAt({
           : null;
       case "your-projects":
         return () => void navigate({ to: "/home" });
+      case "org-profile":
+        return () => void navigate({ to: "/home", search: { view: "profile" } });
+      case "volunteer-profile":
+        return () => void navigate({ to: "/volunteer", search: { view: "profile" } });
       case "public-list":
         return port.viewer() === "ngo-admin" || !port.signedIn()
           ? () =>

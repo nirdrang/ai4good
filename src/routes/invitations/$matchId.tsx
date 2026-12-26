@@ -22,5 +22,10 @@ function InvitationPage() {
       }),
     [matchId, navigate],
   );
-  return <InvitationScreen port={port} />;
+  return (
+    <InvitationScreen
+      port={port}
+      onProfile={() => void navigate({ to: "/volunteer", search: { view: "profile" } })}
+    />
+  );
 }

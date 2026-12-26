@@ -18,7 +18,6 @@ export type Intent =
   | "cancel"
   | "back"
   | "nav-work"
-  | "account-work"
   | "account-sign-out"
   | "header-home"
   | "browser";

@@ -72,6 +72,18 @@ export function Header(props: HeaderProps) {
             <Brand phone />
             {label}
           </div>
+          {nav !== null && !props.back ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid={testIds.navPublicList}
+              disabled={props.busy}
+              onClick={props.onPublicList}
+              className={cn(ACTION, OUTLINE, "shrink-0 px-3 text-sm")}
+            >
+              Public projects
+            </Button>
+          ) : null}
         </>
       ) : (
         <>

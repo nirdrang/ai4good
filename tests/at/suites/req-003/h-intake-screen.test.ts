@@ -560,7 +560,7 @@ atTest(
         await screen.controlsFit('the public list');
 
         await screen.click(testIds.accountButton);
-        const dialog = [{ role: 'dialog', name: 'Account' }];
+        const dialog = [{ role: 'dialog', name: 'Settings' }];
         const inside = async (what: string) => {
           await eventually(
             what,
@@ -571,12 +571,12 @@ atTest(
             (value) => value,
           );
         };
-        await screen.focusOn(byId(testIds.signOut), 'focus moves into the dialog');
-        await screen.page.press(byId(testIds.signOut), 'Shift+Tab');
-        await screen.focusOn(byId(testIds.accountClose), 'Shift+Tab wraps to the last control');
-        await screen.page.press(byId(testIds.accountClose), 'Tab');
-        await screen.focusOn(byId(testIds.signOut), 'Tab wraps to the first control');
-        await screen.page.click([...dialog, { text: 'dana@harborkitchen.org' }]);
+        await screen.focusOn(byId(testIds.accountClose), 'focus moves into the dialog');
+        await screen.page.press(byId(testIds.accountClose), 'Shift+Tab');
+        await screen.focusOn(byId(testIds.signOut), 'Shift+Tab wraps to the last control');
+        await screen.page.press(byId(testIds.signOut), 'Tab');
+        await screen.focusOn(byId(testIds.accountClose), 'Tab wraps to the first control');
+        await screen.page.click([...dialog, { text: 'dana@harborkitchen.org.uk' }]);
         await inside('a click on the text keeps focus in the dialog');
         await screen.page.press(dialog, 'Shift+Tab');
         await inside('Shift+Tab after a click stays in the dialog');
@@ -651,7 +651,7 @@ atTest(
         await screen.focusOn(byId(testIds.projectDelete), 'focus returns to Delete the project');
         await screen.click(testIds.projectDelete);
         await screen.click(testIds.accountButton);
-        const account = [{ role: 'dialog', name: 'Account' }];
+        const account = [{ role: 'dialog', name: 'Settings' }];
         await screen.page.press(account, 'Escape');
         await eventually('Escape closes the Account dialog', () => screen.page.count(account), (count) => count === 0);
         await screen.shows(testIds.projectDeleteConfirm, 'Escape in the Account dialog leaves the delete question open');

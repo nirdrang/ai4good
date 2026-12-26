@@ -11,12 +11,15 @@ declare module "@tanstack/history" {
 
 export const Route = createFileRoute("/home")({
   ssr: false,
+  validateSearch: (search: Record<string, unknown>): { view?: "profile" } =>
+    search.view === "profile" ? { view: "profile" } : {},
   component: HomePage,
 });
 
 function HomePage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const { view } = Route.useSearch();
   const [port] = useState(() => orgHomePort({ onSignIn: () => void navigate({ to: "/sign-in" }) }));
   const [resume] = useState(() => router.history.location.state.orgHomeBack ?? null);
 
@@ -49,5 +52,13 @@ function HomePage() {
     }
   }
 
-  return <OrgHomeScreen port={port} leave={leave} resume={resume} />;
+  return (
+    <OrgHomeScreen
+      port={port}
+      leave={leave}
+      resume={resume}
+      startOn={view ?? "home"}
+      onProfileDone={router.history.canGoBack() ? () => router.history.back() : undefined}
+    />
+  );
 }

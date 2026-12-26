@@ -212,6 +212,8 @@ export type Destination =
   | "your-work"
   | "public-list"
   | "sign-in"
+  | "org-profile"
+  | "volunteer-profile"
   | { readonly file: string };
 
 function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEntry {

@@ -3,7 +3,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
-import { AccountDialog } from "./AccountDialog";
+import { NgoSettings } from "@/components/account/NgoSettings";
 import { Header } from "./Header";
 import { HomeView } from "./HomeView";
 import { readLogo } from "./logo";
@@ -33,6 +33,8 @@ export type OrgHomeScreenProps = {
   port: OrgHomePort;
   leave?: (target: NextTarget, projectId: string | null, back: HomeReturn) => void;
   resume?: HomeReturn | null;
+  startOn?: "home" | "profile";
+  onProfileDone?: () => void;
 };
 
 const MARGIN = 16;
@@ -101,7 +103,13 @@ function orgNameOf(snapshot: HomeSnapshot | null): string | null {
   return null;
 }
 
-export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps) {
+export function OrgHomeScreen({
+  port,
+  leave,
+  resume = null,
+  startOn = "home",
+  onProfileDone,
+}: OrgHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
   const [failed, setFailed] = useState(false);
   const phone = useIsPhone();
@@ -112,7 +120,9 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
     let live = true;
     port.load().then(
       (snapshot) => {
-        if (live) dispatch({ type: "loaded", snapshot, resume });
+        if (!live) return;
+        dispatch({ type: "loaded", snapshot, resume });
+        if (startOn === "profile") dispatch({ type: "open-edit" });
       },
       () => {
         if (live) setFailed(true);
@@ -121,7 +131,19 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
     return () => {
       live = false;
     };
-  }, [port, resume]);
+  }, [port, resume, startOn]);
+
+  const visiting = useRef(startOn === "profile" && onProfileDone !== undefined);
+  const editing = state.view.kind === "edit";
+  const home = state.view.kind === "home";
+  const wasEditing = useRef(editing);
+  useEffect(() => {
+    if (visiting.current && wasEditing.current && home) {
+      visiting.current = false;
+      onProfileDone?.();
+    }
+    wasEditing.current = editing;
+  }, [editing, home, onProfileDone]);
 
   useFocusRequest(state.focus, rootRef, bodyRef);
   const reveal = useCallback((element: HTMLElement) => revealIn(bodyRef.current, element), []);
@@ -206,7 +228,9 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
         orgName={orgName}
         nav={orgName === null ? null : headerNav(view)}
         back={orgName !== null && (view.kind === "edit" || view.kind === "next-screen")}
-        backTo={backDestination(view)}
+        backTo={
+          visiting.current && view.kind === "edit" ? "the previous screen" : backDestination(view)
+        }
         busy={form?.saving ?? false}
         onBack={() =>
           dispatch(
@@ -229,7 +253,11 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
               mode={view.kind === "edit" ? "edit" : "setup"}
               form={view.form}
               phone={phone}
-              backTo={backDestination(view)}
+              backTo={
+                visiting.current && view.kind === "edit"
+                  ? "the previous screen"
+                  : backDestination(view)
+              }
               onBack={() =>
                 dispatch({ type: "cancel", origin: "form-back", scrollTop: scrollTop() })
               }
@@ -305,17 +333,14 @@ export function OrgHomeScreen({ port, leave, resume = null }: OrgHomeScreenProps
         </div>
       </div>
       {person && orgName !== null ? (
-        <AccountDialog
+        <NgoSettings
           open={state.account}
-          phone={phone}
-          person={person}
-          orgName={orgName}
+          onOpenChange={(open) => (open ? undefined : dispatch({ type: "account", open: false }))}
+          name={person.name}
+          email={person.email}
+          organisation={orgName}
           form={view.kind === "profile-setup" ? "setup" : view.kind === "edit" ? "edit" : null}
           dirty={formDirty(view)}
-          onClose={() => dispatch({ type: "account", open: false })}
-          onPublicList={() =>
-            open("public-list", null, { kind: "control", testId: testIds.accountButton })
-          }
           onOrgProfile={() => dispatch({ type: "open-edit" })}
           onSignOut={() =>
             void after(port.signOut(), (next) => ({ type: "signed-out", snapshot: next }))

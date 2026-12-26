@@ -3,6 +3,7 @@ export const testIds = {
   barAnswerBy: "bar-answer-by",
   accountClose: "account-close",
   accountDialog: "account-dialog",
+  accountProfile: "account-profile",
   accountSignOut: "account-sign-out",
   answerError: "answer-error",
   briefFilesLocked: "brief-files-locked",
