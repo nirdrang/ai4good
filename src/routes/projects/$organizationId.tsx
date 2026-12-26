@@ -42,7 +42,12 @@ function ProjectsPage() {
       key={generation}
       port={port}
       start={start}
-      onSignIn={() => void navigate({ to: "/sign-in" })}
+      onSignIn={() =>
+        void navigate({
+          to: "/sign-in",
+          search: { return: `/projects/${organizationId}?view=list` },
+        })
+      }
       discoveryChat={(projectId) => (
         <Link
           to="/discovery/$organizationId/$projectId"
