@@ -22,11 +22,19 @@ const PLANTED: ReadonlyArray<[string, string]> = [
   ['AWS Macie', "import { Macie2Client } from '@aws-sdk/client-macie2';"],
 ];
 
-const PLANTED_SQL: ReadonlyArray<[string, string]> = [
-  ['pg_cron', "create extension pg_cron;\nselect cron.schedule('scan', '* * * * *', 'select 1');"],
-  ['pgmq', "select pgmq.send('file_scans', '{}');"],
-  ['pg_net', "select net.http_post('https://scanner.example/scan', '{}'::jsonb);"],
-];
+const COORDINATOR_JOB = `create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net with schema extensions;
+create or replace function public.coord_queue(p_project uuid) returns boolean language sql as $$ select true $$;
+create or replace function public.coord_sweep() returns void language plpgsql as $$
+declare v_url text;
+begin
+  perform public.coord_queue(gen_random_uuid());
+  select decrypted_secret into v_url from vault.decrypted_secrets where name = 'coordinator_turn_url';
+  perform net.http_post(url := v_url, body := jsonb_build_object('projectId', 1));
+end;
+$$;
+select cron.schedule('coordinator-sweep', '* * * * *', 'select public.coord_sweep()');
+`;
 
 describe('scanUploadScanning', () => {
   it('passes a clean upload route', () => {
@@ -45,11 +53,50 @@ describe('scanUploadScanning', () => {
     for (const problem of problems) expect(problem).toMatch(new RegExp(`^${ROUTE}:\\d+: `));
   });
 
-  it.each(PLANTED_SQL)('flags %s in a migration', (_, text) => {
-    const planted = { path: 'supabase/migrations/0002_jobs.sql', text };
-    const problems = scanUploadScanning([MIGRATION, planted]);
-    expect(problems.length).toBeGreaterThan(0);
-    for (const problem of problems) expect(problem).toMatch(/^supabase\/migrations\/0002_jobs\.sql:\d+: /);
+  it('passes a scheduled job and a database call that touch no uploaded file', () => {
+    expect(scanUploadScanning([MIGRATION, { path: 'supabase/migrations/0002_jobs.sql', text: COORDINATOR_JOB }])).toEqual([]);
+  });
+
+  it('flags a scheduled job whose function reads uploaded files', () => {
+    const jobs = `create function public.helper() returns void language sql as $$ select 1 $$;
+
+create or replace function public.file_sweep() returns void language plpgsql as $body$
+begin
+  perform public.helper();
+  perform id from public.discovery_files where status = 'read';
+end;
+$body$;
+select cron.schedule('file-sweep', '*/5 * * * *', $$select public.file_sweep()$$);
+`;
+    expect(scanUploadScanning([MIGRATION, { path: 'supabase/migrations/0002_jobs.sql', text: jobs }])).toEqual([
+      'supabase/migrations/0002_jobs.sql:9: a job hook "cron.schedule" reaches public.file_sweep, which references uploaded files "discovery_files" at supabase/migrations/0002_jobs.sql:6',
+    ]);
+  });
+
+  it('flags a database call over the uploaded file bucket that a scheduled job reaches', () => {
+    const later = { path: 'supabase/migrations/0003_scan.sql', text: `create or replace function public.post_objects() returns void language plpgsql as $$
+declare r record;
+begin
+  for r in select name from storage.objects where bucket_id = 'discovery-files' loop
+    perform net.http_post(url := 'https://scanner.example/scan', body := jsonb_build_object('name', r.name));
+  end loop;
+end;
+$$;
+` };
+    const earlier = { path: 'supabase/migrations/0002_jobs.sql', text: `create function public.post_objects() returns void language sql as $$ select 1 $$;
+create function public.nightly() returns void language sql as $$ select public.post_objects() $$;
+select cron.schedule('nightly', '0 3 * * *', 'select public.nightly()');
+` };
+    expect(scanUploadScanning([MIGRATION, later, earlier])).toEqual([
+      'supabase/migrations/0002_jobs.sql:3: a job hook "cron.schedule" reaches public.post_objects, which references uploaded files "storage.objects" at supabase/migrations/0003_scan.sql:4',
+      'supabase/migrations/0003_scan.sql:5: a job hook "net.http_post" references uploaded files "storage.objects"',
+    ]);
+  });
+
+  it('flags a job queue message about uploaded files', () => {
+    expect(scanUploadScanning([MIGRATION, { path: 'supabase/migrations/0002_jobs.sql', text: "select pgmq.send('file_scans', (select to_jsonb(f) from public.discovery_files f limit 1));" }])).toEqual([
+      'supabase/migrations/0002_jobs.sql:1: a job hook "pgmq." references uploaded files "discovery_files"',
+    ]);
   });
 
   it('names the line of the hook', () => {
@@ -93,7 +140,7 @@ describe('edgeFunctionCalls', () => {
     '172.18.0.1 - - [26/Dec/2026:21:02:14 +0000] "POST /functions/v1/discovery-conversation HTTP/1.1" 200 1986 "-" "Bun/1.4.5"',
   ].join('\n');
 
-  it('keeps only the function calls the edge runtime made', () => {
+  it('keeps every function call the test itself did not make', () => {
     expect(parseGatewayLog(LOG)).toHaveLength(4);
     expect(edgeFunctionCalls(parseGatewayLog(LOG))).toEqual(['POST /functions/v1/discovery-file-read']);
   });
@@ -101,5 +148,10 @@ describe('edgeFunctionCalls', () => {
   it('sees a second background function call', () => {
     const planted = `${LOG}\n172.18.0.9 - - [26/Dec/2026:21:02:13 +0000] "POST /functions/v1/discovery-file-safety HTTP/1.1" 200 0 "-" "Deno/2.1.4 (variant; SupabaseEdgeRuntime/1.74.2)"`;
     expect(edgeFunctionCalls(parseGatewayLog(planted))).toEqual(['POST /functions/v1/discovery-file-read', 'POST /functions/v1/discovery-file-safety']);
+  });
+
+  it('sees a function call the database made', () => {
+    const planted = `${LOG}\n172.18.0.4 - - [26/Dec/2026:21:03:00 +0000] "POST /functions/v1/file-scan HTTP/1.1" 200 0 "-" "pg_net/0.14.0"`;
+    expect(edgeFunctionCalls(parseGatewayLog(planted))).toEqual(['POST /functions/v1/discovery-file-read', 'POST /functions/v1/file-scan']);
   });
 });

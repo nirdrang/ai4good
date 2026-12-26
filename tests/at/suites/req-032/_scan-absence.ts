@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { readLocalConfig } from '../../harness/local-stack.ts';
+import { splitSqlStatements } from '../req-001/_policy-scan.ts';
 import { lineOf, posix, productFiles, REPO_ROOT, type SourceFile } from '../req-002/_source-scan.ts';
 
 const QUOTE = `['"\`]`;
@@ -20,9 +21,6 @@ const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
   { what: 'a PII scanner (AWS Comprehend)', pattern: /\bclient-comprehend\b|\bcomprehend\.[a-z0-9-]+\.amazonaws\.com\b|\bDetectPiiEntities\b/gi },
   { what: 'an image scanner (AWS Rekognition)', pattern: /\bclient-rekognition\b|\brekognition\.[a-z0-9-]+\.amazonaws\.com\b|\bRekognitionClient\b|\bDetectModerationLabels\b/gi },
   { what: 'a DLP scanner (AWS Macie)', pattern: /\bclient-macie2?\b|\bmacie2?\.[a-z0-9-]+\.amazonaws\.com\b/gi },
-  { what: 'a scheduled job (pg_cron)', pattern: /\bpg_cron\b|\bcron\.schedule\b/gi },
-  { what: 'a job queue (pgmq)', pattern: /\bpgmq\b/gi },
-  { what: 'an asynchronous database call (pg_net)', pattern: /\bpg_net\b|\bnet\.http_(?:post|get|delete)\b/gi },
 ];
 
 const SCRIPT_ROOTS = ['supabase/functions', 'src'] as const;
@@ -56,7 +54,100 @@ export function scanUploadScanning(files: readonly SourceFile[]): string[] {
       }
     }
   }
+  problems.push(...jobFileProblems(files.filter((file) => file.path.startsWith('supabase/migrations/'))));
   return problems.sort();
+}
+
+const JOB_HOOK = /\bcron\.schedule\b|\bpgmq\.|\bnet\.http_(?:post|get|delete)\b/i;
+const UPLOADED_FILES = /\bdiscovery[-_]files\b|\bstorage\.objects\b/i;
+const PUBLIC_CALL = /\bpublic\.(\w+)\s*\(/gi;
+const FUNCTION_HEAD = /^create\s+(?:or\s+replace\s+)?function\s+public\.(\w+)\s*\(/i;
+
+type Located = { sql: string; path: string; lineAt: (index: number) => number };
+
+function commentEnd(text: string, at: number): number | null {
+  if (text.startsWith('--', at)) {
+    const end = text.indexOf('\n', at);
+    return end === -1 ? text.length : end;
+  }
+  if (text.startsWith('/*', at)) {
+    const end = text.indexOf('*/', at + 2);
+    return end === -1 ? text.length : end + 2;
+  }
+  return null;
+}
+
+function locatedStatements(file: SourceFile): Located[] {
+  const { text } = file;
+  const located: Located[] = [];
+  let at = 0;
+  for (const sql of splitSqlStatements(text)) {
+    const offsets: number[] = [];
+    while (at < text.length && sql[0] !== text[at]) at = commentEnd(text, at) ?? at + 1;
+    for (let k = 0; k < sql.length;) {
+      if (text[at] === sql[k]) {
+        offsets.push(at);
+        at += 1;
+        k += 1;
+        continue;
+      }
+      const end = commentEnd(text, at);
+      if (end === null) throw new Error(`${file.path}:${lineOf(text, at)}: cannot place a split statement back in its file`);
+      offsets.push(at);
+      at = end;
+      k += 1;
+    }
+    located.push({ sql, path: file.path, lineAt: (index) => lineOf(text, offsets[index] ?? 0) });
+  }
+  return located;
+}
+
+export function uploadedFileReaches(
+  sql: string,
+  definitionOf: (name: string) => string | undefined,
+  self?: string,
+): Array<{ via: string | null; match: string }> {
+  const reaches: Array<{ via: string | null; match: string }> = [];
+  const direct = UPLOADED_FILES.exec(sql);
+  if (direct) reaches.push({ via: null, match: direct[0] });
+  const seen = new Set<string>(self === undefined ? [] : [self]);
+  const queue = [...sql.matchAll(PUBLIC_CALL)].map((call) => call[1]!.toLowerCase());
+  while (queue.length > 0) {
+    const name = queue.shift()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const body = definitionOf(name);
+    if (body === undefined) continue;
+    const found = UPLOADED_FILES.exec(body);
+    if (found) reaches.push({ via: name, match: found[0] });
+    queue.push(...[...body.matchAll(PUBLIC_CALL)].map((call) => call[1]!.toLowerCase()));
+  }
+  return reaches;
+}
+
+function jobFileProblems(migrations: readonly SourceFile[]): string[] {
+  const statements = [...migrations].sort((a, b) => a.path.localeCompare(b.path)).flatMap(locatedStatements);
+  const definitions = new Map<string, Located>();
+  for (const statement of statements) {
+    const head = FUNCTION_HEAD.exec(statement.sql);
+    if (head) definitions.set(head[1]!.toLowerCase(), statement);
+  }
+  const problems: string[] = [];
+  for (const statement of statements) {
+    const hook = JOB_HOOK.exec(statement.sql);
+    if (!hook) continue;
+    const where = `${statement.path}:${statement.lineAt(hook.index)}`;
+    for (const reach of uploadedFileReaches(statement.sql, (name) => definitions.get(name)?.sql, FUNCTION_HEAD.exec(statement.sql)?.[1]?.toLowerCase())) {
+      if (reach.via === null) {
+        problems.push(`${where}: a job hook ${JSON.stringify(hook[0])} references uploaded files ${JSON.stringify(reach.match)}`);
+      } else {
+        const definition = definitions.get(reach.via)!;
+        const at = `${definition.path}:${definition.lineAt(UPLOADED_FILES.exec(definition.sql)!.index)}`;
+        problems.push(`${where}: a job hook ${JSON.stringify(hook[0])} reaches public.${reach.via}, which references uploaded files ${JSON.stringify(reach.match)} at ${at}`);
+      }
+    }
+  }
+  return problems;
 }
 
 export function uploadScanProblems(): string[] {
@@ -78,7 +169,7 @@ export function parseGatewayLog(text: string): GatewayRequest[] {
 
 export function edgeFunctionCalls(requests: readonly GatewayRequest[]): string[] {
   return requests
-    .filter((request) => request.agent.includes('SupabaseEdgeRuntime') && request.path.startsWith('/functions/v1/'))
+    .filter((request) => !request.agent.startsWith('Bun/') && request.path.startsWith('/functions/v1/'))
     .map((request) => `${request.method} ${request.path}`);
 }
 
