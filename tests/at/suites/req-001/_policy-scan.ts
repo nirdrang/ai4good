@@ -71,6 +71,17 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_closes: 'unreachable-by-client-roles',
   prd_close_points: 'unreachable-by-client-roles',
   fuel_ledger_entries: 'unreachable-by-client-roles',
+  board_items: 'unreachable-by-client-roles',
+  board_item_blockers: 'unreachable-by-client-roles',
+  coord_pushes: 'unreachable-by-client-roles',
+  coord_threads: 'unreachable-by-client-roles',
+  pm_pulls: 'unreachable-by-client-roles',
+  coord_turns: 'unreachable-by-client-roles',
+  coord_events: 'unreachable-by-client-roles',
+  open_asks: 'unreachable-by-client-roles',
+  coord_messages: 'unreachable-by-client-roles',
+  coord_dev_starts: 'unreachable-by-client-roles',
+  coord_actions: 'unreachable-by-client-roles',
 };
 
 export type PolicyProblem = { code: string; detail: string };
@@ -125,6 +136,18 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
   prd_turn_settings_record:
     'the relay records the provider settings of a turn that prd_turn_reserve or prd_action already admitted; ' +
     'no account acts in this call',
+  coord_raise_ask:
+    'the coordinator turn raises an ask for the assigned volunteer of the project, whom it reads in the same call; no account acts in this call',
+  coord_push_step:
+    'the coordinator turn applies the standing push of the assigned volunteer, which coord_set_push admitted behind the account gate; no account acts in this call',
+  coord_board_apply:
+    'the Linear webhook mirrors a board change after its signature is verified; no account acts in this call',
+  coord_turn_claim:
+    'the coordinator turn claims its own lease and wake events; no account acts in this call',
+  coord_turn_finish:
+    'the coordinator turn posts the unreported board actions and its reply and releases its own lease; no account acts in this call',
+  coord_turn_fail:
+    'the coordinator turn returns its own events to the inbox after a failure; no account acts in this call',
 };
 
 function matchDollarTag(sql: string, i: number): string | null {
