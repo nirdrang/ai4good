@@ -36,7 +36,7 @@ export function fixtureGithubStatsFor(handle: string): PublicGithubStats {
   };
 }
 
-type Account = { user: unknown; repos: unknown[]; events: unknown[] };
+type Account = { user: Record<string, unknown>; repos: unknown[]; events: unknown[] };
 
 function derivedAccount(handle: string, now: Date): Account {
   const stats = fixtureGithubStatsFor(handle);
@@ -81,15 +81,44 @@ function privateMixAccount(now: Date): Account {
   };
 }
 
+export function fixtureGithubIdFor(handle: string): string {
+  const hex = Buffer.from(handle, 'utf8').toString('hex');
+  return BigInt(`0x${hex}`).toString();
+}
+
+function handleForFixtureId(id: string): string | null {
+  if (!/^[1-9][0-9]*$/.test(id)) return null;
+  const hex = BigInt(id).toString(16);
+  try {
+    const handle = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(hex.length % 2 === 0 ? hex : `0${hex}`, 'hex'));
+    return fixtureGithubIdFor(handle) === id ? handle : null;
+  } catch {
+    return null;
+  }
+}
+
+const NOT_FOUND = { status: 404, body: { message: 'Not Found' } };
+const BY_ID = /^\/user\/([^/]+)$/;
 const ROUTE = /^\/users\/([^/]+)(\/repos|\/events\/public)?$/;
 
+function accountFor(handle: string, now: Date): Account {
+  return handle === PRIVATE_MIX_HANDLE ? privateMixAccount(now) : derivedAccount(handle, now);
+}
+
 export function githubFixtureAnswer(url: string, now: Date): { status: number; body: unknown } {
-  const match = ROUTE.exec(new URL(url).pathname);
-  if (match === null) return { status: 404, body: { message: 'Not Found' } };
-  const handle = decodeURIComponent(match[1]);
-  const account = handle === PRIVATE_MIX_HANDLE ? privateMixAccount(now) : derivedAccount(handle, now);
-  const body = match[2] === '/repos' ? account.repos : match[2] === '/events/public' ? account.events : account.user;
-  return { status: 200, body };
+  const { pathname, searchParams } = new URL(url);
+  const byId = BY_ID.exec(pathname);
+  if (byId !== null) {
+    const id = decodeURIComponent(byId[1]);
+    const handle = handleForFixtureId(id);
+    if (handle === null) return NOT_FOUND;
+    return { status: 200, body: { id, ...accountFor(handle, now).user } };
+  }
+  const match = ROUTE.exec(pathname);
+  if (match === null) return NOT_FOUND;
+  const account = accountFor(decodeURIComponent(match[1]), now);
+  if (match[2] === '/repos') return { status: 200, body: Number(searchParams.get('page') ?? '1') > 1 ? [] : account.repos };
+  return { status: 200, body: match[2] === '/events/public' ? account.events : account.user };
 }
 
 export async function githubFixtureFetch(url: string): Promise<Response> {

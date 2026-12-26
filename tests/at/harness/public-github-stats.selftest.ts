@@ -97,15 +97,27 @@ describe("readPublicGithubStats", () => {
     return { seen, fetch };
   };
 
-  it("answers not-found for an unknown handle", async () => {
-    const { fetch } = answers(404, { message: "Not Found" });
+  it("answers not-found when GitHub has no user with the id", async () => {
+    const { seen, fetch } = answers(404, { message: "Not Found" });
     const read = await readPublicGithubStats({
-      handle: "nobody",
+      userId: "404",
       fetch,
       token: null,
       apiBase: "http://127.0.0.1:9",
     });
     expect(read).toMatchObject({ ok: false, kind: "not-found" });
+    expect(seen.map((call) => call.url)).toEqual(["http://127.0.0.1:9/user/404"]);
+  });
+
+  it("refuses a user answer with no login", async () => {
+    const { fetch } = answers(200, { public_repos: 0 });
+    const read = await readPublicGithubStats({
+      userId: "1",
+      fetch,
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+    });
+    expect(read).toMatchObject({ ok: false, kind: "invalid" });
   });
 
   it("answers rate-limited when GitHub says the limit is spent", async () => {
@@ -115,7 +127,7 @@ describe("readPublicGithubStats", () => {
       { "x-ratelimit-remaining": "0" },
     );
     const read = await readPublicGithubStats({
-      handle: "busy",
+      userId: "2",
       fetch,
       token: null,
       apiBase: "http://127.0.0.1:9",
@@ -128,7 +140,7 @@ describe("readPublicGithubStats", () => {
       throw new TypeError("connection refused");
     };
     const read = await readPublicGithubStats({
-      handle: "offline",
+      userId: "3",
       fetch,
       token: null,
       apiBase: "http://127.0.0.1:9",
@@ -136,17 +148,79 @@ describe("readPublicGithubStats", () => {
     expect(read).toMatchObject({ ok: false, kind: "uncertain" });
   });
 
+  it("fails the read when any repository page fails", async () => {
+    const fetch = async (url: string) => {
+      if (url.includes("page=2")) return new Response("{}", { status: 500 });
+      const value = url.includes("/user/") ? { login: "busy", public_repos: 150 } : [];
+      return new Response(JSON.stringify(value), { status: 200 });
+    };
+    const read = await readPublicGithubStats({
+      userId: "4",
+      fetch,
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+    });
+    expect(read).toMatchObject({ ok: false });
+  });
+
+  it("reads every repository page the public count needs and counts languages from all of them", async () => {
+    const seen: string[] = [];
+    const pages: Record<string, unknown[]> = {
+      "1": Array.from({ length: 100 }, () => repo("Go", 1)),
+      "2": Array.from({ length: 100 }, () => repo("Rust", 2)),
+      "3": Array.from({ length: 50 }, () => repo("Elixir", 3)),
+    };
+    const fetch = async (url: string) => {
+      seen.push(url);
+      const page = new URL(url).searchParams.get("page");
+      const value = url.includes("/user/")
+        ? { id: 77, login: "many", public_repos: 250 }
+        : url.includes("/repos")
+          ? (pages[page ?? ""] ?? [])
+          : [];
+      return new Response(JSON.stringify(value), { status: 200 });
+    };
+    const read = await readPublicGithubStats({
+      userId: "77",
+      fetch,
+      token: null,
+      apiBase: "http://127.0.0.1:9",
+      now: NOW,
+    });
+    expect(read).toMatchObject({
+      ok: true,
+      stats: { topLanguages: ["Go", "Rust", "Elixir"], repositoryCount: 250 },
+    });
+    expect(seen.filter((url) => url.includes("/repos"))).toEqual(
+      ["1", "2", "3"].map(
+        (page) =>
+          `http://127.0.0.1:9/users/many/repos?type=owner&sort=pushed&per_page=100&page=${page}`,
+      ),
+    );
+  });
+
+  it("stops at ten repository pages", async () => {
+    const seen: string[] = [];
+    const fetch = async (url: string) => {
+      seen.push(url);
+      const value = url.includes("/user/") ? { login: "huge", public_repos: 5000 } : [];
+      return new Response(JSON.stringify(value), { status: 200 });
+    };
+    await readPublicGithubStats({ userId: "5", fetch, token: null, apiBase: "http://127.0.0.1:9" });
+    expect(seen.filter((url) => url.includes("/repos")).length).toBe(10);
+  });
+
   it("sends the bearer token only when it has one, to the configured base", async () => {
-    const anonymous = answers(200, { public_repos: 0 });
+    const anonymous = answers(200, { login: "a b", public_repos: 0 });
     await readPublicGithubStats({
-      handle: "a b",
+      userId: "583231",
       fetch: anonymous.fetch,
       token: null,
       apiBase: "http://127.0.0.1:9/",
     });
     expect(anonymous.seen.map((call) => call.url)).toEqual([
-      "http://127.0.0.1:9/users/a%20b",
-      "http://127.0.0.1:9/users/a%20b/repos?type=owner&sort=pushed&per_page=100",
+      "http://127.0.0.1:9/user/583231",
+      "http://127.0.0.1:9/users/a%20b/repos?type=owner&sort=pushed&per_page=100&page=1",
       "http://127.0.0.1:9/users/a%20b/events/public?per_page=100",
     ]);
     expect(
@@ -155,13 +229,14 @@ describe("readPublicGithubStats", () => {
       ),
     ).toBe(true);
 
-    const authed = answers(200, { public_repos: 0 });
+    const authed = answers(200, { login: "a", public_repos: 0 });
     await readPublicGithubStats({
-      handle: "a",
+      userId: "1",
       fetch: authed.fetch,
       token: "t0ken",
       apiBase: "http://127.0.0.1:9",
     });
+    expect(authed.seen.length).toBe(3);
     expect(
       authed.seen.every(
         (call) => (call.init?.headers as Record<string, string>).Authorization === "Bearer t0ken",
