@@ -98,6 +98,11 @@ function visibilityOf(value: Record<string, unknown>): RepoVisibility | null {
   return null;
 }
 
+function spdxLicense(value: unknown): string | null {
+  if (!isRecord(value) || !isRecord(value.license)) return null;
+  return typeof value.license.spdx_id === "string" ? value.license.spdx_id : null;
+}
+
 function readRepo(value: unknown): RepoIdentity | null {
   if (!isRecord(value) || typeof value.id !== "number" || !Number.isInteger(value.id)) return null;
   if (typeof value.full_name !== "string" || value.full_name === "") return null;
@@ -266,7 +271,14 @@ export function githubRepo(config: GithubConfig, fetchImpl: GithubFetch): Github
       if (repo === null)
         return invalid("GitHub returned an existing repository the client could not read");
       if (repo.visibility !== REPOSITORY_POLICY.visibility)
-        return invalid(`the existing repository ${repo.fullName} is ${repo.visibility}, and project repositories are public`);
+        return invalid(
+          `the existing repository ${repo.fullName} is ${repo.visibility}, and project repositories are public`,
+        );
+      const license = spdxLicense(existing.value);
+      if (license !== null && license !== REPOSITORY_POLICY.license)
+        return invalid(
+          `the existing repository ${repo.fullName} is licensed ${license}, and project repositories are MIT`,
+        );
       const protectedExisting = await protectMain(auth.token, name);
       if (!protectedExisting.ok) return protectedExisting;
       return { ok: true, result: "exists", ...repo };

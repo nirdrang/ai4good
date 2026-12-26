@@ -63,6 +63,7 @@ const ORG = "ai4good-projects";
 export async function createRepoUnder(
   env: Record<string, string>,
   existing?: "public" | "private",
+  existingLicense: string | null = "MIT",
 ): Promise<{ posted: Record<string, unknown>[]; created: CreateRepoResult }> {
   const { privateKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -115,6 +116,7 @@ export async function createRepoUnder(
         html_url: `https://github.com/${ORG}/food-bank-rota`,
         visibility: existing,
         private: existing === "private",
+        license: existingLicense === null ? null : { spdx_id: existingLicense },
       });
     }
     if (method === "PUT" && url.endsWith("/protection")) return reply(200, {});

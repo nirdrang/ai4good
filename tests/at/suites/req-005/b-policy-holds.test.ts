@@ -88,6 +88,7 @@ async function attemptThroughTheIntake(sut: NeedsSut, w: World): Promise<Submitt
   );
   const takenByAPrivateRepo = await createRepoUnder({}, "private");
   expect(takenByAPrivateRepo.created).toMatchObject({ ok: false });
+  expect((await createRepoUnder({}, "public", "GPL-3.0")).created).toMatchObject({ ok: false });
   expect((await createRepoUnder({}, "public")).created).toMatchObject({
     ok: true,
     result: "exists",
