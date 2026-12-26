@@ -4,13 +4,10 @@
     "loop": {
       "green": [
         "AT-032.13",
-        "AT-032.02"
+        "AT-032.02",
+        "AT-032.07"
       ],
       "red": {
-        "AT-032.07": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-032.06": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -61,13 +58,10 @@
         "AT-032.04",
         "AT-032.12",
         "AT-032.08",
-        "AT-032.05"
+        "AT-032.05",
+        "AT-032.07"
       ],
       "red": {
-        "AT-032.07": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-032.06": {
           "kind": "pending",
           "phase": "sut-missing"
