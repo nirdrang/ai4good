@@ -5,18 +5,10 @@ import { organizationIdField, refuseWrite } from '../_shared/write-routes.ts';
 
 const uploads = new WeakMap<Record<string, unknown>, File>();
 
-// The edge runtime's multipart parser cuts a filename at the first semicolon or equals sign.
-function uploadName(bytes: ArrayBuffer) {
-  const head = new TextDecoder().decode(new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 65536)));
-  return head.match(/\r\ncontent-disposition:\s*form-data;\s*name="file";\s*filename="([^"\r\n]*)"\r\n/i)?.[1]
-    .replaceAll('%22', '"').replaceAll('%0D', '\r').replaceAll('%0A', '\n');
-}
-
 Deno.serve(writeRoute({
   name: 'discovery-file', target: organizationIdField,
   readBody: async (request) => {
-    const contentType = request.headers.get('content-type');
-    if (!contentType?.startsWith('multipart/form-data')) {
+    if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
       const body = await readJsonBody(request);
       if (body.ok && body.value.fileId) body.value.file = { id: body.value.fileId };
       return body;
@@ -24,16 +16,16 @@ Deno.serve(writeRoute({
     if (Number(request.headers.get('content-length')) > FILE_MAX_BYTES + 65536) {
       return { ok: false, kind: 'file-too-large', status: 413, reason: 'Choose a file of 10 MB or less.' };
     }
-    const bytes = await request.arrayBuffer().catch(() => null);
-    const form = bytes && await new Response(bytes, { headers: { 'content-type': contentType } }).formData().catch(() => null);
-    if (bytes === null || form === null) return { ok: false, kind: 'invalid-request', status: 400, reason: 'Add a file as a multipart upload.' };
+    const form = await request.formData().catch(() => null);
+    if (form === null) return { ok: false, kind: 'invalid-request', status: 400, reason: 'Add a file as a multipart upload.' };
     const file = form.get('file');
     if (!(file instanceof File)) return { ok: false, reason: 'Choose a file to add.' };
     if (file.size > FILE_MAX_BYTES) return { ok: false, kind: 'file-too-large', status: 413, reason: 'Choose a file of 10 MB or less.' };
     const contentHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
       .map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const fileName = form.get('fileName');
     const value = { action: form.get('action') ?? 'add', organizationId: form.get('organizationId'), projectId: form.get('projectId'),
-      file: { id: crypto.randomUUID(), name: uploadName(bytes) ?? file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
+      file: { id: crypto.randomUUID(), name: typeof fileName === 'string' && fileName !== '' ? fileName : file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
     uploads.set(value.file, file);
     return { ok: true, value };
   },
