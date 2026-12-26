@@ -136,8 +136,8 @@ falsely In Progress.
 
    > The brief is on the branch. Type
    > `/pstack:poteto-mode Read loop/items/<item>/brief.md and follow it.`
-   > The lead merges when CI is green and you say "merge", then hands the board back to
-   > `/controller done`.
+   > The lead merges when CI is green, the reviews are settled and no question to you is
+   > open, then hands the board back to `/controller done`.
 
    In a project thread or a cloud session (`CLAUDE_CODE_REMOTE` is `true`), nobody types in
    this session's terminal, so a printed instruction stops the item. Invoke
@@ -238,8 +238,9 @@ unit by its short label in words.
 Then close the item as the Closing section says.
 
 ## Closing (the git part is yours, the board is not)
-1. Wait for CI to be green on the exact head of the pull request, and for the founder to
-   say "merge". Both, never one.
+1. Wait until all of these hold: CI is green on the exact head of the pull request, the
+   reviews are finished and every finding is fixed or answered, no question to the founder
+   is open, and no usability hint to the founder is unanswered. Then merge without asking.
 2. Hand the git mechanics to the `mechanical` agent with exact commands. You decide, it
    types: `gh pr merge <n> --squash`. The merge closes the item on the board through the
    pull request link. Never touch the board yourself. Delete no branch and no worktree: the
@@ -296,7 +297,8 @@ No timers, no wake-ups, no budgets. Silence is normal.
 
 Two actors share one session, so the seam is explicit (founder 2026-08-29: "Lead closes but
 linear steering is the controller work"). The brief's Closing section gives the lead the git
-part only: CI green on the exact head AND the founder's "merge", then `gh pr merge --squash`,
+part only: CI green on the exact head, reviews settled, and no open question or unanswered
+usability hint to the founder, then `gh pr merge --squash`,
 then leave the worktree with `ExitWorktree(action: "keep")`. It deletes nothing. Its last
 step is to invoke
 `/controller done <id>`. The gate is pstack's own verify and interrogate, CI, and the founder.
@@ -344,6 +346,7 @@ founder files items. Nothing is filed automatically.
 - Never rule on the item's content or answer a question addressed to the founder.
 - Never check out an item branch in the main worktree. Move the session with `EnterWorktree`
   instead, and only for the hand-off to the mechanic.
-- Never merge without CI green on the exact head and the founder's "merge".
+- Never merge while CI is not green on the exact head, a review finding is unsettled, or a
+  question or usability hint to the founder is open.
 - Never name another item's id in a pull request title or body.
 - Never pass `model` when you spawn a local helper. The definition owns the pin.

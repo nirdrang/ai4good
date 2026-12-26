@@ -103,8 +103,12 @@ Three rules bind every session in this folder, before any skill is invoked:
   close only through the evidence gate. Commits cite the item they belong to. **The lead
   (poteto-mode) does git and the pull request only. It never touches the board.** Board
   steering is `/controller done` (founder 2026-08-29: "Lead closes but linear steering is
-  the controller work"). **The lead merges only when BOTH hold: CI is green on the exact
-  head, and the founder said "merge". Never on one alone** (founder 2026-08-31).
+  the controller work"). **The lead merges without asking the founder when ALL hold: CI
+  is green on the exact head, the reviews are finished and every finding is fixed or
+  answered, no question to the founder is open, and no usability hint to the founder is
+  unanswered. If one fails, the lead waits** (founder 2026-12-26: "From now on, merge every
+  PR that is green, reviewed and has no open question, without asking me. This replaces the
+  rule that each merge needs my word.").
 - **Every unit boundary in a parent run is a gate the founder answers through the
   `AskUserQuestion` tool, never through prose** (founder 2026-09-13: "I want you to update
   this gate to use the askuserquestion tool"). The brief template in the controller skill
