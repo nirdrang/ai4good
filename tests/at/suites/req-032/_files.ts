@@ -39,7 +39,7 @@ export async function uploadFile(stack: Stack, bearer: string, organizationId: s
   form.append('organizationId', organizationId);
   form.append('projectId', projectId);
   form.append('file', new Blob([content], { type: mediaType }), name);
-  form.append('fileName', name);
+  form.append('fileName', encodeURIComponent(name));
   const response = await fetch(`${stack.apiUrl}/functions/v1/discovery-file`, {
     method: 'POST', headers: { apikey: stack.anonKey, Authorization: `Bearer ${bearer}` }, body: form,
   });
