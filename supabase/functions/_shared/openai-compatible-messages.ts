@@ -148,7 +148,7 @@ function withEarlierUsage(earlier: DiscoveryModelAnswer, answer: DiscoveryModelA
     inputTokens: earlier.usage.inputTokens + answer.usage.inputTokens,
     outputTokens: earlier.usage.outputTokens + answer.usage.outputTokens,
     cachedInputTokens: (earlier.usage.cachedInputTokens ?? 0) + (answer.usage.cachedInputTokens ?? 0),
-  } };
+  }, requestUsage: [earlier.usage, answer.usage] };
 }
 
 export function openaiCompatiblePort(): MessagesPort {

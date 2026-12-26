@@ -34,7 +34,7 @@ export type DiscoveryModelRequest = {
   };
 };
 export type DiscoveryModelAnswer =
-  | { ok: true; text: string; stopReason: string; usage: ModelUsage; model: string; toolUse?: { name: string; input: unknown } | null }
+  | { ok: true; text: string; stopReason: string; usage: ModelUsage; requestUsage?: ModelUsage[]; model: string; toolUse?: { name: string; input: unknown } | null }
   | { ok: false; status: number | null; reason: string };
 export type MessagesPort = {
   model: string;
@@ -365,7 +365,7 @@ async function actReply(
     if (!planned.ok) return failed(planned.reason);
     topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(planned.toolUse.input) : null;
     if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
-    requests.push(planned.usage);
+    requests.push(...planned.requestUsage ?? [planned.usage]);
     const openingTopics = plannedOpeningTopics(topicPlan);
     const topicIds = openingTopics.map((topic) => topic.id);
     request = { ...request, ...planning.withTopics(topicIds, openingTopics), reply: { ...prepared.reply, topicIds } };
@@ -385,7 +385,7 @@ async function actReply(
   const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
   let plan = planWith(toolInput);
   if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
-  requests.push(answer.usage);
+  requests.push(...answer.requestUsage ?? [answer.usage]);
   if (plan.dataReportMissing) {
     const followUp = await port.create({
       ...request,
@@ -393,7 +393,7 @@ async function actReply(
       tools: [DATA_REPORT_TOOL], toolChoice: { type: 'tool', name: DATA_REPORT_TOOL.name },
     });
     if (!followUp.ok) return failed(followUp.reason);
-    requests.push(followUp.usage);
+    requests.push(...followUp.requestUsage ?? [followUp.usage]);
     const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
     if (data === null) return failed('The model did not report the data the tool will handle.');
     plan = planWith({ ...(toolInput as Record<string, unknown>), data });
