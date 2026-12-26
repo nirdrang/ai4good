@@ -45,7 +45,7 @@ async function home(sql: Sql, volunteerId: string, zone = "UTC"): Promise<Record
 
 async function local(sql: Sql, matchId: string, zone: string) {
   const [row] = (await sql`select to_char(answer_by at time zone ${zone}, 'YYYY-MM-DD HH24:MI:SS') as cutoff,
-      public.volunteer_invitation(volunteer_id, id)->'match'->>'answer_by_date' as invitation
+      public.volunteer_invitation(volunteer_id, id, null)->'match'->>'answer_by_date' as invitation
     from public.volunteer_matches where id = ${matchId}::uuid`) as { cutoff: string; invitation: string }[];
   return row!;
 }
@@ -146,6 +146,41 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
     expect(after, "an answered match keeps its cutoff").toBe(before);
   });
 
+  it("sets the answer-by date only of the invitation a read shows", async () => {
+    const maya = await volunteer(stack, sql);
+    const admin = await account(stack, sql, "platform_admin");
+    const older = await project(stack, sql, "Older invitation");
+    const newer = await project(stack, sql, "Newer invitation");
+    const [hidden] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason, created_at)
+      values (${older.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'first match', now() - interval '1 hour')
+      returning id`) as { id: string }[];
+    await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+      values (${newer.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'second match')`;
+    await sql`update public.volunteer_matches set answer_by_set_at = null where volunteer_id = ${maya.id}::uuid`;
+    expect((await home(sql, maya.id)).invitation?.projectId).toBe(newer.id);
+    const [row] = (await sql`select answer_by_set_at from public.volunteer_matches where id = ${hidden!.id}::uuid`) as {
+      answer_by_set_at: Date | null;
+    }[];
+    expect(row!.answer_by_set_at, "the older invitation is still unread").toBeNull();
+  });
+
+  it("expires an invitation at once when a zone change moves its cutoff into the past", async () => {
+    const maya = await volunteer(stack, sql, "Etc/GMT+12");
+    const admin = await account(stack, sql, "platform_admin");
+    const open = await project(stack, sql, "Moved cutoff");
+    const [match] = (await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+      values (${open.id}::uuid, ${maya.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match')
+      returning id`) as { id: string }[];
+    await sql`update public.volunteer_matches
+      set answer_by_date = ((now() - interval '10 hours') at time zone 'UTC')::date,
+          answer_by = (((now() - interval '10 hours') at time zone 'UTC')::date + time '23:59:59') at time zone 'Etc/GMT+12',
+          answer_by_set_at = now()
+      where id = ${match!.id}::uuid`;
+    expect((await home(sql, maya.id, "Etc/GMT-14")).invitation).toBeNull();
+    const [row] = (await sql`select state from public.volunteer_matches where id = ${match!.id}::uuid`) as { state: string }[];
+    expect(row!.state).toBe("expired");
+  });
+
   it("names the stored answer-by date in the match log when an invitation lapses after a zone change", async () => {
     const maya = await volunteer(stack, sql, "Pacific/Honolulu");
     const admin = await account(stack, sql, "platform_admin");
@@ -155,7 +190,7 @@ describe.skipIf(!live)("the volunteer home functions on the local stack", () => 
       returning id`) as { id: string }[];
     expect((await home(sql, maya.id, "Asia/Tokyo")).invitation).toBeNull();
     const [row] = (await sql`select m.state, e.reason,
-        public.volunteer_invitation(m.volunteer_id, m.id)->'match'->>'answer_by_date' as invitation
+        public.volunteer_invitation(m.volunteer_id, m.id, null)->'match'->>'answer_by_date' as invitation
       from public.volunteer_matches m
       join public.volunteer_match_events e on e.match_id = m.id and e.kind = 'expired'
       where m.id = ${match!.id}::uuid`) as { state: string; reason: string; invitation: string }[];

@@ -12,7 +12,7 @@
 > terminal, participants-only comment thread + the two-layer public-page rule, status
 > provenance (self-assign → In Progress, verified merge → Done), candidacy window removed (d68).
 > **Updated 2026-07-20** to d82 — the two-tree task model: the NGO-facing panel renders the
-> **PM requirement tree** only (In Progress from the volunteer's pull, Done from verified
+> **PM requirement tree** only (In Progress from a pull, the volunteer's own or the coordinator's under that volunteer's push, Done from verified
 > completion); the volunteer's dev tree never surfaces; burn attribution is **per requirement**
 > — and to the d69 credit-stop mechanics (the platform monitor stops spending via provider key
 > status; stop causes are ranked, so a top-up clears only the out-of-credit stop).
@@ -203,8 +203,8 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
    top-priority requirements. The volunteer's fine-grained dev tree never appears to the NGO or public.
    The developer can view UI items created by Design sign-off in the private Build workspace.
    The PM panel remains read-only for the NGO; **status is
-   never editable by anyone in the UI** (In Progress comes only from the volunteer's explicit
-   pull; Done only from verified completion — the requirement's linked dev work merged and its
+   never editable by anyone in the UI** (In Progress comes only from a pull: the volunteer's explicit
+   pull, or the coordinator's under that volunteer's push; Done only from verified completion — the requirement's linked dev work merged and its
    acceptance evidenced). Includes the requirement-anchored NGO comment affordance (REQ-015, d86).
 6. **Burn-per-requirement rows** — token consumption per PM requirement, the same items the
    NGO tracks (d82, REQ-034: the recorded granularity IS the displayed granularity — nothing
@@ -315,11 +315,11 @@ Never design any of the following into any screen:
 - GitHub issue lists, PR lists, raw commit logs, or git jargon on the project page or any NGO
   surface (the repo link is the only GitHub touchpoint); Linear branding or seats for NGOs —
   the requirement panel is their only window.
-- Editable requirement status anywhere (In Progress only from the volunteer's pull, Done only
+- Editable requirement status anywhere (In Progress only from a pull, the volunteer's own or the coordinator's under that volunteer's push, Done only
   from verified completion; violations auto-revert) — and **never any dev-tree content** on an
   NGO or public surface (d82).
 - A "verified" public claim — the v1 flag may render only as **"Vetted by ai4good"** (REQ-002; d109, before it "founder-vetted").
-- The word "fuel" or a fuel icon. The money a project spends on AI work is "project credit" (d119).
+- The word "fuel" or a fuel icon. The money a project spends on AI work is "project credit" (d120).
 
 ## 11. Screen inventory (design in batch order)
 

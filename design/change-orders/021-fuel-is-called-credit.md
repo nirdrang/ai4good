@@ -1,6 +1,6 @@
 # Change order 021: Fuel is called credit
 
-Date: 2026-12-26. Decision d119.
+Date: 2026-12-26. Decision d120.
 
 ## Founder ruling, in the founder's words
 
