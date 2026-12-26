@@ -17,7 +17,7 @@ function deadlineEvents(): string[] {
   return TAXONOMY.filter((row) => row.class === 'deadline').map((row) => row.event).sort();
 }
 
-async function scopedProject(stack: Stack, needs: NeedsSut, ngo: NgoActor) {
+async function scopedProject(stack: Stack, needs: NeedsSut, ngo: NgoActor, ngoBearer: string) {
   const started = await needs.startNeed(ngo.session, {
     organizationId: ngo.organizationId, title: 'Shelter bed board', description: 'Show which shelter beds are free tonight.',
   });
@@ -29,27 +29,65 @@ async function scopedProject(stack: Stack, needs: NeedsSut, ngo: NgoActor) {
   try {
     await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
       values (${projectId}::uuid, 1, ${JSON.stringify(testOpening(started.need.description!).document)}::text::jsonb, ${ngo.accountId}::uuid)`;
-    await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
-      values (${projectId}::uuid, 1, ${ngo.accountId}::uuid, 'Dana Okonkwo', clock_timestamp(), '[]'::jsonb)`;
   } finally { await sql.close(); }
-  return projectId;
+  const scope = { organizationId: ngo.organizationId, projectId };
+  for (const topicId of ['priority', 'owner', 'info']) {
+    const read = await functionPost(stack, 'discovery-conversation', { projectId }, ngoBearer);
+    const brief = read.json.brief as { revision: number };
+    const accepted = await functionPost(stack, 'discovery-brief', { ...scope, action: 'accept', topicId, baseRevision: brief.revision }, ngoBearer);
+    expect(accepted.json.ok, JSON.stringify(accepted.json)).toBe(true);
+  }
+  const read = await functionPost(stack, 'discovery-conversation', { projectId }, ngoBearer);
+  const revision = (read.json.brief as { revision: number }).revision;
+  const finished = await functionPost(stack, 'discovery-brief', {
+    ...scope, action: 'finish', revision, acks: { reviewed: true, openGaps: true, data: true },
+  }, ngoBearer);
+  expect(finished.json, JSON.stringify(finished.json)).toMatchObject({ ok: true, confirmation: { revision }, published: null });
+  return { projectId, revision };
+}
+
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)$/;
+
+function withoutTimestamps(value: unknown, stamps: number[], key = ''): unknown {
+  if (typeof value === 'string' && TIMESTAMP.test(value)) {
+    if (key !== 'nextResetAt') stamps.push(Date.parse(value));
+    return key;
+  }
+  if (Array.isArray(value)) return value.map((item) => withoutTimestamps(item, stamps));
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, withoutTimestamps(item, stamps, name)]));
+  }
+  return value;
 }
 
 async function observe(stack: Stack, needs: NeedsSut, ngo: NgoActor, ngoBearer: string, projectId: string) {
+  const organizations = await functionPost(stack, 'my-organizations', {}, ngoBearer);
+  const account = await functionPost(stack, 'account-status', {}, ngoBearer);
   const home = await functionPost(stack, 'project-intake', { organizationId: ngo.organizationId }, ngoBearer);
   const dashboard = await functionPost(stack, 'organization-dashboard', { organizationId: ngo.organizationId }, ngoBearer);
   const conversation = await functionPost(stack, 'discovery-conversation', { projectId }, ngoBearer);
+  const opening = await functionPost(stack, 'discovery-conversation', { organizationId: ngo.organizationId, projectId }, ngoBearer);
   const need = await needs.readNeed(ngo.session, projectId);
   const page = await needs.publicProjectPage(projectId);
   const cards = await functionPost(stack, 'public-projects', {}, stack.anonKey);
-  const card = (cards.json.cards as { id: string; state: string; postedAt: string }[]).find((row) => row.id === projectId);
+  const card = (cards.json.cards as { id: string; state: string }[]).find((row) => row.id === projectId);
+  const organization = (organizations.json.organizations as { id: string; projects: { id: string; stage: string }[] }[] | undefined)
+    ?.find((row) => row.id === ngo.organizationId);
+  const bodies = {
+    organizations: organizations.json, account: account.json, home: home.json, dashboard: dashboard.json,
+    conversation: conversation.json, opening: opening.json,
+    need: need.ok ? need.value : need.answer.status, page: page.ok ? page.page : page.answer.status, card: card ?? null,
+  };
   return {
     view: {
+      organizations: organizations.status,
+      homeStage: organization?.projects.find((row) => row.id === projectId)?.stage ?? null,
       home: home.status,
       listed: (home.json.projects as { id: string }[] | undefined)?.find((row) => row.id === projectId) ?? null,
       dashboard: dashboard.status,
       dashboardRow: (dashboard.json.projects as { projectId: string }[] | undefined)?.find((row) => row.projectId === projectId) ?? null,
       conversation: conversation.status,
+      opening: opening.status,
       revision: (conversation.json.brief as { revision: number } | null)?.revision ?? null,
       confirmed: (conversation.json.confirmation as { revision: number } | null)?.revision ?? null,
       published: conversation.json.published ?? null,
@@ -57,7 +95,7 @@ async function observe(stack: Stack, needs: NeedsSut, ngo: NgoActor, ngoBearer: 
       page: page.ok ? page.page.status : page.answer.status,
       card: card?.state ?? null,
     },
-    postedAt: card === undefined ? null : Date.parse(card.postedAt),
+    bodies,
   };
 }
 
@@ -166,15 +204,16 @@ atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline
       evidenceType: 'organization_website', note: 'The website and named contact match the organisation.',
     });
     expect(vetted).toMatchObject({ ok: true, vetted: true });
-    const projectId = await scopedProject(stack, sut.needs, ngo);
     const ngoBearer = await bearer(stack, ngoEmail);
+    const { projectId, revision } = await scopedProject(stack, sut.needs, ngo, ngoBearer);
     const keys = [projectId, ngo.organizationId, ngo.accountId];
 
     const before = await observe(stack, sut.needs, ngo, ngoBearer, projectId);
     expect(before.view).toEqual({
+      organizations: 200, homeStage: 'brief-ready',
       home: 200, listed: expect.objectContaining({ id: projectId, title: 'Shelter bed board' }),
-      dashboard: 200, dashboardRow: expect.objectContaining({ projectId }),
-      conversation: 200, revision: 1, confirmed: 1, published: null, stage: 'discovery_in_progress', page: 'planning_chat', card: 'intake',
+      dashboard: 200, dashboardRow: expect.objectContaining({ projectId }), conversation: 200, opening: 200,
+      revision, confirmed: revision, published: null, stage: 'discovery_in_progress', page: 'planning_chat', card: 'intake',
     });
     const outboxBefore = await outbox(stack, keys);
 
@@ -186,7 +225,18 @@ atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline
 
     const after = await observe(stack, sut.needs, ngo, ngoBearer, projectId);
     expect(after.view).toEqual(before.view);
-    expect(before.postedAt! - after.postedAt!).toBe(PAST_EVERY_DEADLINE_DAYS * DAY_MS);
+    const stampsBefore: number[] = [];
+    const stampsAfter: number[] = [];
+    expect(withoutTimestamps(after.bodies, stampsAfter)).toEqual(withoutTimestamps(before.bodies, stampsBefore));
+    expect(stampsBefore.length).toBeGreaterThan(0);
+    expect(stampsAfter.map((stamp, index) => stampsBefore[index]! - stamp)).toEqual(stampsBefore.map(() => PAST_EVERY_DEADLINE_DAYS * DAY_MS));
     expect(await outbox(stack, keys)).toEqual(outboxBefore);
+
+    const published = await functionPost(stack, 'discovery-brief', {
+      organizationId: ngo.organizationId, projectId, action: 'publish', revision,
+    }, ngoBearer);
+    expect(published.json, JSON.stringify(published.json)).toMatchObject({ ok: true, published: { revision } });
+    const conversation = await functionPost(stack, 'discovery-conversation', { projectId }, ngoBearer);
+    expect(conversation.json.published).toMatchObject({ revision });
   },
 });
