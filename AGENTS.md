@@ -134,7 +134,8 @@ Three rules bind every session in this folder, before any skill is invoked:
   answered, no question to the founder is open, and no usability hint to the founder is
   unanswered. If one fails, the lead waits** (founder 2026-12-26: "From now on, merge every
   PR that is green, reviewed and has no open question, without asking me. This replaces the
-  rule that each merge needs my word.").
+  rule that each merge needs my word."). This rule replaces the closing step of any brief
+  written before it.
 - **Every unit boundary in a parent run is a gate the founder answers through the
   `AskUserQuestion` tool, never through prose** (founder 2026-09-13: "I want you to update
   this gate to use the askuserquestion tool"). The brief template in the controller skill
