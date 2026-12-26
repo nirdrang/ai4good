@@ -294,13 +294,13 @@ function githubStatsApp(): GithubApp | null {
   return statsApp;
 }
 
-export async function readLinkedGithubStats(handle: string): Promise<PublicGithubStatsResult> {
+export async function readLinkedGithubStats(userId: string): Promise<PublicGithubStatsResult> {
   const apiBase = Deno.env.get('GITHUB_API_URL')?.trim();
-  if (apiBase) return readPublicGithubStats({ handle, fetch, token: null, apiBase });
+  if (apiBase) return readPublicGithubStats({ userId, fetch, token: null, apiBase });
   const app = githubStatsApp();
   const minted = app ? await app.installationToken(fetch) : null;
   const token = minted?.ok ? minted.token : null;
-  return readPublicGithubStats({ handle, fetch, token, apiBase: 'https://api.github.com' });
+  return readPublicGithubStats({ userId, fetch, token, apiBase: 'https://api.github.com' });
 }
 
 function settledRefusal(value: unknown): string | null {

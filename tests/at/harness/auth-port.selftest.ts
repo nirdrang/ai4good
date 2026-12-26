@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { authPort, type RealAuthPort } from "../../../src/lib/auth-port.ts";
+import { fixtureGithubIdFor } from "./github-fixture.ts";
 import {
   followLink,
   sqlClient,
@@ -62,8 +63,8 @@ async function confirmedSignUp(
 async function linkGithub(sql: Sql, email: string, handle: string): Promise<void> {
   await sql`
     insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-    select gen_random_uuid(), ${handle}, u.id,
-           ${JSON.stringify({ sub: handle, user_name: handle, provider_id: handle })}::text::jsonb,
+    select gen_random_uuid(), ${fixtureGithubIdFor(handle)}, u.id,
+           ${JSON.stringify({ sub: fixtureGithubIdFor(handle), user_name: handle, provider_id: fixtureGithubIdFor(handle) })}::text::jsonb,
            'github', now(), now(), now()
       from auth.users u where u.email = ${email}`;
 }

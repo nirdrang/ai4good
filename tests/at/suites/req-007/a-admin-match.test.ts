@@ -30,7 +30,7 @@ function standing(callerType: AccountType, subjectType: AccountType | null = 'vo
 function decide(callerType: AccountType, subjectType: AccountType | null = 'volunteer') {
   const body = { projectId: PROJECT, volunteerId: VOLUNTEER, reason: 'pilot match' };
   return writePipeline(SPEC, {
-    caller: { id: ADMIN, githubHandle: null, emailVerified: true },
+    caller: { id: ADMIN, githubHandle: null, githubUserId: null, emailVerified: true },
     standing: standing(callerType, subjectType), body, target: null, subject: VOLUNTEER, ip: null,
   });
 }
