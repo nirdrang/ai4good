@@ -1,6 +1,6 @@
 import { lineOf, productFiles, type SourceFile } from '../req-002/_source-scan.ts';
 
-export const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
+const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
   { what: 'an antivirus engine (ClamAV)', pattern: /\bclam(?:av|d|scan)\b/gi },
   { what: 'an antivirus service (VirusTotal)', pattern: /\bvirus-?total\b/gi },
   { what: 'a malware or antivirus check', pattern: /\bmalware\b|\banti-?virus\b/gi },
