@@ -9,11 +9,11 @@ import {
 const ORG = '00000000-0000-4000-8000-000000000002';
 
 describe('the shipped exhausted-sentence renderer', () => {
-  it('names exactly two remedies, fund project fuel or wait for the next UTC day, and never get vetted', () => {
+  it('names exactly two remedies, add project credit or wait for the next UTC day, and never get vetted', () => {
     const reason = dailyAllowanceExhaustedReason(ORG);
 
     expect(reason).toBe(
-      `discovery_allowance refuses: organisation ${ORG} has no Discovery credits left today — fund project fuel to continue now, or wait for the next UTC day`,
+      `discovery_allowance refuses: organisation ${ORG} has no Discovery credits left today — add project credit to continue now, or wait for the next UTC day`,
     );
     expect(reason, 'the get-vetted remedy came back').not.toMatch(/get vetted/i);
   });

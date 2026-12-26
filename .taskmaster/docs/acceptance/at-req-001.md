@@ -68,7 +68,7 @@ Source: prd-mvp.md REQ-001 (+ Promise §9 acknowledgment cadence; NFR Security/a
 
 ## H. Audit & abuse controls
 
-- **AT-001.33 (P0)** — Given the audit-mandated events owned here — role changes and contact transfer — When each occurs, Then an append-only audit record exists that cannot be altered or deleted [NFR Security]. [cx: scoped to the PRD's audit list; other listed events (fuel, transitions, credentials, webhook provenance) are tested with their owning REQs]
+- **AT-001.33 (P0)** — Given the audit-mandated events owned here — role changes and contact transfer — When each occurs, Then an append-only audit record exists that cannot be altered or deleted [NFR Security]. [cx: scoped to the PRD's audit list; other listed events (credit, transitions, credentials, webhook provenance) are tested with their owning REQs]
 - **AT-001.34 (P0)** — Given the auth flow, When sign-in attempts exceed the configured rate limit, Then further attempts are rejected/throttled while legitimate use within the limit still works [NFR Security rate limits]. [cx: added]
 
 ## I. Sign-up and sign-in screens [d107: screen design 2026-11-27]

@@ -6,7 +6,7 @@ import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared
 
 const projectId = '11111111-1111-4111-8111-111111111111';
 const orgId = '22222222-2222-4222-8222-222222222222';
-const caller = { id: 'account', githubHandle: null, emailVerified: true };
+const caller = { id: 'account', githubHandle: null, githubUserId: null, emailVerified: true };
 const body = { projectId, mode: 'answer', userMessageId: 'message-1', message: 'Continue.', answers: [], expectedCharge: 'free' };
 function decision(input: Record<string, unknown>) {
   return decideDiscoveryMessage({ caller, target: orgId, body: input,

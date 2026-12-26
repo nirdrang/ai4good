@@ -27,7 +27,7 @@ Source: prd-mvp.md REQ-003 (isolated: requirements/req-003.md). Dependencies: RE
 
 ## D. Submission → Discovery
 
-- **AT-003.12 (P0)** — Given a complete draft by an email-verified NGO admin with Discovery capacity (free credits or funded fuel), When submitted, Then Discovery begins and the project state moves `draft → discovery_in_progress` [cross: REQ-005.5].
+- **AT-003.12 (P0)** — Given a complete draft by an email-verified NGO admin with Discovery capacity (free credits or funded project credit), When submitted, Then Discovery begins and the project state moves `draft → discovery_in_progress` [cross: REQ-005.5].
 - **AT-003.13 [retired — cx: the email-verification/capacity rejection + remedies is a REQ-005.5 lifecycle obligation → AT-REQ-005.5]**
 - **AT-003.14 (P0)** — Given an intake submitted, When submission completes, Then a retained audit snapshot equal to the submitted raw intake is created at that moment. [cx: split — snapshot-at-submission]
 - **AT-003.16 (P0)** — Given a submitted intake later altered by Discovery or NGO edits, When the working content changes, Then the raw-intake audit snapshot stays unmodified and retrievable by the platform. [cx: split — later-edit immutability]

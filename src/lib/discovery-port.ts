@@ -145,6 +145,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
       form.set("organizationId", scope.organizationId);
       form.set("projectId", scope.projectId);
       form.set("file", file);
+      form.set("fileName", encodeURIComponent(file.name));
       return write("discovery-file", form, "file");
     },
     removeFile: (fileId) => write("discovery-file", { action: "remove", fileId }, "file"),

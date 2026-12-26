@@ -18,7 +18,7 @@ Source: requirements/req-025.md (prd-mvp.md REQ-025). Dependencies: REQ-015, REQ
 
 - **AT-025.06 (P0)** — Given one active scope-addition discussion on project A, When a further ask arrives, Then an auditable disposition exists for it — a recorded WAITING disposition or a distinct follow-up-project identifier, timestamped after the active discussion's — and at no timestamp do two of project A's asks hold the active disposition; and Given project B raises its own ask concurrently (second fixture), Then B's discussion is active independently — the limit is PER PROJECT, not global. [cx: outcome-based] [cx r2: auditable disposition artifacts defined + two-project fixture]
 - **AT-025.07 (P0)** — Given the NGO raises an idea, When it lands (any ordinary notification being governed by REQ-015/016, not asserted here), Then no forced assignment occurs, the volunteer's active task is unchanged, no queue-jump happens, and no blocking workflow interruption exists. [cx r2: notification delivery removed as a pass condition — it belongs to the owning suites]
-- **AT-025.08 (P0)** — Given the comment-thread addition flow (the v1 surface — the structured CR surface is deferred), When the NGO engages it, Then the disclosure is observably delivered there (or via the auditable concierge disclosure): additions consume existing fuel, may extend the timeline, and are volunteer-optional — plus the never-paste-beneficiary-data/secrets/credentials warning. [cx r2: anchored to the existing thread flow — no dedicated CR surface exists to render on]
+- **AT-025.08 (P0)** — Given the comment-thread addition flow (the v1 surface — the structured CR surface is deferred), When the NGO engages it, Then the disclosure is observably delivered there (or via the auditable concierge disclosure): additions consume existing credit, may extend the timeline, and are volunteer-optional — plus the never-paste-beneficiary-data/secrets/credentials warning. [cx r2: anchored to the existing thread flow — no dedicated CR surface exists to render on]
 
 ## C. Founder review guard
 
@@ -28,10 +28,10 @@ Source: requirements/req-025.md (prd-mvp.md REQ-025). Dependencies: REQ-015, REQ
 
 | REQ-025 clause | Tests |
 |---|---|
-| Nothing enters scope without BOTH halves (idea-only, acceptance-only, outside-thread, wrong-project negatives); metered-usage chronology proves before-material-fuel | 01, 02, 10 [cx r2] |
+| Nothing enters scope without BOTH halves (idea-only, acceptance-only, outside-thread, wrong-project negatives); metered-usage chronology proves before-material-credit | 01, 02, 10 [cx r2] |
 | Classification: top-priority XOR proposed-optional at recording; NGO ack effective any time before completion (missing-ack negative); completion behavior per class | 03, 04, 11 [cx r2] |
 | Volunteer sole acceptance authority (social, not mechanical — artifacts ≠ scope) | 05 |
 | One active discussion per project (outcome-based) | 06 |
 | Normal notification, but no forced assignment / task change / queue-jump / blocking interrupt | 07 |
-| NGO disclosure (fuel, timeline, optional) + data warning | 08 |
+| NGO disclosure (credit, timeline, optional) + data warning | 08 |
 | Sensitivity/AUP/open-source change → founder review pause | 09 |

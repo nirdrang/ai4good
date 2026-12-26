@@ -441,7 +441,7 @@ let unvetNotificationEventId = '';
   const r = await functionPost(stack, 'discovery-allowance', { organizationId, action: 'debit', credits: 1 }, ngoAccessToken);
   recordHttp('allowance-refusal-exhausted', 'POST', r.url, r.status, r.json);
   const reason = String(r.json.reason ?? '');
-  const namesThreeRemedies = ['get vetted', 'fund project fuel', 'wait for the next UTC day'].every((remedy) => reason.includes(remedy));
+  const namesThreeRemedies = ['get vetted', 'add project credit', 'wait for the next UTC day'].every((remedy) => reason.includes(remedy));
   record('n2', 'one more credit is refused as daily-allowance-exhausted, naming three remedies', r.status >= 400 && r.json.kind === 'daily-allowance-exhausted' && namesThreeRemedies, `status ${r.status}: ${JSON.stringify(redactValue(r.json))}`);
 }
 
