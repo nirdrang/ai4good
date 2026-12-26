@@ -383,6 +383,20 @@ atTest(
           );
           expect(await screen.text(testIds.projectUnreadBadge)).toBe("2 unread answers");
         });
+
+        if (TIER === "integration")
+          await withHome(ctx, { scenario: "prd", viewport }, async (screen) => {
+            await screen.opensPlaceholder(
+              id(testIds.projectNgoAnswersOpen),
+              "PRD workspace",
+              `${viewport}: link`,
+            );
+            await screen.readAnswersAndGoBackAtOnce();
+            expect(
+              await screen.text(testIds.projectNgoQuestionsSummary),
+              `${viewport}: Back before the answers are marked read still shows them read`,
+            ).toBe("No unread answers · 2 questions still waiting for the NGO. 2 of 4 answered.");
+          });
       }
     },
   },

@@ -217,8 +217,8 @@ export function readMatchLog(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('match_log', { p_account_id: accountId });
 }
 
-export function readVolunteerInvitation(accountId: string, matchId: string): Promise<RpcOutcome> {
-  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId });
+export function readVolunteerInvitation(accountId: string, matchId: string, timeZone: string | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('volunteer_invitation', { p_account_id: accountId, p_match_id: matchId, p_time_zone: timeZone });
 }
 
 export function readAccountStatus(accountId: string): Promise<RpcOutcome> {

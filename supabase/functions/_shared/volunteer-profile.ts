@@ -10,7 +10,7 @@ const PROFILE_BODY_KEYS: ReadonlySet<string> = new Set(['skills', 'causes', 'ava
 const MAX_SKILLS = 20;
 const MAX_SKILL_LENGTH = 40;
 const MAX_BIO_LENGTH = 500;
-const MAX_HOURS_PER_WEEK = 168;
+const MAX_HOURS_PER_WEEK = 40;
 const EDGE_SPACE = /^[\s\u001c-\u001f\u0085]+|[\s\u001c-\u001f\u0085]+$/g;
 
 function trimSpace(text: string): string {

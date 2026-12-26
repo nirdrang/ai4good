@@ -15,7 +15,14 @@ import {
 } from "../../../../src/components/volunteer-invitation/model.ts";
 import { TIER } from "../../harness/registry.ts";
 import { atTest } from "./_bind.ts";
-import { id, invitationScreens, testIds, TOUCH, type InvitationPage } from "./_screen.ts";
+import {
+  checkAnswerBySetAtFirstRead,
+  id,
+  invitationScreens,
+  testIds,
+  TOUCH,
+  type InvitationPage,
+} from "./_screen.ts";
 
 const withInvitation = invitationScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
@@ -159,6 +166,7 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
         expect(await page.count(id(testIds.projectPageLink)), "no project messages").toBe(0);
       });
     }
+    if (TIER === "integration") await checkAnswerBySetAtFirstRead(ctx);
   },
 });
 
