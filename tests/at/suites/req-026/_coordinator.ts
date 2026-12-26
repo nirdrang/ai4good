@@ -27,8 +27,12 @@ export async function coordinatorProject(stack: Stack, needs: NeedsSut, email: (
   const secret = linearSecret();
   let counter = 0;
 
-  const hook = async (payload: Record<string, unknown>) => {
-    const body = JSON.stringify({ ...payload, actor: { id: 'linear-user-1', type: 'user' }, webhookTimestamp: Date.now() });
+  let tick = Date.now();
+
+  const hook = async (payload: { data: Record<string, unknown> } & Record<string, unknown>) => {
+    tick += 1;
+    const data = { ...payload.data, updatedAt: new Date(tick).toISOString() };
+    const body = JSON.stringify({ ...payload, data, actor: { id: 'linear-user-1', type: 'user' }, webhookTimestamp: Date.now() });
     const response = await fetch(`${stack.apiUrl}/functions/v1/coordinator-linear-hook?project=${projectId}`, {
       method: 'POST',
       headers: {

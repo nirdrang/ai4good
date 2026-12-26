@@ -80,6 +80,8 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   coord_events: 'unreachable-by-client-roles',
   open_asks: 'unreachable-by-client-roles',
   coord_messages: 'unreachable-by-client-roles',
+  coord_dev_starts: 'unreachable-by-client-roles',
+  coord_actions: 'unreachable-by-client-roles',
 };
 
 export type PolicyProblem = { code: string; detail: string };
@@ -143,7 +145,7 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
   coord_turn_claim:
     'the coordinator turn claims its own lease and wake events; no account acts in this call',
   coord_turn_finish:
-    'the coordinator turn posts its report and releases its own lease; no account acts in this call',
+    'the coordinator turn posts the unreported board actions and its reply and releases its own lease; no account acts in this call',
   coord_turn_fail:
     'the coordinator turn returns its own events to the inbox after a failure; no account acts in this call',
 };

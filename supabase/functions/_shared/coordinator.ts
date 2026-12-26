@@ -18,13 +18,8 @@ export type CoordinatorCall = (name: CoordinatorFunction, args: Record<string, u
 export type BoardState = 'backlog' | 'todo' | 'in_progress' | 'in_review' | 'done' | 'cancelled';
 
 export type BoardChange =
-  | { kind: 'issue'; externalId: string; identifier: string; tree: 'pm' | 'dev'; title: string; state: BoardState; parentExternalId: string | null; removed: boolean }
-  | { kind: 'relation'; blockerExternalId: string; blockedExternalId: string; removed: boolean };
-
-export type BoardAction =
-  | { action: 'pulled'; tree: 'pm'; item: string; title: string; thread: string }
-  | { action: 'started'; tree: 'dev'; item: string; title: string; requirement: string; thread: string | null }
-  | { action: 'asked'; kind: string; tree: 'dev'; item: string; title: string; ask: string };
+  | { kind: 'issue'; externalId: string; identifier: string; tree: 'pm' | 'dev'; title: string; state: BoardState; parentExternalId: string | null; removed: boolean; updatedAt: string }
+  | { kind: 'relation'; blockerExternalId: string; blockedExternalId: string; removed: boolean; updatedAt: string };
 
 export type ClaimedEvent = { id: string; source: string; kind: string; payload: Record<string, unknown> };
 
@@ -79,6 +74,8 @@ export function linearChange(payload: unknown): BoardChange | null {
   const data = record(body?.data);
   if (body === null || data === null) return null;
   const removed = body.action === 'remove';
+  const updatedAt = text(data.updatedAt);
+  if (updatedAt === null || Number.isNaN(Date.parse(updatedAt))) return null;
   if (body.type === 'Issue') {
     const externalId = text(data.id);
     const identifier = text(data.identifier);
@@ -88,30 +85,16 @@ export function linearChange(payload: unknown): BoardChange | null {
     if (externalId === null || identifier === null || title === null || team === null || (state === null && !removed)) return null;
     return {
       kind: 'issue', externalId, identifier, title, tree: PM_TEAM.test(team) ? 'pm' : 'dev', state: state ?? 'cancelled',
-      parentExternalId: text(data.parentId), removed,
+      parentExternalId: text(data.parentId), removed, updatedAt,
     };
   }
   if (body.type === 'IssueRelation' && data.type === 'blocks') {
     const blocker = text(data.issueId);
     const blocked = text(data.relatedIssueId);
     if (blocker === null || blocked === null) return null;
-    return { kind: 'relation', blockerExternalId: blocker, blockedExternalId: blocked, removed };
+    return { kind: 'relation', blockerExternalId: blocker, blockedExternalId: blocked, removed, updatedAt };
   }
   return null;
-}
-
-function actionLine(action: BoardAction): string {
-  switch (action.action) {
-    case 'pulled': return `Pulled requirement ${action.item} (${action.title}) for you and opened its coordinator thread.`;
-    case 'started': return `Started dev item ${action.item} (${action.title}) in the thread of requirement ${action.requirement}.`;
-    case 'asked': return `Stopped at a ${action.kind}: ${action.item} (${action.title}) waits on your answer.`;
-  }
-}
-
-export function reportText(actions: readonly BoardAction[], reminders: readonly string[]): string | null {
-  const lines = [...actions.map(actionLine), ...reminders.map((question) => `Still waiting on you: ${question}`)];
-  if (lines.length === 0) return null;
-  return ['What I did on your boards:', ...lines.map((line) => `- ${line}`)].join('\n');
 }
 
 export type Talk = (projectId: string, call: CoordinatorCall) => Promise<{ reply: string | null; requests: number }>;
@@ -130,12 +113,11 @@ export async function runTurn(projectId: string, call: CoordinatorCall, talk: Ta
     if (turnId === null) return;
     const events = (Array.isArray(claimed?.events) ? claimed.events : []) as ClaimedEvent[];
     try {
-      const actions = valueOf(await call('coord_push_step', { p_project_id: projectId }), 'coord_push_step') as BoardAction[];
-      const reminders = events.filter((event) => event.kind === 'ask.remind').map((event) => String(event.payload.question ?? ''));
+      valueOf(await call('coord_push_step', { p_project_id: projectId }), 'coord_push_step');
       const wantsTalk = events.some((event) => event.kind === 'message.posted' || event.kind === 'ask.answered');
       const talked = wantsTalk && talk !== null ? await talk(projectId, call) : { reply: null, requests: 0 };
       const finished = record(valueOf(await call('coord_turn_finish', {
-        p_turn_id: turnId, p_actions: actions, p_report: reportText(actions, reminders), p_reply: talked.reply, p_model_requests: talked.requests,
+        p_turn_id: turnId, p_reply: talked.reply, p_model_requests: talked.requests,
       }), 'coord_turn_finish'));
       if (finished?.more !== true) return;
     } catch (error) {

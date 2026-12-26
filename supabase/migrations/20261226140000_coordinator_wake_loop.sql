@@ -9,26 +9,24 @@ create table public.board_items (
   tree text not null check (tree in ('pm', 'dev')),
   title text not null check (length(btrim(title)) > 0),
   state text not null check (state in ('backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled')),
-  requirement_id uuid,
-  requirement_tree text generated always as (case when requirement_id is null then null else 'pm' end) stored,
+  parent_external_id text,
+  linear_updated_at timestamptz not null,
+  review_entries integer not null default 0 check (review_entries >= 0),
   coord_thread_id uuid,
   created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default clock_timestamp(),
   constraint board_items_external unique (project_id, external_id),
-  constraint board_items_tree_key unique (project_id, id, tree),
-  constraint board_items_requirement_is_dev check (requirement_id is null or tree = 'dev'),
-  foreign key (project_id, requirement_id, requirement_tree) references public.board_items (project_id, id, tree)
+  constraint board_items_tree_key unique (project_id, id, tree)
 );
 
 create table public.board_item_blockers (
-  project_id uuid not null,
-  tree text not null,
-  item_id uuid not null,
-  blocker_id uuid not null,
-  primary key (item_id, blocker_id),
-  check (item_id <> blocker_id),
-  foreign key (project_id, item_id, tree) references public.board_items (project_id, id, tree) on delete cascade,
-  foreign key (project_id, blocker_id, tree) references public.board_items (project_id, id, tree) on delete cascade
+  project_id uuid not null references public.projects (id) on delete cascade,
+  blocked_external_id text not null,
+  blocker_external_id text not null,
+  removed boolean not null,
+  linear_updated_at timestamptz not null,
+  primary key (project_id, blocked_external_id, blocker_external_id),
+  check (blocked_external_id <> blocker_external_id)
 );
 
 create table public.coord_pushes (
@@ -79,6 +77,13 @@ create table public.pm_pulls (
 );
 
 create unique index pm_pulls_one_active_per_requirement on public.pm_pulls (requirement_id) where voided_at is null;
+
+create table public.coord_dev_starts (
+  item_id uuid not null references public.board_items (id) on delete cascade,
+  pull_id uuid not null references public.pm_pulls (id) on delete cascade,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key (item_id, pull_id)
+);
 
 create table public.coord_turns (
   id uuid primary key default gen_random_uuid(),
@@ -155,6 +160,18 @@ create table public.coord_messages (
 
 create index coord_messages_by_project on public.coord_messages (project_id, created_at);
 
+create table public.coord_actions (
+  id bigint generated always as identity primary key,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  action jsonb not null check (jsonb_typeof(action) = 'object'),
+  line text not null check (length(btrim(line)) > 0),
+  created_at timestamptz not null default clock_timestamp(),
+  reported_at timestamptz,
+  message_id uuid references public.coord_messages (id) on delete set null
+);
+
+create index coord_actions_unreported on public.coord_actions (project_id, id) where reported_at is null;
+
 revoke all on table public.board_items from public, anon, authenticated, service_role;
 revoke all on table public.board_item_blockers from public, anon, authenticated, service_role;
 revoke all on table public.coord_pushes from public, anon, authenticated, service_role;
@@ -164,6 +181,8 @@ revoke all on table public.coord_turns from public, anon, authenticated, service
 revoke all on table public.coord_events from public, anon, authenticated, service_role;
 revoke all on table public.open_asks from public, anon, authenticated, service_role;
 revoke all on table public.coord_messages from public, anon, authenticated, service_role;
+revoke all on table public.coord_dev_starts from public, anon, authenticated, service_role;
+revoke all on table public.coord_actions from public, anon, authenticated, service_role;
 
 alter table public.board_items enable row level security;
 alter table public.board_item_blockers enable row level security;
@@ -174,6 +193,100 @@ alter table public.coord_turns enable row level security;
 alter table public.coord_events enable row level security;
 alter table public.open_asks enable row level security;
 alter table public.coord_messages enable row level security;
+alter table public.coord_dev_starts enable row level security;
+alter table public.coord_actions enable row level security;
+
+create function public.coord_record(p_project_id uuid, p_action jsonb, p_line text)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+begin
+  insert into public.coord_actions (project_id, action, line) values (p_project_id, p_action, p_line);
+  return p_action;
+end;
+$$;
+revoke execute on function public.coord_record(uuid, jsonb, text) from public;
+
+create function public.coord_dev_requirements(p_project_id uuid)
+returns table (item_id uuid, requirement_id uuid)
+language sql
+stable
+set search_path = ''
+as $$
+  with recursive walk (item_id, at_external_id, depth) as (
+    select d.id, d.parent_external_id, 0 from public.board_items d
+     where d.project_id = p_project_id and d.tree = 'dev' and d.parent_external_id is not null
+    union all
+    select w.item_id, p.parent_external_id, w.depth + 1
+      from walk w join public.board_items p on p.project_id = p_project_id and p.external_id = w.at_external_id
+     where p.tree = 'dev' and p.parent_external_id is not null and w.depth < 16
+  )
+  select w.item_id, r.id from walk w
+    join public.board_items r on r.project_id = p_project_id and r.external_id = w.at_external_id and r.tree = 'pm';
+$$;
+revoke execute on function public.coord_dev_requirements(uuid) from public;
+
+create function public.coord_unblocked(p_item public.board_items)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.board_item_blockers b
+      join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
+     where b.project_id = p_item.project_id and b.blocked_external_id = p_item.external_id and not b.removed
+       and x.tree = p_item.tree and x.state <> 'done');
+$$;
+revoke execute on function public.coord_unblocked(public.board_items) from public;
+
+create function public.coord_end_push(p_push_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_push public.coord_pushes%rowtype;
+  v_pulls uuid[];
+  v_requirements uuid[];
+  v_item record;
+begin
+  update public.coord_pushes
+     set state = 'ended', ended_reason = 'volunteer_left', ended_at = clock_timestamp(), updated_at = clock_timestamp()
+   where id = p_push_id and state <> 'ended'
+  returning * into v_push;
+  if not found then return; end if;
+
+  update public.open_asks set status = 'withdrawn'
+   where project_id = v_push.project_id and status = 'open' and waiting_on = v_push.volunteer_id;
+
+  with voided as (
+    update public.pm_pulls set voided_at = clock_timestamp()
+     where push_id = v_push.id and voided_at is null
+    returning id, requirement_id
+  )
+  select coalesce(array_agg(id), '{}'), coalesce(array_agg(requirement_id), '{}') into v_pulls, v_requirements from voided;
+
+  for v_item in
+    select i.id, i.identifier, i.title from public.board_items i
+     where i.state in ('todo', 'in_progress')
+       and (i.id = any (v_requirements)
+            or i.id in (select s.item_id from public.coord_dev_starts s where s.pull_id = any (v_pulls)))
+     order by i.tree desc, i.created_at, i.external_id
+     for update of i
+  loop
+    update public.board_items set state = 'backlog', coord_thread_id = null, updated_at = clock_timestamp() where id = v_item.id;
+    perform public.coord_record(v_push.project_id,
+      jsonb_build_object('action', 'returned', 'item', v_item.identifier, 'title', v_item.title),
+      'Returned ' || v_item.identifier || ' (' || v_item.title || ') to the backlog because its volunteer left the project.');
+  end loop;
+
+  perform public.coord_queue(v_push.project_id, 'person', 'push.changed', 'push:' || gen_random_uuid(),
+    jsonb_build_object('push_id', v_push.id, 'state', 'ended'));
+end;
+$$;
+revoke execute on function public.coord_end_push(uuid) from public;
 
 create function public.coord_push_follows_seat()
 returns trigger
@@ -181,11 +294,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_push uuid;
 begin
-  update public.coord_pushes
-     set state = 'ended', ended_reason = 'volunteer_left', ended_at = clock_timestamp(), updated_at = clock_timestamp()
-   where project_id = new.id and state <> 'ended'
-     and volunteer_id is distinct from new.assigned_volunteer_id;
+  for v_push in
+    select id from public.coord_pushes
+     where project_id = new.id and state <> 'ended' and volunteer_id is distinct from new.assigned_volunteer_id
+  loop
+    perform public.coord_end_push(v_push);
+  end loop;
   if old.assigned_volunteer_id is not null then
     update public.pm_pulls set voided_at = clock_timestamp()
      where project_id = new.id and voided_at is null and volunteer_id = old.assigned_volunteer_id;
@@ -254,9 +371,7 @@ begin
 
   select * into v_push from public.coord_pushes where project_id = p_project_id and state <> 'ended' for update;
   if found and v_push.volunteer_id <> p_account_id then
-    update public.coord_pushes
-       set state = 'ended', ended_reason = 'volunteer_left', ended_at = clock_timestamp(), updated_at = clock_timestamp()
-     where id = v_push.id;
+    perform public.coord_end_push(v_push.id);
     v_push := null;
   end if;
 
@@ -426,15 +541,14 @@ declare
   v_actions jsonb := '[]'::jsonb;
   v_item record;
   v_thread uuid;
+  v_pull uuid;
   v_raised jsonb;
 begin
   select assigned_volunteer_id into v_assigned from public.projects where id = p_project_id and deleted_at is null for update;
   select * into v_push from public.coord_pushes where project_id = p_project_id and state <> 'ended' for update;
   if not found then return v_actions; end if;
   if v_assigned is distinct from v_push.volunteer_id then
-    update public.coord_pushes
-       set state = 'ended', ended_reason = 'volunteer_left', ended_at = clock_timestamp(), updated_at = clock_timestamp()
-     where id = v_push.id;
+    perform public.coord_end_push(v_push.id);
     return v_actions;
   end if;
   if v_push.state <> 'on' then return v_actions; end if;
@@ -442,9 +556,7 @@ begin
   for v_item in
     select i.* from public.board_items i
      where i.project_id = p_project_id and i.tree = 'pm' and i.state in ('backlog', 'todo')
-       and not exists (
-         select 1 from public.board_item_blockers b join public.board_items x on x.id = b.blocker_id
-          where b.item_id = i.id and x.state <> 'done')
+       and public.coord_unblocked(i)
        and not exists (
          select 1 from public.pm_pulls l
           where l.requirement_id = i.id and (l.voided_at is null or l.push_id = v_push.id))
@@ -460,45 +572,52 @@ begin
     values (p_project_id, v_item.id, v_push.volunteer_id, 'push', v_push.id, v_thread);
     update public.board_items set state = 'in_progress', coord_thread_id = v_thread, updated_at = clock_timestamp()
      where id = v_item.id;
-    v_actions := v_actions || jsonb_build_object(
-      'action', 'pulled', 'tree', 'pm', 'item', v_item.identifier, 'title', v_item.title, 'thread', v_thread);
+    v_actions := v_actions || public.coord_record(p_project_id,
+      jsonb_build_object('action', 'pulled', 'tree', 'pm', 'item', v_item.identifier, 'title', v_item.title, 'thread', v_thread),
+      'Pulled requirement ' || v_item.identifier || ' (' || v_item.title || ') for you and opened its coordinator thread.');
   end loop;
 
   for v_item in
-    select d.*, l.coord_thread_id as pull_thread, r.identifier as requirement_identifier
-      from public.board_items d
-      join public.pm_pulls l on l.requirement_id = d.requirement_id and l.voided_at is null
-      join public.board_items r on r.id = d.requirement_id
-     where d.project_id = p_project_id and d.tree = 'dev' and d.state in ('backlog', 'todo')
-       and not exists (
-         select 1 from public.board_item_blockers b join public.board_items x on x.id = b.blocker_id
-          where b.item_id = d.id and x.state <> 'done')
+    select d.*, l.id as pull_id, l.coord_thread_id as pull_thread, r.identifier as requirement_identifier
+      from public.coord_dev_requirements(p_project_id) q
+      join public.board_items d on d.id = q.item_id
+      join public.board_items r on r.id = q.requirement_id
+      join public.pm_pulls l on l.requirement_id = q.requirement_id and l.voided_at is null
+     where d.state in ('backlog', 'todo')
+       and public.coord_unblocked(d)
+       and not exists (select 1 from public.coord_dev_starts s where s.item_id = d.id and s.pull_id = l.id)
      order by d.created_at, d.external_id
      for update of d
   loop
+    insert into public.coord_dev_starts (item_id, pull_id) values (v_item.id, v_item.pull_id);
     update public.board_items set state = 'in_progress', coord_thread_id = v_item.pull_thread, updated_at = clock_timestamp()
      where id = v_item.id;
-    v_actions := v_actions || jsonb_build_object(
-      'action', 'started', 'tree', 'dev', 'item', v_item.identifier, 'title', v_item.title,
-      'requirement', v_item.requirement_identifier, 'thread', v_item.pull_thread);
+    v_actions := v_actions || public.coord_record(p_project_id,
+      jsonb_build_object('action', 'started', 'tree', 'dev', 'item', v_item.identifier, 'title', v_item.title,
+        'requirement', v_item.requirement_identifier, 'thread', v_item.pull_thread),
+      'Started dev item ' || v_item.identifier || ' (' || v_item.title || ') in the thread of requirement ' || v_item.requirement_identifier || '.');
   end loop;
 
   for v_item in
-    select d.* from public.board_items d
-      join public.pm_pulls l on l.requirement_id = d.requirement_id and l.voided_at is null
-     where d.project_id = p_project_id and d.tree = 'dev' and d.state = 'in_review'
+    select d.*, 'merge:' || d.external_id || ':' || d.review_entries as merge_key
+      from public.coord_dev_requirements(p_project_id) q
+      join public.board_items d on d.id = q.item_id
+      join public.pm_pulls l on l.requirement_id = q.requirement_id and l.voided_at is null
+     where d.state = 'in_review'
        and not exists (
          select 1 from public.open_asks a
-          where a.project_id = p_project_id and a.dedupe_key = 'merge:' || d.external_id and a.status in ('open', 'answered'))
+          where a.project_id = p_project_id and a.dedupe_key = 'merge:' || d.external_id || ':' || d.review_entries
+            and (a.status = 'open' or (a.status = 'answered' and a.waiting_on = v_push.volunteer_id)))
      order by d.created_at, d.external_id
   loop
     v_raised := public.coord_raise_ask(p_project_id, 'merge',
       'Dev item ' || v_item.identifier || ' (' || v_item.title || ') is in review. I do not merge. Will you merge it once its checks are green?',
       '["I will merge it", "Hold it"]'::jsonb, 'I will merge it',
-      jsonb_build_array(v_item.identifier), 'merge:' || v_item.external_id);
+      jsonb_build_array(v_item.identifier), v_item.merge_key);
     if (v_raised->>'raised')::boolean then
-      v_actions := v_actions || jsonb_build_object(
-        'action', 'asked', 'kind', 'merge', 'tree', 'dev', 'item', v_item.identifier, 'title', v_item.title, 'ask', v_raised->'ask_id');
+      v_actions := v_actions || public.coord_record(p_project_id,
+        jsonb_build_object('action', 'asked', 'kind', 'merge', 'tree', 'dev', 'item', v_item.identifier, 'title', v_item.title, 'ask', v_raised->'ask_id'),
+        'Stopped at a merge: ' || v_item.identifier || ' (' || v_item.title || ') waits on your answer.');
     end if;
   end loop;
 
@@ -515,51 +634,60 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_tree text;
-  v_parent public.board_items%rowtype;
-  v_requirement uuid;
-  v_blocker public.board_items%rowtype;
-  v_blocked public.board_items%rowtype;
+  v_stamp timestamptz;
+  v_old public.board_items%rowtype;
+  v_new public.board_items%rowtype;
+  v_removed boolean := coalesce((p_change->>'removed')::boolean, false);
 begin
   if not exists (select 1 from public.projects where id = p_project_id and deleted_at is null) then
     raise exception 'no project %', p_project_id using errcode = 'P0002', detail = 'no-such-project';
+  end if;
+  v_stamp := (p_change->>'updatedAt')::timestamptz;
+  if v_stamp is null or p_change->>'kind' is null or p_change->>'kind' not in ('issue', 'relation') then
+    raise exception 'a board change is an issue or a relation with its Linear updatedAt' using errcode = '22023', detail = 'invalid-request';
   end if;
   if not public.coord_queue(p_project_id, 'linear', 'board.changed', p_delivery, jsonb_build_object('change', p_change->>'kind')) then
     return jsonb_build_object('queued', false);
   end if;
 
   if p_change->>'kind' = 'issue' then
-    if (p_change->>'removed')::boolean then
-      update public.board_items set state = 'cancelled', updated_at = clock_timestamp()
-       where project_id = p_project_id and external_id = p_change->>'externalId';
+    select * into v_old from public.board_items
+     where project_id = p_project_id and external_id = p_change->>'externalId' for update;
+    if not found then
+      if v_removed then return jsonb_build_object('queued', true); end if;
+      insert into public.board_items (project_id, external_id, identifier, tree, title, state, parent_external_id, linear_updated_at, review_entries)
+      values (p_project_id, p_change->>'externalId', p_change->>'identifier', p_change->>'tree', p_change->>'title', p_change->>'state',
+              p_change->>'parentExternalId', v_stamp, case when p_change->>'state' = 'in_review' then 1 else 0 end)
+      on conflict (project_id, external_id) do nothing;
+      if found then return jsonb_build_object('queued', true); end if;
+      select * into v_old from public.board_items
+       where project_id = p_project_id and external_id = p_change->>'externalId' for update;
+    end if;
+    if v_removed then
+      update public.board_items
+         set state = 'cancelled', linear_updated_at = greatest(linear_updated_at, v_stamp), updated_at = clock_timestamp()
+       where id = v_old.id returning * into v_new;
+    elsif v_stamp > v_old.linear_updated_at then
+      update public.board_items
+         set identifier = p_change->>'identifier', title = p_change->>'title', state = p_change->>'state',
+             parent_external_id = p_change->>'parentExternalId', linear_updated_at = v_stamp,
+             review_entries = review_entries + case when p_change->>'state' = 'in_review' and state <> 'in_review' then 1 else 0 end,
+             updated_at = clock_timestamp()
+       where id = v_old.id returning * into v_new;
     else
-      v_tree := p_change->>'tree';
-      if v_tree = 'dev' and p_change->>'parentExternalId' is not null then
-        select * into v_parent from public.board_items
-         where project_id = p_project_id and external_id = p_change->>'parentExternalId';
-        v_requirement := case v_parent.tree when 'pm' then v_parent.id else v_parent.requirement_id end;
-      end if;
-      insert into public.board_items (project_id, external_id, identifier, tree, title, state, requirement_id)
-      values (p_project_id, p_change->>'externalId', p_change->>'identifier', v_tree, p_change->>'title', p_change->>'state', v_requirement)
-      on conflict (project_id, external_id) do update
-        set identifier = excluded.identifier, title = excluded.title, state = excluded.state,
-            requirement_id = case when board_items.tree = 'dev' then coalesce(excluded.requirement_id, board_items.requirement_id) end,
-            updated_at = clock_timestamp();
+      return jsonb_build_object('queued', true);
     end if;
-  elsif p_change->>'kind' = 'relation' then
-    select * into v_blocker from public.board_items where project_id = p_project_id and external_id = p_change->>'blockerExternalId';
-    select * into v_blocked from public.board_items where project_id = p_project_id and external_id = p_change->>'blockedExternalId';
-    if v_blocker.id is not null and v_blocked.id is not null and v_blocker.tree = v_blocked.tree then
-      if (p_change->>'removed')::boolean then
-        delete from public.board_item_blockers where item_id = v_blocked.id and blocker_id = v_blocker.id;
-      else
-        insert into public.board_item_blockers (project_id, tree, item_id, blocker_id)
-        values (p_project_id, v_blocked.tree, v_blocked.id, v_blocker.id)
-        on conflict do nothing;
-      end if;
+    if v_old.state = 'in_review' and v_new.state <> 'in_review' then
+      update public.open_asks set status = 'withdrawn'
+       where project_id = p_project_id and status = 'open' and dedupe_key = 'merge:' || v_old.external_id || ':' || v_old.review_entries;
     end if;
-  else
-    raise exception 'a board change is an issue or a relation' using errcode = '22023', detail = 'invalid-request';
+  elsif p_change->>'blockerExternalId' is distinct from p_change->>'blockedExternalId' then
+    insert into public.board_item_blockers (project_id, blocked_external_id, blocker_external_id, removed, linear_updated_at)
+    values (p_project_id, p_change->>'blockedExternalId', p_change->>'blockerExternalId', v_removed, v_stamp)
+    on conflict (project_id, blocked_external_id, blocker_external_id) do update
+      set removed = excluded.removed, linear_updated_at = excluded.linear_updated_at
+      where excluded.linear_updated_at > board_item_blockers.linear_updated_at
+         or (excluded.removed and excluded.linear_updated_at = board_item_blockers.linear_updated_at);
   end if;
   return jsonb_build_object('queued', true);
 end;
@@ -581,10 +709,14 @@ as $$
         'item', i.identifier, 'tree', i.tree, 'title', i.title, 'state', i.state,
         'requirement', r.identifier,
         'blocked_by', (select coalesce(jsonb_agg(x.identifier order by x.identifier), '[]'::jsonb)
-                         from public.board_item_blockers b join public.board_items x on x.id = b.blocker_id
-                        where b.item_id = i.id and x.state <> 'done')
+                         from public.board_item_blockers b
+                         join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
+                        where b.project_id = i.project_id and b.blocked_external_id = i.external_id and not b.removed
+                          and x.tree = i.tree and x.state <> 'done')
       ) order by i.tree desc, i.created_at)
-      from public.board_items i left join public.board_items r on r.id = i.requirement_id
+      from public.board_items i
+      left join public.coord_dev_requirements(p_project_id) q on q.item_id = i.id
+      left join public.board_items r on r.id = q.requirement_id
      where i.project_id = p_project_id), '[]'::jsonb)
   );
 $$;
@@ -627,7 +759,7 @@ declare
 begin
   begin
     insert into public.coord_turns (project_id, state, lease_expires_at)
-    values (p_project_id, 'running', clock_timestamp() + interval '5 minutes')
+    values (p_project_id, 'running', clock_timestamp() + interval '15 minutes')
     returning id into v_turn;
   exception when unique_violation then
     return jsonb_build_object('turn_id', null, 'events', '[]'::jsonb);
@@ -677,7 +809,51 @@ $$;
 revoke execute on function public.coord_turn_fail(uuid) from public;
 grant execute on function public.coord_turn_fail(uuid) to service_role;
 
-create function public.coord_turn_finish(p_turn_id uuid, p_actions jsonb, p_report text, p_reply text, p_model_requests integer)
+create function public.coord_report(p_project_id uuid)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_row record;
+  v_line text;
+  v_body text;
+  v_ids bigint[] := '{}';
+  v_batch jsonb := '[]'::jsonb;
+  v_all jsonb := '[]'::jsonb;
+  v_message uuid;
+begin
+  for v_row in
+    select id, action, line from public.coord_actions
+     where project_id = p_project_id and reported_at is null
+     order by id
+     for update
+  loop
+    v_line := '- ' || left(v_row.line, 7000);
+    if v_body is not null and char_length(v_body) + 1 + char_length(v_line) > 8000 then
+      insert into public.coord_messages (project_id, author, body, actions)
+      values (p_project_id, 'coordinator', v_body, v_batch) returning id into v_message;
+      update public.coord_actions set reported_at = clock_timestamp(), message_id = v_message where id = any (v_ids);
+      v_body := null;
+      v_ids := '{}';
+      v_batch := '[]'::jsonb;
+    end if;
+    v_body := coalesce(v_body, 'What I did on your boards:') || E'\n' || v_line;
+    v_ids := v_ids || v_row.id;
+    v_batch := v_batch || jsonb_build_array(v_row.action);
+    v_all := v_all || jsonb_build_array(v_row.action);
+  end loop;
+  if v_body is not null then
+    insert into public.coord_messages (project_id, author, body, actions)
+    values (p_project_id, 'coordinator', v_body, v_batch) returning id into v_message;
+    update public.coord_actions set reported_at = clock_timestamp(), message_id = v_message where id = any (v_ids);
+  end if;
+  return v_all;
+end;
+$$;
+revoke execute on function public.coord_report(uuid) from public;
+
+create function public.coord_turn_finish(p_turn_id uuid, p_reply text, p_model_requests integer)
 returns jsonb
 language plpgsql
 security definer
@@ -685,21 +861,22 @@ set search_path = ''
 as $$
 declare
   v_turn public.coord_turns%rowtype;
+  v_reported jsonb;
 begin
   select * into v_turn from public.coord_turns where id = p_turn_id for update;
-  if not found or v_turn.state <> 'running' then
+  if not found then
     return jsonb_build_object('finished', false, 'more', false);
   end if;
-  if p_report is not null then
-    insert into public.coord_messages (project_id, author, body, actions)
-    values (v_turn.project_id, 'coordinator', p_report, coalesce(p_actions, '[]'::jsonb));
+  v_reported := public.coord_report(v_turn.project_id);
+  if v_turn.state <> 'running' then
+    return jsonb_build_object('finished', false, 'more', false);
   end if;
   if p_reply is not null and p_reply ~ '[^[:space:]]' then
     insert into public.coord_messages (project_id, author, body) values (v_turn.project_id, 'coordinator', left(p_reply, 8000));
   end if;
   update public.coord_events set status = 'done' where turn_id = p_turn_id and status = 'claimed';
   update public.coord_turns
-     set state = 'done', finished_at = clock_timestamp(), actions = coalesce(p_actions, '[]'::jsonb),
+     set state = 'done', finished_at = clock_timestamp(), actions = v_reported,
          model_requests = coalesce(p_model_requests, 0)
    where id = p_turn_id;
   return jsonb_build_object('finished', true, 'more', exists (
@@ -707,8 +884,8 @@ begin
      where project_id = v_turn.project_id and status = 'pending' and available_at <= clock_timestamp()));
 end;
 $$;
-revoke execute on function public.coord_turn_finish(uuid, jsonb, text, text, integer) from public;
-grant execute on function public.coord_turn_finish(uuid, jsonb, text, text, integer) to service_role;
+revoke execute on function public.coord_turn_finish(uuid, text, integer) from public;
+grant execute on function public.coord_turn_finish(uuid, text, integer) to service_role;
 
 create function public.coord_sweep()
 returns void
@@ -728,8 +905,12 @@ begin
   end loop;
 
   for v_ask in select * from public.open_asks where status = 'open' and remind_at <= clock_timestamp() for update loop
-    perform public.coord_queue(v_ask.project_id, 'clock', 'ask.remind', 'remind:' || v_ask.id || ':' || (v_ask.reminders_sent + 1),
-      jsonb_build_object('ask_id', v_ask.id, 'question', v_ask.question));
+    if public.coord_queue(v_ask.project_id, 'clock', 'ask.remind', 'remind:' || v_ask.id || ':' || (v_ask.reminders_sent + 1),
+         jsonb_build_object('ask_id', v_ask.id)) then
+      perform public.coord_record(v_ask.project_id,
+        jsonb_build_object('action', 'reminded', 'kind', v_ask.kind, 'ask', v_ask.id),
+        'Still waiting on you: ' || v_ask.question);
+    end if;
     update public.open_asks
        set reminders_sent = reminders_sent + 1,
            remind_at = clock_timestamp() + interval '1 day' * power(3, reminders_sent + 1)
