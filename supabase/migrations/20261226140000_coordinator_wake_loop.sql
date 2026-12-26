@@ -235,11 +235,56 @@ set search_path = ''
 as $$
   select not exists (
     select 1 from public.board_item_blockers b
-      join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
+      left join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
      where b.project_id = p_item.project_id and b.blocked_external_id = p_item.external_id and not b.removed
-       and x.tree = p_item.tree and x.state <> 'done');
+       and (x.id is null or (x.tree = p_item.tree and x.state <> 'done')));
 $$;
 revoke execute on function public.coord_unblocked(public.board_items) from public;
+
+create function public.coord_release(p_project_id uuid, p_volunteer_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_pulls uuid[];
+  v_requirements uuid[];
+  v_threads uuid[];
+  v_item record;
+begin
+  update public.open_asks set status = 'withdrawn'
+   where project_id = p_project_id and status = 'open' and waiting_on = p_volunteer_id;
+
+  with voided as (
+    update public.pm_pulls set voided_at = clock_timestamp()
+     where project_id = p_project_id and volunteer_id = p_volunteer_id and voided_at is null
+    returning id, requirement_id, coord_thread_id
+  )
+  select coalesce(array_agg(id), '{}'), coalesce(array_agg(requirement_id), '{}'),
+         coalesce(array_agg(coord_thread_id) filter (where coord_thread_id is not null), '{}')
+    into v_pulls, v_requirements, v_threads from voided;
+
+  for v_item in
+    select i.id, i.identifier, i.title, i.state from public.board_items i
+     where i.project_id = p_project_id
+       and (i.id = any (v_requirements)
+            or i.coord_thread_id = any (v_threads)
+            or i.id in (select s.item_id from public.coord_dev_starts s where s.pull_id = any (v_pulls)))
+     order by i.tree desc, i.created_at, i.external_id
+     for update of i
+  loop
+    if v_item.state in ('done', 'cancelled') then
+      update public.board_items set coord_thread_id = null, updated_at = clock_timestamp() where id = v_item.id;
+      continue;
+    end if;
+    update public.board_items set state = 'backlog', coord_thread_id = null, updated_at = clock_timestamp() where id = v_item.id;
+    perform public.coord_record(p_project_id,
+      jsonb_build_object('action', 'returned', 'item', v_item.identifier, 'title', v_item.title),
+      'Returned ' || v_item.identifier || ' (' || v_item.title || ') to the backlog because its volunteer left the project.');
+  end loop;
+end;
+$$;
+revoke execute on function public.coord_release(uuid, uuid) from public;
 
 create function public.coord_end_push(p_push_id uuid)
 returns void
@@ -248,9 +293,6 @@ set search_path = ''
 as $$
 declare
   v_push public.coord_pushes%rowtype;
-  v_pulls uuid[];
-  v_requirements uuid[];
-  v_item record;
 begin
   update public.coord_pushes
      set state = 'ended', ended_reason = 'volunteer_left', ended_at = clock_timestamp(), updated_at = clock_timestamp()
@@ -258,29 +300,7 @@ begin
   returning * into v_push;
   if not found then return; end if;
 
-  update public.open_asks set status = 'withdrawn'
-   where project_id = v_push.project_id and status = 'open' and waiting_on = v_push.volunteer_id;
-
-  with voided as (
-    update public.pm_pulls set voided_at = clock_timestamp()
-     where push_id = v_push.id and voided_at is null
-    returning id, requirement_id
-  )
-  select coalesce(array_agg(id), '{}'), coalesce(array_agg(requirement_id), '{}') into v_pulls, v_requirements from voided;
-
-  for v_item in
-    select i.id, i.identifier, i.title from public.board_items i
-     where i.state in ('todo', 'in_progress')
-       and (i.id = any (v_requirements)
-            or i.id in (select s.item_id from public.coord_dev_starts s where s.pull_id = any (v_pulls)))
-     order by i.tree desc, i.created_at, i.external_id
-     for update of i
-  loop
-    update public.board_items set state = 'backlog', coord_thread_id = null, updated_at = clock_timestamp() where id = v_item.id;
-    perform public.coord_record(v_push.project_id,
-      jsonb_build_object('action', 'returned', 'item', v_item.identifier, 'title', v_item.title),
-      'Returned ' || v_item.identifier || ' (' || v_item.title || ') to the backlog because its volunteer left the project.');
-  end loop;
+  perform public.coord_release(v_push.project_id, v_push.volunteer_id);
 
   perform public.coord_queue(v_push.project_id, 'person', 'push.changed', 'push:' || gen_random_uuid(),
     jsonb_build_object('push_id', v_push.id, 'state', 'ended'));
@@ -304,8 +324,7 @@ begin
     perform public.coord_end_push(v_push);
   end loop;
   if old.assigned_volunteer_id is not null then
-    update public.pm_pulls set voided_at = clock_timestamp()
-     where project_id = new.id and voided_at is null and volunteer_id = old.assigned_volunteer_id;
+    perform public.coord_release(new.id, old.assigned_volunteer_id);
   end if;
   return new;
 end;
@@ -552,6 +571,9 @@ begin
     return v_actions;
   end if;
   if v_push.state <> 'on' then return v_actions; end if;
+  if not exists (select 1 from public.accounts where id = v_push.volunteer_id and lifecycle = 'active') then
+    return v_actions;
+  end if;
 
   for v_item in
     select i.* from public.board_items i
@@ -584,6 +606,7 @@ begin
       join public.board_items r on r.id = q.requirement_id
       join public.pm_pulls l on l.requirement_id = q.requirement_id and l.voided_at is null
      where d.state in ('backlog', 'todo')
+       and r.state not in ('done', 'cancelled')
        and public.coord_unblocked(d)
        and not exists (select 1 from public.coord_dev_starts s where s.item_id = d.id and s.pull_id = l.id)
      order by d.created_at, d.external_id
@@ -602,8 +625,10 @@ begin
     select d.*, 'merge:' || d.external_id || ':' || d.review_entries as merge_key
       from public.coord_dev_requirements(p_project_id) q
       join public.board_items d on d.id = q.item_id
+      join public.board_items r on r.id = q.requirement_id
       join public.pm_pulls l on l.requirement_id = q.requirement_id and l.voided_at is null
      where d.state = 'in_review'
+       and r.state not in ('done', 'cancelled')
        and not exists (
          select 1 from public.open_asks a
           where a.project_id = p_project_id and a.dedupe_key = 'merge:' || d.external_id || ':' || d.review_entries
@@ -638,6 +663,7 @@ declare
   v_old public.board_items%rowtype;
   v_new public.board_items%rowtype;
   v_removed boolean := coalesce((p_change->>'removed')::boolean, false);
+  v_state text;
 begin
   if not exists (select 1 from public.projects where id = p_project_id and deleted_at is null) then
     raise exception 'no project %', p_project_id using errcode = 'P0002', detail = 'no-such-project';
@@ -654,10 +680,10 @@ begin
     select * into v_old from public.board_items
      where project_id = p_project_id and external_id = p_change->>'externalId' for update;
     if not found then
-      if v_removed then return jsonb_build_object('queued', true); end if;
+      v_state := case when v_removed then 'cancelled' else p_change->>'state' end;
       insert into public.board_items (project_id, external_id, identifier, tree, title, state, parent_external_id, linear_updated_at, review_entries)
-      values (p_project_id, p_change->>'externalId', p_change->>'identifier', p_change->>'tree', p_change->>'title', p_change->>'state',
-              p_change->>'parentExternalId', v_stamp, case when p_change->>'state' = 'in_review' then 1 else 0 end)
+      values (p_project_id, p_change->>'externalId', p_change->>'identifier', p_change->>'tree', p_change->>'title', v_state,
+              p_change->>'parentExternalId', v_stamp, case when v_state = 'in_review' then 1 else 0 end)
       on conflict (project_id, external_id) do nothing;
       if found then return jsonb_build_object('queued', true); end if;
       select * into v_old from public.board_items
@@ -668,10 +694,17 @@ begin
          set state = 'cancelled', linear_updated_at = greatest(linear_updated_at, v_stamp), updated_at = clock_timestamp()
        where id = v_old.id returning * into v_new;
     elsif v_stamp > v_old.linear_updated_at then
+      v_state := p_change->>'state';
+      if v_state in ('backlog', 'todo') and (
+           exists (select 1 from public.pm_pulls l where l.requirement_id = v_old.id and l.voided_at is null)
+           or exists (select 1 from public.coord_dev_starts s join public.pm_pulls l on l.id = s.pull_id
+                       where s.item_id = v_old.id and l.voided_at is null)) then
+        v_state := v_old.state;
+      end if;
       update public.board_items
-         set identifier = p_change->>'identifier', title = p_change->>'title', state = p_change->>'state',
+         set identifier = p_change->>'identifier', title = p_change->>'title', state = v_state,
              parent_external_id = p_change->>'parentExternalId', linear_updated_at = v_stamp,
-             review_entries = review_entries + case when p_change->>'state' = 'in_review' and state <> 'in_review' then 1 else 0 end,
+             review_entries = review_entries + case when v_state = 'in_review' and state <> 'in_review' then 1 else 0 end,
              updated_at = clock_timestamp()
        where id = v_old.id returning * into v_new;
     else
@@ -708,11 +741,11 @@ as $$
     'items', coalesce((select jsonb_agg(jsonb_build_object(
         'item', i.identifier, 'tree', i.tree, 'title', i.title, 'state', i.state,
         'requirement', r.identifier,
-        'blocked_by', (select coalesce(jsonb_agg(x.identifier order by x.identifier), '[]'::jsonb)
+        'blocked_by', (select coalesce(jsonb_agg(coalesce(x.identifier, b.blocker_external_id) order by coalesce(x.identifier, b.blocker_external_id)), '[]'::jsonb)
                          from public.board_item_blockers b
-                         join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
+                         left join public.board_items x on x.project_id = b.project_id and x.external_id = b.blocker_external_id
                         where b.project_id = i.project_id and b.blocked_external_id = i.external_id and not b.removed
-                          and x.tree = i.tree and x.state <> 'done')
+                          and (x.id is null or (x.tree = i.tree and x.state <> 'done')))
       ) order by i.tree desc, i.created_at)
       from public.board_items i
       left join public.coord_dev_requirements(p_project_id) q on q.item_id = i.id
