@@ -7,8 +7,9 @@ const USAGE = 'usage: bun scripts/pilot-admin.ts "<organisation name>" <vet-evid
   + '  tops up the organisation\'s donation credit from ai4good, usable only as fuel inside ai4good\n'
   + '       bun scripts/pilot-admin.ts allocate "<organisation name>" "<project title>" <dollars>\n'
   + '  moves dollars from the donation credit into the project\'s credit; a leading - moves them back\n'
-  + '       bun scripts/pilot-admin.ts restore-file "<organisation name>" "<project title>" "<file name>"\n'
-  + '  puts a removed project file back in the project\'s file list and prints the file\'s audit trail';
+  + '       bun scripts/pilot-admin.ts restore-file "<organisation name>" "<project title>" "<file name or id>"\n'
+  + '  puts a removed project file back in the project\'s file list and prints the file\'s audit trail;\n'
+  + '  when several removed files share the name, it lists their ids, and one of them restores that file';
 
 function usage(): never {
   console.error(USAGE);
@@ -159,8 +160,12 @@ try {
     console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
   } else if (command.kind === 'restore-file') {
     const projectId = await projectIdOf(command.projectTitle);
-    const files = await sql`select id from public.discovery_files
-      where project_id = ${projectId}::uuid and name = ${command.fileName} and removed_at is not null`;
+    const byId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(command.fileName);
+    const files = byId
+      ? await sql`select id from public.discovery_files
+        where project_id = ${projectId}::uuid and id = ${command.fileName}::uuid and removed_at is not null`
+      : await sql`select id from public.discovery_files
+        where project_id = ${projectId}::uuid and name = ${command.fileName} and removed_at is not null`;
     if (files.length === 0) throw new Error(`no removed file of this project is named ${JSON.stringify(command.fileName)}`);
     if (files.length > 1) {
       const ids = files.map((row: { id: string }) => row.id).join(', ');

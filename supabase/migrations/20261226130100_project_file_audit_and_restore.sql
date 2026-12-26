@@ -125,4 +125,14 @@ $$;
 revoke execute on function public.restore_project_file(uuid, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.restore_project_file(uuid, uuid) to service_role;
 
+select public.append_audit_event('project_file_added', f.created_by, null, p.org_id, 'project file added',
+    jsonb_build_object('projectId', f.project_id, 'fileId', f.id, 'name', f.name), f.created_at)
+  from public.discovery_files f join public.projects p on p.id = f.project_id
+  order by f.created_at, f.id;
+select public.append_audit_event('project_file_removed', f.removed_by, null, p.org_id, 'project file removed',
+    jsonb_build_object('projectId', f.project_id, 'fileId', f.id, 'name', f.name), f.removed_at)
+  from public.discovery_files f join public.projects p on p.id = f.project_id
+  where f.removed_at is not null
+  order by f.removed_at, f.id;
+
 notify pgrst, 'reload schema';
