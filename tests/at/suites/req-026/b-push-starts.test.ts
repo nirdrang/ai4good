@@ -43,6 +43,8 @@ atTest('AT-026.29', 'under a push the coordinator pulls unblocked requirements a
       await p.move(form, 'completed');
       board = await p.board();
       expect(board.get(store.identifier), 'a dev item that becomes unblocked starts without a further request').toMatchObject({ state: 'in_progress', coord_thread_id: pull!.coord_thread_id });
+      await p.move(store, 'unstarted');
+      expect((await p.board()).get(store.identifier)?.state, 'the mirror follows a later Linear delivery that never learned of the start').toBe('todo');
 
       await p.move(signup, 'completed');
       board = await p.board();
@@ -53,9 +55,11 @@ atTest('AT-026.29', 'under a push the coordinator pulls unblocked requirements a
 
       const reports = await p.reports();
       const named = reports.flatMap((report) => report.actions.map((action) => `${action.action} ${action.item}`));
-      expect(named, 'the volunteer receives a report naming each board action').toEqual([
+      expect(named, 'the volunteer receives a report naming each board action, and a dev item starts once under its pull').toEqual([
         `pulled ${signup.identifier}`, `started ${form.identifier}`, `started ${store.identifier}`, `pulled ${reminders.identifier}`,
       ]);
+      const [{ unreported }] = await p.sql`select count(*)::int as unreported from public.coord_actions where project_id = ${p.projectId}::uuid and reported_at is null` as { unreported: number }[];
+      expect(unreported, 'every board action is reported').toBe(0);
       for (const report of reports) for (const action of report.actions) expect(report.body).toContain(action.item);
 
       const [again] = await p.sql`select public.coord_push_step(${p.projectId}::uuid) as actions` as { actions: unknown[] }[];

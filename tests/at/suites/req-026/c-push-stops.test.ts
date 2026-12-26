@@ -39,6 +39,13 @@ atTest('AT-026.30', 'the coordinator asks at a merge and keeps starting other wo
       const [{ count }] = await p.sql`select count(*)::int as count from public.open_asks where project_id = ${p.projectId}::uuid` as { count: number }[];
       expect(count, 'an answered merge ask is not asked again').toBe(1);
 
+      await p.move(form, 'started', 'In Progress');
+      await p.move(form, 'started', 'In Review');
+      const merges = async () => [...await p.sql`select status, answer from public.open_asks where project_id = ${p.projectId}::uuid and kind = 'merge' order by since` as { status: string; answer: string | null }[]];
+      expect(await merges(), 'the item entering review again raises a new merge ask').toEqual([
+        { status: 'answered', answer: 'Hold it' }, { status: 'open', answer: null },
+      ]);
+
       expect((await p.push('pause')).json).toMatchObject({ push: { state: 'paused' } });
       const menu = await p.issue('pm', 'Menu planner', 'unstarted');
       expect((await p.board()).get(menu.identifier)?.state, 'nothing new starts while the push is paused').toBe('todo');
@@ -49,12 +56,21 @@ atTest('AT-026.30', 'the coordinator asks at a merge and keeps starting other wo
       const [ended] = await p.sql`select state, ended_reason from public.coord_pushes where project_id = ${p.projectId}::uuid` as { state: string; ended_reason: string }[];
       expect(ended, 'the push ends when its volunteer is released').toEqual({ state: 'ended', ended_reason: 'volunteer_left' });
       expect((await p.pulls()).every((pull) => pull.voided_at !== null), 'the released volunteer holds no pull').toBe(true);
+      expect((await merges()).map((ask) => ask.status), 'the released volunteer no longer holds an open ask').toEqual(['answered', 'withdrawn']);
+      board = await p.board();
+      for (const item of [signup, store, rota, menu]) {
+        expect(board.get(item.identifier), `${item.identifier} returns to the backlog when its volunteer leaves`).toMatchObject({ state: 'backlog', coord_thread_id: null });
+      }
+      expect(board.get(form.identifier)?.state, 'work in review stays in review').toBe('in_review');
       await p.move(rota, 'backlog');
       const fresh = await p.issue('pm', 'Donor list', 'unstarted');
       board = await p.board();
       expect(board.get(rota.identifier)?.state, 'a returned requirement is not pulled again under the ended push').toBe('backlog');
       expect(board.get(fresh.identifier)?.state, 'nothing new starts after the push ended').toBe('todo');
       expect((await p.pulls()).filter((pull) => pull.voided_at === null), 'no pull is made after the push ended').toEqual([]);
+      expect((await p.reports()).flatMap((report) => report.actions.map((action) => `${action.action} ${action.item}`)), 'the returns are reported').toEqual(
+        expect.arrayContaining([signup, store, rota, menu].map((item) => `returned ${item.identifier}`)),
+      );
       const refused = await functionPost(stack, 'coordinator-push', { projectId: p.projectId, action: 'resume' }, p.volunteerBearer);
       expect(refused.status, 'the released volunteer cannot resume the push').toBe(403);
     } finally {
