@@ -19,7 +19,7 @@ async function post(settings: ResponsesSettings, request: DiscoveryModelRequest,
 }
 
 type ResponseItem = { type?: unknown; name?: unknown; arguments?: unknown };
-type ResponseBody = { model?: unknown; status?: unknown; usage?: { input_tokens?: unknown; output_tokens?: unknown }; output?: ResponseItem[] };
+type ResponseBody = { model?: unknown; status?: unknown; usage?: { input_tokens?: unknown; output_tokens?: unknown; input_tokens_details?: { cached_tokens?: unknown } }; output?: ResponseItem[] };
 
 const tokens = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -38,7 +38,10 @@ function answerFrom(body: ResponseBody, fallbackModel: string): DiscoveryModelAn
     text: '',
     stopReason: body.status === 'incomplete' ? 'max_tokens' : 'stop',
     model: typeof body.model === 'string' ? body.model : fallbackModel,
-    usage: { inputTokens: tokens(body.usage?.input_tokens), outputTokens: tokens(body.usage?.output_tokens) },
+    usage: {
+      inputTokens: tokens(body.usage?.input_tokens), outputTokens: tokens(body.usage?.output_tokens),
+      cachedInputTokens: tokens(body.usage?.input_tokens_details?.cached_tokens),
+    },
     toolUse: toolUse(body.output?.find((item) => item.type === 'function_call')),
   };
 }

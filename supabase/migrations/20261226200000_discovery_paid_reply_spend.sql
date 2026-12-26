@@ -4,17 +4,43 @@ returns integer language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.discovery_rate_version(text, timestamptz) from public, anon, authenticated, service_role;
 
-create function public.discovery_reply_cost_micros(p_model text, p_at timestamptz, p_input integer, p_output integer)
+create function public.discovery_reply_cost_micros(p_model text, p_at timestamptz, p_requests jsonb)
 returns bigint language plpgsql stable security definer set search_path = '' as $$
 declare
   v_version integer := public.discovery_rate_version(p_model, p_at);
-  v_card text := case when p_input <= 100000 then 'up-to-100k' else 'over-100k' end;
+  v_request jsonb;
+  v_input bigint;
+  v_cached bigint;
+  v_card text;
+  v_usd numeric := 0;
 begin
-  return ceil(p_input::numeric * public.prd_rate(p_model, v_version, v_card, 'input')
-    + p_output::numeric * public.prd_rate(p_model, v_version, v_card, 'output'))::bigint;
+  for v_request in select jsonb_array_elements(p_requests)
+  loop
+    v_input := (v_request->>'input')::bigint;
+    v_cached := (v_request->>'cached')::bigint;
+    v_card := case when v_input <= 100000 then 'up-to-100k' else 'over-100k' end;
+    v_usd := v_usd
+      + (v_input - v_cached) * public.prd_rate(p_model, v_version, v_card, 'input')
+      + v_cached * public.prd_rate(p_model, v_version, v_card, 'cache-read')
+      + (v_request->>'output')::bigint * public.prd_rate(p_model, v_version, v_card, 'output');
+  end loop;
+  return ceil(v_usd)::bigint;
 end;
 $$;
-revoke execute on function public.discovery_reply_cost_micros(text, timestamptz, integer, integer) from public, anon, authenticated, service_role;
+revoke execute on function public.discovery_reply_cost_micros(text, timestamptz, jsonb) from public, anon, authenticated, service_role;
+
+create function public.discovery_reply_requests_valid(p_requests jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select jsonb_typeof(p_requests) = 'array' and jsonb_array_length(p_requests) > 0 and not exists (
+    select 1 from jsonb_array_elements(p_requests) as r(v)
+     where jsonb_typeof(r.v) <> 'object'
+        or coalesce(r.v->>'input', '') !~ '^[0-9]{1,12}$'
+        or coalesce(r.v->>'cached', '') !~ '^[0-9]{1,12}$'
+        or coalesce(r.v->>'output', '') !~ '^[0-9]{1,12}$'
+        or (r.v->>'cached')::bigint > (r.v->>'input')::bigint
+  );
+$$;
+revoke execute on function public.discovery_reply_requests_valid(jsonb) from public, anon, authenticated, service_role;
 
 create or replace function public.discovery_turn_reserve(
   p_account_id uuid, p_organization_id uuid, p_project_id uuid, p_message text,
@@ -243,10 +269,12 @@ $$;
 revoke execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.discovery_turn_reserve(uuid, uuid, uuid, text, jsonb) to service_role;
 
-create or replace function public.discovery_turn_settle(
+drop function public.discovery_turn_settle(uuid, uuid, text, text, integer, integer, text, text, jsonb, jsonb);
+
+create function public.discovery_turn_settle(
   p_account_id uuid, p_turn_id uuid, p_outcome text, p_assistant_message text,
   p_input_tokens integer, p_output_tokens integer, p_stop_reason text, p_served_model text, p_elicitation jsonb,
-  p_decline jsonb default null
+  p_decline jsonb, p_requests jsonb
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_turn public.discovery_turns;
@@ -297,6 +325,7 @@ begin
      or p_output_tokens > v_turn.max_output_tokens
      or p_elicitation is null
      or (p_elicitation->>'replyContract') is distinct from 'true'
+     or not public.discovery_reply_requests_valid(p_requests)
      or jsonb_typeof(v_ui) is distinct from 'object' then
     return public.discovery_reply_fail(v_turn, 'invalid-request', 'the reply could not be saved');
   end if;
@@ -324,7 +353,7 @@ begin
     end if;
   end if;
   v_actual := case when v_turn.billing = 'fuel'
-    then public.discovery_reply_cost_micros(v_turn.request_settings->>'model', v_turn.opened_at, p_input_tokens, p_output_tokens)
+    then public.discovery_reply_cost_micros(v_turn.request_settings->>'model', v_turn.opened_at, p_requests)
     else 0 end;
   v_charged := case when v_turn.billing = 'free' then 1 else 0 end;
   update public.discovery_turns set status = 'settled', assistant_message = p_assistant_message, assistant_ui = v_ui, elicitation = p_elicitation->'source',
@@ -348,6 +377,6 @@ begin
 end;
 $$;
 
-revoke execute on function public.discovery_turn_settle(uuid, uuid, text, text, integer, integer, text, text, jsonb, jsonb)
+revoke execute on function public.discovery_turn_settle(uuid, uuid, text, text, integer, integer, text, text, jsonb, jsonb, jsonb)
   from public, anon, authenticated, service_role;
-grant execute on function public.discovery_turn_settle(uuid, uuid, text, text, integer, integer, text, text, jsonb, jsonb) to service_role;
+grant execute on function public.discovery_turn_settle(uuid, uuid, text, text, integer, integer, text, text, jsonb, jsonb, jsonb) to service_role;

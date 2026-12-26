@@ -143,8 +143,12 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
 });
 
 const PRICED_MODEL = 'gpt-6-luna';
-const REPLY_USAGE = { input: 12_345, output: 800 };
-const REPLY_COST = 1_635;
+const REPLY_REQUESTS = [
+  { input: 60_000, cached: 0, output: 3_000 },
+  { input: 60_000, cached: 50_000, output: 4_000 },
+  { input: 12_345, cached: 0, output: 1 },
+];
+const REPLY_COST = 12_235;
 
 atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and lowers its project credit by that amount', { timeoutMs: { integration: 120_000 } }, {
   loop: async () => { throw new AtPending('AT-007.46', 'sut-missing', 'The loop tier has no database to hold the fuel ledger.'); },
@@ -178,10 +182,11 @@ atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and 
       expect(await projectCredit(), 'an open paid reply does not spend credit yet').toBe(MOVE);
 
       await sql`select public.discovery_turn_settle(${seed.ngo.accountId}::uuid, ${turn.id}::uuid, 'completed', 'Which funder deadline comes first?',
-        ${REPLY_USAGE.input}::integer, ${REPLY_USAGE.output}::integer, 'end_turn', ${PRICED_MODEL},
-        ${JSON.stringify({ replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: 'Which funder deadline comes first?' }] }, document: null })}::text::jsonb, null)`;
+        132345, 4096, 'end_turn', ${PRICED_MODEL},
+        ${JSON.stringify({ replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: 'Which funder deadline comes first?' }] }, document: null })}::text::jsonb, null,
+        ${JSON.stringify(REPLY_REQUESTS)}::text::jsonb)`;
       const [settled] = await sql`select status, actual_micros::text as actual from public.discovery_turns where id = ${turn.id}::uuid` as { status: string; actual: string }[];
-      expect(settled, 'the paid reply settles at its usage priced with the model rates').toEqual({ status: 'settled', actual: String(REPLY_COST) });
+      expect(settled, 'each model request of the paid reply is priced on its own rate card, cached input at the cache rate, all output counted').toEqual({ status: 'settled', actual: String(REPLY_COST) });
       const spends = await sql`select amount_micros::text as amount from public.fuel_ledger_entries where turn_id = ${turn.id}::uuid and kind = 'reply_spend'` as { amount: string }[];
       expect(spends.map((row) => row.amount), 'the ledger holds one spend for the reply').toEqual([String(-REPLY_COST)]);
       expect(await projectCredit(), 'the project credit falls by the reply cost').toBe(MOVE - REPLY_COST);

@@ -116,7 +116,8 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
           ${input.outcome}::text, ${input.reply ?? ''}::text, ${input.usage?.inputTokens ?? null}::integer,
           ${input.usage?.outputTokens ?? null}::integer, 'end_turn', ${DISCOVERY_REQUEST_SETTINGS.model}::text,
           ${JSON.stringify({ replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: input.reply ?? '' }] }, document: null })}::text::jsonb,
-          ${decline === null ? null : JSON.stringify(decline.value)}::text::jsonb) as value` as { value: unknown }[];
+          ${decline === null ? null : JSON.stringify(decline.value)}::text::jsonb,
+          ${input.usage ? JSON.stringify([{ input: input.usage.inputTokens, cached: 0, output: input.usage.outputTokens }]) : null}::text::jsonb) as value` as { value: unknown }[];
         return { ok: true, ...renderDiscoveryMessage(decoded(result[0].value)) };
       } catch (error) { return sqlRefusal(error); }
     },

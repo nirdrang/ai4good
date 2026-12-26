@@ -311,6 +311,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
         p_input_tokens: input.usage?.inputTokens ?? null, p_output_tokens: input.usage?.outputTokens ?? null,
         p_stop_reason: 'end_turn', p_served_model: DISCOVERY_REQUEST_SETTINGS.model, p_elicitation: { replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: input.reply ?? '' }] }, document: null, baseRevision: row?.base_revision ?? null },
         p_decline: declineArgs(input.decline),
+        p_requests: input.usage ? [{ input: input.usage.inputTokens, cached: 0, output: input.usage.outputTokens }] : null,
       });
     },
     backdateOpenTurnAsOperator: async (id, openedAt) => {
