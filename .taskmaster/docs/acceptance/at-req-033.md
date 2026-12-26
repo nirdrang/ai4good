@@ -10,9 +10,9 @@ Source: requirements/req-033.md (prd-mvp.md REQ-033, incl. d37 NGO-only). Depend
 - **AT-033.02 (P0)** — Given EVERY pre-`in_progress` lifecycle state (parameterized sweep), including a FUNDED project still before kickoff (positive credit in `discovery`/`matched_pending_fuel`) AND an unfunded project that reached `cancelled` (two named fixtures), When the NGO loads the page, Then no assistant exists in ANY of them — funding alone never activates the assistant; and SEPARATELY, in the states where Discovery actually exists (post-intake), Then Discovery is the only NGO↔AI chat surface there. [cx] [cx r2: sweep asserts assistant ABSENCE only (Discovery does not exist in every pre-state, e.g. draft); Discovery-only scoped to post-intake states; unfunded-cancelled fixture added]
 - **AT-033.03 (P0)** — Given the availability interval (resolved d78 T5: first kickoff → terminal state), When probed across states, Then the assistant is PRESENT from the first `in_progress` entry, still PRESENT during a post-kickoff nonterminal window (release → re-opened rematch fixture), and the bot interface is ABSENT at `completed` and at `cancelled` while the project's static task and activity surfaces remain. [Resolved — d78 T5, codex-amended, editorial: a completed project has no funded metering path (REQ-006/012 credit release + key termination + workspace archival), and the interval form — not in_progress-only — keeps the assistant through funded rematch windows.]
 
-## B. Metering (credit, no free credits)
+## B. Metering (project credit, no free credits)
 
-- **AT-033.04 (P0)** — Given an assistant turn, When it completes, Then the project's credit reflects the consumption [cross: REQ-006 provider truth], the per-turn cost is shown on the surface, remaining credit is visible, and the NGO's free-credit balance is UNCHANGED — the assistant never draws credits. (The NGO-assistant category row is REQ-034's obligation — non-gating here.) [cx r2: the category-row assertion was a REQ-034 behavior, moved out of this test's pass condition] [cross: AT-034.10]
+- **AT-033.04 (P0)** — Given an assistant turn, When it completes, Then the project's credit reflects the consumption [cross: REQ-006 provider truth], the per-turn cost is shown on the surface, remaining credit is visible, and the NGO's free-credit balance is UNCHANGED — the assistant never draws free credits. (The NGO-assistant category row is REQ-034's obligation — non-gating here.) [cx r2: the category-row assertion was a REQ-034 behavior, moved out of this test's pass condition] [cross: AT-034.10]
 - **AT-033.05 (P0)** — Given the project's credit at zero, When the NGO sends a billable request, Then it is not accepted and a top-up path is offered; after a top-up lands, the same request is accepted — stop-and-offer, not silent failure. [cross: AT-006 owns top-up mechanics]
 
 ## C. Read-only ceiling
@@ -33,7 +33,7 @@ Source: requirements/req-033.md (prd-mvp.md REQ-033, incl. d37 NGO-only). Depend
 | NGO-only visibility (volunteer/visitor/public/ADMIN never see it) | 01 [cx r2] |
 | Assistant ABSENT in every pre-in_progress state (funded-pre-kickoff + unfunded-cancelled fixtures); Discovery-only where Discovery exists | 02 [cx r2] |
 | Availability interval: first kickoff → terminal (present through rematch; bot ends at completed/cancelled, static surfaces remain) | 03 [d78] |
-| Credit-metered, per-turn cost + remaining credit shown, no credits (category row → AT-034.10, non-gating) | 04 [cx r2] |
+| Project-credit-metered, per-turn cost + remaining credit shown, no free credits (category row → AT-034.10, non-gating) | 04 [cx r2] |
 | Zero credit → stop accepting billable + offer top-up | 05 |
 | Strictly read-only (status/blockers/scope/money mutation impossible) | 06 |
 | The four promised reads with pinned oracles (task fact, cause + awaited action, min-N events + no fabrication, runway formula + tolerance) | 07 [cx r2] |

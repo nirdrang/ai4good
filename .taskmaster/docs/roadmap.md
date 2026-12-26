@@ -65,7 +65,7 @@ A distinct `suspended` account state arrives with the v1.5 suspension machinery 
 ### RM-15: Lovable-only / Claude-Code-only kickoff modes
 **Source:** REQ-004
 **Trigger/Gate:** v1.5 — Lovable-only-suitable projects appear at meaningful volume
-v1 always emits the split workflow (all matched v1 projects require an Anthropic credit kickoff). Lovable-only and Claude-Code-only kickoff modes, and a kickoff path without Anthropic credit, are reserved post-v1.
+v1 always emits the split workflow (all matched v1 projects require a kickoff funded with project credit for Anthropic). Lovable-only and Claude-Code-only kickoff modes, and a kickoff path without project credit for Anthropic, are reserved post-v1.
 
 ### RM-17: Project pause/resume (`paused` lifecycle state)
 **Source:** REQ-005.5 (decision-17); REQ-027

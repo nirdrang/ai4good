@@ -429,7 +429,7 @@ Lovable is the deliverable vehicle and the NGO's durable maintenance home: after
 - [ ] The NGO invites both the volunteer and ai4good's read-only monitoring account at kickoff; both memberships are validated before the volunteer starts.
 - [ ] At completion the NGO removes both the volunteer and ai4good's read-only monitoring account (no MCP member-management path exists); the platform prompts and confirms.
 
-**Non-goals (v1):** no Lovable subscriptions bought for NGOs; no per-task metering or attribution of Lovable credit consumption (only workspace-level status is read); Lovable cost is never debited from credit; no credit reselling (→ RM-28); credit visibility is read-only via ai4good's monitoring account — ai4good has no Lovable billing control (no charging, no plan changes).
+**Non-goals (v1):** no Lovable subscriptions bought for NGOs; no per-task metering or attribution of Lovable credit consumption (only workspace-level status is read); Lovable cost is never debited from project credit; no Lovable credit reselling (→ RM-28); Lovable credit visibility is read-only via ai4good's monitoring account — ai4good has no Lovable billing control (no charging, no plan changes).
 
 ---
 
@@ -748,7 +748,7 @@ Delivery defaults: email for critical events (money, deadlines, blockers, comple
 12. **Platform skim on tips** — tips (post-MVP → RM-11) flow NGO→volunteer with a 0% cut.
 13. **Paid-only Discovery in the pilot** — the enrolled project uses 10 free turns per UTC day first, or 30 when its NGO is vetted. The initial cohort admits at most 20 NGOs with one sponsored project each. After the daily cap, paid credit permits continuation. Daily reset restores free-first routing without rollover. Vetting raises the daily grant from 10 to 30; funding does not increase it (REQ-002/004/006).
 13a. **Paid "Discovery wallet"** — out for v1 and v1.5; the post-allowance path is a regular project-credit purchase (single-pot).
-14. **ai4good-funded Lovable infrastructure** — the NGO owns and pays for its Lovable workspace, never billed against credit; the platform reads the workspace-level credit status through its monitoring account (REQ-021) and never meters or caps Lovable usage — the only spend bound is the NGO-set credit cap, native to Lovable.
+14. **ai4good-funded Lovable infrastructure** — the NGO owns and pays for its Lovable workspace, never billed against project credit; the platform reads the workspace-level Lovable credit status through its monitoring account (REQ-021) and never meters or caps Lovable usage — the only spend bound is the NGO-set credit cap, native to Lovable.
 15. **Multi-tool credit metering** — credit covers Anthropic (Claude Code) only; other tools are NGO-direct or volunteer-personal unless they ship metering-compatible APIs.
 16. **Lovable credit reselling through ai4good** — NGOs buy from Lovable directly; a deep-linked "top up" route only (→ RM-28).
 17. **Service-level agreements / completion guarantees** — none: ghosting, credit burn without a deliverable, and infeasible scopes are all possible; the platform bounds financial risk (per-project credit caps) and surfaces stalls but never underwrites.

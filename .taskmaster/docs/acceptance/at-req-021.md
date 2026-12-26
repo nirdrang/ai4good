@@ -36,8 +36,8 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 
 ## E. Two purses
 
-- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are credit-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero project credit. A direct Claude Code backend task moves project credit with zero Lovable credits. The purses never cross — but orchestration itself is never credit-free. [cx: corrected — the original demanded ZERO credit on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: RM-66/034]
-- **AT-021.17 (P0)** — Given the money ledger after Lovable activity, When scanned, Then no Lovable cost appears in any credit/ledger row — Lovable cost is never debited from credit; asserted fully locally. [cx: wrong REQ-006.25 delegation dropped — that test proves row completeness, not Lovable exclusion]
+- **AT-021.16 (P0)** — Given an orchestrated Lovable UI edit driven from Claude Code, When it completes, Then the Lovable ACTION decrements Lovable credits while the Claude Code requests that orchestrated it are project-credit-metered as normal volunteer requests — separate accounting on both meters; and Given an in-browser (non-orchestrated) Lovable edit, Then it moves Lovable credits with zero project credit. A direct Claude Code backend task moves project credit with zero Lovable credits. The purses never cross — but orchestration itself never runs without project credit. [cx: corrected — the original demanded ZERO project credit on an orchestrated edit, contradicting every-volunteer-request-is-metered] [cross: RM-66/034]
+- **AT-021.17 (P0)** — Given the money ledger after Lovable activity, When scanned, Then no Lovable cost appears in any project credit/ledger row — Lovable cost is never debited from project credit; asserted fully locally. [cx: wrong REQ-006.25 delegation dropped — that test proves row completeness, not Lovable exclusion]
 
 ## F. Orchestration posture
 
@@ -86,7 +86,7 @@ Source: requirements/req-021.md (prd-mvp.md REQ-021). Dependencies: REQ-004, REQ
 | Connector added by NGO owner | 12 |
 | AC6: build-only role; billing never accessible; native credit cap (only bound) | 13, 14 |
 | Monitoring account read-only (observe-only, no billing/admin) | 15 |
-| Two purses: Lovable action→credits, orchestrating Claude Code requests→credit (never credit-free), in-browser→credits only; Lovable never debited from credit | 16, 17 |
+| Two purses: Lovable action→credits, orchestrating Claude Code requests→project credit (always metered), in-browser→Lovable credits only; Lovable never debited from project credit | 16, 17 |
 | Claude Code handles backend/logic/tests/docs (credit + commits); scope enforcement → RM-66 | 33 [cx] |
 | Orchestrated calls bill NGO workspace, audit-logged, attributed; own account | 18 |
 | Degradation path (in-browser, same repo, never dead) | 19 |

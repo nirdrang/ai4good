@@ -188,7 +188,7 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
    ranked (d69):** a top-up clears only the out-of-credit stop — a chargeback/enforcement stop
    renders its own distinct blocked state that a top-up never clears.
 3. **Lovable credit chip** — the second purse. Every funding surface shows **both meters
-   distinctly** (credit = Anthropic build compute vs Lovable credits = NGO-paid app layer,
+   distinctly** (project credit = Anthropic build compute vs Lovable credits = NGO-paid app layer,
    REQ-010/021); they are never conflated, never summed. States: setup-pending → connected →
    low → exhausted (with a direct route to Lovable top-up).
 4. **Discovery usage gauge** — show only the current gate gauge, daily free turns left of the grant, paid USD, and the next reply mode.
@@ -390,7 +390,7 @@ lifecycle badges.
   and its **empty/error** condition.
 - Keep NGO screens (Batches 2–3) noticeably calmer and more guided than volunteer (Batch 4)
   and admin (Batch 6) screens.
-- **Units discipline:** credit and ledgers in dollars-and-cents; Discovery credits unitless
+- **Units discipline:** project credit and ledgers in dollars-and-cents; free Discovery credits unitless
   (never $); burn-per-requirement in tokens. Never mix units in one figure.
 - Acknowledgment modals are legally load-bearing: full text visible (not behind a link),
   checkbox-gated, distinct per variant, and never pre-checked.
