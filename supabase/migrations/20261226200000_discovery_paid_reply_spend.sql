@@ -10,10 +10,6 @@ declare
   v_version integer := public.discovery_rate_version(p_model, p_at);
   v_card text := case when p_input <= 100000 then 'up-to-100k' else 'over-100k' end;
 begin
-  if v_version is null then
-    raise exception 'no rate is in effect for %, so the paid reply cannot be priced', p_model
-      using errcode = '22023', detail = 'invalid-request';
-  end if;
   return ceil(p_input::numeric * public.prd_rate(p_model, v_version, v_card, 'input')
     + p_output::numeric * public.prd_rate(p_model, v_version, v_card, 'output'))::bigint;
 end;
