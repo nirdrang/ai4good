@@ -1,20 +1,47 @@
-import { lineOf, productFiles, type SourceFile } from '../req-002/_source-scan.ts';
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { readLocalConfig } from '../../harness/local-stack.ts';
+import { lineOf, posix, productFiles, REPO_ROOT, type SourceFile } from '../req-002/_source-scan.ts';
+
+const QUOTE = `['"\`]`;
+const specifier = (names: string) => new RegExp(`${QUOTE}(?:npm:)?(?:${names})(?:@[^'"\`]*)?(?:/[^'"\`]*)?${QUOTE}`, 'gi');
 
 const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
-  { what: 'an antivirus engine (ClamAV)', pattern: /\bclam(?:av|d|scan)\b/gi },
-  { what: 'an antivirus service (VirusTotal)', pattern: /\bvirus-?total\b/gi },
-  { what: 'a malware or antivirus check', pattern: /\bmalware\b|\banti-?virus\b/gi },
+  { what: 'an antivirus engine package (ClamAV)', pattern: specifier('clamscan|clamdjs|clamav\\.js|node-clam|clamd-client') },
+  { what: 'an antivirus engine call (ClamAV)', pattern: /\/\/clam(?:av|d)\b|\bNodeClam\b|\bclamd\.\w+\(/gi },
+  { what: 'an antivirus service (VirusTotal)', pattern: /\bvirustotal\.com\b/gi },
+  { what: 'an antivirus service package (VirusTotal)', pattern: specifier('virustotal[\\w.-]*') },
   { what: 'a content moderation endpoint', pattern: /\/moderations\b|\bmoderations\.create\b/gi },
   { what: 'a content moderation model', pattern: /\bomni-moderation\b|\btext-moderation-/gi },
-  { what: 'a PII scanner (Presidio)', pattern: /\bpresidio\b/gi },
+  { what: 'a PII scanner (Presidio)', pattern: /\bpresidio-(?:analyzer|anonymizer|image-redactor)\b/gi },
   { what: 'a DLP scanner (Google DLP)', pattern: /\bdlp\.googleapis\.com\b|@google-cloud\/dlp\b/gi },
   { what: 'a PII scanner (AWS Comprehend)', pattern: /\bclient-comprehend\b|\bcomprehend\.[a-z0-9-]+\.amazonaws\.com\b|\bDetectPiiEntities\b/gi },
-  { what: 'an image scanner (AWS Rekognition)', pattern: /\brekognition\b/gi },
+  { what: 'an image scanner (AWS Rekognition)', pattern: /\bclient-rekognition\b|\brekognition\.[a-z0-9-]+\.amazonaws\.com\b|\bRekognitionClient\b|\bDetectModerationLabels\b/gi },
   { what: 'a DLP scanner (AWS Macie)', pattern: /\bclient-macie2?\b|\bmacie2?\.[a-z0-9-]+\.amazonaws\.com\b/gi },
   { what: 'a scheduled job (pg_cron)', pattern: /\bpg_cron\b|\bcron\.schedule\b/gi },
   { what: 'a job queue (pgmq)', pattern: /\bpgmq\b/gi },
   { what: 'an asynchronous database call (pg_net)', pattern: /\bpg_net\b|\bnet\.http_(?:post|get|delete)\b/gi },
 ];
+
+const SCRIPT_ROOTS = ['supabase/functions', 'src'] as const;
+const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx'];
+
+export function scriptFiles(root: string = REPO_ROOT): SourceFile[] {
+  const found: SourceFile[] = [];
+  const walk = (dir: string, relative: string): void => {
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules') continue;
+      const full = join(dir, name);
+      const rel = posix(`${relative}${name}`);
+      if (statSync(full).isDirectory()) walk(full, `${rel}/`);
+      else if (SCRIPT_EXTENSIONS.some((extension) => name.endsWith(extension))) found.push({ path: rel, text: readFileSync(full, 'utf8') });
+    }
+  };
+  for (const scriptRoot of SCRIPT_ROOTS) walk(join(root, scriptRoot), `${scriptRoot}/`);
+  return found;
+}
 
 export function scanUploadScanning(files: readonly SourceFile[]): string[] {
   if (files.length === 0) throw new Error('scanUploadScanning found no product source. Refusing to report an absence.');
@@ -33,5 +60,31 @@ export function scanUploadScanning(files: readonly SourceFile[]): string[] {
 }
 
 export function uploadScanProblems(): string[] {
-  return scanUploadScanning(productFiles('AT-032.07'));
+  return scanUploadScanning([...productFiles('AT-032.07'), ...scriptFiles()]);
+}
+
+export type GatewayRequest = { method: string; path: string; status: number; agent: string };
+
+const ACCESS_LINE = /^\S+ \S+ \S+ \[[^\]]+\] "(\S+) (\S+) [^"]*" (\d{3}) \S+ "[^"]*" "([^"]*)"/;
+
+export function parseGatewayLog(text: string): GatewayRequest[] {
+  const requests: GatewayRequest[] = [];
+  for (const line of text.split('\n')) {
+    const match = ACCESS_LINE.exec(line);
+    if (match) requests.push({ method: match[1]!, path: match[2]!, status: Number(match[3]), agent: match[4]! });
+  }
+  return requests;
+}
+
+export function edgeFunctionCalls(requests: readonly GatewayRequest[]): string[] {
+  return requests
+    .filter((request) => request.agent.includes('SupabaseEdgeRuntime') && request.path.startsWith('/functions/v1/'))
+    .map((request) => `${request.method} ${request.path}`);
+}
+
+export function gatewayRequestsSince(since: Date): GatewayRequest[] {
+  const container = `supabase_kong_${readLocalConfig().projectId}`;
+  const read = spawnSync('docker', ['logs', '--since', since.toISOString(), container], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (read.status !== 0) throw new Error(`docker logs ${container} exited ${read.status}: ${read.error?.message ?? read.stderr}`);
+  return parseGatewayLog(read.stdout);
 }
