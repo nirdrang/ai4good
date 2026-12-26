@@ -89,18 +89,16 @@ function SignInPage() {
       if (leaving.current) return;
       leaving.current = true;
       setFinished(justFinished);
-      if (returnTo !== null && account.type !== "ngo") return router.history.replace(returnTo);
+      if (returnTo !== null)
+        return account.type === "ngo"
+          ? void navigate({ to: "/home", search: { return: returnTo }, replace: true })
+          : router.history.replace(returnTo);
       if (account.type === "volunteer" && !justFinished)
         return void navigate({ to: "/volunteer", replace: opts.replace });
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
-      if (returnTo !== null && organizationId === null) return router.history.replace(returnTo);
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
-      void navigate({
-        to: "/home",
-        search: returnTo === null ? {} : { return: returnTo },
-        replace: returnTo !== null || opts.replace,
-      });
+      void navigate({ to: "/home", replace: opts.replace });
     },
     [port, go, navigate, router, returnTo],
   );
