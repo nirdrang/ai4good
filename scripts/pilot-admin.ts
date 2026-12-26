@@ -6,7 +6,9 @@ const USAGE = 'usage: bun scripts/pilot-admin.ts "<organisation name>" <vet-evid
   + '       bun scripts/pilot-admin.ts credit "<organisation name>" <dollars> "<reason>"\n'
   + '  tops up the organisation\'s donation credit from ai4good, usable only as fuel inside ai4good\n'
   + '       bun scripts/pilot-admin.ts allocate "<organisation name>" "<project title>" <dollars>\n'
-  + '  moves dollars from the donation credit into the project\'s credit; a leading - moves them back';
+  + '  moves dollars from the donation credit into the project\'s credit; a leading - moves them back\n'
+  + '       bun scripts/pilot-admin.ts restore-file "<organisation name>" "<project title>" "<file name>"\n'
+  + '  puts a removed project file back in the project\'s file list and prints the file\'s audit trail';
 
 function usage(): never {
   console.error(USAGE);
@@ -16,7 +18,8 @@ function usage(): never {
 type Command =
   | { kind: 'vet'; organizationName: string; evidencePath: string }
   | { kind: 'credit'; organizationName: string; amountMicros: bigint; reason: string }
-  | { kind: 'allocate'; organizationName: string; projectTitle: string; amountMicros: bigint };
+  | { kind: 'allocate'; organizationName: string; projectTitle: string; amountMicros: bigint }
+  | { kind: 'restore-file'; organizationName: string; projectTitle: string; fileName: string };
 
 function dollarsToMicros(text: string, signed = false): bigint | null {
   const match = (signed ? /^(-?)(\d+)(?:\.(\d{1,2}))?$/ : /^()(\d+)(?:\.(\d{1,2}))?$/).exec(text);
@@ -51,6 +54,10 @@ function parseCommand(args: string[]): Command {
       usage();
     }
     return { kind: 'allocate', organizationName: args[1], projectTitle: args[2], amountMicros };
+  }
+  if (args[0] === 'restore-file' && args.length !== 2) {
+    if (args.length !== 4 || !args[1].trim() || !args[2].trim() || !args[3].trim()) usage();
+    return { kind: 'restore-file', organizationName: args[1], projectTitle: args[2], fileName: args[3] };
   }
   if (args.length !== 2 || !args[0].trim() || !args[1].trim()) usage();
   return { kind: 'vet', organizationName: args[0], evidencePath: args[1] };
@@ -120,6 +127,18 @@ try {
   console.log(`admin: ${email} (account ${accountId})`);
   console.log(`organisation: ${organizationId}`);
 
+  async function projectIdOf(projectTitle: string): Promise<string> {
+    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${projectTitle} and deleted_at is null`;
+    if (projects.length === 0) throw new Error(`no project of this organisation is titled ${JSON.stringify(projectTitle)}`);
+    if (projects.length > 1) {
+      const ids = projects.map((row: { id: string }) => row.id).join(', ');
+      throw new Error(`${projects.length} projects of this organisation are titled ${JSON.stringify(projectTitle)}: ${ids}`);
+    }
+    const projectId = String(projects[0].id);
+    console.log(`project: ${projectId}`);
+    return projectId;
+  }
+
   if (command.kind === 'credit') {
     const [row] = await sql`select public.grant_platform_credit(
       ${accountId}::uuid, ${organizationId}::uuid, ${command.amountMicros.toString()}::bigint, ${command.reason}
@@ -129,14 +148,7 @@ try {
     console.log(`credit granted: ${microsToDollars(command.amountMicros)}`);
     console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
   } else if (command.kind === 'allocate') {
-    const projects = await sql`select id from public.projects where org_id = ${organizationId}::uuid and name = ${command.projectTitle} and deleted_at is null`;
-    if (projects.length === 0) throw new Error(`no project of this organisation is titled ${JSON.stringify(command.projectTitle)}`);
-    if (projects.length > 1) {
-      const ids = projects.map((row: { id: string }) => row.id).join(', ');
-      throw new Error(`${projects.length} projects of this organisation are titled ${JSON.stringify(command.projectTitle)}: ${ids}`);
-    }
-    const projectId = String(projects[0].id);
-    console.log(`project: ${projectId}`);
+    const projectId = await projectIdOf(command.projectTitle);
     const [row] = await sql`select public.allocate_project_credit(
       ${accountId}::uuid, ${projectId}::uuid, ${command.amountMicros.toString()}::bigint
     ) as result`;
@@ -145,6 +157,25 @@ try {
     console.log(`moved: ${microsToDollars(command.amountMicros)}`);
     console.log(`project credit now: ${microsToDollars(BigInt(String(result.project_credit_micros)))}`);
     console.log(`donation credit now: ${microsToDollars(BigInt(String(result.donation_credit_micros)))}`);
+  } else if (command.kind === 'restore-file') {
+    const projectId = await projectIdOf(command.projectTitle);
+    const files = await sql`select id from public.discovery_files
+      where project_id = ${projectId}::uuid and name = ${command.fileName} and removed_at is not null`;
+    if (files.length === 0) throw new Error(`no removed file of this project is named ${JSON.stringify(command.fileName)}`);
+    if (files.length > 1) {
+      const ids = files.map((row: { id: string }) => row.id).join(', ');
+      throw new Error(`${files.length} removed files of this project are named ${JSON.stringify(command.fileName)}: ${ids}`);
+    }
+    const fileId = String(files[0].id);
+    console.log(`file: ${fileId}`);
+    await sql`select public.restore_project_file(${accountId}::uuid, ${fileId}::uuid)`;
+    console.log('restored');
+    const trail = await sql`select event_kind::text as kind, actor_label, occurred_at from public.audit_events
+      where detail->>'fileId' = ${fileId} and event_kind::text like 'project_file_%' order by occurred_at, id`;
+    console.log('audit trail:');
+    for (const event of trail as { kind: string; actor_label: string; occurred_at: Date }[]) {
+      console.log(`  ${event.occurred_at.toISOString()} ${event.kind} by ${event.actor_label}`);
+    }
   } else {
     const [standing] = await sql`select vetted from public.org_vetting where org_id = ${organizationId}::uuid`;
     if (standing?.vetted === true) {
