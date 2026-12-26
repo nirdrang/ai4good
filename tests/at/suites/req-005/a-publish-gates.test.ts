@@ -1,4 +1,6 @@
 import { expect } from 'vitest';
+import { ngoOnlyActionAllowed } from '../../../../supabase/functions/_shared/accounts.ts';
+import { orgAdminActionAllowed } from '../../../../supabase/functions/_shared/memberships.ts';
 import { BRIEF_REASONS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import type { AtHarness } from '../../harness/contracts.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
@@ -50,7 +52,13 @@ async function projectState(sut: DiscoverySut, ngo: NgoActor, projectId: string)
     revision: read.value.brief?.revision ?? null,
     published: read.value.published?.revision ?? null,
     stage: need.ok ? need.value.need.stage : need.answer.status,
+    funding: await sut.projectFundingAsOperator(projectId),
   };
+}
+
+function refusalReason(decision: { ok: true } | { ok: false; reason: string }): string {
+  if (decision.ok) throw new Error('expected a refusal');
+  return decision.reason;
 }
 
 function publish(sut: DiscoverySut, session: NgoActor['session'] | null, organizationId: string, projectId: string, revision: number) {
@@ -100,10 +108,12 @@ atTest('AT-005.20', 'only the owning NGO publishes', {
       volunteer: await publish(discovery, volunteer, owner.organizationId, projectId, revision),
       visitor: await publish(discovery, null, owner.organizationId, projectId, revision),
     };
-    expect(attempts.otherNgoNamingTheOwner).toMatchObject({ ok: false, status: 403 });
-    expect(attempts.otherNgoNamingItself).toMatchObject({ ok: false, status: 409 });
-    expect(attempts.volunteer).toMatchObject({ ok: false, status: 403 });
-    expect(attempts.visitor).toMatchObject({ ok: false, status: 401 });
+    expect(attempts).toEqual({
+      otherNgoNamingTheOwner: { ok: false, status: 403, kind: 'not-a-member', reason: refusalReason(orgAdminActionAllowed(null)) },
+      otherNgoNamingItself: { ok: false, status: 409, kind: 'invalid-request', reason: 'Discovery has no brief yet.' },
+      volunteer: { ok: false, status: 403, kind: 'not-an-ngo-account', reason: refusalReason(ngoOnlyActionAllowed('volunteer')) },
+      visitor: { ok: false, status: 401, kind: 'unauthenticated', reason: 'authenticate before calling discovery-brief' },
+    });
     expect(await projectState(discovery, owner, projectId), 'no refused attempt changes the project').toEqual(before);
 
     expect(await publish(discovery, owner.session, owner.organizationId, projectId, revision), 'the owner can publish the same project')
@@ -120,10 +130,13 @@ atTest('AT-005.08', 'publishing needs no credit deposit', {
     const projectId = await confirmedProject(discovery, h, ngo);
     expect((await discovery.projectFundingAsOperator(projectId)).fuelMicros, 'the project holds no credit').toBe(0);
     const before = await projectState(discovery, ngo, projectId);
+    const allowanceBefore = await discovery.readAllowance(ngo.session, ngo.organizationId);
+    expect(allowanceBefore.ok, 'the owner can read the daily allowance').toBe(true);
 
     expect(await publish(discovery, ngo.session, ngo.organizationId, projectId, before.revision!))
       .toMatchObject({ ok: true, published: { revision: before.revision } });
     expect(await projectState(discovery, ngo, projectId)).toEqual({ ...before, published: before.revision });
     expect((await discovery.projectFundingAsOperator(projectId)).fuelMicros, 'publishing takes no credit').toBe(0);
+    expect(await discovery.readAllowance(ngo.session, ngo.organizationId), 'publishing spends none of the daily allowance').toEqual(allowanceBefore);
   },
 });

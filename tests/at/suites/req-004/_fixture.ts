@@ -26,6 +26,7 @@ export const VETTING_EVIDENCE = {
 } as const;
 const SEND_SPEC = { name: 'discovery-message', target: organizationIdField, decide: decideDiscoveryMessage } as const;
 const SWITCH_SPEC = { name: 'set-organization-discovery', target: organizationIdField, decide: decideOrganizationDiscovery } as const;
+const BRIEF_SPEC = { name: 'discovery-brief', target: organizationIdField, decide: decideDiscoveryBrief } as const;
 export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>[0] & { vendors: { anthropic: AnthropicMessagesPort } }) {
   const inner = createNeedsAdapter(opts);
   const needs = inner.sut.needs;
@@ -33,10 +34,10 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   const accounts = inner.accounts;
   const actors = new Map<string, { session: Session; organizationId: string | null; role: 'admin' | 'member'; type: 'ngo' | 'volunteer' | 'platform_admin'; emailVerified: boolean }>();
   const turns = new Map<string, DiscoveryTurnSqlRow[]>();
-  const confirmations = new Map<string, Confirmation>();
+  const confirmations = new Map<string, Map<number, Confirmation>>();
   const briefs = new Map<string, BriefVersion>();
   const history = new Map<string, Map<number, BriefDocument>>();
-  const publications = new Map<string, string>();
+  const publications = new Map<string, Map<number, string>>();
   const keepBrief = (projectId: string, version: BriefVersion) => {
     briefs.set(projectId, version);
     history.set(projectId, (history.get(projectId) ?? new Map()).set(version.revision, version.document));
@@ -200,13 +201,13 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
   };
   const briefPayload = (projectId: string) => {
     const latest = briefs.get(projectId);
-    const confirmation = confirmations.get(projectId) ?? null;
-    const publishedAt = publications.get(projectId);
+    const confirmation = latest === undefined ? null : confirmations.get(projectId)?.get(latest.revision) ?? null;
+    const publishedRevision = Math.max(...publications.get(projectId)?.keys() ?? []);
     const previous = latest === undefined ? undefined : history.get(projectId)?.get(latest.revision - 1);
     return { revision: latest?.revision ?? null, document: latest?.document ?? null, confirmation, lines: [],
       vocabulary: [...vocabulary.keys()].sort(),
-      published: publishedAt === undefined || confirmation === null ? null : { revision: confirmation.revision,
-        document: history.get(projectId)?.get(confirmation.revision) ?? null, published_at: publishedAt },
+      published: latest === undefined || publishedRevision === -Infinity ? null : { revision: publishedRevision,
+        document: history.get(projectId)?.get(publishedRevision) ?? null, published_at: publications.get(projectId)!.get(publishedRevision)! },
       previous: latest === undefined || previous === undefined ? null : { revision: latest.revision - 1, document: previous } };
   };
   const sut: DiscoverySut = {
@@ -264,26 +265,33 @@ export function createFixtureAdapter(opts: Parameters<typeof createNeedsAdapter>
     },
     briefAction: async (session, request) => {
       const actor = session === null ? undefined : actors.get(session.sessionId);
-      if (!session || !actor) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before Discovery' };
+      if (!session || !actor) return { ok: false, kind: 'unauthenticated', status: 401, reason: 'authenticate before calling discovery-brief' };
       const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified };
-      const decision = decideDiscoveryBrief({ caller, target: request.organizationId, subject: null, ip: null, body: request,
-        standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: true,
+      const decision = writePipeline(BRIEF_SPEC, { caller, target: request.organizationId, subject: null, ip: null, body: request,
+        standing: { kind: 'account', accountType: actor.type, lifecycle: 'active', orgExists: await organizations.profile(request.organizationId) !== null,
           orgRole: actor.organizationId === request.organizationId ? actor.role : null, orgSeatAccountId: null, subject: null } });
       if (!decision.ok) return decision;
-      if ((await needs.needRow(request.projectId))?.organizationId !== request.organizationId) return refuse('no-such-project', 'no such project in this organisation');
-      const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true, value: briefPayload(request.projectId) }) });
+      const owner = (await needs.needRow(request.projectId))?.organizationId;
+      const readable = actor.type === 'platform_admin' || (owner !== undefined && actor.organizationId === owner);
+      const prepared = await prepareDiscoveryBrief(caller, decision.args, { discoveryBriefOf: async () => ({ ok: true,
+        value: readable ? briefPayload(request.projectId) : { revision: null, document: null, confirmation: null, lines: [] } }) });
       if (!prepared.ok) return prepared;
+      if (owner !== request.organizationId) return refuse('no-such-project', 'no such project in this organisation');
       const current = briefs.get(request.projectId);
       if (!current) return refuse('invalid-request', 'Discovery has no brief yet.');
       if (prepared.args.p_base_revision !== current.revision) return refuse('stale-revision', 'The brief changed.');
+      const confirmed = confirmations.get(request.projectId) ?? new Map<number, Confirmation>();
+      const vetted = (await organizations.vettingRecord(request.organizationId))?.vetted === true;
+      const published = publications.get(request.projectId) ?? new Map<number, string>();
       if (prepared.args.p_action === 'publish') {
-        if (confirmations.get(request.projectId)?.revision !== current.revision) return refuse('not-confirmed', BRIEF_REASONS.notConfirmed);
-        if ((await organizations.vettingRecord(request.organizationId))?.vetted !== true) return refuse('not-vetted', BRIEF_REASONS.notVetted);
-        if (!publications.has(request.projectId)) publications.set(request.projectId, now());
+        if (!confirmed.has(current.revision)) return refuse('not-confirmed', BRIEF_REASONS.notConfirmed);
+        if (!vetted) return refuse('not-vetted', BRIEF_REASONS.notVetted);
+        if (!published.has(current.revision)) publications.set(request.projectId, published.set(current.revision, now()));
       }
       if (prepared.args.p_document) keepBrief(request.projectId, { revision: current.revision + 1, document: prepared.args.p_document });
       if (prepared.args.p_confirmation) {
-        confirmations.set(request.projectId, { ...prepared.args.p_confirmation, approver: session.email });
+        confirmations.set(request.projectId, confirmed.set(current.revision, { ...prepared.args.p_confirmation, approver: session.email }));
+        if (published.size > 0 && vetted) publications.set(request.projectId, published.set(current.revision, now()));
         const labels = current.document.causeLabels;
         needCauseLabels.set(request.projectId, [...labels]);
         for (const label of labels) if (!vocabulary.has(label)) vocabulary.set(label, { label, firstProjectId: request.projectId });
