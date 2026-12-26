@@ -1,6 +1,16 @@
 import type { ProjectPageView, ReferenceFile, Viewer } from "./model";
 
-export type Person = { readonly name: string; readonly email: string; readonly role: string };
+export type PersonAccount =
+  | { readonly kind: "ngo"; readonly organisation: string }
+  | { readonly kind: "volunteer" }
+  | { readonly kind: "other" };
+
+export type Person = {
+  readonly name: string;
+  readonly email: string;
+  readonly role: string;
+  readonly account: PersonAccount;
+};
 
 export type ProjectPageSnapshot = {
   readonly viewer: Viewer;

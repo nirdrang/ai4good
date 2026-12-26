@@ -205,14 +205,13 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
       {snapshot.person ? (
         <AccountDialog
           open={state.account}
-          viewer={snapshot.viewer}
           person={snapshot.person}
           page={snapshot.page}
           onClose={() => dispatch({ type: "account", open: false })}
           onProfile={() => {
             dispatch({ type: "account", open: false });
             open(
-              snapshot.viewer === "ngo-admin" ? "org-profile" : "volunteer-profile",
+              snapshot.person?.account.kind === "ngo" ? "org-profile" : "volunteer-profile",
               testIds.accountButton,
             );
           }}

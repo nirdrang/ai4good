@@ -11,7 +11,7 @@ import {
 import { NgoSettings } from "@/components/account/NgoSettings";
 import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { cn } from "@/lib/utils";
-import type { ProjectPageView, Viewer } from "./model";
+import type { ProjectPageView } from "./model";
 import type { PlaceholderCopy } from "./placeholders";
 import type { Person } from "./port";
 import { testIds } from "./testids";
@@ -23,7 +23,6 @@ const keepFocusOnOutsidePress = (event: { detail: { originalEvent: Event } }) =>
 
 export function AccountDialog(props: {
   open: boolean;
-  viewer: Viewer;
   person: Person;
   page: ProjectPageView;
   onClose: () => void;
@@ -31,26 +30,31 @@ export function AccountDialog(props: {
   onSignOut: () => void;
 }) {
   const onOpenChange = (open: boolean) => (open ? undefined : props.onClose());
-  if (props.viewer === "ngo-admin")
+  const account = props.person.account;
+  if (account.kind === "ngo")
     return (
       <NgoSettings
         open={props.open}
         onOpenChange={onOpenChange}
         name={props.person.name}
         email={props.person.email}
-        organisation={props.page.project.ngo.name}
+        organisation={account.organisation}
         onOrgProfile={props.onProfile}
         onSignOut={props.onSignOut}
       />
     );
-  if (props.viewer === "volunteer")
+  if (account.kind === "volunteer")
     return (
       <VolunteerSettings
         open={props.open}
         onOpenChange={onOpenChange}
         name={props.person.name}
         email={props.person.email}
-        github={props.page.project.volunteer?.github ?? null}
+        github={
+          props.page.workspaces?.role === "volunteer"
+            ? (props.page.project.volunteer?.github ?? null)
+            : null
+        }
         onProfile={props.onProfile}
         onSignOut={props.onSignOut}
       />

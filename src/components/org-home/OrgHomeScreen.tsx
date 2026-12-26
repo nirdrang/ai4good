@@ -135,14 +135,15 @@ export function OrgHomeScreen({
 
   const visiting = useRef(startOn === "profile" && onProfileDone !== undefined);
   const editing = state.view.kind === "edit";
+  const home = state.view.kind === "home";
   const wasEditing = useRef(editing);
   useEffect(() => {
-    if (visiting.current && wasEditing.current && !editing) {
+    if (visiting.current && wasEditing.current && home) {
       visiting.current = false;
       onProfileDone?.();
     }
     wasEditing.current = editing;
-  }, [editing, onProfileDone]);
+  }, [editing, home, onProfileDone]);
 
   useFocusRequest(state.focus, rootRef, bodyRef);
   const reveal = useCallback((element: HTMLElement) => revealIn(bodyRef.current, element), []);

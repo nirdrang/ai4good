@@ -63,7 +63,7 @@ export function placeholderCopy(
     case "org-profile":
       return {
         title: "Organisation profile",
-        text: `This opens ${view.project.ngo.name}'s profile on Your projects, ready to edit. That screen is not part of this page.`,
+        text: "This opens your organisation's profile on Your projects, ready to edit. That screen is not part of this page.",
       };
     case "volunteer-profile":
       return {

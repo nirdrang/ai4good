@@ -12,19 +12,37 @@ export const PROJECT_PAGE_PEOPLE = {
     name: "Dana Okonkwo",
     email: "dana@harborkitchen.org.uk",
     role: "Admin, Harbor Community Kitchen",
+    account: { kind: "ngo", organisation: "Harbor Community Kitchen" },
   },
-  volunteer: { name: "Maya Chen", email: "maya.chen@example.org", role: "Volunteer developer" },
-  "platform-admin": { name: "Sam Reid", email: "sam@ai4good.example", role: "ai4good team" },
-  "no-role": { name: "Lee Park", email: "lee.park@example.org", role: "Volunteer developer" },
+  volunteer: {
+    name: "Maya Chen",
+    email: "maya.chen@example.org",
+    role: "Volunteer developer",
+    account: { kind: "volunteer" },
+  },
+  "platform-admin": {
+    name: "Sam Reid",
+    email: "sam@ai4good.example",
+    role: "ai4good team",
+    account: { kind: "other" },
+  },
+  "no-role": {
+    name: "Lee Park",
+    email: "lee.park@example.org",
+    role: "Volunteer developer",
+    account: { kind: "volunteer" },
+  },
   "other-ngo-admin": {
     name: "Ruth Adeyemi",
     email: "ruth@riversidefoodbank.org.uk",
     role: "Admin, Riverside Food Bank",
+    account: { kind: "ngo", organisation: "Riverside Food Bank" },
   },
   "unassigned-volunteer": {
     name: "Tom Becker",
     email: "tom.becker@example.org",
     role: "Volunteer developer",
+    account: { kind: "volunteer" },
   },
 } as const satisfies Record<string, Person>;
 
