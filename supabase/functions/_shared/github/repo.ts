@@ -6,8 +6,10 @@ import {
   type GithubConfig,
   type GithubFailure,
   type GithubFetch,
-  type GithubVisibility,
 } from "./app.ts";
+import { REPOSITORY_POLICY } from "../repository-policy.ts";
+
+type RepoVisibility = "public" | "private";
 
 export type GithubFile = { path: string; content: string | null };
 
@@ -22,7 +24,7 @@ type RepoIdentity = {
   id: number;
   fullName: string;
   url: string;
-  visibility: GithubVisibility;
+  visibility: RepoVisibility;
 };
 
 export type CreateRepoResult =
@@ -89,11 +91,16 @@ function uncertain(reason: string): GithubFailure {
   return { ok: false, kind: "uncertain", reason };
 }
 
-function visibilityOf(value: Record<string, unknown>): GithubVisibility | null {
+function visibilityOf(value: Record<string, unknown>): RepoVisibility | null {
   if (value.visibility === "public" || value.visibility === "private") return value.visibility;
   if (value.private === true) return "private";
   if (value.private === false) return "public";
   return null;
+}
+
+function spdxLicense(value: unknown): string | null {
+  if (!isRecord(value) || !isRecord(value.license)) return null;
+  return typeof value.license.spdx_id === "string" ? value.license.spdx_id : null;
 }
 
 function readRepo(value: unknown): RepoIdentity | null {
@@ -240,8 +247,9 @@ export function githubRepo(config: GithubConfig, fetchImpl: GithubFetch): Github
       const created = await githubHttp(fetchImpl, auth.token, "POST", `/orgs/${org}/repos`, {
         name,
         auto_init: true,
-        visibility: config.visibility,
-        private: config.visibility === "private",
+        visibility: REPOSITORY_POLICY.visibility,
+        private: false,
+        license_template: REPOSITORY_POLICY.license.toLowerCase(),
       });
       if (created.ok) {
         const repo = readRepo(created.value);
@@ -262,6 +270,15 @@ export function githubRepo(config: GithubConfig, fetchImpl: GithubFetch): Github
       const repo = readRepo(existing.value);
       if (repo === null)
         return invalid("GitHub returned an existing repository the client could not read");
+      if (repo.visibility !== REPOSITORY_POLICY.visibility)
+        return invalid(
+          `the existing repository ${repo.fullName} is ${repo.visibility}, and project repositories are public`,
+        );
+      const license = spdxLicense(existing.value);
+      if (license !== null && license !== REPOSITORY_POLICY.license)
+        return invalid(
+          `the existing repository ${repo.fullName} is licensed ${license}, and project repositories are MIT`,
+        );
       const protectedExisting = await protectMain(auth.token, name);
       if (!protectedExisting.ok) return protectedExisting;
       return { ok: true, result: "exists", ...repo };

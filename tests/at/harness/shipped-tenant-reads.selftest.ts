@@ -152,11 +152,12 @@ describe('publicProjectAnswer', () => {
       status: 'planning_chat',
       volunteer: null,
       repository: { state: 'pending' },
+      repositoryPolicy: { visibility: 'public', license: 'MIT' },
       complexityTier: null,
       causes: [],
     });
     expect(Object.keys(page).sort()).toEqual([
-      'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'status', 'volunteer',
+      'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'repositoryPolicy', 'status', 'volunteer',
     ]);
     expect('organizationId' in page).toBe(false);
     expect('assignedVolunteerId' in page).toBe(false);
