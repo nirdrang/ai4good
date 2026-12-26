@@ -1,7 +1,13 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { OrgHomeScreen, type HomeReturn, type NextTarget } from "@/components/org-home";
+import {
+  OrgHomeScreen,
+  type HomeReturn,
+  type HomeSnapshot,
+  type NextTarget,
+} from "@/components/org-home";
 import { orgHomePort } from "@/lib/org-home-port";
+import { returnSearch } from "@/lib/return-path";
 
 declare module "@tanstack/history" {
   interface HistoryState {
@@ -11,13 +17,28 @@ declare module "@tanstack/history" {
 
 export const Route = createFileRoute("/home")({
   ssr: false,
+  validateSearch: returnSearch,
   component: HomePage,
 });
 
 function HomePage() {
   const navigate = useNavigate();
   const router = useRouter();
-  const [port] = useState(() => orgHomePort({ onSignIn: () => void navigate({ to: "/sign-in" }) }));
+  const { return: returnTo } = Route.useSearch();
+  const [port] = useState(() => {
+    const real = orgHomePort({ onSignIn: () => void navigate({ to: "/sign-in" }) });
+    if (returnTo === undefined) return real;
+    const onward = (snapshot: HomeSnapshot) => {
+      if (snapshot.kind === "ready") router.history.replace(returnTo);
+      return snapshot;
+    };
+    return {
+      ...real,
+      load: () => real.load().then(onward),
+      saveProfile: (input: Parameters<typeof real.saveProfile>[0]) =>
+        real.saveProfile(input).then(onward),
+    };
+  });
   const [resume] = useState(() => router.history.location.state.orgHomeBack ?? null);
 
   function leave(target: NextTarget, projectId: string | null, back: HomeReturn) {
