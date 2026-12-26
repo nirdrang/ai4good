@@ -33,7 +33,7 @@ import {
 } from "../../../../supabase/functions/_shared/discovery-brief.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
 import { AtPending } from "./_bind.ts";
-import { bearer, PASSWORD } from "./_match.ts";
+import { bearer, creditProject, PASSWORD } from "./_match.ts";
 
 export { testIds };
 
@@ -227,6 +227,7 @@ async function seedInvitation(
     projectId,
   });
   if (!posted.ok) throw new Error(posted.reason);
+  await creditProject(stack, ngo, projectId);
   const volunteerEmail = w.email("invitation-volunteer");
   const volunteer = await sut.needs.provisionVolunteer(volunteerEmail);
   const sql = sqlClient(stack);

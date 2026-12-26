@@ -189,6 +189,7 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'no-project-credit',
   'no-such-match',
   'terms-required',
   'already-answered',

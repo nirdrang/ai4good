@@ -94,6 +94,11 @@ atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot ap
     for (const [, route] of matchingRoutes()) expect(admitsNgo(route.standing)).toBe(false);
     const ngoMatch = await functionPost(stack, 'match-volunteer', body, ngoBearer);
     expect(ngoMatch).toMatchObject({ status: 403, json: { ok: false, kind: 'not-a-platform-admin' } });
+
+    const uncredited = await seedProject(stack, sut.needs, w.email('ngo-uncredited'), true, false);
+    const refused = await functionPost(stack, 'match-volunteer', { ...body, projectId: uncredited.projectId }, adminBearer);
+    expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'no-project-credit' } });
+    expect(await matchRows(stack, uncredited.projectId)).toHaveLength(0);
   },
   default: async () => { throw new AtPending('AT-007.09', 'sut-missing', 'The drill stack has not been configured.'); },
 });
