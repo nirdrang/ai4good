@@ -15,7 +15,6 @@ atTest('AT-005.05b', 'visibility stays public and the license stays MIT under a 
 atTest('AT-005.09', 'publishing moves scoped to open in one step', pending('AT-005.09', publish));
 atTest('AT-005.10', 'a published project is open and matchable at once', pending('AT-005.10', publish));
 atTest('AT-005.11', 'the NGO never sees an under-review state', pending('AT-005.11', publish));
-atTest('AT-005.12', 'a scoped project stays scoped past every lifecycle deadline', pending('AT-005.12', 'The test that a scoped project never expires is built on its own branch.'));
 atTest('AT-005.13', 'a background-review return carries its reason note', pending('AT-005.13', review));
 atTest('AT-005.14', 'a republish is open again with no new review item', pending('AT-005.14', review));
 atTest('AT-005.15', 'unpublishing before consent returns the project to scoped', pending('AT-005.15', publish));

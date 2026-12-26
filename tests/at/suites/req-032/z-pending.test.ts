@@ -5,4 +5,3 @@ atTest('AT-032.06', 'sample data disclosure and tier two acknowledgment', async 
 atTest('AT-032.07', 'uploads use no content scanning', async () => { throw new AtPending('AT-032.07', 'sut-missing', 'The full attachment scan absence proof has not landed.'); });
 atTest('AT-032.09', 'file reads add no credit or fuel charge', async () => { throw new AtPending('AT-032.09', 'sut-missing', 'The differential free and funded read acceptance proof has not landed.'); });
 atTest('AT-032.10', 'volunteer downloads stay outside tracked repository content', async () => { throw new AtPending('AT-032.10', 'sut-missing', 'Volunteer downloads have not landed.'); });
-atTest('AT-032.11', 'attachment listing, removal, recovery and audit', async () => { throw new AtPending('AT-032.11', 'sut-missing', 'The attachment recovery path has not landed.'); });

@@ -5,6 +5,7 @@
       "green": [
         "AT-005.07",
         "AT-005.08",
+        "AT-005.12",
         "AT-005.20"
       ],
       "red": {
@@ -25,10 +26,6 @@
           "phase": "sut-missing"
         },
         "AT-005.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.12": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -66,6 +63,7 @@
       "green": [
         "AT-005.07",
         "AT-005.08",
+        "AT-005.12",
         "AT-005.20"
       ],
       "red": {
@@ -86,10 +84,6 @@
           "phase": "sut-missing"
         },
         "AT-005.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.12": {
           "kind": "pending",
           "phase": "sut-missing"
         },
