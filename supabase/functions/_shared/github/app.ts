@@ -1,10 +1,7 @@
-export type GithubVisibility = "public" | "private";
-
 export type GithubConfig = {
   org: string;
   appId: string;
   privateKey: string;
-  visibility: GithubVisibility;
 };
 
 export type GithubFailureKind = "auth" | "rate-limited" | "not-found" | "invalid" | "uncertain";
@@ -298,16 +295,7 @@ export function githubConfig(
   if (pemDer(privateKey) === null) {
     return { ok: false, reason: "GITHUB_APP_PRIVATE_KEY is not a PKCS#1 or PKCS#8 PEM" };
   }
-  const visibilityRaw = env.PRD_GITHUB_REPO_VISIBILITY;
-  let visibility: GithubVisibility = "private";
-  if (visibilityRaw !== undefined) {
-    const named = visibilityRaw.trim();
-    if (named !== "public" && named !== "private") {
-      return { ok: false, reason: "PRD_GITHUB_REPO_VISIBILITY must be public or private" };
-    }
-    visibility = named;
-  }
-  return { ok: true, config: { org, appId, privateKey, visibility } };
+  return { ok: true, config: { org, appId, privateKey } };
 }
 
 export type GithubApp = {

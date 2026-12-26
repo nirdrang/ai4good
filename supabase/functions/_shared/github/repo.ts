@@ -6,8 +6,10 @@ import {
   type GithubConfig,
   type GithubFailure,
   type GithubFetch,
-  type GithubVisibility,
 } from "./app.ts";
+import { REPOSITORY_POLICY } from "../repository-policy.ts";
+
+type RepoVisibility = "public" | "private";
 
 export type GithubFile = { path: string; content: string | null };
 
@@ -22,7 +24,7 @@ type RepoIdentity = {
   id: number;
   fullName: string;
   url: string;
-  visibility: GithubVisibility;
+  visibility: RepoVisibility;
 };
 
 export type CreateRepoResult =
@@ -89,7 +91,7 @@ function uncertain(reason: string): GithubFailure {
   return { ok: false, kind: "uncertain", reason };
 }
 
-function visibilityOf(value: Record<string, unknown>): GithubVisibility | null {
+function visibilityOf(value: Record<string, unknown>): RepoVisibility | null {
   if (value.visibility === "public" || value.visibility === "private") return value.visibility;
   if (value.private === true) return "private";
   if (value.private === false) return "public";
@@ -240,8 +242,9 @@ export function githubRepo(config: GithubConfig, fetchImpl: GithubFetch): Github
       const created = await githubHttp(fetchImpl, auth.token, "POST", `/orgs/${org}/repos`, {
         name,
         auto_init: true,
-        visibility: config.visibility,
-        private: config.visibility === "private",
+        visibility: REPOSITORY_POLICY.visibility,
+        private: false,
+        license_template: REPOSITORY_POLICY.license.toLowerCase(),
       });
       if (created.ok) {
         const repo = readRepo(created.value);
