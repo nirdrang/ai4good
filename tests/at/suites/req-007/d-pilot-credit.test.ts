@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
 import { functionPost, stackFromEnv } from '../../harness/live-stack.ts';
 import { seedFileProject } from '../req-032/_files.ts';
+import { reserveSettings } from '../../../../supabase/functions/_shared/discovery-metering.ts';
 
 const CREDIT = 25_000_000;
 const SPEND = 1_250_000;
@@ -139,4 +140,55 @@ atTest('AT-007.45', 'a platform credit tops up the NGO donation credit, the NGO 
     }
   },
   default: async () => { throw new AtPending('AT-007.45', 'sut-missing', 'The drill stack has not been configured.'); },
+});
+
+const PRICED_MODEL = 'gpt-6-luna';
+const REPLY_USAGE = { input: 12_345, output: 800 };
+const REPLY_COST = 1_635;
+
+atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and lowers its project credit by that amount', { timeoutMs: { integration: 120_000 } }, {
+  loop: async () => { throw new AtPending('AT-007.46', 'sut-missing', 'The loop tier has no database to hold the fuel ledger.'); },
+  integration: async ({ open }) => {
+    const { w, sut } = await open();
+    const stack = stackFromEnv();
+    const adminEmail = w.email('admin');
+    await sut.organizations.provisionPlatformAdmin(adminEmail);
+    const seed = await seedFileProject(stack, sut.needs, w.email('ngo'));
+    const { sql } = seed;
+    try {
+      const [admin] = await sql`select id from auth.users where email = ${adminEmail}` as { id: string }[];
+      const orgId = seed.ngo.organizationId;
+      const projectId = seed.projectId;
+      await sql`select public.grant_platform_credit(${admin.id}::uuid, ${orgId}::uuid, ${CREDIT}::bigint, 'pilot credit from ai4good')`;
+      await sql`select public.allocate_project_credit(${seed.ngo.accountId}::uuid, ${projectId}::uuid, ${MOVE}::bigint)`;
+      await sql`insert into public.discovery_spend (org_id, utc_day, spent, granted)
+        values (${orgId}::uuid, (clock_timestamp() at time zone 'utc')::date, 10, 10)
+        on conflict (org_id, utc_day) do update set spent = excluded.granted`;
+      const projectCredit = async () => {
+        const [row] = await sql`select public.project_fuel_available_micros(${projectId}::uuid)::text as credit` as { credit: string }[];
+        return Number(row.credit);
+      };
+      const reserve = (model: string) => sql`select public.discovery_turn_reserve(${seed.ngo.accountId}::uuid, ${orgId}::uuid, ${projectId}::uuid,
+        'Which deadlines matter most?', ${JSON.stringify({ ...reserveSettings(), mode: 'answer', expected_charge: 'paid', model,
+          user_message_id: crypto.randomUUID(), assistant_message_id: crypto.randomUUID(), answers: [] })}::text::jsonb) as value` as Promise<{ value: { turn: { id: string; billing: string } } }[]>;
+
+      const [reserved] = await reserve(PRICED_MODEL);
+      const turn = reserved.value.turn;
+      expect(turn.billing, 'with the free replies of today used up, the reply is paid from project credit').toBe('fuel');
+      expect(await projectCredit(), 'an open paid reply does not spend credit yet').toBe(MOVE);
+
+      await sql`select public.discovery_turn_settle(${seed.ngo.accountId}::uuid, ${turn.id}::uuid, 'completed', 'Which funder deadline comes first?',
+        ${REPLY_USAGE.input}::integer, ${REPLY_USAGE.output}::integer, 'end_turn', ${PRICED_MODEL},
+        ${JSON.stringify({ replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: 'Which funder deadline comes first?' }] }, document: null })}::text::jsonb, null)`;
+      const [settled] = await sql`select status, actual_micros::text as actual from public.discovery_turns where id = ${turn.id}::uuid` as { status: string; actual: string }[];
+      expect(settled, 'the paid reply settles at its usage priced with the model rates').toEqual({ status: 'settled', actual: String(REPLY_COST) });
+      const spends = await sql`select amount_micros::text as amount from public.fuel_ledger_entries where turn_id = ${turn.id}::uuid and kind = 'reply_spend'` as { amount: string }[];
+      expect(spends.map((row) => row.amount), 'the ledger holds one spend for the reply').toEqual([String(-REPLY_COST)]);
+      expect(await projectCredit(), 'the project credit falls by the reply cost').toBe(MOVE - REPLY_COST);
+      expect(await refusal(() => reserve('a-model-with-no-rate')), 'a paid reply on a model with no rate is refused before the model is called').toBe('22023');
+    } finally {
+      await sql.close();
+    }
+  },
+  default: async () => { throw new AtPending('AT-007.46', 'sut-missing', 'The drill stack has not been configured.'); },
 });
