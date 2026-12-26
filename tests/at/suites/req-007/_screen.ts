@@ -234,6 +234,8 @@ async function seedInvitation(
     await sql`update public.organizations set name = ${INVITATION.ngoName}, country = 'United Kingdom' where id = ${ngo.organizationId}::uuid`;
     await sql`update public.acknowledgments set signer_name = ${INVITATION_VIEWER.name}
       where account_id = ${volunteer.accountId}::uuid and kind = 'platform_tos_and_promise'`;
+    await sql`update public.volunteer_profiles set time_zone = ${Intl.DateTimeFormat().resolvedOptions().timeZone}
+      where account_id = ${volunteer.accountId}::uuid`;
     await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
       values (${projectId}::uuid, 1, ${JSON.stringify(confirmedBrief())}::text::jsonb, ${ngo.accountId}::uuid)`;
     await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
@@ -488,3 +490,49 @@ function useInvitationScreens() {
 }
 
 export const invitationScreens = useInvitationScreens;
+
+export async function checkAnswerBySetAtFirstRead(
+  ctx: AtContext<"req-007", "matching">,
+): Promise<void> {
+  const stack = stackFromEnv();
+  const { w, sut } = await ctx.open();
+  const seed = await seedInvitation(stack, sut as Sut, w, "invitation-first");
+  const token = String((seed.session as { access_token: unknown }).access_token);
+  const sql = sqlClient(stack);
+  try {
+    await sql`update public.volunteer_profiles set time_zone = 'UTC' where account_id = ${seed.volunteerId}::uuid`;
+    const [far] = (await sql`select z.name,
+        to_char((m.created_at at time zone z.name)::date + 7, 'YYYY-MM-DD') as answer_by
+      from public.volunteer_matches m,
+        (values ('Pacific/Kiritimati'), ('Pacific/Pago_Pago')) as z(name)
+      where m.id = ${seed.matchId}::uuid
+        and (m.created_at at time zone z.name)::date <> (m.created_at at time zone 'UTC')::date
+      limit 1`) as { name: string; answer_by: string }[];
+    const firstRead = await functionPost(
+      stack,
+      "volunteer-invitation",
+      { matchId: seed.matchId, timeZone: far!.name },
+      token,
+    );
+    expect(firstRead.status).toBe(200);
+    expect(
+      (firstRead.json.invitation as { answerBy: unknown }).answerBy,
+      `the first read in ${far!.name} sets the answer-by date in that calendar`,
+    ).toBe(far!.answer_by);
+    const home = await functionPost(stack, "volunteer-home", { timeZone: "UTC" }, token);
+    expect(home.status).toBe(200);
+    expect(
+      (home.json.invitation as { answerBy: unknown }).answerBy,
+      "a later read in another zone keeps the date",
+    ).toBe(far!.answer_by);
+    const [stored] =
+      (await sql`select to_char(answer_by at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') as cutoff
+      from public.volunteer_matches where id = ${seed.matchId}::uuid`) as { cutoff: string }[];
+    expect(stored!.cutoff, "the cutoff is 23:59:59 on that date in the current zone").toBe(
+      `${far!.answer_by} 23:59:59`,
+    );
+  } finally {
+    await sql.close();
+    await removeSeededTerms(stack);
+  }
+}
