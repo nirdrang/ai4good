@@ -191,6 +191,17 @@ atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and 
       expect(spends.map((row) => row.amount), 'the ledger holds one spend for the reply').toEqual([String(-REPLY_COST)]);
       expect(await projectCredit(), 'the project credit falls by the reply cost').toBe(MOVE - REPLY_COST);
       expect(await refusal(() => reserve('a-model-with-no-rate')), 'a paid reply on a model with no rate is refused before the model is called').toBe('22023');
+
+      const sent = await functionPost(stack, 'discovery-message', { organizationId: orgId, projectId, mode: 'answer', message: 'Our two staff miss funder reporting deadlines.',
+        userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'paid' }, await seed.freshBearer());
+      expect(sent.json.ok, JSON.stringify(sent.json)).toBe(true);
+      const [live] = await sql`select t.billing::text as billing, t.actual_micros::text as actual, e.amount_micros::text as spend
+        from public.discovery_turns t join public.fuel_ledger_entries e on e.turn_id = t.id and e.kind = 'reply_spend'
+        where t.project_id = ${projectId}::uuid and t.status = 'settled' and t.id <> ${turn.id}::uuid` as { billing: string; actual: string; spend: string }[];
+      expect(live.billing, 'the planning chat sends a paid reply').toBe('fuel');
+      expect(Number(live.actual), 'a real paid reply costs more than nothing').toBeGreaterThan(0);
+      expect(Number(live.spend), 'its ledger spend is its cost').toBe(-Number(live.actual));
+      expect(await projectCredit(), 'the project credit falls by both replies').toBe(MOVE - REPLY_COST - Number(live.actual));
     } finally {
       await sql.close();
     }
