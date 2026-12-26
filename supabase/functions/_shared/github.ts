@@ -15,21 +15,16 @@ function githubIdentityData(user: unknown): Record<string, unknown>[] {
   return found;
 }
 
-export function extractGithubHandle(user: unknown): string | null {
-  for (const data of githubIdentityData(user)) {
-    const handle = data.user_name;
-    if (typeof handle === 'string' && handle.trim() !== '') return handle.trim();
-  }
-  return null;
-}
-
 const GITHUB_USER_ID = /^[1-9][0-9]*$/;
 
-export function extractGithubUserId(user: unknown): string | null {
+export function extractGithubIdentity(user: unknown): { handle: string | null; userId: string | null } {
   for (const data of githubIdentityData(user)) {
-    for (const candidate of [data.provider_id, data.sub]) {
-      if (typeof candidate === 'string' && GITHUB_USER_ID.test(candidate)) return candidate;
-    }
+    const handle = data.user_name;
+    if (typeof handle !== 'string' || handle.trim() === '') continue;
+    const userId = [data.provider_id, data.sub].find(
+      (candidate): candidate is string => typeof candidate === 'string' && GITHUB_USER_ID.test(candidate),
+    );
+    return { handle: handle.trim(), userId: userId ?? null };
   }
-  return null;
+  return { handle: null, userId: null };
 }

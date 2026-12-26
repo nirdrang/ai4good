@@ -126,4 +126,16 @@ describe('the shipped caller module fails closed', () => {
       'another provider is not GitHub',
     ).toBeNull();
   });
+
+  it('takes the handle and the id from the same GitHub identity', () => {
+    const caller = callerFromAuthAnswer(200, {
+      id: PLAIN_USER.id,
+      identities: [
+        { provider: 'github', identity_data: { user_name: 'a' } },
+        { provider: 'github', identity_data: { user_name: 'b', provider_id: '98', sub: '98' } },
+      ],
+    });
+    expect(caller?.githubHandle).toBe('a');
+    expect(caller?.githubUserId, 'the id of another identity must never ride with this handle').toBeNull();
+  });
 });

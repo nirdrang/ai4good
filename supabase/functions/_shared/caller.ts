@@ -1,4 +1,4 @@
-import { extractGithubHandle, extractGithubUserId } from './github.ts';
+import { extractGithubIdentity } from './github.ts';
 import { emailVerifiedFromUser } from './verification.ts';
 
 export type Caller = {
@@ -17,10 +17,11 @@ export function callerFromAuthAnswer(status: number, user: unknown): Caller | nu
   if (typeof user !== 'object' || user === null) return null;
   const id = (user as { id?: unknown }).id;
   if (typeof id !== 'string') return null;
+  const github = extractGithubIdentity(user);
   return {
     id,
-    githubHandle: extractGithubHandle(user),
-    githubUserId: extractGithubUserId(user),
+    githubHandle: github.handle,
+    githubUserId: github.userId,
     emailVerified: emailVerifiedFromUser(user),
   };
 }
