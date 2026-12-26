@@ -2,11 +2,11 @@
 
 Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Dependencies: REQ-008.
 
-**Boundary note:** REQ-010 owns the project page's content, visibility rules, and cadence presentation. The assistant's behavior is REQ-033's; reference-file storage/ACL mechanics REQ-032's; blocker/Q&A mechanics REQ-024's; fuel-truth plumbing RM-66/006's; Lovable credit reading REQ-021's — each appears here only as what the PAGE must show, marked `[cross:]`.
+**Boundary note:** REQ-010 owns the project page's content, visibility rules, and cadence presentation. The assistant's behavior is REQ-033's; reference-file storage/ACL mechanics REQ-032's; blocker/Q&A mechanics REQ-024's; project-credit-truth plumbing RM-66/006's; Lovable credit reading REQ-021's — each appears here only as what the PAGE must show, marked `[cross:]`.
 
 ## A. One public page, identical for every viewer
 
-- **AT-010.01 (P0)** — Given one project, When its page is rendered as the NGO admin, the assigned volunteer, an UNASSIGNED volunteer, ANOTHER NGO's account, a platform admin, and a logged-out visitor, Then the PUBLIC STATUS PROJECTION is identical across all six — project identity, the full requirement tree, activity, the blocker signal, the Q&A log, reference-file metadata, fuel/Lovable status, cadence, and repo-derived signals — while the role-gated elements (the participants-only comment thread REQ-015, file downloads REQ-032, the NGO assistant REQ-033) differ per their owning requirements and are NOT part of the equality comparison. [cx: unassigned volunteer + foreign NGO added] [d80: equality scoped to the projection — exception-counting replaced by the two-layer contract]
+- **AT-010.01 (P0)** — Given one project, When its page is rendered as the NGO admin, the assigned volunteer, an UNASSIGNED volunteer, ANOTHER NGO's account, a platform admin, and a logged-out visitor, Then the PUBLIC STATUS PROJECTION is identical across all six — project identity, the full requirement tree, activity, the blocker signal, the Q&A log, reference-file metadata, credit/Lovable status, cadence, and repo-derived signals — while the role-gated elements (the participants-only comment thread REQ-015, file downloads REQ-032, the NGO assistant REQ-033) differ per their owning requirements and are NOT part of the equality comparison. [cx: unassigned volunteer + foreign NGO added] [d80: equality scoped to the projection — exception-counting replaced by the two-layer contract]
 - **AT-010.02 (P0)** — Given the same project in `in_progress` or later (the assistant's availability window, REQ-033), When each viewer class is probed for the project-assistant interface, Then it is present for the project's NGO account only and absent for the volunteer, other NGOs, platform visitors, and logged-out viewers (UI and API); pre-`in_progress` absence is owned by REQ-033. [cx: lifecycle precondition pinned] [cross: REQ-033]
 - **AT-010.03 (P0)** — Given the routing surface, When probed for a separate developer view/route/variant of the project page, Then none exists — the platform surface is PM/coordination; the dev workflow lives on GitHub.
 - **AT-010.04 (P0)** — Given a project with all attributes set, When the page renders, Then it identifies the project: title, NGO, status, assigned volunteer, repo URL, complexity tier, and cause tags.
@@ -32,9 +32,9 @@ Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Depe
 - **AT-010.12 (P0)** — Given a clarification asked and later resolved, When the page renders at any later point in the project's life, Then the Q&A log entry persists recording who asked, who answered, and when. [cross: REQ-024 owns blocker mechanics]
 - **AT-010.13 (P0)** — Given an unresolved clarification, When the page renders, Then it is clearly flagged as unresolved — visually distinct from resolved entries.
 
-## F. Fuel gauge
+## F. Credit gauge
 
-- **AT-010.14 (P0)** — Given an authoritative provider usage fixture priced at the official rate card against the project's provider budget (remaining = budget − priced usage), a conflicting local value seeded against it, and the provider usage then changed (two-step fixture), When the page's fuel balance is read after each step, Then the displayed REMAINING BALANCE matches that provider-derived oracle within the bounded freshness interval (provisional ≤5 minutes — the AT-006.48 bound; founder to pin) in both steps, ignoring the conflicting local value. [cx: bounded interval + conflict fixtures] [cx r2: unit corrected] [d69: oracle = budget − priced usage (the spend-limit quantity no longer exists)] [cross: RM-66/006]
+- **AT-010.14 (P0)** — Given an authoritative provider usage fixture priced at the official rate card against the project's provider budget (remaining = budget − priced usage), a conflicting local value seeded against it, and the provider usage then changed (two-step fixture), When the page's credit balance is read after each step, Then the displayed REMAINING BALANCE matches that provider-derived oracle within the bounded freshness interval (provisional ≤5 minutes — the AT-006.48 bound; founder to pin) in both steps, ignoring the conflicting local value. [cx: bounded interval + conflict fixtures] [cx r2: unit corrected] [d69: oracle = budget − priced usage (the spend-limit quantity no longer exists)] [cross: RM-66/006]
 
 ## G. GitHub absence
 
@@ -53,8 +53,8 @@ Source: requirements/req-010.md (prd-mvp.md REQ-010 + Promise §2/§5/§6). Depe
 
 ## J. Two funding states
 
-- **AT-010.21 (P0)** — Given a funded project with a connected Lovable workspace, When the page renders, Then the Claude Code fuel balance and the Lovable credit status appear as two distinct displays — never merged, summed, or interchangeable. [cx: split — lifecycle states moved to .23]
-- **AT-010.23 (P0)** — Given a funded project BEFORE its Lovable connection, When the page renders, Then the Lovable slot shows the setup state AND the Claude Code fuel balance is simultaneously present and distinct from it; When the connection then completes (explicit transition in the fixture), Then the same slot shows Lovable status, workspace access, and top-up — the slot's two states observed across a real transition, with the fuel purse visible throughout. [cx: added] [cx r2: pre-connection fuel-balance presence asserted — the split had dropped it]
+- **AT-010.21 (P0)** — Given a funded project with a connected Lovable workspace, When the page renders, Then the Claude Code credit balance and the Lovable credit status appear as two distinct displays — never merged, summed, or interchangeable. [cx: split — lifecycle states moved to .23]
+- **AT-010.23 (P0)** — Given a funded project BEFORE its Lovable connection, When the page renders, Then the Lovable slot shows the setup state AND the Claude Code credit balance is simultaneously present and distinct from it; When the connection then completes (explicit transition in the fixture), Then the same slot shows Lovable status, workspace access, and top-up — the slot's two states observed across a real transition, with the credit purse visible throughout. [cx: added] [cx r2: pre-connection credit-balance presence asserted — the split had dropped it]
 - **AT-010.22 (P0)** — Given the Lovable-side credit value changes (fixture via the workspace), When the platform's display refreshes, Then the new value appears without any hand-entered input — the status is read via ai4good's monitoring account. [cross: REQ-021 owns the read mechanism]
 
 ## K. The project page in the pilot (screen design 2026-12-11, d112)
@@ -83,7 +83,7 @@ The canvas copy in `design/canvas/project-page/project/` is the visual target. S
 | Plain-language activity tied to requirement titles, no raw jargon | 09 |
 | Reference files listed w/ descriptions; restricted downloads; NGO add/remove pre-completion | 10, 11 |
 | Lifetime Q&A log (who/who/when); unresolved flagged | 12, 13 |
-| Fuel balance = real-time provider truth, stays reconciled (bounded freshness, conflict + change fixtures) | 14 |
+| Credit balance = real-time provider truth, stays reconciled (bounded freshness, conflict + change fixtures) | 14 |
 | No Issues/PRs/commit logs; repo link the only GitHub touchpoint | 15 |
 | Cadence from BOTH requirement progression and commits; recent-vs-prior + time-since-last; stale indication | 16–18 |
 | Repo-derived signals, in_progress AND completed (language, last activity, contributor, license, completion-readiness) | 19 |
