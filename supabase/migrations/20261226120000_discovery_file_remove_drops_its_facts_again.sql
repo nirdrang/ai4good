@@ -43,7 +43,8 @@ begin
     end if;
     select revision, document into v_revision, v_document from public.brief_revisions
       where project_id = p_project_id order by revision desc limit 1 for update;
-    if jsonb_typeof(v_document->'fileFacts') = 'array' and exists (
+    if not exists (select 1 from public.prd_records where project_id = p_project_id)
+      and jsonb_typeof(v_document->'fileFacts') = 'array' and exists (
       select 1 from jsonb_array_elements(v_document->'fileFacts') as fact where fact#>>'{source,fileId}' = v_file.id::text
     ) then
       insert into public.brief_revisions(project_id, revision, document, created_by)
