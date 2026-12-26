@@ -326,10 +326,6 @@ export class DiscoveryPage {
   }
 
   readonly limits = {
-    open: async (): Promise<void> => {
-      await this.account.open();
-      await this.account.openLimits();
-    },
     openFromLine: async (): Promise<void> => {
       await this.page.click([{ testId: 'open-limits' }]);
       await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
@@ -358,11 +354,7 @@ export class DiscoveryPage {
       await this.page.click([{ testId: 'account-close' }]);
       await eventually('the account menu closes', () => this.page.visible([landmark('dialog', 'Settings')]), (open) => open === false);
     },
-    openLimits: async (): Promise<void> => {
-      await this.page.click([{ testId: 'account-limits' }]);
-      await eventually('Reply limits opens', () => this.page.visible([this.limitsRoot()]), (open) => open);
-    },
-    limitsText: (): Promise<string> => this.page.text([{ testId: 'account-limits' }]),
+    offersLimits: async (): Promise<boolean> => (await this.page.count([{ testId: 'account-limits' }])) > 0,
     signOut: (): Promise<void> => this.page.click([{ testId: 'sign-out' }]),
   };
 
@@ -696,7 +688,7 @@ export class DiscoveryPage {
 
   private async withLimits<T>(read: () => Promise<T>): Promise<T> {
     if (await this.page.visible([this.usageRoot()])) return read();
-    await this.limits.open();
+    await this.limits.openFromLine();
     try {
       return await read();
     } finally {

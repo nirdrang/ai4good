@@ -25,7 +25,7 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
@@ -225,9 +225,7 @@ function Loaded({
       onOpenChange={setAccountOpen}
       onSignOut={account.onSignOut}
       onOrgProfile={account.onOrgProfile}
-    >
-      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
-    </AccountDialog>
+    />
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(

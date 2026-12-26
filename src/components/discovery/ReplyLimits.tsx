@@ -1,4 +1,3 @@
-import { SettingsRow } from "@/components/account/SettingsPage";
 import type { DiscoveryUsage } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -110,14 +109,6 @@ export function FuelNotice({
         </CardContent>
       </Card>
     </section>
-  );
-}
-
-export function AccountLimits({ left, onOpen }: { left: number; onOpen(): void }) {
-  return (
-    <SettingsRow testId="account-limits" onClick={onOpen}>
-      {TEXT.accountLimits(left)}
-    </SettingsRow>
   );
 }
 

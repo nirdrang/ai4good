@@ -15,7 +15,6 @@ export type NgoSettingsProps = {
   signOutTestId?: string;
   onOrgProfile: () => void;
   onSignOut: () => void;
-  children?: ReactNode;
 };
 
 export function NgoSettings({ form = null, dirty = false, ...props }: NgoSettingsProps) {
@@ -52,7 +51,6 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
         </p>
       )}
       {credit ? <CreditGroups credit={credit} /> : null}
-      {props.children ? <SettingsGroup label="This project">{props.children}</SettingsGroup> : null}
       <div className="flex flex-col gap-1.5">
         {warn ? (
           <p

@@ -18,7 +18,6 @@ export function AccountDialog({
   onSignOut,
   onOrgProfile,
   trigger,
-  children,
 }: {
   viewer: AccountViewer;
   open: boolean;
@@ -27,7 +26,6 @@ export function AccountDialog({
   onSignOut: () => void;
   onOrgProfile: () => void;
   trigger?: ReactNode;
-  children?: ReactNode;
 }) {
   return (
     <NgoSettings
@@ -53,8 +51,6 @@ export function AccountDialog({
           </Button>
         )
       }
-    >
-      {children}
-    </NgoSettings>
+    />
   );
 }

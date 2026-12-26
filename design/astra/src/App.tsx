@@ -20,7 +20,7 @@ import designPreviewUrl from "../design-review-preview.html?url";
 import { Badge, Button, PageTitle, routeSchema, type Route, type ScreenProps } from "./components";
 import { initialState, readState, refreshDay, storageKey, type MockState } from "./model";
 import { AccountDialog } from "@/components/account/AccountDialog";
-import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
+import { DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
 import { useBackCloses } from "@/components/discovery/use-back-closes";
 import type { DiscoveryState } from "@/lib/discovery-stream";
@@ -387,12 +387,6 @@ function Workspace() {
     setLimitsRequest((current) => (current?.route === route ? current : null));
     if (route !== "discovery-review") setPreviewRequest(false);
   }, [route]);
-  function openLimits() {
-    setAccountOpen(false);
-    const target = route === "discovery-review" ? route : "discovery";
-    setLimitsRequest({ route: target, nonce: Date.now() });
-    navigate(target);
-  }
   const [prdSelection] = useState(() => prdShellSelection());
   const [prdViewer, setPrdViewer] = useState(prdSelection.viewer);
   const prdWorld = useMemo(
@@ -515,9 +509,7 @@ function Workspace() {
                   .join("")}
               </button>
             }
-          >
-            <AccountLimits left={discoveryState.usage.dailyLeft} onOpen={openLimits} />
-          </AccountDialog>
+          />
           <button
             type="button"
             ref={navToggleRef}
