@@ -17,6 +17,7 @@ import {
   type WriteStanding,
 } from './write-routes.ts';
 
+import type { CoordinatorFunction } from './coordinator.ts';
 import type { FileRow } from './discovery-files.ts';
 import { requireEnv } from './env.ts';
 import { githubApp, githubConfig, type GithubApp } from './github/app.ts';
@@ -335,6 +336,18 @@ export function discoveryFileWorker() {
       method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(row),
     }).then((response) => response.body?.cancel()),
     admits: (request: Request) => request.headers.get('authorization') === headers.authorization,
+  };
+}
+
+export function coordinatorWorker() {
+  const key = requireEnv('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
+  const authorization = `Bearer ${key}`;
+  return {
+    call: (name: CoordinatorFunction, args: Record<string, unknown>) => callDatabaseFunction(name, args),
+    kick: (projectId: string) => fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/coordinator-turn`, {
+      method: 'POST', headers: { apikey: key, authorization, 'content-type': 'application/json' }, body: JSON.stringify({ projectId }),
+    }).then((response) => response.body?.cancel()),
+    admits: (request: Request) => request.headers.get('authorization') === authorization,
   };
 }
 
