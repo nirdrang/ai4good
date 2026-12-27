@@ -191,6 +191,13 @@ atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and 
       expect(spends.map((row) => row.amount), 'the ledger holds one spend for the reply').toEqual([String(-REPLY_COST)]);
       expect(await projectCredit(), 'the project credit falls by the reply cost').toBe(MOVE - REPLY_COST);
       expect(await refusal(() => reserve('a-model-with-no-rate')), 'a paid reply on a model with no rate is refused before the model is called').toBe('22023');
+      const [unmetered] = await reserve(PRICED_MODEL);
+      await sql`select public.discovery_turn_settle(${seed.ngo.accountId}::uuid, ${unmetered.value.turn.id}::uuid, 'completed', 'Which funder deadline comes first?',
+        132345, 4096, 'end_turn', ${PRICED_MODEL},
+        ${JSON.stringify({ replyContract: true, ui: { id: crypto.randomUUID(), role: 'assistant', parts: [{ type: 'text', text: 'Which funder deadline comes first?' }] }, document: null })}::text::jsonb, null, null)`;
+      const [refused] = await sql`select status from public.discovery_turns where id = ${unmetered.value.turn.id}::uuid` as { status: string }[];
+      expect(refused.status, 'a paid reply settled without its per-request usage fails instead of costing nothing').toBe('failed');
+      expect(await projectCredit(), 'the failed reply spends no credit').toBe(MOVE - REPLY_COST);
 
       const sent = await functionPost(stack, 'discovery-message', { organizationId: orgId, projectId, mode: 'answer', message: 'Our two staff miss funder reporting deadlines.',
         userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'paid' }, await seed.freshBearer());

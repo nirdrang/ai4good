@@ -31,7 +31,7 @@ revoke execute on function public.discovery_reply_cost_micros(text, timestamptz,
 
 create function public.discovery_reply_requests_valid(p_requests jsonb)
 returns boolean language sql immutable set search_path = '' as $$
-  select jsonb_typeof(p_requests) = 'array' and jsonb_array_length(p_requests) > 0 and not exists (
+  select coalesce(jsonb_typeof(p_requests) = 'array', false) and jsonb_array_length(p_requests) > 0 and not exists (
     select 1 from jsonb_array_elements(p_requests) as r(v)
      where jsonb_typeof(r.v) <> 'object'
         or coalesce(r.v->>'input', '') !~ '^[0-9]{1,12}$'
