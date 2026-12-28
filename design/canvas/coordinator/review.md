@@ -1,7 +1,7 @@
 # Coordinator screens: review record
 
 Requirement: REQ-026 (platform task management), the push of decision d119, with the work-state names of the cadence item. Screen: the project coordinator, the project's AI agent, as the volunteer sees it on desktop and phone and as the NGO sees it on a phone.
-Canvas: https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4, version VERSION.
+Canvas: https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4, version 1798501393-807d.
 Copy for screen build: `design/canvas/coordinator/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
@@ -81,6 +81,8 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Credits rows open their thread; estimated weeks beside the bar | Claude, Codex (round 14) | The page answers what used the credits; links are polish for screen build. |
 | Small link heights, one-line edit boxes, step names cut on a phone, Escape in a memory edit, topic label cleared after one message | Claude, Codex | Layout and keyboard polish for screen build, where the real components set these. |
 | The conversation above the brief on the NGO's phone; a progress figure on the NGO's home | Claude, Codex, Gemini | The menu and the progress page give it in one tap; screen build can reorder without a contract change. |
+| Withdraw a posted question, a rule for one evening only, pause until morning, an answer that names both an option and Maya | Claude (rounds 24, 25) | These are new behaviors that the requirement does not name. The chat asks before it acts on these sentences, so nothing happens unasked. |
+| Decisions and checks nearer the top on a phone, one count for all that needs the volunteer, names of running threads on Credits | Codex, Claude (rounds 18 to 25) | Order and copy polish. Screen build can move these without a contract change. |
 | Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Edit or Remove changes it back. |
 
 ## Persona reviews
@@ -113,11 +115,14 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 22 | 1, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
 | 23 | –, 2, – | –, –, – | A merge request for a thread without a pull request says so; "stop" in any wording opens the confirm step; "What is blocked?" names paused threads |
 | 24 | 0, 2, – | 0, 0, – | A note typed in a working thread is confirmed first, and a paid service is never added from a thread; the paused pill counts the threads that still run |
+| 25 | –, 0, – | –, –, – | No change |
 GEMINIROUND
 
 ## Completion
 
-COMPLETION
+The screen is complete in both sizes (lead's call, 2026-12-29). The volunteer's pages were reviewed on desktop and phone in every round. The NGO's pages are phone only, by decision 3. Screen build takes the boards as they are.
+
+The chat replies on the boards are written samples. Screen build and screen wiring use a real model, and AT-026.42 checks its answers there.
 
 ## PRD and contract changes
 
