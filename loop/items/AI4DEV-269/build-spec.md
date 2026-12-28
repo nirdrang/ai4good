@@ -46,3 +46,13 @@ The agreement is given once for each project.
 
 - Code carries almost no comments. No feature beyond this spec. Read `CLAUDE.md`.
 - Do not touch the board, push, or open a pull request.
+
+## Change of 2026-12-28: option C
+
+Nir chose "Upload agreement: After the file". This replaces every screen rule above; the server and database rules stay.
+
+- On a Tier 2 project with no stored agreement, a chosen or dropped file is held in the browser. Nothing is sent.
+- The panel names the file, says that it has not been sent yet, and shows the three statements, an unticked box, "Add this file" (off until ticked) and "Choose another file".
+- "Choose another file" drops the held file and the tick.
+- An unsupported file type is refused in the browser, before any agreement.
+- If the server asks for the agreement because the tier changed while the panel was open, the panel holds the file and asks.

@@ -12,7 +12,7 @@ export const ACKNOWLEDGMENT_IDENTITY_COPY = {
 
 export const SAMPLE_DATA_AGREEMENT = {
   version: 'sample-data-files-v1',
-  title: 'This tool will handle sensitive personal data',
+  intro: 'This tool will handle sensitive personal data. ai4good and your volunteer will see this file.',
   statements: [
     'Add only sample, made-up or anonymized records. Do not add real records of the people you serve.',
     'After the tool is finished, your NGO connects the real data itself, in its own environment.',

@@ -1,5 +1,6 @@
 import { SAMPLE_DATA_AGREEMENT } from './acknowledgment-copy.ts';
-import { FILE_MAX_BYTES, FILE_MEDIA_TYPES } from './discovery-files.ts';
+import { FILE_MAX_BYTES } from './discovery-files.ts';
+import { FILE_MEDIA_TYPES } from './file-media-types.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
 import { integerField, isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput } from './write-routes.ts';
 

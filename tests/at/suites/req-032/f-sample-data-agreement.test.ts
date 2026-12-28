@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { NAME, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import type { DataTier } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { stackFromEnv } from '../../harness/live-stack.ts';
@@ -25,35 +25,50 @@ function pdf(name: string) {
   return { name, mimeType: 'application/pdf', base64: Buffer.from(pdfFromText(`Sample rota ${name}`)).toString('base64') };
 }
 
-async function addShownFile(screen: DiscoveryPage, name: string): Promise<void> {
-  await screen.files.choose(pdf(name));
+async function expectStored(screen: DiscoveryPage, name: string): Promise<void> {
   await eventually('the chooser closes after the file is stored', () => screen.chooser.visible(), (open) => !open, 30_000);
   await eventually(`${name} is in Your files`, () => screen.files.has(name), (shown) => shown, 10_000);
 }
 
-async function expectAgreementBeforeFile(screen: DiscoveryPage): Promise<void> {
+async function expectHeld(screen: DiscoveryPage, name: string): Promise<void> {
+  const text = await eventually('the panel names the file it holds', () => screen.chooser.text(), (value) => value.includes(NAME.beforeAdding(name)));
+  for (const statement of STATEMENTS) expect(text, 'the panel states each condition').toContain(statement);
+  expect(text, 'the panel says who sees the file').toContain('ai4good and your volunteer will see this file.');
+  expect(text, 'the panel says the file is still here').toContain('This file has not been sent yet.');
+  expect(await screen.chooser.ticked(AGREE), 'the box is not ticked for the NGO').toBe(false);
+  expect(await screen.chooser.addHeldDisabled(), 'Add this file is off before the NGO agrees').toBe(true);
+  expect(await screen.files.has(name), 'the held file is not in Your files').toBe(false);
+}
+
+async function expectAgreementBeforeSending(screen: DiscoveryPage): Promise<void> {
   await screen.review.back();
   await screen.files.openAdd();
   const text = await screen.chooser.text();
-  for (const statement of STATEMENTS) expect(text, 'the panel states each condition').toContain(statement);
   expect(text, 'the panel says who sees the files').toContain(TEXT.sampleData);
-  expect(await screen.chooser.ticked(AGREE), 'the box is not ticked for the NGO').toBe(false);
-  expect(await screen.chooser.chooseDisabled(), 'Choose a file is off before the NGO agrees').toBe(true);
-  await screen.files.choose(pdf('too-early.pdf'));
-  expect(await screen.chooser.text(), 'a file given before the agreement is ignored').toBe(text);
+  expect(text, 'the agreement waits for a file').not.toContain(STATEMENTS[0]);
+
+  await screen.files.choose({ name: 'rota.csv', mimeType: 'text/csv', base64: Buffer.from('name,shift').toString('base64') });
+  await eventually('an unsupported file is refused', () => screen.chooser.text(), (value) => value.includes(TEXT.fileSpreadsheet));
+  expect(await screen.chooser.checkboxCount(), 'an unsupported file asks for no agreement').toBe(0);
+
+  await screen.files.choose(pdf('real-visits.pdf'));
+  await expectHeld(screen, 'real-visits.pdf');
+  expect(await screen.chooser.text(), 'the earlier refusal is gone').not.toContain(TEXT.fileSpreadsheet);
+  await screen.chooser.tick(AGREE);
+  await eventually('agreeing turns Add this file on', () => screen.chooser.addHeldDisabled(), (disabled) => !disabled);
+  await screen.chooser.chooseAnother();
+  await screen.files.choose(pdf('shift-notes.pdf'));
+  await expectHeld(screen, 'shift-notes.pdf');
 
   await screen.chooser.tick(AGREE);
-  await eventually('agreeing turns Choose a file on', () => screen.chooser.chooseDisabled(), (disabled) => !disabled);
-  await screen.files.choose({ name: 'rota.csv', mimeType: 'text/csv', base64: Buffer.from('name,shift').toString('base64') });
-  await eventually('a refused file keeps the panel open', () => screen.chooser.text(), (value) => value.includes(TEXT.fileSpreadsheet), 30_000);
-  expect(await screen.chooser.ticked(AGREE), 'a refusal keeps the tick').toBe(true);
+  await eventually('agreeing turns Add this file on', () => screen.chooser.addHeldDisabled(), (disabled) => !disabled);
+  await screen.chooser.addHeld();
+  await expectStored(screen, 'shift-notes.pdf');
+  expect(await screen.files.has('real-visits.pdf'), 'the replaced file was never added').toBe(false);
 
-  await addShownFile(screen, 'shift-notes.pdf');
-  expect(await screen.files.has('too-early.pdf'), 'the early file was never added').toBe(false);
   await screen.files.openAdd();
-  expect(await screen.chooser.checkboxCount(), 'the agreement is not asked again').toBe(0);
-  expect(await screen.chooser.text()).not.toContain(STATEMENTS[0]);
-  expect(await screen.chooser.chooseDisabled()).toBe(false);
+  await screen.files.choose(pdf('intake-form.pdf'));
+  await expectStored(screen, 'intake-form.pdf');
 }
 
 function briefAtTier(dataTier: DataTier) {
@@ -65,7 +80,7 @@ function briefAtTier(dataTier: DataTier) {
 atTest('AT-032.06', 'sample data disclosure and tier two acknowledgment', { surface: 'ui', timeoutMs: { loop: 180_000, integration: 600_000 } }, {
   loop: async (ctx) => {
     for (const viewport of ['desktop', 'phone'] as const) {
-      await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport }, expectAgreementBeforeFile);
+      await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport }, expectAgreementBeforeSending);
       await withDiscovery(ctx, { scenario: 'finish-open', viewport }, async (screen) => {
         await screen.review.back();
         await screen.files.openAdd();
@@ -73,7 +88,8 @@ atTest('AT-032.06', 'sample data disclosure and tier two acknowledgment', { surf
         expect(text, 'Tier 1 shows the sample-data line').toContain(TEXT.sampleData);
         expect(text).not.toContain(STATEMENTS[0]);
         expect(await screen.chooser.checkboxCount(), 'Tier 1 has no agreement').toBe(0);
-        await addShownFile(screen, 'shift-notes.pdf');
+        await screen.files.choose(pdf('shift-notes.pdf'));
+        await expectStored(screen, 'shift-notes.pdf');
       });
     }
   },
@@ -125,7 +141,7 @@ atTest('AT-032.06', 'sample data disclosure and tier two acknowledgment', { surf
       expect(await ordinary.sql`select id from public.acknowledgments where project_id = ${ordinary.projectId}::uuid` as unknown[]).toHaveLength(0);
     } finally { await ordinary.sql.close(); }
 
-    await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport: 'desktop' }, expectAgreementBeforeFile);
+    await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport: 'desktop' }, expectAgreementBeforeSending);
   },
   default: async () => { throw new AtPending('AT-032.06', 'sut-missing', 'The drill stack has not been configured.'); },
 });

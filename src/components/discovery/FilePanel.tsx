@@ -25,13 +25,54 @@ function useFinePointer(): boolean {
   return fine;
 }
 
+function HeldFile({
+  name,
+  notice,
+  onAdd,
+  onRelease,
+}: {
+  name: string;
+  notice: string | null;
+  onAdd(): void;
+  onRelease(): void;
+}) {
+  const [agreed, setAgreed] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+      <h3 ref={headingRef} tabIndex={-1} className="m-0 text-base font-semibold [overflow-wrap:anywhere] focus:outline-none">
+        {NAME.beforeAdding(name)}
+      </h3>
+      <p className="m-0 text-sm">
+        {SAMPLE_DATA_AGREEMENT.intro} {notice ? null : TEXT.notSentYet}
+      </p>
+      <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm">
+        {SAMPLE_DATA_AGREEMENT.statements.map((statement) => (
+          <li key={statement}>{statement}</li>
+        ))}
+      </ul>
+      <Ack sentence={SAMPLE_DATA_AGREEMENT.agree} checked={agreed} onChange={setAgreed} />
+      <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!agreed} onClick={onAdd}>
+        {SCREEN.addHeldFile.name}
+      </Button>
+      <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={onRelease}>
+        {SCREEN.chooseAnotherFile.name}
+      </Button>
+      {notice ? <p className="m-0 text-sm text-destructive">{notice}</p> : null}
+    </div>
+  );
+}
+
 function PanelBody({
   phone,
   mode,
   view,
   notice,
-  agreementNeeded,
+  heldName,
   onChoose,
+  onAddHeld,
+  onReleaseHeld,
   onRemove,
   onClose,
 }: {
@@ -39,17 +80,14 @@ function PanelBody({
   mode: "chooser" | "file";
   view: FileReadView | null;
   notice: string | null;
-  agreementNeeded: boolean;
-  onChoose(file: File, agreed: boolean): void;
+  heldName: string | null;
+  onChoose(file: File): void;
+  onAddHeld(): void;
+  onReleaseHeld(): void;
   onRemove?: () => void;
   onClose(): void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const blocked = agreementNeeded && !agreed;
-  const choose = (file: File | undefined) => {
-    if (file && !blocked) onChoose(file, agreed);
-  };
   const fine = useFinePointer();
   const inputRef = useRef<HTMLInputElement>(null);
   const title = mode === "file" && view ? view.name : SCREEN.chooser.name;
@@ -58,14 +96,15 @@ function PanelBody({
     <Button
       type="button"
       className="h-auto min-h-11 max-w-full whitespace-normal"
-      disabled={blocked}
       onClick={() => inputRef.current?.click()}
     >
       {SCREEN.chooseFile.name}
     </Button>
   );
   let body: ReactNode;
-  if (mode === "chooser") {
+  if (mode === "chooser" && heldName !== null) {
+    body = <HeldFile name={heldName} notice={notice} onAdd={onAddHeld} onRelease={onReleaseHeld} />;
+  } else if (mode === "chooser") {
     body = (
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         <input
@@ -78,27 +117,17 @@ function PanelBody({
           onChange={(event) => {
             const chosen = event.target.files?.[0];
             event.target.value = "";
-            choose(chosen);
+            if (chosen) onChoose(chosen);
           }}
         />
-        {agreementNeeded ? (
-          <section className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-3">
-            <h3 className="m-0 text-base font-semibold">{SAMPLE_DATA_AGREEMENT.title}</h3>
-            <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm">
-              {SAMPLE_DATA_AGREEMENT.statements.map((statement) => (
-                <li key={statement}>{statement}</li>
-              ))}
-            </ul>
-            <Ack sentence={SAMPLE_DATA_AGREEMENT.agree} checked={agreed} onChange={setAgreed} />
-          </section>
-        ) : null}
         {fine ? (
           <div
             className="flex min-h-32 flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted p-5 text-center"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
-              choose(event.dataTransfer.files[0]);
+              const dropped = event.dataTransfer.files[0];
+              if (dropped) onChoose(dropped);
             }}
           >
             <p className="m-0 text-sm font-semibold">{TEXT.dropHere}</p>
@@ -191,8 +220,10 @@ export function FileOverlay({
   mode,
   view,
   notice,
-  agreementNeeded,
+  heldName,
   onChoose,
+  onAddHeld,
+  onReleaseHeld,
   onRemove,
   onClose,
 }: {
@@ -200,8 +231,10 @@ export function FileOverlay({
   mode: "chooser" | "file";
   view: FileReadView | null;
   notice: string | null;
-  agreementNeeded: boolean;
-  onChoose(file: File, agreed: boolean): void;
+  heldName: string | null;
+  onChoose(file: File): void;
+  onAddHeld(): void;
+  onReleaseHeld(): void;
   onRemove?: () => void;
   onClose(): void;
 }) {
@@ -213,8 +246,10 @@ export function FileOverlay({
       mode={mode}
       view={view}
       notice={notice}
-      agreementNeeded={agreementNeeded}
+      heldName={heldName}
       onChoose={onChoose}
+      onAddHeld={onAddHeld}
+      onReleaseHeld={onReleaseHeld}
       onRemove={onRemove}
       onClose={onClose}
     />
