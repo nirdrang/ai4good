@@ -50,7 +50,8 @@ button,input,select{scroll-margin:72px 16px 16px}
         <div data-testid="credit-donated"><div style="font-size:13px;color:#475569">Donated by ai4good</div>{{donatedText}}</div>
         <div data-testid="credit-bought"><div style="font-size:13px;color:#475569">Credit you bought</div>$0.00 · you can buy credit here once payments open</div>
       </div>
-      <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">All of it is with your projects. Only ai4good adds donated credit. You can move unused credit from one project back here, then add it to another.</p></sc-if>
+      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. It cannot be paid out as money.</p>
+      <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">All donated credit is with your projects. Only ai4good adds more. You can move unused credit from one project back here, then add it to another.</p></sc-if>
     </section>
     <section style="display:flex;flex-direction:column;gap:6px">
       <h2 style="margin:0;padding:0 4px;font-size:13px;line-height:20px;font-weight:600;color:#475569">Project credit</h2>
@@ -90,6 +91,7 @@ button,input,select{scroll-margin:72px 16px 16px}
   <div style="display:flex;flex-direction:column;gap:18px;padding:8px 16px 0">
     <div style="display:flex;flex-direction:column;gap:2px"><h2 style="margin:0;font-size:18px;line-height:26px;font-weight:600">{{projectTitle}}</h2><span data-testid="credit-project-left" style="font-size:34px;line-height:42px;font-weight:700">{{projectLeft}}</span><span style="font-size:14px;line-height:20px;color:#475569">left in this project</span><sc-if value="{{hasHeld}}" hint-placeholder-val="{{ false }}"><span data-testid="credit-held" style="font-size:14px;line-height:20px;color:#475569">{{heldText}}</span></sc-if></div>
     <sc-if value="{{notice}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-moved" role="status" style="margin:0;padding:10px 14px;border-radius:12px;background:#dcfce7;color:#14532d;font-size:15px;line-height:22px;font-weight:600">{{notice}}</p></sc-if>
+    <sc-if value="{{hasNext}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="credit-next-project" onClick="{{openNext}}" style="min-height:48px;padding:10px 14px;border:1px solid #64748b;border-radius:12px;background:#fff;color:#0f172a;text-align:left;font-size:15px;line-height:22px;font-weight:600">{{nextText}}</button></sc-if>
     <sc-if value="{{failure}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-move-failed" role="alert" style="margin:0;padding:10px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;font-size:15px;line-height:22px;font-weight:600">{{failure}}</p></sc-if>
     <form data-testid="credit-move-form" onSubmit="{{submit}}" novalidate="novalidate" style="display:flex;flex-direction:column;gap:14px">
   <div role="group" aria-label="What to do" style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#e2e8f0"><button type="button" data-testid="credit-add-tab" aria-pressed="{{isAdd}}" onClick="{{setAdd}}" aria-disabled="{{locked}}" style="{{addStyle}}">Add</button><button type="button" data-testid="credit-back-tab" aria-pressed="{{isBack}}" onClick="{{setBack}}" aria-disabled="{{locked}}" style="{{backStyle}}">Move back</button></div>
@@ -160,7 +162,7 @@ class Component extends DCLogic {
     const c = this.cents(s.amount), ok = c !== null && c > 0 && c <= max;
     const verb = s.dir === 'add' ? 'Add' : 'Move back';
     const clear = { amount: '', error: '', notice: '', failure: '' };
-    const open = (id) => { if (s.busy) return; this.setState({ ...clear, view: mode === 'B' ? 'list' : 'move', id, dir: 'add', opened: true }); if (mode !== 'B') this.toHeading(); };
+    const open = (id) => { if (s.busy) return; this.setState({ ...clear, view: mode === 'B' ? 'list' : 'move', id, dir: 'add', opened: true, forId: '' }); if (mode !== 'B') this.toHeading(); };
     const setDir = (dir) => () => { if (!s.busy && dir !== s.dir) this.setState({ ...clear, dir }); };
     const seg = (on) => ({ opacity: s.busy ? 0.55 : 1, cursor: s.busy ? 'not-allowed' : 'pointer', flex: 1, minHeight: 44, border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 600, background: on ? '#fff' : 'transparent', color: on ? '#0f172a' : '#475569', boxShadow: on ? '0 1px 3px rgba(15,23,42,.2)' : 'none' });
     const presets = [500, 1000, 2500].filter((v) => v < max).map((v) => ({ v, label: '$' + v / 100 }));
@@ -196,7 +198,7 @@ class Component extends DCLogic {
       homeTitle: s.home === 'out' ? 'You are signed out' : s.home === 'profile' ? 'Organisation profile' : 'Your projects',
       homeText: s.home === 'out' ? 'This is the sign-in screen in the real app.' : s.home === 'profile' ? 'The profile form opens here in the real app.' : 'Your projects open here in the real app.',
       homeButton: s.home === 'out' ? 'Sign in again' : 'Open Settings',
-      openSettings: () => { this.setState({ ...clear, view: 'list' }); this.toHeading(); },
+      openSettings: () => { this.setState({ view: 'list' }); this.toHeading(); },
       openProfile: leave('profile'), signOut: leave('out'),
       setHeading: (el) => { this.heading = el; }, setScroll: (el) => { this.scroll = el; }, setAmount: (el) => { this.input = el; },
       title: s.view === 'move' ? 'Project credit' : 'Settings',
@@ -214,10 +216,11 @@ class Component extends DCLogic {
         ...x, leftText: `${this.money(x.left)} left` + (x.held ? ` · ${this.money(x.held)} held for a reply` : ''), open: () => open(x.id), openNow: mode === 'B' && s.id === x.id && s.opened,
         wrap: { borderTop: i ? '1px solid #e2e8f0' : 'none' },
       })),
+      hasNext: !!s.notice && s.dir === 'back' && !!s.forId, nextText: `Add credit to ${s.projects.find((x) => x.id === s.forId)?.title}`, openNext: () => open(s.forId),
       openMove: () => open(s.id), rowsLocked: s.busy, rowOpacity: s.busy ? 0.55 : 1,
-      hasSources: sources.length > 0, sources: sources.map((x) => ({ id: x.id, label: `Move back from ${x.title} · up to ${this.money(x.left - x.held)}`, pick: () => { open(x.id); this.setState({ dir: 'back' }); } })),
+      hasSources: sources.length > 0, sources: sources.map((x) => ({ id: x.id, label: `Move back from ${x.title} · up to ${this.money(x.left - x.held)}`, pick: () => { open(x.id); this.setState({ dir: 'back', forId: s.id }); } })),
       projectTitle: p.title, projectLeft: this.money(p.left),
-      hasHeld: p.held > 0, heldText: `${this.money(p.held)} is held for a reply that is being written now.`,
+      hasHeld: p.held > 0, heldText: `${this.money(p.held)} is held for a reply that is being written now. ${this.money(p.left - p.held)} can move back.`,
       setAdd: setDir('add'), setBack: setDir('back'), isAdd: s.dir === 'add', isBack: s.dir === 'back', addStyle: seg(s.dir === 'add'), backStyle: seg(s.dir === 'back'),
       fromValue: s.dir === 'add' ? 'donated' : s.id, toValue: s.dir === 'add' ? s.id : 'donated',
       onFrom: (e) => { const v = e.target.value; this.setState(v === 'donated' ? { ...clear, dir: 'add' } : { ...clear, dir: 'back', id: v }); },
