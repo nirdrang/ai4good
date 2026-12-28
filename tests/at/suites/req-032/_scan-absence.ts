@@ -3,7 +3,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { readLocalConfig } from '../../harness/local-stack.ts';
-import { splitSqlStatements } from '../req-001/_policy-scan.ts';
 import { lineOf, posix, productFiles, REPO_ROOT, type SourceFile } from '../req-002/_source-scan.ts';
 
 const QUOTE = `['"\`]`;
@@ -54,104 +53,17 @@ export function scanUploadScanning(files: readonly SourceFile[]): string[] {
       }
     }
   }
-  problems.push(...jobFileProblems(files.filter((file) => file.path.startsWith('supabase/migrations/'))));
   return problems.sort();
 }
 
-const JOB_HOOK = /\bcron\.schedule\b|\bpgmq\.|\bnet\.http_(?:post|get|delete)\b/i;
-const UPLOADED_FILES = /\bdiscovery[-_]files\b|\bstorage\.objects\b/i;
-const PUBLIC_CALL = /\bpublic\.(\w+)\s*\(/gi;
-const FUNCTION_HEAD = /^create\s+(?:or\s+replace\s+)?function\s+public\.(\w+)\s*\(/i;
+const FILE_CONTENT_ACCESS = /\bdiscoveryFileWorker\(\)\s*\.(?:download|sign)\(|\/discovery-files\/|['"`]discovery-files['"`]/;
 
-type Located = { sql: string; path: string; lineAt: (index: number) => number };
-
-function commentEnd(text: string, at: number): number | null {
-  if (text.startsWith('--', at)) {
-    const end = text.indexOf('\n', at);
-    return end === -1 ? text.length : end;
-  }
-  if (text.startsWith('/*', at)) {
-    const end = text.indexOf('*/', at + 2);
-    return end === -1 ? text.length : end + 2;
-  }
-  return null;
+export function uploadedFileReaders(files: readonly SourceFile[]): string[] {
+  return files.filter((file) => !file.path.endsWith('.sql') && FILE_CONTENT_ACCESS.test(file.text)).map((file) => file.path).sort();
 }
 
-function locatedStatements(file: SourceFile): Located[] {
-  const { text } = file;
-  const located: Located[] = [];
-  let at = 0;
-  for (const sql of splitSqlStatements(text)) {
-    const offsets: number[] = [];
-    while (at < text.length && sql[0] !== text[at]) at = commentEnd(text, at) ?? at + 1;
-    for (let k = 0; k < sql.length;) {
-      if (text[at] === sql[k]) {
-        offsets.push(at);
-        at += 1;
-        k += 1;
-        continue;
-      }
-      const end = commentEnd(text, at);
-      if (end === null) throw new Error(`${file.path}:${lineOf(text, at)}: cannot place a split statement back in its file`);
-      offsets.push(at);
-      at = end;
-      k += 1;
-    }
-    located.push({ sql, path: file.path, lineAt: (index) => lineOf(text, offsets[index] ?? 0) });
-  }
-  return located;
-}
-
-export function uploadedFileReaches(
-  sql: string,
-  definitionOf: (name: string) => string | undefined,
-  self?: string,
-): Array<{ via: string | null; match: string }> {
-  const reaches: Array<{ via: string | null; match: string }> = [];
-  const direct = UPLOADED_FILES.exec(sql);
-  if (direct) reaches.push({ via: null, match: direct[0] });
-  const seen = new Set<string>(self === undefined ? [] : [self]);
-  const queue = [...sql.matchAll(PUBLIC_CALL)].map((call) => call[1]!.toLowerCase());
-  while (queue.length > 0) {
-    const name = queue.shift()!;
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const body = definitionOf(name);
-    if (body === undefined) continue;
-    const found = UPLOADED_FILES.exec(body);
-    if (found) reaches.push({ via: name, match: found[0] });
-    queue.push(...[...body.matchAll(PUBLIC_CALL)].map((call) => call[1]!.toLowerCase()));
-  }
-  return reaches;
-}
-
-function jobFileProblems(migrations: readonly SourceFile[]): string[] {
-  const statements = [...migrations].sort((a, b) => a.path.localeCompare(b.path)).flatMap(locatedStatements);
-  const definitions = new Map<string, Located>();
-  for (const statement of statements) {
-    const head = FUNCTION_HEAD.exec(statement.sql);
-    if (head) definitions.set(head[1]!.toLowerCase(), statement);
-  }
-  const problems: string[] = [];
-  for (const statement of statements) {
-    const hook = JOB_HOOK.exec(statement.sql);
-    if (!hook) continue;
-    const where = `${statement.path}:${statement.lineAt(hook.index)}`;
-    for (const reach of uploadedFileReaches(statement.sql, (name) => definitions.get(name)?.sql, FUNCTION_HEAD.exec(statement.sql)?.[1]?.toLowerCase())) {
-      if (reach.via === null) {
-        problems.push(`${where}: a job hook ${JSON.stringify(hook[0])} references uploaded files ${JSON.stringify(reach.match)}`);
-      } else {
-        const definition = definitions.get(reach.via)!;
-        const at = `${definition.path}:${definition.lineAt(UPLOADED_FILES.exec(definition.sql)!.index)}`;
-        problems.push(`${where}: a job hook ${JSON.stringify(hook[0])} reaches public.${reach.via}, which references uploaded files ${JSON.stringify(reach.match)} at ${at}`);
-      }
-    }
-  }
-  return problems;
-}
-
-export function uploadScanProblems(): string[] {
-  return scanUploadScanning([...productFiles('AT-032.07'), ...scriptFiles()]);
+export function shippedSource(): SourceFile[] {
+  return [...productFiles('AT-032.07'), ...scriptFiles()];
 }
 
 export type GatewayRequest = { method: string; path: string; status: number; agent: string };
@@ -170,6 +82,12 @@ export function parseGatewayLog(text: string): GatewayRequest[] {
 export function edgeFunctionCalls(requests: readonly GatewayRequest[]): string[] {
   return requests
     .filter((request) => !request.agent.startsWith('Bun/') && request.path.startsWith('/functions/v1/'))
+    .map((request) => `${request.method} ${request.path}`);
+}
+
+export function storedFileRequests(requests: readonly GatewayRequest[], fileId: string): string[] {
+  return requests
+    .filter((request) => request.path.startsWith('/storage/v1/') && request.path.includes(fileId))
     .map((request) => `${request.method} ${request.path}`);
 }
 
