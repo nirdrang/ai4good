@@ -635,7 +635,7 @@ export function useDiscovery(
     setPanel({ kind: "file", key: fileId });
   }
 
-  async function refreshAfterModeChange() {
+  async function refresh() {
     const loaded = await port.load();
     if (!loaded.ok) return;
     setUsage(loaded.value.usage);
@@ -705,7 +705,7 @@ export function useDiscovery(
     setMessages((current) => current.filter((message) => before.has(message.id) || reportedFile(message) !== null));
     restoreDraft();
     const parsed = parseRefusal(failure);
-    if (parsed.kind === "mode-changed") await refreshAfterModeChange();
+    if (parsed.kind === "mode-changed" || parsed.kind === "stale-revision") await refresh();
     setRefusal(parsed);
     return false;
   }
