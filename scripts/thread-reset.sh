@@ -10,7 +10,7 @@ cd "$root" || stop "cannot open $root"
 branch="$(git symbolic-ref --short -q HEAD)" || stop "no branch is checked out; check out the thread's claude/ branch"
 case "$branch" in claude/*) ;; *) stop "branch $branch does not start with claude/; check out the thread's branch" ;; esac
 
-dirty="$(git status --porcelain -- . ':!supabase/functions/.ca-bundle.crt')" || stop "git status failed; see its message above"
+dirty="$(git status --porcelain --untracked-files=normal -- . ':!supabase/functions/.ca-bundle.crt')" || stop "git status failed; see its message above"
 [ -z "$dirty" ] || stop "there is uncommitted work; commit it or move it away:"$'\n'"$dirty"
 
 echo "reset: reading $branch and main from GitHub"
@@ -46,9 +46,6 @@ done <<< "$pulls"
 unlanded="$(git log --oneline "${tips[@]}" --not "${landed[@]}")" || stop "could not compare $branch with main; see git's message above"
 [ -z "$unlanded" ] || stop "these commits of $branch are not in main or in a merged pull request:"$'\n'"$unlanded"
 
-hidden="$(LC_ALL=C comm -12 <(git ls-files --others --ignored --exclude-standard | LC_ALL=C sort) <(git ls-tree -r --name-only "$main" | LC_ALL=C sort))"
-[ -z "$hidden" ] || stop "main would overwrite these local files, which git ignores here; move them away:"$'\n'"$hidden"
-
 echo "reset: moving $branch to main"
 kept_prefix="kept/${branch//\//-}-"
 for old in "${tips[@]}"; do
@@ -56,7 +53,8 @@ for old in "${tips[@]}"; do
   kept="$kept_prefix$(git rev-parse --short "$old")"
   [ "$(git rev-parse -q --verify "refs/heads/$kept")" = "$old" ] || git branch "$kept" "$old" || stop "could not keep the old commits as $kept; see git's message above"
 done
-git reset --quiet --hard "$main" || stop "git could not move $branch to main; see its message above"
+refused="$(git checkout --quiet --no-overwrite-ignore -B "$branch" "$main" 2>&1)" ||
+  stop "git could not move $branch to main; move away any local files it names:"$'\n'"$refused"
 bun install --frozen-lockfile || stop "bun install failed; see its message above"
 
 docker info > /dev/null 2>&1 || setsid -f nohup sudo -n dockerd > /tmp/dockerd.log 2>&1 < /dev/null
@@ -128,7 +126,7 @@ echo "Codex sign-in: $(signed_in codex login status)"
 echo "Gemini sign-in: $(signed_in agy login --status)"
 git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2 | while read -r tree; do
   [ -d "$tree" ] || { echo "Worktree: $tree, folder is missing"; continue; }
-  echo "Worktree: $tree, branch $(git -C "$tree" symbolic-ref --short -q HEAD || echo none), $(git -C "$tree" status --porcelain | wc -l) uncommitted files, $(git -C "$tree" rev-list HEAD --not --remotes=origin "${landed[@]}" | wc -l) commits not on GitHub"
+  echo "Worktree: $tree, branch $(git -C "$tree" symbolic-ref --short -q HEAD || echo none), $(git -C "$tree" status --porcelain --untracked-files=normal | wc -l) uncommitted files, $(git -C "$tree" rev-list HEAD --not --remotes=origin "${landed[@]}" | wc -l) commits not on GitHub"
 done
 echo "Stashes: $(git stash list | wc -l)"
 echo "Free disk: $(df -h --output=avail . | tail -n 1 | tr -d ' ')"

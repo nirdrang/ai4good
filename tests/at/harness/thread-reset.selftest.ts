@@ -124,6 +124,12 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     expectStop("?? draft.txt");
   });
 
+  it("stops on an untracked file that git is set to hide", () => {
+    git("config", "status.showUntrackedFiles", "no");
+    write(join(work, "draft.txt"), "draft");
+    expectStop("?? draft.txt");
+  });
+
   it("stops on a local commit that never landed", () => {
     commit("lost.txt", "work nobody merged");
     expectStop("work nobody merged");
@@ -165,19 +171,23 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     expect(run.stdout).toContain("--force-with-lease");
   });
 
-  it("stops when main would overwrite an ignored local file", () => {
-    write(join(work, ".gitignore"), "supabase/functions/.env\nout/\n");
+  it.each([
+    { shape: "the same file", mainFile: "out/plan.md", localFile: "out/plan.md" },
+    { shape: "a file over a folder", mainFile: "out", localFile: "out/plan.md" },
+    { shape: "a folder over a file", mainFile: "out/plan.md", localFile: "out" },
+  ])("stops when main puts $shape on ignored local work", ({ mainFile, localFile }) => {
+    write(join(work, ".gitignore"), "supabase/functions/.env\nout\n");
     commit("other.txt", "ignore out");
     git("push", "-q", "origin", `${BRANCH}:main`);
     git("checkout", "-q", "--detach");
-    write(join(work, "out", "plan.md"), "from main");
-    git("add", "-f", "out/plan.md");
-    git("commit", "-qm", "track one ignored file");
+    write(join(work, mainFile), "from main");
+    git("add", "-f", mainFile);
+    git("commit", "-qm", "track one ignored path");
     git("push", "-q", "origin", "HEAD:main");
     git("checkout", "-q", BRANCH);
-    write(join(work, "out", "plan.md"), "my draft");
-    expectStop("out/plan.md");
-    expect(readFileSync(join(work, "out", "plan.md"), "utf8")).toBe("my draft");
+    write(join(work, localFile), "my draft");
+    expectStop("out");
+    expect(readFileSync(join(work, localFile), "utf8")).toBe("my draft");
   });
 
   it("keeps merged commits that only origin's branch has", () => {
