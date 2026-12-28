@@ -3,7 +3,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
-import { AccountDialog } from "./AccountDialog";
+import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { DiscardDialog } from "./DiscardDialog";
 import { Header } from "./Header";
 import { readEntry, writeEntry } from "./history";
@@ -248,7 +248,7 @@ export function VolunteerHomeScreen({
       return;
     }
     opener.current =
-      intent === "account-work" || intent === "account-sign-out"
+      intent === "account-sign-out"
         ? document.querySelector<HTMLElement>(`[data-testid="${testIds.accountButton}"]`)
         : document.activeElement instanceof HTMLElement
           ? document.activeElement
@@ -371,17 +371,13 @@ export function VolunteerHomeScreen({
         ) : null}
       </div>
       {home && signedIn ? (
-        <AccountDialog
+        <VolunteerSettings
           open={state.account}
-          phone={phone}
-          volunteer={home.volunteer}
+          onOpenChange={(open) => (open ? undefined : dispatch({ type: "account", open: false }))}
+          name={home.volunteer.name}
+          email={home.volunteer.email}
+          github={home.volunteer.github.login}
           dirty={dirty}
-          onClose={() => dispatch({ type: "account", open: false })}
-          onWork={() =>
-            state.page === "home"
-              ? dispatch({ type: "go-home", how: "none", intent: "account-work" })
-              : leave("account-work")
-          }
           onProfile={openProfile}
           onSignOut={() => leave("account-sign-out")}
         />
