@@ -18,8 +18,7 @@ shallow=()
 [ "$(git rev-parse --is-shallow-repository)" = false ] || shallow=(--unshallow)
 git fetch --quiet "${shallow[@]}" origin +refs/heads/main:refs/remotes/origin/main || stop "could not fetch main from origin; see git's message above"
 main="$(git rev-parse refs/remotes/origin/main)"
-tip="$(git rev-parse HEAD)"
-tips=("$tip")
+tips=("$(git rev-parse HEAD)")
 remote_tip=""
 git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null
 case $? in
@@ -47,12 +46,16 @@ done <<< "$pulls"
 unlanded="$(git log --oneline "${tips[@]}" --not "${landed[@]}")" || stop "could not compare $branch with main; see git's message above"
 [ -z "$unlanded" ] || stop "these commits of $branch are not in main or in a merged pull request:"$'\n'"$unlanded"
 
+hidden="$(LC_ALL=C comm -12 <(git ls-files --others --ignored --exclude-standard | LC_ALL=C sort) <(git ls-tree -r --name-only "$main" | LC_ALL=C sort))"
+[ -z "$hidden" ] || stop "main would overwrite these local files, which git ignores here; move them away:"$'\n'"$hidden"
+
 echo "reset: moving $branch to main"
 kept_prefix="kept/${branch//\//-}-"
-if ! git merge-base --is-ancestor "$tip" "$main"; then
-  kept="$kept_prefix$(git rev-parse --short "$tip")"
-  [ "$(git rev-parse -q --verify "refs/heads/$kept")" = "$tip" ] || git branch "$kept" "$tip" || stop "could not keep the old commits as $kept; see git's message above"
-fi
+for old in "${tips[@]}"; do
+  git merge-base --is-ancestor "$old" "$main" && continue
+  kept="$kept_prefix$(git rev-parse --short "$old")"
+  [ "$(git rev-parse -q --verify "refs/heads/$kept")" = "$old" ] || git branch "$kept" "$old" || stop "could not keep the old commits as $kept; see git's message above"
+done
 git reset --quiet --hard "$main" || stop "git could not move $branch to main; see its message above"
 bun install --frozen-lockfile || stop "bun install failed; see its message above"
 
@@ -83,6 +86,10 @@ fi
 if [ -f "$env_file" ] && ! cmp -s "$new_env" "$env_file"; then
   chmod 600 "$env_file" && mv --backup=numbered "$env_file" "$previous_env" || stop "could not move $env_file to $previous_env"
 fi
+previous_local="$HOME/.ai4good-previous.env.local"
+if [ -f .env.local ]; then
+  chmod 600 .env.local && mv --backup=numbered .env.local "$previous_local" || stop "could not move .env.local to $previous_local"
+fi
 mv "$new_env" "$env_file" || stop "could not write $env_file"
 
 bun run db:start > /tmp/thread-reset-db.log 2>&1 ||
@@ -112,6 +119,7 @@ if [ -n "$remote_tip" ] && ! git merge-base --is-ancestor "$remote_tip" "$main";
 fi
 echo "Database: $(wc -l <<< "$expected") migrations applied, edge functions answer"
 [ ! -f "$previous_env" ] || echo "Previous functions settings: $previous_env"
+[ ! -f "$previous_local" ] || echo "Previous .env.local: $previous_local"
 echo "Codex sign-in: $(signed_in codex login status)"
 echo "Gemini sign-in: $(signed_in agy login --status)"
 git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2 | while read -r tree; do

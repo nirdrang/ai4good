@@ -163,6 +163,42 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     expect(run.stdout).toContain("--force-with-lease");
   });
 
+  it("stops when main would overwrite an ignored local file", () => {
+    write(join(work, ".gitignore"), "supabase/functions/.env\nout/\n");
+    commit("other.txt", "ignore out");
+    git("push", "-q", "origin", `${BRANCH}:main`);
+    git("checkout", "-q", "--detach");
+    write(join(work, "out", "plan.md"), "from main");
+    git("add", "-f", "out/plan.md");
+    git("commit", "-qm", "track one ignored file");
+    git("push", "-q", "origin", "HEAD:main");
+    git("checkout", "-q", BRANCH);
+    write(join(work, "out", "plan.md"), "my draft");
+    expectStop("out/plan.md");
+    expect(readFileSync(join(work, "out", "plan.md"), "utf8")).toBe("my draft");
+  });
+
+  it("keeps merged commits that only origin's branch has", () => {
+    const { old } = squashMergedBranch();
+    git("reset", "-q", "--hard", `${old}~1`);
+    const run = reset();
+    expect(run.status, run.output).toBe(0);
+    expect(git("branch", "--list", "kept/*", "--contains", old)).not.toBe("");
+  });
+
+  it("moves the old task's .env.local out of the checkout", () => {
+    write(join(work, ".gitignore"), "supabase/functions/.env\n.env.local\n");
+    commit("other.txt", "ignore local settings");
+    git("push", "-q", "origin", `${BRANCH}:main`);
+    write(join(work, ".env.local"), "OLD_TASK=1");
+    const run = reset();
+    expect(run.status, run.output).toBe(0);
+    expect(existsSync(join(work, ".env.local"))).toBe(false);
+    expect(readFileSync(join(base, "home", ".ai4good-previous.env.local"), "utf8")).toBe(
+      "OLD_TASK=1",
+    );
+  });
+
   it("reaches the same end state on a rerun after a failed database start", () => {
     const { main } = squashMergedBranch();
     const settings = join(work, "supabase", "functions", ".env");
