@@ -57,10 +57,11 @@ the machine, or "nothing else changed".
 | `REQUEST lane id=.. agent=.. cwd=.. prompt=.. result=..` | Start that agent type. The first line of its prompt is `Read <poteto-mode folder>/worker.md before anything else.`, then the working folder, the prompt file and the result file. Start all lanes of one message together. Status: `done`, `failed` or `partial`, and the result path. |
 | `REQUEST card file=..` | Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
 | `REQUEST watch pr=..` | Call `subscribe_pr_activity`. Forward each event that needs work. |
-| `DONE` | Check the pull request or the result yourself, then post it. |
+| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. |
+| `DONE ..` | Check the pull request or the result yourself, then post it. |
 
 - Never answer a question that is meant for the founder, and never answer from the old task.
 - Forward each new founder message about the task to the lead, word for word, with its id.
 - Do not edit the checkout or use the database while the lead has the task.
 - If the lead asks for a compact at a gate, or a resume fails, start a new lead with the prompt
-  from step 2 plus `Resume from: <the resume note on the branch>`.
+  from step 2 plus `Resume from: <the resume note>`.
