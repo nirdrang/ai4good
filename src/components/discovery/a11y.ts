@@ -48,6 +48,7 @@ export const SCREEN = {
   fuelSwitch: { role: "region", name: "Free replies used" },
   limitsFull: { role: "dialog", name: "Reply limits" },
   status: { role: "region", name: "Project status" },
+  closed: { role: "region", name: "Planning chat closed" },
   publishPreview: { role: "region", name: "What volunteers will see" },
 } as const satisfies Record<string, Landmark>;
 
@@ -230,6 +231,16 @@ export const TEXT = {
     open
       ? "You finished the planning chat, so it takes no new replies. The open questions stay in your brief as still to decide. To answer one now, open Questions and select Answer."
       : "You finished the planning chat, so it takes no new replies. To change an answer, open Your brief.",
+  closed: {
+    title: "The planning chat is closed",
+    body: (revision: number) =>
+      `Your volunteer started the detailed plan. It is written from revision ${revision} of your brief, shown here. You can read the brief, but not change it.`,
+    laterChanges: (revision: number) =>
+      `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. If they matter, tell your volunteer when you answer a question there.`,
+    openPlan: "Open the detailed plan",
+    planPending: "The detailed plan is still being set up. Reload this page in a few minutes to open it.",
+    history: "Chat history",
+  },
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
     crumb: (heading: string) => `Your project / Planning chat · ${heading}`,

@@ -122,6 +122,29 @@ describe('Discovery polling and writes', () => {
     expect(listener).toHaveBeenCalledWith(state);
     unsubscribe();
   });
+  it('gives an open screen the frozen brief when its message is refused', async () => {
+    const frozen = { ...state, frozen: { laterChanges: true, planReady: true } };
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, kind: 'discovery-frozen', reason: 'Closed' }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen })));
+    vi.stubGlobal('fetch', fetcher);
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    const listener = vi.fn();
+    const unsubscribe = port.subscribe(listener);
+    await expect(port.chat.sendMessages({ trigger: 'submit-message', chatId: 'chat', messageId: undefined, abortSignal: undefined, messages: [{ id: 'answer', role: 'user', parts: [{ type: 'text', text: 'Yes' }] }],
+      body: { mode: 'answer', answers: [], message: 'Yes', expectedCharge: 'free' } })).rejects.toThrow('discovery-frozen');
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(frozen));
+    unsubscribe();
+  });
+  it('gives every open screen the frozen brief when one of them loads it', async () => {
+    const frozen = { ...state, frozen: { laterChanges: false, planReady: true } };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen }))));
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    const listener = vi.fn();
+    const unsubscribe = port.subscribe(listener);
+    await port.load();
+    expect(listener).toHaveBeenCalledWith(frozen);
+    unsubscribe();
+  });
   it('does one free opening and reloads its saved state', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: null })))
       .mockResolvedValueOnce(new Response('data: {"type":"finish"}\n\n'))

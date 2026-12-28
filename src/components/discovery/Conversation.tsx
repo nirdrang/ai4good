@@ -2,7 +2,7 @@ import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { BriefQuestion, DiscoveryUIMessage } from "@/lib/discovery-stream";
 import { Button } from "@/components/ui/button";
 import { NAME, SCREEN, TEXT } from "./a11y";
-import { presentMessages, type Draft } from "./model";
+import { presentMessages, type Draft, type PresentedMessage } from "./model";
 import { QuestionGroup } from "./QuestionGroup";
 
 function latestReply(node: HTMLElement): HTMLElement | null {
@@ -18,6 +18,55 @@ function anchorOf(node: HTMLElement, reply: HTMLElement): Element {
 
 function topIn(node: HTMLElement, item: Element): number {
   return item.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop;
+}
+
+export function ChatMessage({
+  message,
+  compact,
+  highlight = null,
+  children,
+}: {
+  message: PresentedMessage;
+  compact: boolean;
+  highlight?: string | null;
+  children?: ReactNode;
+}) {
+  const name = message.role === "assistant" ? NAME.aiReply : NAME.yourTurn;
+  return (
+    <article
+      aria-label={name}
+      className={
+        message.role === "assistant"
+          ? `rounded-lg border border-border bg-card ${compact ? "p-3" : "p-4"}`
+          : `rounded-lg bg-muted ${compact ? "p-3" : "p-4"}`
+      }
+    >
+      <h2 className="sr-only">{name}</h2>
+      {message.paragraphs.map((paragraph, index) => {
+        const current = highlight === paragraph;
+        return (
+          <p
+            key={`${message.id}-p-${index}`}
+            aria-current={current ? "true" : undefined}
+            className={
+              current
+                ? "mt-2 whitespace-pre-line rounded-md bg-accent px-2 py-1 outline outline-2 outline-offset-2 outline-ring first:mt-0"
+                : "mt-2 whitespace-pre-line first:mt-0"
+            }
+          >
+            {paragraph}
+          </p>
+        );
+      })}
+      {message.filed.map((title, index) => (
+        <p key={`${message.id}-f-${index}`} className="mt-2 text-sm">
+          {TEXT.added}: {title}
+        </p>
+      ))}
+      {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
+      {children}
+    </article>
+  );
 }
 
 export function Conversation({
@@ -180,41 +229,14 @@ export function Conversation({
     >
       {introAt === -1 ? introLine : null}
       {presented.map((message, position) => {
-        const name = message.role === "assistant" ? NAME.aiReply : NAME.yourTurn;
         return (
           <Fragment key={message.id}>
             {position === introAt ? introLine : null}
-            <article
-              aria-label={name}
-              className={
-                message.role === "assistant"
-                  ? `rounded-lg border border-border bg-card ${compact ? "p-3" : "p-4"}`
-                  : `rounded-lg bg-muted ${compact ? "p-3" : "p-4"}`
-              }
+            <ChatMessage
+              message={message}
+              compact={compact}
+              highlight={highlight?.messageId === message.id ? highlight.text : null}
             >
-              <h2 className="sr-only">{name}</h2>
-              {message.paragraphs.map((paragraph, index) => {
-                const current = highlight?.messageId === message.id && highlight.text === paragraph;
-                return (
-                  <p
-                    key={`${message.id}-p-${index}`}
-                    aria-current={current ? "true" : undefined}
-                    className={
-                      current
-                        ? "mt-2 whitespace-pre-line rounded-md bg-accent px-2 py-1 outline outline-2 outline-offset-2 outline-ring first:mt-0"
-                        : "mt-2 whitespace-pre-line first:mt-0"
-                    }
-                  >
-                    {paragraph}
-                  </p>
-                );
-              })}
-              {message.filed.map((title, index) => (
-                <p key={`${message.id}-f-${index}`} className="mt-2 text-sm">
-                  {TEXT.added}: {title}
-                </p>
-              ))}
-              {message.receipt ? <p className="mt-2 text-sm text-muted-foreground">{message.receipt}</p> : null}
               {requestChanged && onOpenBrief && message === request && message.paragraphs[0] === TEXT.source.intake ? (
                 <div data-testid="request-changed" className="mt-2 flex flex-col items-start">
                   <p className="m-0 text-sm text-muted-foreground">{TEXT.requestChanged}</p>
@@ -228,7 +250,7 @@ export function Conversation({
                   </Button>
                 </div>
               ) : null}
-            </article>
+            </ChatMessage>
           </Fragment>
         );
       })}
