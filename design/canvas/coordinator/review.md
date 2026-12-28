@@ -108,6 +108,8 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 18 | 3, 1, – | 4, –, – | A change to a sent answer counts only when it is sent; "show me" and "list" never add work to a board; a "not before" hour in Memory moves the send time |
 | 19 | 4, 2, – | 1, 0, – | "Add it" adds the idea under discussion; a thread that is not running cannot be paused; "do not resume" changes nothing; Memory and the board log say what is true after a stop. The Codex NGO finding (chat says an answer is still owed after it was sent) did not reproduce in eight scripted tries, by the reported steps on both start boards |
 | 20 | 4, 3, – | –, –, – | A typed command with a later time, or a thought such as "I might stop all", changes nothing |
+| 21 | 0, 2, – | –, –, – | The coordinator asks before it acts on a message it had to interpret |
+| 22 | CX22, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
 GEMINIROUND
 
 ## Completion
