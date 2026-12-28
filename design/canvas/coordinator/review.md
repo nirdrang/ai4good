@@ -103,7 +103,8 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 15 | 2, 8, – | 1, 2, – | Pause or resume running threads in one press; Change my answer; Undo in Memory |
 | 16 | 3, 1, – | 0, 0, – | Rules against messages also cover the acceptance note; restart line in the chat |
 | 17 | 1, 1, – | 0, 0, – | "Tell Maya" follows the rule; a "never merge" rule is saved |
-| 18 | –, 1, – | 4, –, – | A change to a sent answer counts only when it is sent; "show me" and "list" never add work to a board |
+| 18 | 3, 1, – | 4, –, – | A change to a sent answer counts only when it is sent; "show me" and "list" never add work to a board; a "not before" hour in Memory moves the send time |
+| 19 | VOL19 | 1, 0, – | The Codex finding (chat says an answer is still owed after it was sent) did not reproduce in eight scripted tries, by the reported steps on both start boards |
 GEMINIROUND
 
 ## Completion
