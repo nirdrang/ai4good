@@ -40,7 +40,7 @@ A correction is a normal reply that names a file. It is not a new kind of call: 
 - The reply about a file has its own state, `about: {fileId, text} | null`, separate from the question the box is bound to. Cancel, or a successful send, gives the box back exactly as it was. It is saved with the draft. The target is derived from the file list, so a removed file ends it.
 - The box shows "About: <name>" and Cancel. Send posts only this text; answers picked for questions stay as drafts.
 - When every topic is agreed the box is hidden; "Add or correct" shows it until the reply is sent or cancelled.
-- The sent bubble is headed "About <name>". The AI reply lists what changed: "I corrected what I took from <name>:" and the changed facts, "It no longer says:" and the facts that went away, then "The other facts stay as they were." when some stay. When facts only went away: "I removed this from what I took from <name>:".
+- The sent bubble is headed "About <name>". The AI reply lists what changed: "I corrected what I took from <name>:" and the changed facts, "I no longer use:" and the facts that went away, then "The other facts stay as they were." when some stay. When facts only went away: "I removed this from what I took from <name>:".
 - A file message is not a reply to the NGO's answers: `latestAsks` skips it, and it does not count as the first reply.
 - Scroll: when the NGO is following the chat and has typed nothing, the file message scrolls into view and the screen does not jump on to the question card. While text is in the box the screen does not move.
 - A file message that arrives while a reply is in flight goes before the message being answered. The AI SDK replaces the last message while it streams, so nothing may be added after it.

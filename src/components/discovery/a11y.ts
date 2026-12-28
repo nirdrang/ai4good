@@ -194,7 +194,7 @@ export const TEXT = {
   fileCorrected: {
     changed: (fileName: string) => `I corrected what I took from ${fileName}:`,
     removed: (fileName: string) => `I removed this from what I took from ${fileName}:`,
-    dropped: "It no longer says:",
+    dropped: "I no longer use:",
     kept: "The other facts stay as they were.",
   },
   requestChanged: "You changed this in your brief. Volunteers see the brief.",
