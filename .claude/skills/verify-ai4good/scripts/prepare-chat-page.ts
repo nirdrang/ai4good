@@ -37,10 +37,13 @@ export async function prepareDiscovery(outDir: string) {
     if (answer.status !== 200) throw new Error(`${name} answered ${answer.status}: ${String(answer.json.reason)}`);
     return answer.json;
   }
-  const ngo = await post('complete-signup', { accountType: 'ngo', organizationName: `Discovery drive ${Date.now()}`,
+  const organizationName = `Discovery drive ${Date.now()}`;
+  const ngo = await post('complete-signup', { accountType: 'ngo', organizationName,
     acknowledgmentTextVersion: 'tos-platform-promise-v1', signerName: 'Discovery verifier', signerTitle: 'Coordinator',
     authorityAttestation: ACKNOWLEDGMENT_IDENTITY_COPY.authorityStatement });
   const organizationId = String(ngo.organizationId);
+  await post('set-organization-profile', { organizationId, name: organizationName,
+    mission: 'We coordinate volunteers across three kitchens.', country: 'Kenya' });
   const start = await post('project-need', { organizationId, action: 'start', title: 'Volunteer scheduling',
     description: 'We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.', urgency: 'soon' });
   const projectId = String((start.need as Record<string, unknown>).projectId);

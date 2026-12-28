@@ -12,6 +12,7 @@ import {
   type PrdUIMessage,
   type Result,
 } from "./prd-stream";
+import { trackAnswerRead } from "./answer-reads";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const SIGNED_OUT: PrdRefusal = { kind: "invalid", reason: "Sign in to open the PRD." };
@@ -235,6 +236,11 @@ export function prdPort(projectId: string): PrdPort {
       } catch (error) {
         return { ok: false, refusal: refusalOf(error instanceof Error ? error.message : error) };
       }
+    },
+    async answersShown(questionIds) {
+      await trackAnswerRead(
+        post("prd-answers-read", { projectId, questionIds }).catch(() => undefined),
+      );
     },
     async saveDraft(key, text) {
       try {

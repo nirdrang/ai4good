@@ -75,7 +75,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createOrganizations
       org_role: actor.roles.get(request.organizationId) ?? null, org_seat_account_id: null, subject: null,
     });
     const decision = writePipeline(SPEC, {
-      caller: { id: actor.accountId, githubHandle: null, emailVerified: actor.emailVerified }, standing, body: request,
+      caller: { id: actor.accountId, githubHandle: null, githubUserId: null, emailVerified: actor.emailVerified }, standing, body: request,
       target: request.organizationId, subject: null, ip: null,
     });
     return decision.ok ? commit(decision.args) : decision;
@@ -152,7 +152,7 @@ export function createFixtureAdapter(opts: Parameters<typeof createOrganizations
         }
       }
       const decision = decideProjectNeed({
-        caller: { id: accountId, githubHandle: null, emailVerified: actor?.emailVerified === true },
+        caller: { id: accountId, githubHandle: null, githubUserId: null, emailVerified: actor?.emailVerified === true },
         standing: { kind: 'account', accountType: actor!.accountType, lifecycle: 'active', orgRole: role,
           orgExists: true, orgSeatAccountId: null, subject: null },
         body: request, target: request.organizationId, subject: null, ip: null,

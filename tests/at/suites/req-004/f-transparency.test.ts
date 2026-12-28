@@ -70,7 +70,7 @@ async function proveTransparency(sut: DiscoverySut, w: { email(name: string): st
   expect(read.value.conversation.turns.map((turn) => turn.chargedCredits)).toEqual(rows.map((row) => row.chargedCredits));
 }
 
-atTest('AT-004.46', 'remaining credits and every turn cost are readable, and every negative delta is one turn record or the reset', { surface: 'ui', timeoutMs: { integration: 240_000 } }, {
+atTest('AT-004.46', 'remaining credits are readable with no price per reply, and every negative delta is one turn record or the reset', { surface: 'ui', timeoutMs: { integration: 240_000 } }, {
   default: async ({ open }) => {
     const { w, sut, h } = await open();
     return proveTransparency(sut, w, loopDrive(h.vendors.anthropic));

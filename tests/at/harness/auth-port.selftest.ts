@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { authPort, type RealAuthPort } from "../../../src/lib/auth-port.ts";
+import { fixtureGithubIdFor } from "./github-fixture.ts";
 import {
   followLink,
   sqlClient,
@@ -62,8 +63,8 @@ async function confirmedSignUp(
 async function linkGithub(sql: Sql, email: string, handle: string): Promise<void> {
   await sql`
     insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-    select gen_random_uuid(), ${handle}, u.id,
-           ${JSON.stringify({ sub: handle, user_name: handle, provider_id: handle })}::text::jsonb,
+    select gen_random_uuid(), ${fixtureGithubIdFor(handle)}, u.id,
+           ${JSON.stringify({ sub: fixtureGithubIdFor(handle), user_name: handle, provider_id: fixtureGithubIdFor(handle) })}::text::jsonb,
            'github', now(), now(), now()
       from auth.users u where u.email = ${email}`;
 }
@@ -176,7 +177,14 @@ describe.skipIf(!live)("the real AuthPort on the local stack", () => {
     const linked = await port.linkGithub();
     expect(linked).toMatchObject({ ok: true, value: { handle } });
 
-    expect(await port.finishVolunteer({ terms: true })).toMatchObject({
+    const zone = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const browser = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockImplementation(function (this: Intl.DateTimeFormat) {
+        return { ...zone.call(this), timeZone: "Pacific/Honolulu" };
+      });
+    const finished = await port.finishVolunteer({ terms: true }).finally(() => browser.mockRestore());
+    expect(finished).toMatchObject({
       ok: true,
       value: {
         kind: "signed-in",
@@ -197,6 +205,12 @@ describe.skipIf(!live)("the real AuthPort on the local stack", () => {
     }[];
     expect([...rows]).toEqual([
       { signer_name: handle, signer_title: null, authority_attestation: null },
+    ]);
+    const zones = (await sql`
+      select p.time_zone from public.volunteer_profiles p
+        join auth.users u on u.id = p.account_id where u.email = ${email}`) as { time_zone: string }[];
+    expect([...zones], "sign-up records the browser's time zone").toEqual([
+      { time_zone: "Pacific/Honolulu" },
     ]);
   });
 

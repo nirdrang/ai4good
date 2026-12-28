@@ -154,8 +154,8 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
   expect(usage, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
-  if (usage.includes('Using fuel')) {
-    expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
+  if (usage.includes('Using project credit')) {
+    expect(line, 'in paid mode the usage line says the project credit is in use and shows what is left').toMatch(/^Using project credit · \$\d+\.\d{2} left$/);
     expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
     expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
@@ -163,11 +163,11 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
   const freeAt = label.indexOf('free replies');
-  const paidAt = label.indexOf('paid fuel');
+  const creditAt = label.indexOf('project credit');
   expect(freeAt, 'the bar names free replies').toBeGreaterThanOrEqual(0);
-  expect(paidAt, 'the bar names paid fuel after free replies').toBeGreaterThan(freeAt);
+  expect(creditAt, 'the bar names the project credit after free replies').toBeGreaterThan(freeAt);
   expect(usage, 'the values line names Free today').toContain('Free today');
-  expect(usage, 'the values line names Fuel').toContain('Fuel');
+  expect(usage, 'the values line names the project credit').toContain('Project credit');
   const form = await screen.composer.formText();
   expect(form, 'no dollar amount sits beside Send').not.toContain('$');
   expect(form, 'no reply count sits beside Send').not.toContain('left today');
@@ -218,7 +218,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
   const link = await screen.usage.limitsLinkBox();
   await screen.limits.openFromLine();
   const free = await screen.usage.labelBox('Free today');
-  const fuel = await screen.usage.labelBox('Fuel');
+  const fuel = await screen.usage.labelBox('Project credit');
   for (const [what, box] of [
     ['Finish Discovery', finish],
     ['Send', send],
@@ -226,7 +226,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
     ['the usage line', line],
     ['Reply limits', link],
     ['Free today', free],
-    ['Fuel', fuel],
+    ['Project credit', fuel],
   ] as const) {
     expect(box.width, `${what} has width`).toBeGreaterThan(0);
     expect(box.height, `${what} has height`).toBeGreaterThan(0);
@@ -304,7 +304,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   const row = await screen.questions.row(owner.question);
   expect(row, 'the question stays Open').toContain('Open');
   await screen.questions.close();
-  const usageBefore = await screen.usage.text();
+  const savedUsage = screen.backend ? (await screen.backend.read()).usage : null;
   const callsBefore = await screen.modelCalls();
   await screen.files.openAdd();
   await screen.files.choose(sampleFile('shift-notes.pdf', !!screen.backend));
@@ -348,7 +348,8 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   );
   expect(await screen.modelCalls(), 'Finish makes no model call').toEqual(callsAfter);
   await screen.review.back();
-  expect(await screen.usage.text(), 'Finish and the read consume no turn or fuel').toBe(usageBefore);
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
+  if (screen.backend) expect((await screen.backend.read()).usage, 'Finish and the read consume no turn or fuel').toEqual(savedUsage);
   expect(await screen.modelCalls(), 'returning to the chat makes no model call').toEqual(callsAfter);
   await screen.brief.open();
   expect(await screen.brief.hasEdit(rules.title), 'the accepted section has Edit after confirmation').toBe(true);
@@ -374,8 +375,7 @@ export async function expectChangeReopensDiscovery(
   const calls = await screen.modelCalls();
   await screen.review.back();
   await eventually('confirmation replaces the composer', () => screen.composer.formCount(), (count) => count === 0);
-  const usage = await screen.usage.text();
-  expect(usage, 'Free today stays 3 of 10 before the edit').toContain('3 of 10');
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
   expect(await screen.files.addDisabled(), 'a confirmed Discovery disables Add a file').toBe('true');
   expect(await screen.files.text(), 'the files card says why').toContain(TEXT.filesFinished);
 
@@ -416,8 +416,7 @@ export async function expectChangeReopensDiscovery(
   expect(saved, 'the brief records your edit').toContain('Your edit');
   expect(saved, 'the dependent topic needs review').toContain('Needs review');
   const after = await screen.usage.text();
-  expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
-  expect(after, 'Save change leaves the usage card unchanged').toBe(usage);
+  expect(after, 'Save change leaves Free today at 3 of 10').toContain('3 of 10');
   expect(await screen.modelCalls(), 'Save change makes no model call').toEqual(calls);
   await eventually('the finished composer leaves', () => screen.composer.formCount(), (count) => count === 1);
   expect(await screen.files.addDisabled(), 'a reopened Discovery enables Add a file again').toBeNull();
@@ -553,7 +552,7 @@ export async function expectExhaustedScreen(screen: DiscoveryPage, grant: number
   const usage = await screen.usage.text();
   expect(usage, 'no free reply is left today').toMatch(new RegExp(`(?:^|\\D)0 of ${grant ?? '\\d+'}(?!\\d)`));
   expect(usage, 'no fuel is available').toContain('$0.00');
-  expect(usage, 'Buy fuel offers the ordinary fuel checkout').toContain(TEXT.buyFuel);
+  expect(usage, 'no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
   expect(usage, 'the card names the next daily reset').toContain('Free replies return at');
   const backend = screen.backend;
   const turnCount = async (): Promise<number | null> => {

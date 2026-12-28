@@ -80,9 +80,11 @@ try {
   }
 
   await page.goto(`${input.baseUrl}/discovery/${organizationId}/${projectId}`);
-  await page.getByLabel('Email', { exact: true }).fill(input.email);
-  await page.getByLabel('Password', { exact: true }).fill(input.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('signin-email').fill(input.email);
+  await page.getByTestId('signin-password').fill(input.password);
+  await page.getByTestId('signin-submit').click();
+  await page.waitForURL(`${input.baseUrl}/discovery/${organizationId}/${projectId}`);
+  pass('the signed-out chat opened the real sign-in screen and sign-in returned to the chat');
   await replies.first().waitFor({ timeout: 180_000 });
   const first = await until('opening brief', async () => { const state = await read(); return state.brief ? state : null; });
   assert.equal(first.usage.dailyLeft, first.usage.dailyGrant);

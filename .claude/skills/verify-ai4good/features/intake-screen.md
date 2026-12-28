@@ -4,7 +4,7 @@ A signed-in NGO admin opens `/projects/:organizationId`. The route mounts `Intak
 `intakePort` (`src/lib/intake-port.ts`), which calls edge functions only: `project-intake`,
 `project-need`, `public-projects`, `discovery-message` and `discovery-conversation`. The screen
 holds no key and reads no table. A visitor without a session sees the public list, and Sign in
-opens the password sign-in form.
+opens the real sign-in screen with the list as the return address.
 
 ## Prepare and reach the screen
 
@@ -22,7 +22,9 @@ and page URL. Keep the credentials out of evidence. Start the app with `VITE_SUP
 desktop, checks the rows and answers after each, and takes a phone screenshot of Your projects and
 the form.
 
-1. Your projects is empty. Start a new project. Type a title: the draft saves itself, and
+1. Sign in from the public list. The new organisation's profile is unfinished, so `/home`
+   opens the profile form first. After the profile is saved, the public list opens again
+   (`?view=list`). Your projects is empty. Start a new project. Type a title: the draft saves itself, and
    `need_intakes` holds one `draft` row for the organisation. A second `start` while it exists
    is refused `draft-exists`.
 2. Clear the title and description: the draft row and its project row are gone (`discard`).

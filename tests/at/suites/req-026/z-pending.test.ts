@@ -1,0 +1,34 @@
+import { atTest, AtPending } from './_bind.ts';
+
+const LINEAR = 'No project has a Linear workspace yet.';
+const PANEL = 'The NGO status panel and the project assistant have not landed.';
+const PULL = 'The volunteer pull and its Skill route have not landed.';
+const REVERT = 'Detect-and-revert on the PM tree has not landed.';
+
+atTest('AT-026.01', 'one Linear workspace per project with a seeded PM tree', async () => { throw new AtPending('AT-026.01', 'sut-missing', LINEAR); });
+atTest('AT-026.02', 'NGO-visible task state comes only from the PM tree', async () => { throw new AtPending('AT-026.02', 'sut-missing', PANEL); });
+atTest('AT-026.23', 'PM events keep their type and accountable actor', async () => { throw new AtPending('AT-026.23', 'sut-missing', PANEL); });
+atTest('AT-026.24', 'two worktrees keep their pulled requirements apart', async () => { throw new AtPending('AT-026.24', 'sut-missing', PULL); });
+atTest('AT-026.03', 'the NGO holds no Linear seat', async () => { throw new AtPending('AT-026.03', 'sut-missing', LINEAR); });
+atTest('AT-026.04', 'GitHub Issues and Linear comments stay dev-internal', async () => { throw new AtPending('AT-026.04', 'sut-missing', PANEL); });
+atTest('AT-026.05', 'an anchored NGO comment is relayed to its requirement', async () => { throw new AtPending('AT-026.05', 'sut-missing', 'The comment relay to Linear has not landed.'); });
+atTest('AT-026.06', 'kickoff assigns the workspace with no manual step', async () => { throw new AtPending('AT-026.06', 'sut-missing', LINEAR); });
+atTest('AT-026.07', 'a failed provisioning raises a blocker', async () => { throw new AtPending('AT-026.07', 'sut-missing', LINEAR); });
+atTest('AT-026.08', 'the plan job writes the dev tree from the frozen PRD', async () => { throw new AtPending('AT-026.08', 'sut-missing', 'The plan job that writes the dev tree has not landed.'); });
+atTest('AT-026.09', 'pushed briefs pass the decomposition rubric', async () => { throw new AtPending('AT-026.09', 'sut-missing', 'The plan job that writes the dev tree has not landed.'); });
+atTest('AT-026.27', 'the bootstrap item lifecycle', async () => { throw new AtPending('AT-026.27', 'sut-missing', LINEAR); });
+atTest('AT-026.28', 'the panel shows recent PM activity only', async () => { throw new AtPending('AT-026.28', 'sut-missing', PANEL); });
+atTest('AT-026.26', 'the pilot spot-check records its outcome', async () => { throw new AtPending('AT-026.26', 'sut-missing', 'The plan job that writes the dev tree has not landed.'); });
+atTest('AT-026.10', 'the volunteer pull marks the requirement in progress', async () => { throw new AtPending('AT-026.10', 'sut-missing', PULL); });
+atTest('AT-026.11', 'only unblocked PM requirements are offered', async () => { throw new AtPending('AT-026.11', 'sut-missing', PULL); });
+atTest('AT-026.13', 'the onboarding order holds end to end', async () => { throw new AtPending('AT-026.13', 'sut-missing', PULL); });
+atTest('AT-026.25', 'the working norms are delivered', async () => { throw new AtPending('AT-026.25', 'sut-missing', PULL); });
+atTest('AT-026.14', 'a stale pull raises a coordinator flag', async () => { throw new AtPending('AT-026.14', 'sut-missing', 'Branch activity reads have not landed.'); });
+atTest('AT-026.15', 'an agent PR stays unmerged and auth failure is visible', async () => { throw new AtPending('AT-026.15', 'sut-missing', 'Agentic loops have not landed.'); });
+atTest('AT-026.16', 'hand-made PM status changes are reverted', async () => { throw new AtPending('AT-026.16', 'sut-missing', REVERT); });
+atTest('AT-026.17', 'PM Done comes only from verified completion', async () => { throw new AtPending('AT-026.17', 'sut-missing', REVERT); });
+atTest('AT-026.18', 'platform-only Linear operations', async () => { throw new AtPending('AT-026.18', 'sut-missing', LINEAR); });
+atTest('AT-026.19', 'agent actions attribute to the volunteer', async () => { throw new AtPending('AT-026.19', 'sut-missing', LINEAR); });
+atTest('AT-026.20', 'completion cancels low-priority items on both trees', async () => { throw new AtPending('AT-026.20', 'sut-missing', 'The completion lifecycle is parked with the lifecycle engine.'); });
+atTest('AT-026.21', 'abandonment returns pulled requirements to the backlog', async () => { throw new AtPending('AT-026.21', 'sut-missing', 'The abandonment lifecycle is parked with the lifecycle engine.'); });
+atTest('AT-026.22', 'delivery is NGO-owned and coordination platform-owned', async () => { throw new AtPending('AT-026.22', 'sut-missing', LINEAR); });

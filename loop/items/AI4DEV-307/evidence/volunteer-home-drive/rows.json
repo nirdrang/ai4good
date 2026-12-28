@@ -1,0 +1,107 @@
+{
+  "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+  "matchId": "51e8f3df-4fff-4683-bb01-e47322f02ef1",
+  "projects": [
+    "2fea281b-56fa-478e-9152-acc3bfb6e395",
+    "2623aec1-8c12-4646-89cf-6906aab45bad"
+  ],
+  "rows": [
+    {
+      "step": "volunteer-home over HTTP",
+      "noBearer": 401,
+      "ngoAdmin": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "kind": "not-a-volunteer",
+          "reason": "only a volunteer with a linked GitHub profile has a volunteer home"
+        }
+      },
+      "volunteer": {
+        "status": 200,
+        "invitation": {
+          "cause": "Food security",
+          "title": "Volunteer scheduling",
+          "skills": [
+            "TypeScript",
+            "React",
+            "Supabase"
+          ],
+          "matchId": "51e8f3df-4fff-4683-bb01-e47322f02ef1",
+          "ngoName": "Northside Community Kitchen",
+          "summary": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "answerBy": "2026-12-26",
+          "matchedOn": "2026-12-19",
+          "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd"
+        }
+      }
+    },
+    {
+      "step": "accepted on the invitation page",
+      "match": {
+        "state": "consented"
+      },
+      "seated": {
+        "seated": true
+      }
+    },
+    {
+      "step": "operator: PRD record with its repository, one section, four NGO questions (two answered)",
+      "why": "prd-open creates the repository through a GitHub App, which the local stack does not have; the questions come from PRD chat turns that need a model key."
+    },
+    {
+      "step": "prd-answers-read",
+      "ngoAdmin": {
+        "status": 403,
+        "body": {
+          "ok": false,
+          "kind": "refused",
+          "reason": "mark_prd_answers_read refuses 2fea281b-56fa-478e-9152-acc3bfb6e395: only the assigned volunteer reads the NGO answers"
+        }
+      },
+      "volunteer": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "read": 2
+        }
+      },
+      "again": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "read": 0
+        }
+      },
+      "readAt": {
+        "read": 2,
+        "total": 2
+      }
+    },
+    {
+      "step": "profile saved through set-volunteer-profile",
+      "profile": {
+        "hours": 10,
+        "bio": "I build booking tools for kitchens.",
+        "skills": [
+          "TypeScript"
+        ],
+        "time_zone": "UTC"
+      }
+    },
+    {
+      "step": "second match in the volunteer time zone, then expired",
+      "laterMatch": "2946f0a6-596f-40e0-bca0-180797fbc816",
+      "local": {
+        "local_answer_by": "2026-12-27 23:59:59"
+      },
+      "shown": "Read the brief and answer by 27 December 2026 (7 days left).",
+      "event": {
+        "reason": "no answer by 2026-12-20",
+        "local_day": "2026-12-20",
+        "utc_day": "2026-12-19"
+      }
+    }
+  ]
+}

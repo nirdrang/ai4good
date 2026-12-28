@@ -2,7 +2,7 @@ import { AtPending, CapabilityPending } from '../../harness/pending.ts';
 export const AWAITED = {
   discoverySurface: 'ui.discovery-surface', projectFuelCheckout: 'checkout.project-fuel',
   fundedTurnBilling: 'billing.funded-turn', anthropicLive: 'vendors.anthropic',
-  referenceUpload: 'storage.reference-upload', publishFlow: 'publish.flow',
+  referenceUpload: 'storage.reference-upload',
   sensitivityTiers: 'discovery.sensitivity-tiers', fitDecline: 'discovery.fit-decline',
   prdAuthoring: 'prd.authoring', backlogDerivation: 'backlog.derivation',
 } as const;

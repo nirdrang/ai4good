@@ -27,3 +27,20 @@ This change order records the decision only. It changes no requirement text. Fol
 
 - d111 (REQ-007, "Pilot match gate"): "the pilot has no `open` state and no funding step". d111 has no funding wait: consent assigns the project. Under d117 the NGO still pays nothing for the pilot's fuel, but the project needs a platform credit before the invitation. The sentence needs a clause about the credit when the REQ-007 text changes.
 - The volunteer invitation screen: "You pay nothing: the AI costs are paid before the project starts." The first half fits. The second half is loose: before the start the credit is in place, but the costs are spent after the volunteer accepts. A closer wording would be "the AI costs are covered before the project starts". Not changed here.
+
+## Amendment, 2026-12-19: two levels of credit
+
+On 2026-12-19 the founder refined the ruling: "What I want is that in the billing aspect of an NGO there is a platform donation credit which the platform top up . NGO manages its project credit regularly but it will take money from that platform granted money".
+
+- The NGO has a donation credit. Only the platform tops it up.
+- Each project has its own project credit. The NGO moves money from its donation credit into a project, and back.
+- A project's replies spend only that project's credit.
+
+The pilot fuel credit item builds this: one ledger with platform top-ups, moves between the donation credit and a project, and reply spends; both balances derive from its rows. Until the NGO has a screen for moving money, the pilot admin script moves it for the NGO. That screen needs its own design pass.
+
+## Amendment, 2026-12-19: top-ups happen on one account page
+
+Nir, 2026-12-19: "All project top up is from a single page of the ngo account. There users can buy credit or use the platform donated credits ." And: "We don’t need add fuel buttons it’s clear that user uses their account settings to top up this is how chat apps operate"
+
+- One billing page in the NGO account holds the donation credit, buying credit (later, with real money) and each project's credit.
+- The planning chat has no Add fuel button. Reply limits shows the balances only.

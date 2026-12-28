@@ -139,6 +139,12 @@ const DATE = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
 const SHORT_DATE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
@@ -152,6 +158,10 @@ export function formatDate(isoDate: string): string {
 
 export function formatShortDate(isoDate: string): string {
   return SHORT_DATE.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+export function cutoffLine(answerBy: string): string {
+  return `Answer by 23:59 your time on ${DAY_MONTH.format(new Date(`${answerBy}T00:00:00Z`))}. After that the invitation ends, and ai4good may match the project with another volunteer.`;
 }
 
 export function initialsOf(name: string): string {

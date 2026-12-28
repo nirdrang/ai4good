@@ -7,6 +7,7 @@ import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { FileOverlay } from "./FilePanel";
 import { FilesCard } from "./FilesCard";
+import { FrozenDiscovery } from "./FrozenDiscovery";
 import {
   changeSavable,
   confirmationCurrent,
@@ -25,12 +26,13 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
+import { useLoadedDiscovery } from "./use-loaded-discovery";
 
-export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
+export type DiscoveryAccount = { name: string; email: string; onSignOut(): void; onOrgProfile(): void };
 
 export function DiscoveryScreen(props: ComponentProps<typeof ProjectScreen>) {
   return <ProjectScreen key={props.draftKey ?? ""} {...props} />;
@@ -40,7 +42,7 @@ function ProjectScreen({
   port,
   account,
   onOpenReview,
-  onBuyFuel,
+  onOpenPlan,
   active = true,
   returnFocus = null,
   showLimits = null,
@@ -49,40 +51,22 @@ function ProjectScreen({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
+  onOpenPlan(): void;
   active?: boolean;
   returnFocus?: { questionId: string; nonce: number } | null;
   showLimits?: number | null;
   draftKey?: string | null;
 }) {
-  const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    port.load().then(
-      (result) => {
-        if (!live) return;
-        if (result.ok) setLoaded(result.value);
-        else setFailure(result.refusal.reason);
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setFailure(error instanceof Error ? error.message : "The planning chat did not load.");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [port]);
-  if (failure) return <Refused />;
-  if (!loaded) return <p>Loading the planning chat.</p>;
+  const { state, failed } = useLoadedDiscovery(port);
+  if (failed) return <Refused />;
+  if (!state) return <p>Loading the planning chat.</p>;
+  if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
     <Loaded
       port={port}
       account={account}
-      initial={loaded}
+      initial={state}
       onOpenReview={onOpenReview}
-      onBuyFuel={onBuyFuel}
       active={active}
       returnFocus={returnFocus}
       showLimits={showLimits}
@@ -107,7 +91,6 @@ function Loaded({
   account,
   initial,
   onOpenReview,
-  onBuyFuel,
   active,
   returnFocus,
   showLimits,
@@ -117,7 +100,6 @@ function Loaded({
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
   active: boolean;
   returnFocus: { questionId: string; nonce: number } | null;
   showLimits: number | null;
@@ -229,9 +211,8 @@ function Loaded({
       disabled={false}
       onOpenChange={setAccountOpen}
       onSignOut={account.onSignOut}
-    >
-      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
-    </AccountDialog>
+      onOrgProfile={account.onOrgProfile}
+    />
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(
@@ -396,7 +377,7 @@ function Loaded({
             {showFile ? (
               fileOverlay
             ) : discovery.panel?.kind === "limits" ? (
-              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -434,7 +415,7 @@ function Loaded({
         />
       ) : null}
       {phone && discovery.panel?.kind === "limits" ? (
-        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog

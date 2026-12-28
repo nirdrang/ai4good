@@ -1,0 +1,162 @@
+[
+  {
+    "setup": [
+      {
+        "step": "start the GitHub stand-in on port 44331",
+        "path": "operator",
+        "why": "Volunteer completion reads the public GitHub profile through GITHUB_API_URL, which supabase/functions/.env points at the stand-in the acceptance suite uses."
+      },
+      {
+        "step": "NGO signup, confirmation, completion, first project start and submit",
+        "path": "product",
+        "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+        "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395"
+      },
+      {
+        "step": "set-organization-profile",
+        "path": "product",
+        "request": {
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "name": "Northside Community Kitchen",
+          "mission": "We cook and deliver hot meals to older neighbours who live alone.",
+          "country": "United Kingdom"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "name": "Northside Community Kitchen",
+          "mission": "We cook and deliver hot meals to older neighbours who live alone.",
+          "country": "United Kingdom",
+          "website": null,
+          "logo": null
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "action": "start",
+          "title": "Food parcel tracker",
+          "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "urgency": "soon"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "2623aec1-8c12-4646-89cf-6906aab45bad",
+            "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+            "title": "Food parcel tracker",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "draft",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": null,
+            "updatedAt": "2026-12-19T17:03:41.455918+00:00"
+          }
+        }
+      },
+      {
+        "step": "project-need",
+        "path": "product",
+        "request": {
+          "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+          "projectId": "2623aec1-8c12-4646-89cf-6906aab45bad",
+          "action": "submit"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "changed": true,
+          "need": {
+            "projectId": "2623aec1-8c12-4646-89cf-6906aab45bad",
+            "organizationId": "183f4228-1ebf-4e65-8af7-2dfcc8523afd",
+            "title": "Food parcel tracker",
+            "description": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+            "urgency": "soon",
+            "stage": "discovery_in_progress",
+            "causeLabels": [],
+            "tier2ClassifiedAt": null,
+            "submittedAt": "2026-12-19T17:03:41.542546+00:00",
+            "updatedAt": "2026-12-19T17:03:41.542546+00:00"
+          }
+        }
+      },
+      {
+        "step": "volunteer email signup and confirmation",
+        "path": "product",
+        "volunteerId": "972ababf-d793-409c-a059-7a986b8b0ea9"
+      },
+      {
+        "step": "platform admin auth user",
+        "path": "operator",
+        "why": "Admin users API; a platform administrator has no product path."
+      },
+      {
+        "step": "insert auth.identities (github)",
+        "path": "operator",
+        "githubHandle": "vol-972ababfd793409ca059",
+        "why": "A linked GitHub identity has no product path: the OAuth consent step is a human browser step. The insert matches the acceptance helper (req-003 provisionVolunteer)."
+      },
+      {
+        "step": "insert accounts platform_admin",
+        "path": "operator",
+        "why": "complete-signup refuses the platform administrator type by design."
+      },
+      {
+        "step": "insert brief_revisions, discovery_confirmations, discovery_scopes, discovery_files for each project",
+        "path": "operator",
+        "projects": [
+          "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "2623aec1-8c12-4646-89cf-6906aab45bad"
+        ],
+        "why": "A confirmed brief comes from the Discovery chat, which needs a provider key that supabase/functions/.env does not hold. The rows match the acceptance seed (tests/at/suites/req-007/_screen.ts)."
+      },
+      {
+        "step": "complete-signup",
+        "path": "product",
+        "request": {
+          "accountType": "volunteer",
+          "acknowledgmentTextVersion": "tos-2026-01+promise-2026-01",
+          "signerName": "Sam Rivera",
+          "signerTitle": "Volunteer developer",
+          "authorityAttestation": "I attest that I have the authority to make this acknowledgment for my organisation — to bind it, to fund non-refundable model-fuel purchases, and to accept services that carry no SLA."
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "accountId": "972ababf-d793-409c-a059-7a986b8b0ea9",
+          "accountType": "volunteer",
+          "organizationId": null
+        }
+      },
+      {
+        "step": "match-volunteer",
+        "path": "product",
+        "request": {
+          "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "volunteerId": "972ababf-d793-409c-a059-7a986b8b0ea9",
+          "reason": "pilot match by the founder"
+        },
+        "status": 200,
+        "response": {
+          "ok": true,
+          "matchId": "51e8f3df-4fff-4683-bb01-e47322f02ef1",
+          "projectId": "2fea281b-56fa-478e-9152-acc3bfb6e395",
+          "volunteerId": "972ababf-d793-409c-a059-7a986b8b0ea9",
+          "state": "invited",
+          "changed": true
+        }
+      }
+    ]
+  },
+  {
+    "driveExit": 0,
+    "stdout": "PASS a volunteer who signs in lands on /volunteer: the invitation card names the project and the NGO, answer by in 7 days, no project yet\nPASS volunteer-home: 401 with no bearer, 403 not-a-volunteer for the NGO admin, 200 with the invitation for the volunteer\nPASS Read and answer opens /invitations/<match>; accepting there and going Back shows the project at the PRD step, \"You accepted.\", UI Design locked\nPASS with the PRD open: the repository link, \"2 new answers you have not read · 2 questions still waiting\", the oldest waiting question and the unread badge\nPASS prd-answers-read: 403 refused for the NGO admin, 200 read 2 then read 0 for the volunteer; both answers carry read_at and the home shows no unread answers\nPASS the profile editor saves a skill, hours 10 and the bio: the home says \"Your profile is saved.\" and the row holds all three\nPASS phone in Pacific/Kiritimati: the home renders and the volunteer's time zone is stored as Pacific/Kiritimati\nPASS a match made after the zone is stored ends at 2026-12-27 23:59:59 Pacific/Kiritimati; after expiry the home drops it and the match log says \"no answer by 2026-12-20\" (UTC day 2026-12-19)\n",
+    "stderr": ""
+  }
+]

@@ -1,5 +1,5 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
-import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, frozenFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type FrozenBrief, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
 import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
@@ -34,7 +34,7 @@ export type DiscoveryModelRequest = {
   };
 };
 export type DiscoveryModelAnswer =
-  | { ok: true; text: string; stopReason: string; usage: ModelUsage; model: string; toolUse?: { name: string; input: unknown } | null }
+  | { ok: true; text: string; stopReason: string; usage: ModelUsage; requestUsage?: ModelUsage[]; model: string; toolUse?: { name: string; input: unknown } | null }
   | { ok: false; status: number | null; reason: string };
 export type MessagesPort = {
   model: string;
@@ -118,6 +118,7 @@ export type DiscoverySettleArgs = {
   p_input_tokens: number | null; p_output_tokens: number | null; p_stop_reason: string | null;
   p_served_model: string | null; p_elicitation: Record<string, unknown> | null;
   p_decline: DiscoveryDecline | null;
+  p_requests: { input: number; cached: number; output: number }[] | null;
 };
 export function discoveryAct(port: MessagesPort) {
   return async (value: unknown, args: DiscoveryReserveArgs) => actReply(port, value, args, null, undefined);
@@ -134,7 +135,7 @@ export type DiscoveryConversationAnswer = {
   status: 200;
   body: {
     ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null;
-    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null;
+    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null; frozen: FrozenBrief | null;
   };
 } | typeof TENANT_NOT_FOUND | typeof TENANT_READ_FAILED;
 export async function conversationAnswer(
@@ -162,7 +163,8 @@ export async function conversationAnswer(
       ? briefVersionFrom(briefRead.value.published.revision, briefRead.value.published.document) : null;
     return { status: 200, body: { ok: true, conversation: { projectId, turns, elicitation, scopes, scope },
       allowance: allowance.ok ? renderDiscoveryAllowance(allowance.value) : null,
-      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published) } };
+      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published),
+      frozen: frozenFromRead(briefRead.value) } };
   } catch {
     return TENANT_READ_FAILED;
   }
@@ -350,22 +352,21 @@ async function actReply(
     args: {
       p_account_id: args.p_account_id, p_turn_id: reservation.turn.id, p_outcome: 'failed',
       p_assistant_message: null, p_input_tokens: null, p_output_tokens: null, p_stop_reason: null,
-      p_served_model: null, p_elicitation: null, p_decline: null,
+      p_served_model: null, p_elicitation: null, p_decline: null, p_requests: null,
     },
     failure: reason,
   });
   const current = briefFromReservation(value);
   let request = { ...prepared, maxTokens: reservation.turn.max_output_tokens };
   let topicPlan: TopicPlan | null = null;
-  const planUsage = { inputTokens: 0, outputTokens: 0 };
+  const requests: ModelUsage[] = [];
   const planning = args[PREPARED_PLANNING];
   if (current === null && planning !== undefined) {
     const planned = await port.create({ ...planning.request, maxTokens: reservation.turn.max_output_tokens });
     if (!planned.ok) return failed(planned.reason);
     topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(planned.toolUse.input) : null;
     if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
-    planUsage.inputTokens = planned.usage.inputTokens;
-    planUsage.outputTokens = planned.usage.outputTokens;
+    requests.push(...planned.requestUsage ?? [planned.usage]);
     const openingTopics = plannedOpeningTopics(topicPlan);
     const topicIds = openingTopics.map((topic) => topic.id);
     request = { ...request, ...planning.withTopics(topicIds, openingTopics), reply: { ...prepared.reply, topicIds } };
@@ -385,9 +386,7 @@ async function actReply(
   const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
   let plan = planWith(toolInput);
   if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
-  const usageTokens = { ...answer.usage };
-  usageTokens.inputTokens += planUsage.inputTokens;
-  usageTokens.outputTokens += planUsage.outputTokens;
+  requests.push(...answer.requestUsage ?? [answer.usage]);
   if (plan.dataReportMissing) {
     const followUp = await port.create({
       ...request,
@@ -395,8 +394,7 @@ async function actReply(
       tools: [DATA_REPORT_TOOL], toolChoice: { type: 'tool', name: DATA_REPORT_TOOL.name },
     });
     if (!followUp.ok) return failed(followUp.reason);
-    usageTokens.inputTokens += followUp.usage.inputTokens;
-    usageTokens.outputTokens += followUp.usage.outputTokens;
+    requests.push(...followUp.requestUsage ?? [followUp.usage]);
     const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
     if (data === null) return failed('The model did not report the data the tool will handle.');
     plan = planWith({ ...(toolInput as Record<string, unknown>), data });
@@ -417,8 +415,8 @@ async function actReply(
     args: {
       p_account_id: args.p_account_id, p_turn_id: reservation.turn.id, p_outcome: 'completed',
       p_assistant_message: plan.text,
-      p_input_tokens: Math.max(0, usageTokens.inputTokens),
-      p_output_tokens: Math.min(reservation.turn.max_output_tokens, Math.max(0, usageTokens.outputTokens)),
+      p_input_tokens: Math.max(0, requests.reduce((sum, used) => sum + used.inputTokens, 0)),
+      p_output_tokens: Math.min(reservation.turn.max_output_tokens, Math.max(0, requests.reduce((sum, used) => sum + used.outputTokens, 0))),
       p_stop_reason: answer.stopReason, p_served_model: answer.model,
       p_elicitation: {
         replyContract: true,
@@ -428,6 +426,7 @@ async function actReply(
         source: scopeSourceFromBrief(plan.brief),
       },
       p_decline: decline === null ? null : decline.value,
+      p_requests: requests.map((used) => ({ input: used.inputTokens, cached: used.cachedInputTokens ?? 0, output: used.outputTokens })),
     },
     failure: null, suffix: plan.suffix, tail,
   };

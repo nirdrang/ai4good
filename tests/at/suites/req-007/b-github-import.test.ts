@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
-import { githubFixtureFetch, PRIVATE_MIX_HANDLE } from '../../harness/github-fixture.ts';
+import { fixtureGithubIdFor, githubFixtureFetch, PRIVATE_MIX_HANDLE } from '../../harness/github-fixture.ts';
 import { authPost, followLink, functionPost, sqlClient, stackFromEnv, verifyLinksFor } from '../../harness/live-stack.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { readPublicGithubStats } from '../../../../supabase/functions/_shared/github/public-stats.ts';
@@ -17,8 +17,9 @@ atTest('AT-007.01', 'GitHub profile import is public only', { timeoutMs: { integ
   loop: async ({ open }) => {
     await open();
     const requested: string[] = [];
+    const githubId = fixtureGithubIdFor(PRIVATE_MIX_HANDLE);
     const read = await readPublicGithubStats({
-      handle: PRIVATE_MIX_HANDLE,
+      userId: githubId,
       fetch: (url) => { requested.push(url); return githubFixtureFetch(url); },
       token: null,
       apiBase: API,
@@ -27,7 +28,8 @@ atTest('AT-007.01', 'GitHub profile import is public only', { timeoutMs: { integ
     expect(read, 'the import failed against the fixture account').toMatchObject({ ok: true });
     if (!read.ok) return;
     expect(read.stats, 'private, forked or out-of-window data reached the import').toEqual(PUBLIC_ONLY);
-    expect(requested.every((url) => url.startsWith(`${API}/users/${PRIVATE_MIX_HANDLE}`)), 'the import read something other than the public user endpoints')
+    expect(requested[0], 'the import did not look the user up by their GitHub id first').toBe(`${API}/user/${githubId}`);
+    expect(requested.slice(1).every((url) => url.startsWith(`${API}/users/${PRIVATE_MIX_HANDLE}`)), 'the import read something other than the public user endpoints')
       .toBe(true);
   },
   integration: async ({ open }) => {
@@ -47,8 +49,8 @@ atTest('AT-007.01', 'GitHub profile import is public only', { timeoutMs: { integ
     const sql = sqlClient(stack);
     try {
       await sql`insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-        values (${crypto.randomUUID()}::uuid, ${PRIVATE_MIX_HANDLE}, ${accountId}::uuid,
-          ${JSON.stringify({ sub: PRIVATE_MIX_HANDLE, user_name: PRIVATE_MIX_HANDLE, provider_id: PRIVATE_MIX_HANDLE })}::text::jsonb,
+        values (${crypto.randomUUID()}::uuid, ${fixtureGithubIdFor(PRIVATE_MIX_HANDLE)}, ${accountId}::uuid,
+          ${JSON.stringify({ sub: fixtureGithubIdFor(PRIVATE_MIX_HANDLE), user_name: PRIVATE_MIX_HANDLE, provider_id: fixtureGithubIdFor(PRIVATE_MIX_HANDLE) })}::text::jsonb,
           'github', now(), now(), now())`;
       const completion = await functionPost(stack, 'complete-signup', {
         accountType: 'volunteer',

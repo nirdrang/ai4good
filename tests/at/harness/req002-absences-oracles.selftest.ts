@@ -177,7 +177,7 @@ describe('scanDiscoveryWallet refusals', () => {
           '}\n' +
           'export function dailyAllowanceExhaustedReason(organizationId: string) {\n' +
           "  return `discovery_allowance refuses: organisation ${organizationId} has no Discovery credits left today` +\n" +
-          '    ` — fund project fuel to continue now, or wait for the next UTC day`;\n' +
+          '    ` — add project credit to continue now, or wait for the next UTC day`;\n' +
           '}\n',
       },
       {
@@ -189,7 +189,7 @@ describe('scanDiscoveryWallet refusals', () => {
       },
       {
         path: 'supabase/functions/_shared/acknowledgment-copy.ts',
-        text: "authorityStatement: 'to fund non-refundable model-fuel purchases';\n",
+        text: "authorityStatement: 'to fund non-refundable AI credit purchases';\n",
       },
       {
         path: 'supabase/functions/_shared/notification-copy.ts',

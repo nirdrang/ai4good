@@ -2,6 +2,7 @@ import { emailVerifiedFromUser } from '../../../../supabase/functions/_shared/ve
 import { parseWriteRefusalKind, type WriteRouteName } from '../../../../supabase/functions/_shared/write-routes.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { AT_CONFIG } from '../../harness/atconfig.ts';
+import { fixtureGithubIdFor } from '../../harness/github-fixture.ts';
 import {
   authDelete,
   authPost,
@@ -218,9 +219,9 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
         insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
         values (
           ${identityId}::uuid,
-          ${githubHandle},
+          ${fixtureGithubIdFor(githubHandle)},
           ${session.accountId}::uuid,
-          ${JSON.stringify({ sub: githubHandle, user_name: githubHandle, provider_id: githubHandle })}::text::jsonb,
+          ${JSON.stringify({ sub: fixtureGithubIdFor(githubHandle), user_name: githubHandle, provider_id: fixtureGithubIdFor(githubHandle) })}::text::jsonb,
           'github',
           now(), now(), now()
         )

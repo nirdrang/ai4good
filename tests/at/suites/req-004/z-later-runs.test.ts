@@ -5,4 +5,3 @@ atTest('AT-004.19', 'Discovery criterion 19 awaits referenceUpload', { default: 
 atTest('AT-004.55', 'Discovery criterion 55 awaits fitDecline', { default: awaiting(AWAITED.fitDecline) });
 atTest('AT-004.56', 'Discovery criterion 56 awaits fitDecline', { default: awaiting(AWAITED.fitDecline) });
 atTest('AT-004.57', 'Discovery criterion 57 awaits fitDecline', { default: awaiting(AWAITED.fitDecline) });
-atTest('AT-004.74', 'the Discovery document freezes and the screen locks read-only when the volunteer starts PRD work, in the UI and at the API', { default: awaiting(AWAITED.publishFlow) });

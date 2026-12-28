@@ -63,6 +63,7 @@ export interface PrdController {
   chat(scope: ChatScope): Chat<PrdUIMessage>;
   sendState(scope: ChatScope): SendState;
   answerQueued(questionId: QuestionId): boolean;
+  answerShown(questionId: QuestionId): void;
   select(selection: Selection): void;
   openRemaining(target: RemainingTarget): void;
   closeTopic(): void;
@@ -145,6 +146,7 @@ export function usePrdWorkspace(
 ): PrdController {
   const [snapshot, setSnapshot] = useState(initial);
   const snapRef = useRef(initial);
+  const shownAnswers = useRef(new Set<QuestionId>());
   const [place, setPlace] = useState<Place>(() =>
     placeOf(startAt, { center: MAIN_CENTER, aside: LIST, tab: "chat" }),
   );
@@ -484,6 +486,11 @@ export function usePrdWorkspace(
     acting,
     chat: chatFor,
     sendState,
+    answerShown(questionId) {
+      if (snapRef.current.viewer.role !== "dev" || shownAnswers.current.has(questionId)) return;
+      shownAnswers.current.add(questionId);
+      void port.answersShown([questionId]);
+    },
     answerQueued(questionId) {
       return holds(outbox, answerIntent(questionId));
     },

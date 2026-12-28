@@ -1,5 +1,6 @@
 import type {
   ProjectPageView,
+  ReferenceFile,
   Viewer,
   Workspaces,
 } from "../../../src/components/project-page/model";
@@ -7,6 +8,7 @@ import type {
   ProjectPagePort,
   ProjectPageSnapshot,
 } from "../../../src/components/project-page/port";
+import { saveBlob } from "../../../src/lib/save-blob";
 import {
   PROJECT_PAGE_AS_OF,
   PROJECT_PAGE_DESIGN,
@@ -108,6 +110,14 @@ export function projectPageFixturePort(scenario: ProjectPageScenario): ProjectPa
       if (who === "public") who = "ngo-admin";
       signedIn = true;
       return snapshot();
+    },
+    async downloadFile(file: ReferenceFile) {
+      const text = `This is a sample. In the app, this downloads ${file.name}.\n`;
+      saveBlob(new Blob([text], { type: "text/plain" }), `${file.name} (sample).txt`);
+    },
+    notes: {
+      file: "In this sample, Download saves a short text note in place of the real file.",
+      signIn: "This opens the sign-in page. In this sample, the first button signs you in.",
     },
   };
 }

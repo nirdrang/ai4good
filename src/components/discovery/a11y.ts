@@ -48,6 +48,7 @@ export const SCREEN = {
   fuelSwitch: { role: "region", name: "Free replies used" },
   limitsFull: { role: "dialog", name: "Reply limits" },
   status: { role: "region", name: "Project status" },
+  closed: { role: "region", name: "Planning chat closed" },
   publishPreview: { role: "region", name: "What volunteers will see" },
 } as const satisfies Record<string, Landmark>;
 
@@ -111,7 +112,6 @@ export const TEXT = {
   headerReview: "Review",
   account: "Account",
   replyLimits: "Reply limits",
-  accountLimits: (left: number) => `Reply limits · ${left} free today`,
   usageLine: {
     free: (left: number, grant: number) => `Free reply · ${left} of ${grant} left today`,
     freeNoCharge: (left: number, grant: number) => `No charge · ${left} of ${grant} free replies left today`,
@@ -119,24 +119,24 @@ export const TEXT = {
       reset.length > 0
         ? `No free replies left today. Your draft stays; replies return at ${reset}.`
         : "No free replies left today. Your draft stays.",
-    fuel: (fuel: string) => `Using fuel · ${fuel} left`,
-    fuelFree: (fuel: string) => `Using fuel · ${fuel} left · no charge`,
+    fuel: (fuel: string) => `Using project credit · ${fuel} left`,
+    fuelFree: (fuel: string) => `Using project credit · ${fuel} left · no charge`,
     fuelWait: (reset: string) =>
       reset.length > 0
         ? `No free replies left today. Your draft stays; free replies return at ${reset}.`
         : "No free replies left today. Your draft stays; free replies return tomorrow.",
-    useFuel: "Use fuel instead",
+    useFuel: "Use project credit instead",
   },
-  fuelBar: (fuel: string) => `Fuel left: ${fuel}`,
+  fuelBar: (fuel: string) => `Project credit left: ${fuel}`,
   fuelSwitch: {
     title: (grant: number) => `Your ${grant} free replies for today are used`,
     body: (fuel: string) =>
-      `From now on, replies use your project fuel (${fuel} left). Free replies come back tomorrow.`,
+      `From now on, replies use this project's credit (${fuel} left). Free replies come back tomorrow.`,
     wait: "Wait until tomorrow",
-    go: "Continue with fuel",
+    go: "Continue with project credit",
   },
   usedToday: (amount: string) => `Used today: ${amount}`,
-  limitsFuel: "After your free replies, replies use your project fuel. You pay only what the AI uses.",
+  limitsFuel: "After your free replies, replies use this project's credit. It comes from your donation credit from ai4good.",
   limitsReset: (local: string) =>
     local.length > 0
       ? `Free replies reset at midnight UTC (${local} your time).`
@@ -183,8 +183,6 @@ export const TEXT = {
   showTogether: "Show questions together",
   nextQuestion: "Next question",
   previousQuestion: "Previous question",
-  buyFuel: "Add fuel (optional, from $50)",
-  buyFuelNote: "Fuel does not add free replies.",
   send: "Send",
   keptOpenFree: `Send sends “${NAME.notSure}” at no charge.`,
   keptOpenOnly: (held: number) =>
@@ -213,7 +211,7 @@ export const TEXT = {
   notePlaceholder: "Add a note to your answers (optional)",
   replyPlaceholder: "Reply to ai4good AI",
   answering: (question: string) => `Answering: ${question}`,
-  usageValues: { daily: "Free today", fuel: "Fuel" },
+  usageValues: { daily: "Free today", fuel: "Project credit" },
   ack: {
     reviewed: (revision: number) =>
       `I have reviewed revision ${revision}. It describes the first version we need.`,
@@ -233,6 +231,16 @@ export const TEXT = {
     open
       ? "You finished the planning chat, so it takes no new replies. The open questions stay in your brief as still to decide. To answer one now, open Questions and select Answer."
       : "You finished the planning chat, so it takes no new replies. To change an answer, open Your brief.",
+  closed: {
+    title: "The planning chat is closed",
+    body: (revision: number) =>
+      `Your volunteer started the detailed plan. It is written from revision ${revision} of your brief, shown here. You can read the brief, but not change it.`,
+    laterChanges: (revision: number) =>
+      `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. If they matter, tell your volunteer when you answer a question there.`,
+    openPlan: "Open the detailed plan",
+    planPending: "The detailed plan is still being set up. Reload this page in a few minutes to open it.",
+    history: "Chat history",
+  },
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
     crumb: (heading: string) => `Your project / Planning chat · ${heading}`,

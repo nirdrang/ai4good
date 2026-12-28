@@ -17,7 +17,6 @@ export type DiscoveryUsage = {
   /** The next UTC daily reset as an ISO instant, or null when the reset is unknown. */
   nextResetAt: string | null;
   nextReply: "free" | "paid" | "unavailable";
-  /** Fuel spent on replies today, when the source reports it. */
   spentTodayMicros?: number;
 };
 
@@ -137,6 +136,7 @@ export type DiscoveryState = {
   confirmation: Confirmation | null;
   published?: boolean;
   publishedBrief?: BriefSnapshot;
+  frozen?: { laterChanges: boolean; planReady: boolean } | null;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */

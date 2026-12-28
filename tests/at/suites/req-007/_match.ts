@@ -10,7 +10,17 @@ export async function bearer(stack: Stack, email: string): Promise<string> {
   return String(login.json.access_token);
 }
 
-export async function seedProject(stack: Stack, needs: NeedsSut, email: string, briefConfirmed: boolean) {
+export async function creditProject(stack: Stack, ngo: { accountId: string; organizationId: string }, projectId: string, micros = 5_000_000) {
+  const sql = sqlClient(stack);
+  try {
+    await sql`insert into public.fuel_ledger_entries (org_id, kind, amount_micros, reason, created_by)
+      values (${ngo.organizationId}::uuid, 'platform_credit', ${micros}::bigint, 'pilot credit from ai4good', ${ngo.accountId}::uuid)`;
+    await sql`insert into public.fuel_ledger_entries (org_id, project_id, kind, amount_micros, created_by)
+      values (${ngo.organizationId}::uuid, ${projectId}::uuid, 'project_allocation', ${micros}::bigint, ${ngo.accountId}::uuid)`;
+  } finally { await sql.close(); }
+}
+
+export async function seedProject(stack: Stack, needs: NeedsSut, email: string, briefConfirmed: boolean, credited = true) {
   const ngo = await needs.provisionNgo(email, { emailVerified: true });
   const started = await needs.startNeed(ngo.session, { organizationId: ngo.organizationId, title: 'Kitchen volunteer rota', description: 'Coordinate volunteers across three community kitchens.' });
   if (!started.ok) throw new Error(started.reason);
@@ -27,6 +37,7 @@ export async function seedProject(stack: Stack, needs: NeedsSut, email: string, 
         values (${projectId}::uuid, 2, ${document}::text::jsonb, ${ngo.accountId}::uuid)`;
     }
   } finally { await sql.close(); }
+  if (credited) await creditProject(stack, ngo, projectId);
   return { ngo, projectId, ngoBearer: await bearer(stack, email) };
 }
 
