@@ -241,9 +241,10 @@ function Loaded({
       mode={discovery.panel?.kind === "file" ? "file" : "chooser"}
       view={discovery.fileView}
       notice={discovery.fileNotice}
-      heldName={discovery.heldFile?.name ?? null}
+      held={discovery.heldFile}
       sending={discovery.sendingFile}
       onChoose={(file) => void discovery.chooseFile(file)}
+      onAgree={discovery.agreeToHeldFile}
       onAddHeld={() => void discovery.addHeldFile()}
       onReleaseHeld={discovery.releaseHeldFile}
       onRemove={openFileId && !finished ? () => void discovery.removeFile(openFileId) : undefined}

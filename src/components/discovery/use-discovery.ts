@@ -55,6 +55,8 @@ export type DiscoveryPanel =
 
 export type DiscoveryOpener = "brief" | "questions" | "limits" | "add" | { kind: "file"; fileId: string };
 
+export type HeldFile = { file: File; agreed: boolean };
+
 export type DiscoveryController = {
   project: DiscoveryState["project"];
   brief: DiscoveryState["brief"];
@@ -62,7 +64,7 @@ export type DiscoveryController = {
   usage: DiscoveryState["usage"];
   confirmation: Confirmation | null;
   published: boolean;
-  heldFile: File | null;
+  heldFile: HeldFile | null;
   sendingFile: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
@@ -100,6 +102,7 @@ export type DiscoveryController = {
   closePanel(): void;
   openChooser(): void;
   chooseFile(file: File): Promise<void>;
+  agreeToHeldFile(agreed: boolean): void;
   addHeldFile(): Promise<void>;
   releaseHeldFile(): void;
   removeFile(fileId: string): Promise<void>;
@@ -340,7 +343,7 @@ export function useDiscovery(
   const [pinned, setPinned] = useState<string[]>([]);
   const [panel, setPanel] = useState<DiscoveryPanel | null>(null);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
-  const [heldFile, setHeldFile] = useState<File | null>(null);
+  const [heldFile, setHeldFile] = useState<HeldFile | null>(null);
   const [sendingFile, setSendingFile] = useState(false);
   const [highlight, setHighlight] = useState<{ messageId: string; text: string } | null>(null);
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
@@ -569,14 +572,18 @@ export function useDiscovery(
     if (!sampleDataAgreementNeeded) return sendFile(file, false);
     if (FILE_MEDIA_TYPES.some((type) => type === file.type)) {
       setFileNotice(null);
-      setHeldFile(file);
+      setHeldFile({ file, agreed: false });
     } else {
       setFileNotice(isSpreadsheet(file) ? TEXT.fileSpreadsheet : TEXT.fileType);
     }
   }
 
+  function agreeToHeldFile(agreed: boolean) {
+    setHeldFile((held) => held && { ...held, agreed });
+  }
+
   async function addHeldFile() {
-    if (heldFile) await sendFile(heldFile, true);
+    if (heldFile?.agreed) await sendFile(heldFile.file, true);
   }
 
   function releaseHeldFile() {
@@ -592,7 +599,7 @@ export function useDiscovery(
     try {
       const result = await tracked(port.addFile(file, { agreed }));
       if (!result.ok) {
-        if (result.refusal.kind === "sample-data-agreement-needed") setHeldFile(file);
+        if (result.refusal.kind === "sample-data-agreement-needed") setHeldFile({ file, agreed: false });
         const spreadsheet = result.refusal.kind === "unsupported-file-type" && isSpreadsheet(file);
         setFileNotice(spreadsheet ? TEXT.fileSpreadsheet : result.refusal.reason);
         return;
@@ -882,6 +889,7 @@ export function useDiscovery(
       setPanel({ kind: "chooser" });
     },
     chooseFile,
+    agreeToHeldFile,
     addHeldFile,
     releaseHeldFile,
     removeFile,
