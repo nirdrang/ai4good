@@ -274,6 +274,14 @@ export class DiscoveryPage {
     text: (): Promise<string> => this.page.text([this.chooserRoot()]),
     chooseCount: (): Promise<number> =>
       this.page.count([this.chooserRoot(), landmark('button', SCREEN.chooseFile.name)]),
+    addHeldDisabled: async (): Promise<boolean> =>
+      (await this.page.attribute([this.chooserRoot(), landmark('button', SCREEN.addHeldFile.name)], 'disabled')) !== null,
+    addHeld: (): Promise<void> => this.page.click([this.chooserRoot(), landmark('button', SCREEN.addHeldFile.name)]),
+    chooseAnother: (): Promise<void> => this.page.click([this.chooserRoot(), landmark('button', SCREEN.chooseAnotherFile.name)]),
+    checkboxCount: (): Promise<number> => this.page.count([this.chooserRoot(), { role: 'checkbox' }]),
+    ticked: async (name: string): Promise<boolean> =>
+      (await this.page.attribute([this.chooserRoot(), landmark('checkbox', name)], 'aria-checked')) === 'true',
+    tick: (name: string): Promise<void> => this.page.click([this.chooserRoot(), landmark('checkbox', name)]),
     cancel: async (): Promise<void> => {
       await this.page.click([this.chooserRoot(), landmark('button', SCREEN.cancelAdding.name)]);
       await eventually('Cancel closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);
@@ -626,6 +634,25 @@ export class DiscoveryPage {
     const now = Date.now();
     await this.page.fastForward(Math.ceil((now + 1) / 86_400_000) * 86_400_000 - now + 60_000);
   }
+
+  readonly frozen = {
+    ready: (): Promise<boolean> => eventually('the closed planning chat shows', () => this.page.visible([landmark(SCREEN.closed.role, SCREEN.closed.name)]), (open) => open, 20_000),
+    text: (): Promise<string> => this.page.text([this.chatRoot()]),
+    notice: (): Promise<string> => this.page.text([landmark(SCREEN.closed.role, SCREEN.closed.name)]),
+    noticeBox: (): Promise<Box> => waitBox(this.page, [landmark(SCREEN.closed.role, SCREEN.closed.name)], SCREEN.closed.name),
+    controls: async (): Promise<string[]> => {
+      const found: string[] = [];
+      for (const role of ['button', 'textbox', 'checkbox']) {
+        const count = await this.page.count([this.chatRoot(), { role }]);
+        for (let index = 0; index < count; index += 1) {
+          found.push((await this.page.attribute([this.chatRoot(), { role, position: index }], 'data-testid')) ?? role);
+        }
+      }
+      return found;
+    },
+    small: (): Promise<string[]> => this.smallControls([this.chatRoot()]),
+    openPlan: (): Promise<void> => this.page.click([landmark('button', TEXT.closed.openPlan)]),
+  };
 
   readonly document = {
     text: (): Promise<string> =>

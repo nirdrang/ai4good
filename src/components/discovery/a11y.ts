@@ -36,6 +36,8 @@ export const SCREEN = {
   addFile: { role: "button", name: "Add a file" },
   chooser: { role: "dialog", name: "Add a file" },
   chooseFile: { role: "button", name: "Choose a file" },
+  addHeldFile: { role: "button", name: "Add this file" },
+  chooseAnotherFile: { role: "button", name: "Choose another file" },
   cancelAdding: { role: "button", name: "Cancel adding this file" },
   review: { role: "main", name: "Review before you finish" },
   reviewOpen: { role: "region", name: "Open questions" },
@@ -48,6 +50,7 @@ export const SCREEN = {
   fuelSwitch: { role: "region", name: "Free replies used" },
   limitsFull: { role: "dialog", name: "Reply limits" },
   status: { role: "region", name: "Project status" },
+  closed: { role: "region", name: "Planning chat closed" },
   publishPreview: { role: "region", name: "What volunteers will see" },
 } as const satisfies Record<string, Landmark>;
 
@@ -60,6 +63,7 @@ export const NAME = {
   editSection: (title: string) => `Edit ${title}`,
   reading: (fileName: string) => `Reading ${fileName}`,
   openFile: (fileName: string) => `Open ${fileName}`,
+  beforeAdding: (fileName: string) => `Before we add ${fileName}`,
   removeFile: (fileName: string) => `Remove ${fileName}`,
   useSuggestion: "Use the suggestion",
   answerInChat: "Answer in the chat",
@@ -160,6 +164,8 @@ export const TEXT = {
   fileStillReading: "A file is still being read. You can finish when it is ready.",
   closeFile: "Close",
   dropHere: "Drop a file here",
+  notSentYet: "This file has not been sent yet.",
+  sendingFile: "Sending this file…",
   fileStatus: {
     readingPrefix: "Reading…",
     reading: (percent: number) => `Reading… ${percent}%`,
@@ -230,6 +236,16 @@ export const TEXT = {
     open
       ? "You finished the planning chat, so it takes no new replies. The open questions stay in your brief as still to decide. To answer one now, open Questions and select Answer."
       : "You finished the planning chat, so it takes no new replies. To change an answer, open Your brief.",
+  closed: {
+    title: "The planning chat is closed",
+    body: (revision: number) =>
+      `Your volunteer started the detailed plan. It is written from revision ${revision} of your brief, shown here. You can read the brief, but not change it.`,
+    laterChanges: (revision: number) =>
+      `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. If they matter, tell your volunteer when you answer a question there.`,
+    openPlan: "Open the detailed plan",
+    planPending: "The detailed plan is still being set up. Reload this page in a few minutes to open it.",
+    history: "Chat history",
+  },
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",
   review: {
     crumb: (heading: string) => `Your project / Planning chat · ${heading}`,

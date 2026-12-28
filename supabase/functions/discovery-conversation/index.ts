@@ -25,11 +25,14 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   const organization = await reads.organization(source.org_id);
   if (!organization.ok) throw new Error('The Discovery organisation could not be read.');
   if (organization.rows[0] === undefined) return json(TENANT_NOT_FOUND.body, TENANT_NOT_FOUND.status);
+  const before = await reads.discoveryFilesOf!(projectId);
   const answer = await conversationAnswer(reads, projectId);
   if (answer.status !== 200) return json(answer.body, answer.status);
   const usage = source === undefined ? null : screenUsage(await reads.discoveryUsage(caller.id, source.org_id, projectId));
-  const files = await reads.discoveryFilesOf!(projectId);
+  const files = answer.body.frozen === null ? before : await reads.discoveryFilesOf!(projectId);
   if (!files.ok) throw new Error(files.detail);
+  const sampleDataAgreement = await reads.sampleDataAgreementNeeded!(projectId);
+  if (!sampleDataAgreement.ok) throw new Error(sampleDataAgreement.detail);
   for (const file of files.rows) {
     if (file.status === 'reading' && Date.parse(file.heartbeat) < Date.now() - 5 * 60 * 1000) {
       EdgeRuntime.waitUntil(discoveryFileWorker().startRead(file));
@@ -51,6 +54,6 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   transcript.push(...lines);
   return json({ ...answer.body, ...(usage === null ? {} : { usage }), files: filesView,
     state: { project: { title: source.name, organizationName: organization.rows[0].name, funded: source.funded_at != null },
-      transcript, brief: answer.body.brief, files: filesView, usage, confirmation: answer.body.confirmation,
+      transcript, brief: answer.body.brief, files: filesView, sampleDataAgreementNeeded: sampleDataAgreement.value, usage, confirmation: answer.body.confirmation, frozen: answer.body.frozen,
       published: answer.body.published !== null, ...(answer.body.published === null ? {} : { publishedBrief: answer.body.published }) } }, answer.status);
 }));

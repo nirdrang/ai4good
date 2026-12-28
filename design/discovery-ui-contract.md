@@ -42,6 +42,8 @@ These are existing workflow actions and lifecycle states. The label adds no life
 The completed Discovery chat stays complete while matching proceeds.
 Until the matched volunteer starts work in the PRD screen, the NGO keeps reviewing and editing the Discovery document here; a confirmed edit updates the project page. No public surface shows that an edit happened.
 When the volunteer starts PRD work, Discovery closes: the document is frozen as the PRD's source and this screen is read-only, with no message box, no Edit, no file add or remove, and no confirm (d96, AT-004.74).
+The closed screen names the revision that the detailed plan uses and shows that revision. When the NGO changed the brief after that confirmation, it says that the later changes are not in the plan.
+It has one action, Open the detailed plan. While the plan is still being set up, a line says so in place of the button. The old messages stay readable in a closed Chat history section. An open screen changes to this view when the server refuses its write.
 
 ## Workspace layout
 
@@ -263,7 +265,7 @@ Composer and questions:
 Files:
 
 - The first AI reply asks for files while the project has fewer than three Discovery files, and points to Add a file.
-- Add a file opens a panel beside the main chat with a drop area and Choose a file, which opens the device's file picker. It lists the accepted types and says to use sample or redacted data that ai4good and the volunteer will see. Cancel adds nothing.
+- Add a file opens a panel beside the main chat with a drop area and Choose a file, which opens the device's file picker. It lists the accepted types and says to use sample or redacted data that ai4good and the volunteer will see. Cancel adds nothing. When the brief says the tool will handle sensitive personal data (Tier 2), the panel holds the chosen or dropped file and shows its name, a line that the file has not been sent yet, three statements and one checkbox: sample or anonymized records only, the NGO connects real data itself after the tool is finished, and the NGO is responsible if a file holds real data. The box is never ticked for the NGO, and Add this file stays off until it is ticked. Choose another file drops the held file. Nothing is sent before Add this file. The NGO agrees once for each project, and the agreement is stored with the first file.
 - Choosing or dropping a file starts the read at once. No question comes first. The panel closes. The founder decided this on 2026-10-01: a Discovery file is ingested automatically.
 - The file appears in Your files as Reading with a percent, then Ready with the number of facts. The read never pauses. The read never asks a question.
 - Selecting the file opens a read-only panel in the same place. It shows the file name, the size, the read progress, and the facts when the read is ready. It has no answer box. Closing the panel does not stop the read. Focus returns to the control that opened the panel.

@@ -731,7 +731,7 @@ export async function proveRecordOpens(): Promise<void> {
         values (${seeded.projectId}::uuid, 4, '{"schemaVersion":1}'::jsonb, ${seeded.ngo.accountId}::uuid)`;
     } catch (error) {
       frozen = String(error instanceof Error ? error.message : error).includes(
-        "Discovery is frozen",
+        "The planning chat is closed",
       );
       if (!frozen) throw error;
     }

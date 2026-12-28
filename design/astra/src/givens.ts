@@ -20,6 +20,8 @@ export const SCENARIOS = [
   "confirmed-tier-2",
   "confirmed-tier-1",
   "confirmed-unvetted",
+  "plan-started",
+  "plan-starting",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -164,6 +166,16 @@ export const GIVEN = {
     labels: [] as const,
   },
   "confirmed-unvetted": {
+    ...CONFIRMED,
+    tier: 1 as const,
+    labels: [] as const,
+  },
+  "plan-started": {
+    ...CONFIRMED,
+    tier: 1 as const,
+    labels: [] as const,
+  },
+  "plan-starting": {
     ...CONFIRMED,
     tier: 1 as const,
     labels: [] as const,

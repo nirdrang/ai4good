@@ -12,7 +12,7 @@ const state: DiscoveryState = {
   project: { title: 'Scheduling', organizationName: 'Kitchen', funded: false },
   brief: { revision: 1, need: { text: 'Scheduling', source: { kind: 'intake' } }, usersToday: null, successMeasure: null,
     topics: [], questions: [], dataTier: null, fit: null, causeLabels: [] },
-  transcript: [], files: [], confirmation: null,
+  transcript: [], files: [], sampleDataAgreementNeeded: false, confirmation: null,
   usage: { dailyLeft: 10, dailyGrant: 10, availableMicros: 0, reservedMicros: 0, allocationMicros: 0,
     settledMicros: 0, holdMicros: 0, nextResetAt: null, nextReply: 'free' },
 };
@@ -120,6 +120,29 @@ describe('Discovery polling and writes', () => {
     const unsubscribe = port.subscribe(listener);
     expect(await port.saveBriefEdit({ sectionId: 'need', text: 'Updated', baseRevision: 1 })).toEqual({ ok: false, refusal: { kind: 'stale-revision', reason: 'Reload' } });
     expect(listener).toHaveBeenCalledWith(state);
+    unsubscribe();
+  });
+  it('gives an open screen the frozen brief when its message is refused', async () => {
+    const frozen = { ...state, frozen: { laterChanges: true, planReady: true } };
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, kind: 'discovery-frozen', reason: 'Closed' }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen })));
+    vi.stubGlobal('fetch', fetcher);
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    const listener = vi.fn();
+    const unsubscribe = port.subscribe(listener);
+    await expect(port.chat.sendMessages({ trigger: 'submit-message', chatId: 'chat', messageId: undefined, abortSignal: undefined, messages: [{ id: 'answer', role: 'user', parts: [{ type: 'text', text: 'Yes' }] }],
+      body: { mode: 'answer', answers: [], message: 'Yes', expectedCharge: 'free' } })).rejects.toThrow('discovery-frozen');
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(frozen));
+    unsubscribe();
+  });
+  it('gives every open screen the frozen brief when one of them loads it', async () => {
+    const frozen = { ...state, frozen: { laterChanges: false, planReady: true } };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen }))));
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    const listener = vi.fn();
+    const unsubscribe = port.subscribe(listener);
+    await port.load();
+    expect(listener).toHaveBeenCalledWith(frozen);
     unsubscribe();
   });
   it('does one free opening and reloads its saved state', async () => {

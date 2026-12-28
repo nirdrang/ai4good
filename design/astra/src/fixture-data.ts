@@ -617,6 +617,7 @@ function midState(paid: boolean): DiscoveryState {
     ],
     brief: snapshot,
     files: [],
+    sampleDataAgreementNeeded: false,
     usage: midUsage(paid),
     confirmation: null,
   };
@@ -805,6 +806,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       causeLabels: [given.label],
     },
     files: given.files.map((file) => tookFile(file.name, file.facts)),
+    sampleDataAgreementNeeded: tier === 2,
     usage: midUsage(false),
     confirmation: null,
   };
@@ -881,6 +883,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       causeLabels: [...given.labels],
     },
     files: given.files.map((file) => tookFile(file.name, file.facts)),
+    sampleDataAgreementNeeded: given.tier === 2,
     usage: midUsage(false),
     confirmation: {
       revision: given.revision,
@@ -892,6 +895,15 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       ],
     },
   };
+}
+
+export function planStartedState(): DiscoveryState {
+  return { ...confirmedState("confirmed-tier-1"), transcript: midState(false).transcript, frozen: { laterChanges: true, planReady: true } };
+}
+
+function planStartingState(): DiscoveryState {
+  const state = confirmedState("confirmed-tier-1");
+  return { ...state, brief: { ...state.brief, revision: state.brief.revision + 1 }, confirmation: null };
 }
 
 function dailyEmptyState(): DiscoveryState {
@@ -918,6 +930,8 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "finish-tier-2") return finishOpenState(2);
   if (scenario === "confirmed-tier-2" || scenario === "confirmed-tier-1") return confirmedState(scenario);
   if (scenario === "confirmed-unvetted") return confirmedState("confirmed-tier-1");
+  if (scenario === "plan-started") return planStartedState();
+  if (scenario === "plan-starting") return planStartingState();
   if (scenario === "daily-empty") return dailyEmptyState();
   if (scenario === "mid-interview" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();
@@ -950,6 +964,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
     transcript: [intake, opening],
     brief: snapshot,
     files,
+    sampleDataAgreementNeeded: false,
     usage: usage(),
     confirmation: null,
   };
