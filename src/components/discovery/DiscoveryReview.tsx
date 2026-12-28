@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORTANCE, NAME, SCREEN, TEXT } from "./a11y";
 import { DiscoveryDocument } from "./DiscoveryDocument";
+import { FrozenDiscovery } from "./FrozenDiscovery";
 import {
   confirmationCurrent,
   dataTierOf,
@@ -21,12 +22,14 @@ import { AccountLimits, LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useBackCloses } from "./use-back-closes";
 import { useIsPhone } from "./use-is-phone";
+import { useLoadedDiscovery } from "./use-loaded-discovery";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
 
 export function DiscoveryReview({
   port,
   account,
   onBackToChat,
+  onOpenPlan,
   showLimits = null,
   showPreview = false,
   draftKey = null,
@@ -34,36 +37,20 @@ export function DiscoveryReview({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
+  onOpenPlan(): void;
   showLimits?: number | null;
   showPreview?: boolean;
   draftKey?: string | null;
 }) {
-  const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    port.load().then(
-      (result) => {
-        if (!live) return;
-        if (result.ok) setLoaded(result.value);
-        else setFailure(result.refusal.reason);
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setFailure(error instanceof Error ? error.message : "The planning chat did not load.");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [port]);
-  if (failure) return <Refused />;
-  if (!loaded) return <p>Loading the planning chat.</p>;
+  const { state, failed } = useLoadedDiscovery(port);
+  if (failed) return <Refused />;
+  if (!state) return <p>Loading the planning chat.</p>;
+  if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
     <Loaded
       port={port}
       account={account}
-      initial={loaded}
+      initial={state}
       onBackToChat={onBackToChat}
       showLimits={showLimits}
       showPreview={showPreview}

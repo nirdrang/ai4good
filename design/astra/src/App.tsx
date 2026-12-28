@@ -241,6 +241,7 @@ function DiscoveryRoutes({
           showLimits={showLimits?.route === "discovery" ? showLimits.nonce : null}
           draftKey={draftKey}
           onOpenReview={() => navigate("discovery-review")}
+          onOpenPlan={() => navigate("prd-workspace")}
         />
       </div>
       {route === "discovery-review" ? (
@@ -251,6 +252,7 @@ function DiscoveryRoutes({
             setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
             navigate("discovery");
           }}
+          onOpenPlan={() => navigate("prd-workspace")}
           showLimits={showLimits?.route === "discovery-review" ? showLimits.nonce : null}
           showPreview={showPreview}
         />

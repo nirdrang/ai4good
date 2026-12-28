@@ -894,6 +894,15 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
   };
 }
 
+export function planStartedState(): DiscoveryState {
+  return { ...confirmedState("confirmed-tier-1"), frozen: { laterChanges: true } };
+}
+
+function planStartingState(): DiscoveryState {
+  const state = confirmedState("confirmed-tier-1");
+  return { ...state, brief: { ...state.brief, revision: state.brief.revision + 1 }, confirmation: null };
+}
+
 function dailyEmptyState(): DiscoveryState {
   const state = midState(false);
   const usage: DiscoveryUsage = {
@@ -918,6 +927,8 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "finish-tier-2") return finishOpenState(2);
   if (scenario === "confirmed-tier-2" || scenario === "confirmed-tier-1") return confirmedState(scenario);
   if (scenario === "confirmed-unvetted") return confirmedState("confirmed-tier-1");
+  if (scenario === "plan-started") return planStartedState();
+  if (scenario === "plan-starting") return planStartingState();
   if (scenario === "daily-empty") return dailyEmptyState();
   if (scenario === "mid-interview" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();
