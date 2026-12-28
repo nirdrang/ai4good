@@ -4,17 +4,13 @@
     "loop": {
       "green": [
         "AT-005.05",
-        "AT-005.05b"
+        "AT-005.05b",
+        "AT-005.07",
+        "AT-005.08",
+        "AT-005.12",
+        "AT-005.20"
       ],
       "red": {
-        "AT-005.07": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.08": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-005.09": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -24,10 +20,6 @@
           "phase": "sut-missing"
         },
         "AT-005.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.12": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -52,10 +44,6 @@
           "phase": "sut-missing"
         },
         "AT-005.19": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.20": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -68,17 +56,13 @@
     "integration": {
       "green": [
         "AT-005.05",
-        "AT-005.05b"
+        "AT-005.05b",
+        "AT-005.07",
+        "AT-005.08",
+        "AT-005.12",
+        "AT-005.20"
       ],
       "red": {
-        "AT-005.07": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.08": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
         "AT-005.09": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -88,10 +72,6 @@
           "phase": "sut-missing"
         },
         "AT-005.11": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.12": {
           "kind": "pending",
           "phase": "sut-missing"
         },
@@ -116,10 +96,6 @@
           "phase": "sut-missing"
         },
         "AT-005.19": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-005.20": {
           "kind": "pending",
           "phase": "sut-missing"
         },

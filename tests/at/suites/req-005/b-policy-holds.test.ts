@@ -16,7 +16,11 @@ import {
   type SubmittedProject,
 } from "./_policy.ts";
 
-const NOT_CALLED_BY_AN_ACCOUNT = new Set(["prd-github-hook", "discovery-file-read"]);
+const NOT_CALLED_BY_AN_ACCOUNT = new Set([
+  "prd-github-hook",
+  "coordinator-linear-hook",
+  "discovery-file-read",
+]);
 const ECHOED_CHOICE = /GPL-3\.0|"visibility"\s*:\s*"private"/;
 
 function expectRefusedOrIgnored(what: string, outcome: { ok: boolean }): void {
@@ -143,11 +147,13 @@ atTest(
   { timeoutMs: { integration: 240_000 } },
   {
     loop: async ({ open }) => {
-      const { sut, w } = await open();
+      const { sut: publishing, w } = await open();
+      const sut = publishing.needs;
       await attemptThroughTheIntake(sut, w);
     },
     default: async ({ open }) => {
-      const { sut, w } = await open();
+      const { sut: publishing, w } = await open();
+      const sut = publishing.needs;
       await attemptThroughEveryFunction(sut, await attemptThroughTheIntake(sut, w));
     },
   },
