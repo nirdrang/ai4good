@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import { parseReplyInput, parseTopicPlan, planReplyTurn, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
-import type { TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
+import { evolveBrief, type TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
 
 const TOPICS = ['priority', 'booking', 'measure', 'owner', 'info', 'rules'];
 
@@ -45,6 +45,21 @@ it('reads an open question sent as a bare topic id, taking its importance from t
   }, TOPICS);
   expect(parsed?.openQuestions).toEqual([{ topicId: 'booking', importance: 'later' }, { topicId: 'measure', importance: 'needed' }]);
   expect(parseReplyInput({ text: 'x', questions: [], agreed: [], openQuestions: ['nope'] }, TOPICS)).toBeNull();
+});
+
+it('asks for the data report again when the reply names no kind of data', () => {
+  const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
+  if (asked.kind !== 'changed') throw new Error('info was not asked');
+  const planned = planReplyTurn({
+    current: asked.brief, need: 'Track grants.', userMessageId: 'user-1', round: 2, plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0,
+    answers: [{ questionId: 'info', choice: 'o1', text: 'Availability and shifts', certain: true }],
+    toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], data: { kinds: [], reason: 'Availability and shifts.' } },
+  });
+  expect(planned).toMatchObject({ ok: true, dataReportMissing: true });
+  if (!planned.ok) return;
+  expect(planned.brief.document.dataTier).toBeNull();
+  const reply = { text: 'Noted.', questions: [], agreed: [], openQuestions: [] };
+  expect(parseReplyInput({ ...reply, data: { kinds: ['secret'], reason: 'Unknown kind.' } }, TOPICS)).toBeNull();
 });
 
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {
@@ -142,13 +157,12 @@ it('builds the opening brief from the plan, with fixed titles for the key topics
   expect(planned.brief.document.dependsOn).toEqual({ donors: ['priority'] });
 });
 
-it('rejects a plan with a duplicate id, a key topic twice, a reserved id, too many topics, a stray suggestion, a missing key topic or an unknown dependency', () => {
+it('rejects a plan with a duplicate id, a key topic twice, a reserved id, too many topics, a missing key topic or an unknown dependency', () => {
   const bad = [
     withTopics([DONOR_TOPIC, DONOR_TOPIC]),
     withTopics([{ ...DONOR_TOPIC, id: 'owner' }]),
     withTopics([{ ...DONOR_TOPIC, id: 'need' }]),
     withTopics(['a1', 'a2', 'a3', 'a4', 'a5', 'a6'].map((id) => ({ ...DONOR_TOPIC, id, dependsOn: [] }))),
-    withTopics([{ ...DONOR_TOPIC, suggested: 'A spreadsheet' }]),
     { topics: [...KEY_ENTRIES.slice(0, 2), DONOR_TOPIC], fileExamples: ['donor list'] },
     withTopics([{ ...DONOR_TOPIC, dependsOn: ['grants'] }]),
     withTopics([{ ...DONOR_TOPIC, dependsOn: ['donors'] }]),
@@ -156,6 +170,13 @@ it('rejects a plan with a duplicate id, a key topic twice, a reserved id, too ma
   ];
   for (const plan of bad) expect(parseTopicPlan(plan)).toBeNull();
   expect(parseTopicPlan(withTopics(['a1', 'a2', 'a3', 'a4', 'a5'].map((id) => ({ ...DONOR_TOPIC, id, dependsOn: [] }))))).not.toBeNull();
+});
+
+it('offers the suggested answer of a plan as an option when the options leave it out', () => {
+  const optionsOf = (topic: Record<string, unknown>) => parseTopicPlan(withTopics([{ ...DONOR_TOPIC, ...topic }]))?.topics[0]?.options;
+  expect(optionsOf({ suggested: 'A spreadsheet' })).toEqual(['A spreadsheet', 'A shared donor list', 'Paper forms']);
+  expect(optionsOf({ suggested: 'A spreadsheet', options: ['One', 'Two', 'Three', 'Four'] })).toEqual(['A spreadsheet', 'One', 'Two', 'Three']);
+  expect(optionsOf({})).toEqual(DONOR_TOPIC.options);
 });
 
 it('releases the first reply when there is no brief and no plan', () => {
