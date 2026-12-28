@@ -7,6 +7,8 @@ import {
   edgeFunctionCalls, gatewayRequestsSince, scanUploadScanning, shippedSource, storedFileRequests, uploadedFileReaders,
 } from './_scan-absence.ts';
 
+const LATE_WORK_MS = 5_000;
+
 function expectNoScannerInSource() {
   const source = shippedSource();
   expect(scanUploadScanning(source)).toEqual([]);
@@ -50,6 +52,7 @@ atTest('AT-032.07', 'uploads use no content scanning', { timeoutMs: { integratio
         end $$`;
       expect((await databaseCalls()) - callsBefore, 'the database sent a request').toBe(0);
 
+      await new Promise((resolve) => setTimeout(resolve, LATE_WORK_MS));
       const gateway = gatewayRequestsSince(uploadedAt);
       const stored = `/storage/v1/object/discovery-files/${seed.projectId}/${fileId}`;
       expect(storedFileRequests(gateway, fileId), 'the file is stored once and opened once, by the Discovery read').toEqual([`POST ${stored}`, `GET ${stored}`]);

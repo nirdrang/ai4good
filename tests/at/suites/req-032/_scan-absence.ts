@@ -8,18 +8,20 @@ import { lineOf, posix, productFiles, REPO_ROOT, type SourceFile } from '../req-
 const QUOTE = `['"\`]`;
 const specifier = (names: string) => new RegExp(`${QUOTE}(?:npm:)?(?:${names})(?:@[^'"\`]*)?(?:/[^'"\`]*)?${QUOTE}`, 'gi');
 
+const host = (name: string) => `(?:${QUOTE}|//)(?:[\\w-]+\\.)*${name}\\b`;
+
 const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
   { what: 'an antivirus engine package (ClamAV)', pattern: specifier('clamscan|clamdjs|clamav\\.js|node-clam|clamd-client') },
   { what: 'an antivirus engine call (ClamAV)', pattern: /\/\/clam(?:av|d)\b|\bNodeClam\b|\bclamd\.\w+\(/gi },
-  { what: 'an antivirus service (VirusTotal)', pattern: /\bvirustotal\.com\b/gi },
+  { what: 'an antivirus service (VirusTotal)', pattern: new RegExp(host('virustotal\\.com'), 'gi') },
   { what: 'an antivirus service package (VirusTotal)', pattern: specifier('virustotal[\\w.-]*') },
   { what: 'a content moderation endpoint', pattern: /\/moderations\b|\bmoderations\.create\b/gi },
   { what: 'a content moderation model', pattern: /\bomni-moderation\b|\btext-moderation-/gi },
   { what: 'a PII scanner (Presidio)', pattern: /\bpresidio-(?:analyzer|anonymizer|image-redactor)\b/gi },
-  { what: 'a DLP scanner (Google DLP)', pattern: /\bdlp\.googleapis\.com\b|@google-cloud\/dlp\b/gi },
-  { what: 'a PII scanner (AWS Comprehend)', pattern: /\bclient-comprehend\b|\bcomprehend\.[a-z0-9-]+\.amazonaws\.com\b|\bDetectPiiEntities\b/gi },
-  { what: 'an image scanner (AWS Rekognition)', pattern: /\bclient-rekognition\b|\brekognition\.[a-z0-9-]+\.amazonaws\.com\b|\bRekognitionClient\b|\bDetectModerationLabels\b/gi },
-  { what: 'a DLP scanner (AWS Macie)', pattern: /\bclient-macie2?\b|\bmacie2?\.[a-z0-9-]+\.amazonaws\.com\b/gi },
+  { what: 'a DLP scanner (Google DLP)', pattern: new RegExp(`${host('dlp\\.googleapis\\.com')}|@google-cloud/dlp\\b`, 'gi') },
+  { what: 'a PII scanner (AWS Comprehend)', pattern: new RegExp(`\\bclient-comprehend\\b|${host('comprehend\\.[a-z0-9-]+\\.amazonaws\\.com')}|\\bDetectPiiEntities`, 'gi') },
+  { what: 'an image scanner (AWS Rekognition)', pattern: new RegExp(`\\bclient-rekognition\\b|${host('rekognition\\.[a-z0-9-]+\\.amazonaws\\.com')}|\\bRekognitionClient\\b|\\bDetectModerationLabels`, 'gi') },
+  { what: 'a DLP scanner (AWS Macie)', pattern: new RegExp(`\\bclient-macie2?\\b|${host('macie2?\\.[a-z0-9-]+\\.amazonaws\\.com')}`, 'gi') },
 ];
 
 const SCRIPT_ROOTS = ['supabase/functions', 'src'] as const;
@@ -56,10 +58,13 @@ export function scanUploadScanning(files: readonly SourceFile[]): string[] {
   return problems.sort();
 }
 
-const FILE_CONTENT_ACCESS = /\bdiscoveryFileWorker\(\)\s*\.(?:download|sign)\(|\/discovery-files\/|['"`]discovery-files['"`]/;
+const FILE_WORKER = /\bdiscoveryFileWorker\b/;
+const OPENS_FILE = /\b(?:download|sign)\b/;
+const FILE_BUCKET = /\/discovery-files\/|['"`]discovery-files['"`]/;
 
 export function uploadedFileReaders(files: readonly SourceFile[]): string[] {
-  return files.filter((file) => !file.path.endsWith('.sql') && FILE_CONTENT_ACCESS.test(file.text)).map((file) => file.path).sort();
+  return files.filter((file) => !file.path.endsWith('.sql')
+    && (FILE_BUCKET.test(file.text) || (FILE_WORKER.test(file.text) && OPENS_FILE.test(file.text)))).map((file) => file.path).sort();
 }
 
 export function shippedSource(): SourceFile[] {

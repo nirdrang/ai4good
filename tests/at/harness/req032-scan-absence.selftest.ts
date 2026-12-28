@@ -18,6 +18,8 @@ const PLANTED: ReadonlyArray<[string, string]> = [
   ['Presidio', "await fetch('http://presidio-analyzer/analyze');"],
   ['Google DLP', "import { DlpServiceClient } from '@google-cloud/dlp';"],
   ['AWS Comprehend', "import { DetectPiiEntitiesCommand } from '@aws-sdk/client-comprehend';"],
+  ['a scanner host in a constant', "const host = 'www.virustotal.com';"],
+  ['a scanner address', "await fetch('https://comprehend.eu-west-1.amazonaws.com/');"],
   ['AWS Rekognition', "import { RekognitionClient } from '@aws-sdk/client-rekognition';"],
   ['AWS Macie', "import { Macie2Client } from '@aws-sdk/client-macie2';"],
 ];
@@ -29,7 +31,7 @@ describe('scanUploadScanning', () => {
   });
 
   it('passes the product disclosure that files are not scanned', () => {
-    const copy = "<p>Files you attach are not scanned for viruses, malware or secrets.</p>\nconst note = 'No antivirus, ClamAV, VirusTotal, Presidio or Rekognition check runs on your files.';";
+    const copy = "<p>Files you attach are not scanned for viruses, malware or secrets.</p>\nconst note = 'No antivirus, ClamAV, VirusTotal, Presidio or Rekognition check runs on your files.';\n// No file is sent to virustotal.com or dlp.googleapis.com.";
     expect(scanUploadScanning([MIGRATION, { path: 'src/components/files/FileNotice.tsx', text: copy }])).toEqual([]);
   });
 
@@ -78,6 +80,7 @@ describe('uploadedFileReaders', () => {
     ['the storage address', 'await fetch(`${url}/storage/v1/object/discovery-files/${projectId}/${fileId}`);'],
     ['the storage client', "await client.storage.from('discovery-files').download(path);"],
     ['the file worker', 'await discoveryFileWorker().download(projectId, fileId);'],
+    ['a renamed file worker', 'const files = discoveryFileWorker();\nawait files.download(projectId, fileId);'],
     ['a signed link', 'await discoveryFileWorker().sign(projectId, fileId, 60);'],
   ])('names a function that opens a file through %s', (_, text) => {
     expect(at(text)).toEqual(['supabase/functions/file-check/index.ts']);
