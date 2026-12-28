@@ -51,7 +51,7 @@ button,input,select{scroll-margin:72px 16px 16px}
         <div data-testid="credit-donated"><div style="font-size:13px;color:#475569">Donated by ai4good</div>{{donatedText}}</div>
         <div data-testid="credit-bought"><div style="font-size:13px;color:#475569">Credit you bought</div>$0.00 · you can buy credit here once payments open</div>
       </div>
-      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. It cannot be paid out as money. Amounts are in US dollars.</p>
+      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. A project also needs credit before ai4good can invite a volunteer. It cannot be paid out as money. Amounts are in US dollars.</p>
       <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">All donated credit is with your projects. Only ai4good adds more. You can move unused credit from one project back here, then add it to another.</p></sc-if>
     </section>
     <section style="display:flex;flex-direction:column;gap:6px">
@@ -214,7 +214,7 @@ class Component extends DCLogic {
       hasProjects: s.projects.length > 0, noProjects: s.projects.length === 0,
       listNotice: s.view === 'list' && !!s.notice, listFailure: s.view === 'list' && !!s.failure, listBusy: s.view === 'list' && s.busy && mode !== 'B', listBusyText: s.dir === 'add' ? `Adding credit to ${p.title}…` : `Moving credit back from ${p.title}…`, notice: s.notice, failure: s.failure,
       projects: s.projects.map((x, i) => ({
-        ...x, leftText: `${this.money(x.left)} left` + (x.held ? ` · ${this.money(x.held)} held for a reply` : ''), open: () => open(x.id), openNow: mode === 'B' && s.id === x.id && s.opened,
+        ...x, leftText: `${this.money(x.left)} left` + (x.held ? `, ${this.money(x.held)} of it held for a reply` : ''), open: () => open(x.id), openNow: mode === 'B' && s.id === x.id && s.opened,
         wrap: { borderTop: i ? '1px solid #e2e8f0' : 'none' },
       })),
       hasNext: !!s.notice && s.dir === 'back' && !!s.forId, nextText: `Add credit to ${s.projects.find((x) => x.id === s.forId)?.title}`, openNext: () => open(s.forId),
@@ -229,7 +229,7 @@ class Component extends DCLogic {
       submit, amount: s.amount, locked: s.busy, canMove: !empty, cannotMove: empty,
       onAmount: (e) => { const v = this.cents(e.target.value); this.setState({ amount: e.target.value, error: v !== null && v > max ? tooMuch : '', notice: '', failure: '' }); },
       amountLabel: s.dir === 'add' ? 'Amount to add' : 'Amount to move back',
-      availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (mode !== 'A' || sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : 'Only ai4good adds donated credit.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
+      availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (mode !== 'A' || sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : (p.left > p.held ? 'You can move unused credit back from this project. ' : '') + 'Only ai4good adds more.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
       amountBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', border: `1px solid ${s.error ? '#b91c1c' : '#64748b'}`, borderRadius: 12, background: '#fff' },
       invalid: s.error ? 'true' : 'false', hasError: !!s.error, error: s.error,
       quick: empty ? [] : presets.map((q) => ({ key: String(q.v), label: q.label, off: q.v > max || s.busy, on: c === q.v ? 'true' : 'false', pick: () => this.setState({ amount: (q.v / 100).toFixed(2), error: '', notice: '', failure: '' }),

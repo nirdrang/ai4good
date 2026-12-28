@@ -10,7 +10,7 @@ Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated
 
 | Decision | Why | Evidence | Result |
 | --- | --- | --- | --- |
-| The form opens on a page for each project (option A) | One project's amounts stay in one place, and there is no From or To to set wrongly | Three working prototypes, options page | Built; waits for the founder's pick |
+| The form opens on a page for each project (option A) | One project's amounts stay in one place, and there is no From or To to set wrongly | Three working prototypes, options page | Built. A vote of eight personas, run by the project coordinator on 2026-12-28, chose it 7 to 1; the founder did not pick it directly |
 | No confirmation step | Unused credit can move back, and the amounts after the move show before the button is pressed | `allocate_project_credit` accepts a negative amount | Built |
 | A draft is named under the list and cannot be opened | The server refuses credit for a draft | Error detail `project-not-posted` | Built |
 | Held credit is named, and lowers the amount that can move back | The server refuses to move back what an open reply holds | Error detail `insufficient-project-credit` | Built; the held amount is not in any answer yet, so screen wiring adds it |
@@ -96,3 +96,14 @@ Every lane finished the tasks. Codex ended with ALL WORKS. The Claude and Gemini
 | Sign out and Organisation profile are lower on a phone | Codex, Gemini | Accepted: credit first was the stronger hint of round 2 |
 | A line under the page header; space kept free for the result message; a question before Sign out | Claude, Gemini | Declined: the header and Sign out belong to the Settings page that is already in the app, and the message must stand near the amount |
 | A list of past moves | Claude | Listed under Not done here |
+
+### Round 4
+
+The Claude lane finished every task and ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| After all credit went to one project, the message sounds as if it is lost | Applied: it says that unused credit can move back from this project |
+| "$0.60 left · $0.60 held" reads as two amounts | Applied: "$0.60 left, $0.60 of it held for a reply" |
+| Settings does not say that a project needs credit before a volunteer is invited | Applied |
+| Say what $5 buys; link the draft; a button to try again in Settings; a question before Sign out | Declined, as in earlier rounds |
