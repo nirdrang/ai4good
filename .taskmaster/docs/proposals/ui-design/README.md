@@ -78,7 +78,7 @@ A second round on the re-recorded videos found 1 blocker where the first found 7
 A third round, with items 14 to 24 built into the videos, found no blockers. It added these changes:
 
 25. **Actions belong to the version on screen.** On "Before", the Looks right, Confirm and Accept buttons are replaced by "Go to the latest to review".
-26. **A disabled sign-off button lists every open prerequisite,** such as the NGO's OK and each blocking question, with links. The volunteer chooses for each question whether it blocks sign-off.
+26. **A disabled sign-off button lists every open prerequisite,** such as the NGO's OK and each open question, with links. Every open volunteer question on the screen blocks "Looks right", and so sign-off (see the progress rules below).
 27. **The volunteer's Questions count is labelled "needs you".** Items that wait on the NGO are counted separately.
 28. **An NGO request leads with the final text the NGO sent,** followed by the NGO's chat words. The volunteer can also choose "Edit draft with AI", or decline with a reason.
 29. **"Looks right" says what follows.** Beside it: "This tells Priya she can approve and start building this screen. You can take it back until she approves." Before the NGO sends a request, its picture is labelled "Example of the change you are asking for · not sent yet".
@@ -90,6 +90,15 @@ A third round, with items 14 to 24 built into the videos, found no blockers. It 
 
 Not adopted yet, for the founder: voice notes for the NGO, batching several persona fixes into one version, waiting time with a nudge, a flow map, an evening digest, edge-case sample data, a "needs my check" list, resume where you stopped, test samples such as the last place left, alerts only for questions and updates, accepting several persona suggestions as one revision, and a "what changed since your last visit" view.
 
+## Progress rules shared with the project page
+
+The project page shows a progress bar for each step, and the UI Design bar counts this review. A persona vote settled the rules on 2026-12-28; the founder did not pick them. The counting rules belong to REQ-010 (change order 023, on its own branch, not on main yet). The REQ-036 rewrite in unit 3 must carry these:
+
+- **Three equal steps per screen:** drafted, the NGO says "Looks right", the volunteer signs off.
+- **A change request returns the screen to step 1.** It clears a "Looks right" already given, and the percent drops. The line that explains the drop names the screen and the new version, not the person who asked.
+- **An open volunteer question blocks "Looks right",** not only sign-off. There is no per-question choice.
+- **The NGO can answer "Not sure".** That hands the question back to the volunteer, who settles it, so an NGO without the answer is never stuck.
+
 ## The data shape
 
 - **Screen.** Belongs to one project. Has a title, the journey it belongs to (derived from the user stories when the inventory is made; the PRD has no journey field), the user stories and acceptance criteria it covers, its current revision, and a review status.
@@ -98,7 +107,7 @@ Not adopted yet, for the founder: voice notes for the NGO, batching several pers
 - **Volunteer screen chat.** The volunteer and the AI. After revision 1, only this chat can make a new revision.
 - **NGO screen chat.** The NGO and the AI, one lasting chat per screen. It reads the current revision. It never makes a revision.
 - **Request.** Made by the AI from the NGO screen chat when the NGO asks for it, the same way Mark answer complete works in the PRD side chat. It is a question or a change request, anchored to the screen and the revision the NGO saw. States: Open, Answered, Accepted in revision N, Declined with a reason the NGO sees.
-- **Volunteer question.** The volunteer can ask the NGO a question about a screen, either from an AI suggestion or directly with "Ask Maya about this screen", optionally pointing at one element (founder, 2026-12-19: "there should be an option for dev to send ngo question on a screen"). It reuses the PRD question and side chat flow.
+- **Volunteer question.** The volunteer can ask the NGO a question about a screen, either from an AI suggestion or directly with "Ask Maya about this screen", optionally pointing at one element (founder, 2026-12-19: "there should be an option for dev to send ngo question on a screen"). It reuses the PRD question and side chat flow. While it is open, the NGO cannot mark the screen "Looks right". "Not sure" is a valid answer and hands the question back to the volunteer to settle.
 - **Sign-off.** The volunteer, the revision, the time, and the requests that were open or settled at that moment.
 
 Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. These are review states, not project lifecycle states. This is five states where REQ-036 has four (its design acceptance criterion "all four review states"): In progress becomes In review, and Changes requested is new. The doc-sync in unit 3 changes that criterion.
