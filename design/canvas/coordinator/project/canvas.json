@@ -1,0 +1,218 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T22:30:00Z"
+ },
+ "title": "Coordinator screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "1 \u00b7 Desktop \u00b7 Project chat (home)",
+   "is_interactive": true
+  },
+  "DeskThreads.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "2 \u00b7 Desktop \u00b7 Threads",
+   "is_interactive": true
+  },
+  "DeskThread.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "3 \u00b7 Desktop \u00b7 A thread waiting on you",
+   "is_interactive": true
+  },
+  "DeskReview.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "4 \u00b7 Desktop \u00b7 A thread ready for review",
+   "is_interactive": true
+  },
+  "DeskBoards.dc.html": {
+   "x": 5440,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "5 \u00b7 Desktop \u00b7 Dev board",
+   "is_interactive": true
+  },
+  "DeskPm.dc.html": {
+   "x": 6800,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "6 \u00b7 Desktop \u00b7 PM board",
+   "is_interactive": true
+  },
+  "DeskQuestions.dc.html": {
+   "x": 8160,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "7 \u00b7 Desktop \u00b7 Questions",
+   "is_interactive": true
+  },
+  "DeskMemory.dc.html": {
+   "x": 9520,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "8 \u00b7 Desktop \u00b7 Memory",
+   "is_interactive": true
+  },
+  "DeskCredits.dc.html": {
+   "x": 10880,
+   "y": 0,
+   "w": 1280,
+   "h": 900,
+   "title": "9 \u00b7 Desktop \u00b7 Credits",
+   "is_interactive": true
+  },
+  "Phone.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "10 \u00b7 Phone \u00b7 Project chat (home)",
+   "is_interactive": true
+  },
+  "PhoneThreads.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "11 \u00b7 Phone \u00b7 Threads",
+   "is_interactive": true
+  },
+  "PhoneThread.dc.html": {
+   "x": 940,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "12 \u00b7 Phone \u00b7 A thread waiting on you",
+   "is_interactive": true
+  },
+  "PhoneQuestions.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "13 \u00b7 Phone \u00b7 Questions",
+   "is_interactive": true
+  },
+  "PhoneMemory.dc.html": {
+   "x": 1880,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "14 \u00b7 Phone \u00b7 Memory",
+   "is_interactive": true
+  },
+  "PhoneCredits.dc.html": {
+   "x": 2350,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "15 \u00b7 Phone \u00b7 Credits",
+   "is_interactive": true
+  },
+  "NgoHome.dc.html": {
+   "x": 0,
+   "y": 2380,
+   "w": 390,
+   "h": 844,
+   "title": "16 \u00b7 NGO phone \u00b7 Questions and updates",
+   "is_interactive": true
+  },
+  "NgoChat.dc.html": {
+   "x": 470,
+   "y": 2380,
+   "w": 390,
+   "h": 844,
+   "title": "17 \u00b7 NGO phone \u00b7 Project chat",
+   "is_interactive": true
+  },
+  "NgoProgress.dc.html": {
+   "x": 940,
+   "y": 2380,
+   "w": 390,
+   "h": 844,
+   "title": "18 \u00b7 NGO phone \u00b7 Your app so far",
+   "is_interactive": true
+  },
+  "How.dc.html": {
+   "x": 0,
+   "y": 3500,
+   "w": 1280,
+   "h": 1310,
+   "title": "19 \u00b7 How the coordinator, threads and credits work"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "DeskThreads.dc.html",
+  "DeskThread.dc.html",
+  "DeskReview.dc.html",
+  "DeskBoards.dc.html",
+  "DeskPm.dc.html",
+  "DeskQuestions.dc.html",
+  "DeskMemory.dc.html",
+  "DeskCredits.dc.html",
+  "Phone.dc.html",
+  "PhoneThreads.dc.html",
+  "PhoneThread.dc.html",
+  "PhoneQuestions.dc.html",
+  "PhoneMemory.dc.html",
+  "PhoneCredits.dc.html",
+  "NgoHome.dc.html",
+  "NgoChat.dc.html",
+  "NgoProgress.dc.html",
+  "How.dc.html"
+ ],
+ "notes": {
+  "desk": {
+   "x": 0,
+   "y": -300,
+   "text": "Volunteer on desktop (1280 \u00d7 900)",
+   "kind": "title1",
+   "maxW": 12240
+  },
+  "phone": {
+   "x": 0,
+   "y": 1000,
+   "text": "Volunteer on a phone (390 \u00d7 844)",
+   "kind": "title1",
+   "maxW": 2820
+  },
+  "ngo": {
+   "x": 0,
+   "y": 2080,
+   "text": "The NGO on a phone (390 \u00d7 844)",
+   "kind": "title1",
+   "maxW": 1410
+  },
+  "about": {
+   "x": 1610,
+   "y": 2380,
+   "w": 420,
+   "size": "m",
+   "fill": "teal",
+   "text": "Sample: Harbor Community Kitchen, project Volunteer scheduling. Priya is the volunteer developer, Maya runs the kitchen for the NGO. The coordinator is the project's AI agent. Priya asked it to push on Dec 10; it starts unblocked items on both boards and stops only at a major decision.\n\nEach board opens one page of the same screen and every control works in Play. Credits are one project-wide bar, green, yellow or red, with no amounts. Changes on one board do not carry to another."
+  }
+ },
+ "designSystems": []
+}
