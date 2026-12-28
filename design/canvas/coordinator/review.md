@@ -22,7 +22,7 @@ Sample: Harbor Community Kitchen's volunteer shift scheduling app. Priya Raman (
 
 1. Project chat is home. A catch-up message and the "What I did on your boards" card list each board action since the last visit, with time, label and thread link. "Tonight" ranks what waits on the volunteer.
 2. The push pill in the header, the chat card, the Memory page and typed chat all pause and resume the push. Pausing warns that running threads keep using credits; "stop all" pauses the push and every running thread.
-3. A paused product question is answered on the decision card, in the thread, or by typing; a typed answer that only rules an option out gets "Which one then".
+3. A paused product question is answered on the decision card, in the thread, or by typing. A typed answer is shown back first and recorded only after a confirm press.
 4. The Threads pane groups threads by state, folds each group, and searches titles, updates and pull request numbers.
 5. The thread page pins step badges that jump to their step; Stop and Approve and merge need a confirm press and offer Cancel. A stopped item is never restarted by the push; starting it from the dev board reopens its withdrawn question.
 6. "Ask Maya instead" drafts a plain question with its choices. Memory rules (for example "Never message Maya after 20:00") hold posts and reminders until morning; the earliest cutoff wins.
@@ -43,15 +43,16 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 4 | Credits are project-wide; no per-thread budget or amount. | Founder ruling: a bar only, no amounts. | Item text. | Boards, AT-026.38. PRD. |
 | 5 | Pausing the push leaves running threads running and says so; "stop all" pauses them too. | The volunteer's worry is spend she did not approve. | Rounds 2 to 6 (all lanes). | Boards, AT-026.32. PRD. |
 | 6 | Stop and merge need a confirm press with Cancel; the push never restarts a stopped item; the board log keeps the stop and the restart. | Irreversible-looking actions need a second press; the log is the volunteer's audit. | Rounds 4, 7 and 10. | Boards, AT-026.35. PRD. |
-| 7 | A typed decision is parsed with negation ("do not block" is not "block"); a pure rule-out asks which option. | Rounds 5 and 6 (Codex) recorded the wrong option from typed text. | round-5/6-codex-vol. | Boards, AT-026.33. |
-| 8 | Memory rules govern replies: the earliest cutoff to Maya wins, "never remind" stops reminders until an exception, a rule typed as "Remember: never …" is saved as a rule. | The rules are the volunteer's control over the AI. | Rounds 7, 9 and 10. | Boards, AT-026.36, AT-026.37. |
+| 7 | A typed answer is never recorded on the coordinator's reading alone: a strip above the message box shows the option it read, with Record this answer and No, do nothing. The same strip shows a question to Maya before it is posted. | Rounds 5, 6, 9, 11 and 13 each found a new sentence that the scripted reply misread. The shared cause was acting on a guess, not the wording of one reply. A real model guesses too. | round-13-codex-vol defects 1 and 4; round-13-claude-vol. | Boards, AT-026.33, AT-026.36. |
+| 8 | Memory rules govern replies: the earliest cutoff to Maya wins, "never remind" stops reminders until an exception, a rule typed as "Remember: never …" is saved as a rule, and a rule to start nothing until the volunteer agrees also pauses the push. | The rules are the volunteer's control over the AI. | Rounds 7, 9, 10 and 13. | Boards, AT-026.36, AT-026.37. |
 | 9 | Answering a question resumes the thread unless the volunteer paused it by hand. | A manual pause is the volunteer's word. | Round 6 (Claude). | Boards, AT-026.33. |
 | 10 | NGO ideas become PM board suggestions with Accept and Dismiss; the NGO is told only when the volunteer asks. | The NGO cannot start paid work; d119 lets only the volunteer push. | Round 3 (Codex). | Boards, AT-026.39. PRD. |
 | 11 | The NGO's progress card counts parts as done, being built, waiting and not started against a fixed 100%; "answered" counts as waiting; each part says whose answer it waits on; the board columns say "Not started yet" and "Being built or waiting on an answer". | A zero "To do" read as "nothing for me" (round 10, Codex); the cadence item's states. | Rounds 5 and 10. | Boards, AT-026.41. |
 | 12 | The NGO's chat topic chip: asking about a question opens chat with the topic shown above the message box; the NGO's note stays only on the answer; an unsent chat message stays in the box; answering clears the topic. | Round 9 (Codex): the note moved into chat and was lost from the answer; round 11 (Codex): a copied note went to Priya twice and an unsent message was lost. | round-9 and round-11 codex-ngo. | Boards, AT-026.40. |
 | 13 | PM board cards name their dev items and open the dev board. | Round 9 (Codex): the cards did nothing. | round-9-codex-vol. | Boards. |
 | 14 | Step badges jump to their step; the current step jumps to the open question or to Approve and merge. | Rounds 7 and 10. | round-10-claude-vol. | Boards, AT-026.35. |
-| 15 | "fuel" is "credit" everywhere, with no icon. | Change order 021. | design/change-orders/021-fuel-is-called-credit.md. | Boards. |
+| 15 | Overview and Threads group a thread by who owes its open question, even when the volunteer paused it; the PM board says stopped or paused when its thread is. | The menu badge and the page disagreed, and the board the NGO reads said "being built" for stopped work. | round-13-claude-vol, round-13-codex-vol. | Boards, AT-026.34. |
+| 16 | "fuel" is "credit" everywhere, with no icon. | Change order 021. | design/change-orders/021-fuel-is-called-credit.md. | Boards. |
 
 ### Hints and findings declined
 
@@ -62,7 +63,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Exact credit numbers, per-thread amounts, a spending limit | Codex (every round) | Founder ruling: a bar only, no amounts, project-wide. |
 | "Change my answer" for the NGO | Claude | The answer goes to Priya at once; the NGO can say more in the discussion or chat. |
 | Bottom tabs for the NGO | agy, Claude | Three pages and a badge on the menu; tabs would take a fifth of the phone height. |
-| One name for the AI on both sides | Claude | The volunteer works with a coordinator; the NGO gets a helper. The words fit each user. |
+| One name for the AI on both sides | Claude | The volunteer works with a coordinator; the NGO gets an AI helper. On the NGO's pages the words are now the same everywhere, because the kitchen has a shift coordinator of its own. |
 | Undo for Remove in Memory | Claude | A removed line never comes back by design; the volunteer can add it again. |
 | Confirm before Invite Maya | Codex | Inviting is reversible and costs nothing. |
 | Badge meanings, Overview vs Threads, "On" pill label, legend spacing, "pull" wording | Claude, Codex | Copy and spacing polish for screen build. |
