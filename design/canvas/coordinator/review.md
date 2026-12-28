@@ -28,7 +28,7 @@ Sample: Harbor Community Kitchen's volunteer shift scheduling app. Priya Raman (
 6. "Ask Maya instead" drafts a plain question with its choices. Memory rules (for example "Never message Maya after 20:00") hold posts and reminders until morning; the earliest cutoff wins.
 7. Memory: dated facts, rules in the volunteer's words, open asks, and how much to do without asking. Edit, add and remove work at once; an empty edit cannot be saved.
 8. Credits: one project-wide bar in green, yellow or red with words, the time left at this pace, and "What used the credits". No money amounts.
-9. Questions: waiting on you, waiting on Maya, Settled. NGO ideas become PM board suggestions that turn into work only through Accept.
+9. Questions: waiting on you, waiting on Maya, Settled. NGO ideas become PM board suggestions that turn into work only through Accept, which is recorded in the discussion.
 10. The NGO phone: a menu badge with the count of open questions, each question with who asked, since when, what it holds up and Priya's suggestion; discussions the NGO was invited to; "What changed this week"; a chat with the coordinator; and "Your app so far" with a fixed 100%.
 
 ## Design decisions
@@ -53,6 +53,12 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 14 | Step badges jump to their step; the current step jumps to the open question or to Approve and merge. | Rounds 7 and 10. | round-10-claude-vol. | Boards, AT-026.35. |
 | 15 | Overview and Threads group a thread by who owes its open question, even when the volunteer paused it; the PM board says stopped or paused when its thread is. | The menu badge and the page disagreed, and the board the NGO reads said "being built" for stopped work. | round-13-claude-vol, round-13-codex-vol. | Boards, AT-026.34. |
 | 16 | "fuel" is "credit" everywhere, with no icon. | Change order 021. | design/change-orders/021-fuel-is-called-credit.md. | Boards. |
+| 17 | One thread per dev board item. Threads of one requirement share its binding. | The founder's mock says "Threads · one per dev board item", and its boards show two threads under R-1; the older text said one thread per requirement. | interrogate-claude finding 16. | Boards, AT-026.29. PRD. |
+| 18 | The NGO sees parts and steps done, recorded on the PM-tree item, and a thread it was invited into, in plain words. Dev item ids, relations, comments and agent logs stay hidden. | The founder's "Your app so far" card needs the counts; the older rule showed the NGO nothing from the build. | Item text; interrogate-claude finding 15, interrogate-codex finding 3. | Boards, AT-026.02, AT-026.40, AT-026.41. PRD. |
+| 19 | The board log only grows: every pause, answer, stop, restart and merge adds an entry. | It is the volunteer's audit of the AI; an entry that disappears cannot be trusted. | round-14-claude-vol defect 3. | Boards, AT-026.31. |
+| 20 | Only a message that is wholly a resume command turns the push on or resumes threads. Any other sentence about the push leaves it off or pauses it. | A misread sentence must never start spending. | interrogate-codex finding 1, interrogate-claude finding 2. | Boards, AT-026.32. |
+| 21 | In the pilot the credits page says that ai4good gives the credits. | Decision d117. | interrogate-codex finding 9. | Boards, AT-026.38. |
+| 22 | A decision does not tick its step; the step is done when the work is built. | The step turned green before anything was built. | round-14-claude-vol hint. | Boards. |
 
 ### Hints and findings declined
 
@@ -67,7 +73,10 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Undo for Remove in Memory | Claude | A removed line never comes back by design; the volunteer can add it again. |
 | Confirm before Invite Maya | Codex | Inviting is reversible and costs nothing. |
 | Badge meanings, Overview vs Threads, "On" pill label, legend spacing, "pull" wording | Claude, Codex | Copy and spacing polish for screen build. |
-| Accept warns for paid services | Codex | The rule "ask before paid services" in Memory covers it; the thread asks at the moment of spend. |
+| Credits rows open their thread; estimated weeks beside the bar | Claude, Codex (round 14) | The page answers what used the credits; links are polish for screen build. |
+| Small link heights, one-line edit boxes, step names cut on a phone, Escape in a memory edit, topic label cleared after one message | Claude, Codex | Layout and keyboard polish for screen build, where the real components set these. |
+| The conversation above the brief on the NGO's phone; a progress figure on the NGO's home | Claude, Codex, Gemini | The menu and the progress page give it in one tap; screen build can reorder without a contract change. |
+| Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Remove undoes it. |
 
 ## Persona reviews
 
