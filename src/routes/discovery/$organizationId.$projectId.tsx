@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DiscoveryReview, DiscoveryScreen } from "@/components/discovery";
+import { backSettled } from "@/components/discovery/use-back-closes";
 import { discoveryPort } from "@/lib/discovery-port";
 import { getSupabase } from "@/lib/supabase";
 
@@ -36,12 +37,11 @@ function DiscoveryPage() {
   }, []);
 
   useEffect(() => {
-    if (session === "signed-out")
-      void navigate({
-        to: "/sign-in",
-        search: { return: location.pathname + location.hash },
-        replace: true,
-      });
+    if (session !== "signed-out") return;
+    const here = location.pathname + location.hash;
+    void backSettled().then(() =>
+      navigate({ to: "/sign-in", search: { return: here }, replace: true }),
+    );
   }, [session, navigate]);
 
   if (session !== "signed-in") return null;
