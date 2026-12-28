@@ -51,6 +51,7 @@ begin
   if not found then
     raise exception 'no such project in this organisation' using errcode = '23503', detail = 'no-such-project';
   end if;
+  perform public.refuse_frozen_discovery(p_project_id);
   if not exists (select 1 from public.need_intakes where project_id = p_project_id and stage = 'discovery_in_progress') then
     raise exception 'the need is not in Discovery' using errcode = 'P0001', detail = 'need-not-in-discovery';
   end if;
@@ -68,8 +69,7 @@ begin
       jsonb_build_object('projectId', p_project_id, 'fileId', v_file.id, 'name', v_file.name), v_file.removed_at);
     select revision, document into v_revision, v_document from public.brief_revisions
       where project_id = p_project_id order by revision desc limit 1 for update;
-    if not exists (select 1 from public.prd_records where project_id = p_project_id)
-      and jsonb_typeof(v_document->'fileFacts') = 'array' and exists (
+    if jsonb_typeof(v_document->'fileFacts') = 'array' and exists (
       select 1 from jsonb_array_elements(v_document->'fileFacts') as fact where fact#>>'{source,fileId}' = v_file.id::text
     ) then
       insert into public.brief_revisions(project_id, revision, document, created_by)

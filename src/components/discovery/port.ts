@@ -22,6 +22,7 @@ export type ServerChange = {
   /** The confirmation after the change. Null when Discovery is open. */
   confirmation?: Confirmation | null;
   published?: boolean;
+  frozen?: DiscoveryState["frozen"];
 };
 
 /** Everything the Discovery screen reads or writes. No member rewrites or regenerates. */

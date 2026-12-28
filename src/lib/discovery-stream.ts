@@ -137,6 +137,7 @@ export type DiscoveryState = {
   confirmation: Confirmation | null;
   published?: boolean;
   publishedBrief?: BriefSnapshot;
+  frozen?: { laterChanges: boolean; planReady: boolean } | null;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */
