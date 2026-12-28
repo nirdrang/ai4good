@@ -9,6 +9,7 @@ export function Composer({
   canSend,
   sendNote,
   answering,
+  about,
   placeholder,
   onText,
   onSend,
@@ -20,6 +21,7 @@ export function Composer({
   canSend: boolean;
   sendNote: string | null;
   answering: string | null;
+  about: { fileName: string; onCancel(): void } | null;
   placeholder: string;
   onText(text: string): void;
   onSend(): void;
@@ -29,6 +31,7 @@ export function Composer({
 }) {
   const sendNoteId = useId();
   const attachNoteId = useId();
+  const aboutId = useId();
   const [height, setHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
     const field = fieldRef.current;
@@ -64,6 +67,22 @@ export function Composer({
           {TEXT.answering(answering)}
         </p>
       ) : null}
+      {about ? (
+        <div className="-mb-2 flex min-w-0 items-center justify-between gap-3">
+          <p id={aboutId} data-testid="about-file" className="m-0 min-w-0 truncate text-sm leading-[18px] text-muted-foreground">
+            {TEXT.aboutFile.line(about.fileName)}
+          </p>
+          <Button
+            type="button"
+            variant="link"
+            aria-label={NAME.cancelAbout(about.fileName)}
+            className="h-auto min-h-11 shrink-0 px-1 text-sm font-semibold text-foreground underline transition-none"
+            onClick={about.onCancel}
+          >
+            {TEXT.aboutFile.cancel}
+          </Button>
+        </div>
+      ) : null}
       <form
         role={SCREEN.composer.role}
         aria-label={SCREEN.composer.name}
@@ -96,6 +115,7 @@ export function Composer({
           ref={fieldRef}
           data-testid="reply"
           aria-label={SCREEN.messageBox.name}
+          aria-describedby={about ? aboutId : undefined}
           rows={1}
           value={text}
           placeholder={placeholder}
