@@ -1,0 +1,28 @@
+## Works
+
+- **Catching up on my laptop and phone.** I could open and hide earlier messages, follow the coordinator’s board history into individual threads, and use tonight’s priority list. I saw that the coordinator filed and started Hours export after I accepted the requirement, Reminder emails finished step 2, and Google sign-in moved to Done. Shift sign-up was waiting on me, Shift roles was waiting on Maya, and Shift swap was blocked by sign-up.
+- **Finding what needs me.** The desktop sidebar, phone menu, Project chat and Threads tabs, Overview cards, Questions links and board buttons took me to the relevant work. I could collapse and reopen thread groups, search by name, update or pull request number, clear the search and open a result. I found one decision under Waiting on you and #12 under Ready for review.
+- **Answering the shift question.** I tried all three choices in separate runs. I chose to warn volunteers and let them decide. The thread recorded my answer and continued. When I typed an answer, I could confirm or decline it. When I’d paused the thread myself, it kept my answer and waited for me to resume.
+- **Asking Maya.** I could cancel the draft, edit it and post it. My wording appeared in the thread and under Waiting on Maya in Questions. The thread told me her answer would appear in both places and waiting would use no credits. I could also invite Maya, remind her about Shift roles, and check that my messaging rule blocked a reminder until I made an exception.
+- **Reviewing #12.** I opened Who is coming, checked the reported four green checks and tried both output links. I’d ask for shift times before merging. That request moved the thread back to Working and took it out of my review queue. In a separate run I cancelled a merge, then confirmed it and saw the dev item move to Done while PM acceptance checks remained open.
+- **Controlling work.** I paused and resumed the push from the header, chat and Memory. I used “Pause running threads too” and `stop all`, checked the paused threads, then tried resuming the push and `resume all`. I could pause and resume individual working threads, cancel a stop, confirm it and restart the work from the dev board.
+- **Checking the kitchen’s credits.** The green bar showed about three weeks left at this pace. Discovery and PRD chats used the most overall. Who is coming used the most among the work threads. I could see that the coordinator started Hours export and use Back to return.
+- **Correcting Memory.** I corrected where the sample shifts came from, added a rule requiring my approval before new work starts, and saw the push pause. I could edit, save, cancel, remove and undo changes to rules and facts.
+- **Following work between boards.** PM links highlighted the corresponding dev items, and dev status buttons opened their threads. I could add Maya’s WhatsApp suggestion with the dedicated button, accept or dismiss it, see the decision in Questions and check what Maya could read in Reminder emails.
+
+## Does not work
+
+1. **Desktop and phone · Questions → Discuss with the coordinator.** I opened Maya’s WhatsApp question, saw “About the Reminder emails question,” and typed “Add it to the PM board.” The coordinator created S-1 titled **“Add it to the PM board”** and credited me with the idea. Maya’s actual question still offered Add to PM board. I could even accept the mistaken item as new work.
+2. **Desktop and phone · Who is coming → Reply in this thread.** I typed `pause`. The thread said it had paused and told me to press Resume. The header still said Ready for review and offered Approve and merge. I couldn’t find Resume anywhere in the thread. Threads also listed it under Ready for review with the “Paused” reply underneath.
+3. **Desktop · Who is coming → Stop → Memory.** I requested shift times on #12, pressed Stop and confirmed. Credits and project chat said I’d stopped it. Memory still said the pull request **“is being changed at your request.”** That left me unsure whether the kitchen was still paying for changes.
+4. **Desktop and phone · Project chat.** With the push on, I typed “Do not resume the push.” The coordinator immediately paused it. I hadn’t asked it to stop starting new work.
+
+## Usability hints
+
+- **Give me one evening shutdown control beside the credit bar.** Pausing the push left Reminder emails and Hours export spending credits. I had to go back through chat to find “Pause running threads too.” I’d like to see “2 still spending” beside Paused and a single button to pause everything.
+- **Show the credit effect before I answer.** Typing “warn” gave me a confirmation explaining that work would resume and use credits. Tapping the recommended choice resumed work immediately. I’d like the same heads-up either way.
+- **Put Questions and reviews together under “Needs me.”** I had to check three places to account for the overlapping shifts, Maya’s WhatsApp request and #12. The Overview badge said two while Waiting on you showed one. On my phone, the explanation of the overlap was cut short.
+- **Keep the original question visible while I discuss it.** When I opened the WhatsApp discussion, the big decision card in chat was about overlapping shifts. Only a small label above the message box told me which question I was discussing.
+- **Tell me what’s spending credits right now.** Asking what was using credits gave me the biggest past users. I’d like the current spenders and who started each one at the top of Credits, especially when I’m checking from my phone after dinner.
+
+4 interactions do not work.
