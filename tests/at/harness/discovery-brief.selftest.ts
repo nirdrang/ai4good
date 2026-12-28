@@ -550,7 +550,8 @@ it('keeps the answers that depend on a topic settled when the topic is confirmed
 });
 
 it('keeps answers settled when the topic they depend on gets its first answer', () => {
-  const measured = changedBrief(testOpening(NEED), { kind: 'accept-suggestion', topicId: 'measure' });
+  const asked = changedBrief(testOpening(NEED), { kind: 'ask-topic', topicId: 'priority', round: 1 });
+  const measured = changedBrief(asked, { kind: 'accept-suggestion', topicId: 'measure' });
   const answered = changedBrief(measured, { kind: 'apply-answers', round: 1, userMessageId: 'm1',
     answers: [{ questionId: 'priority', choice: 'Fewer unfilled shifts', text: 'Fewer unfilled shifts', certain: true }] });
   const edited = changedBrief(measured, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });

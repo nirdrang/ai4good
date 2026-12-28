@@ -335,6 +335,11 @@ function hasAnswer(topic: StoredTopic): boolean {
 
 const UNSURE_HELP = 'To find out: ask the people who do this work.';
 
+function answerOf(topic: StoredTopic): string | null {
+  if (topic.state.kind === 'agreed') return topic.state.answer;
+  return topic.state.kind === 'not-sure' ? `${NOT_SURE} ${topic.state.note ?? ''}` : null;
+}
+
 function genericDefinition(topic: OpeningTopic): TopicDefinition {
   const suggestion = topic.suggestion ?? 'Something else';
   return definitionOf(
@@ -553,10 +558,12 @@ function applyEdit(version: BriefVersion, command: Extract<BriefCommand, { kind:
   }
   const topic = document.topics[command.sectionId];
   if (!topic) return refused('unknown-section', BRIEF_REASONS.unknownSection);
+  const previous = answerOf(topic);
   if (!editTopic(topic, command.text, document)) return unchanged(version);
   if (topic.state.kind === 'agreed' && topic.state.source.kind === 'edit') topic.state.source.revision = revision;
-  markDependents(document, topic.id, new Set());
-  const line = personLine(revision, `You changed ${sectionTitle(document, command.sectionId)}: ${command.text}`);
+  const kept = answerOf(topic) === previous;
+  if (previous !== null && !kept) markDependents(document, topic.id, new Set());
+  const line = personLine(revision, `You ${kept ? 'kept' : 'changed'} ${sectionTitle(document, command.sectionId)}: ${command.text}`);
   if (topic.state.kind === 'agreed') topic.state.answerMessageId = line.id;
   return changed(document, revision, line, []);
 }
@@ -576,6 +583,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
   const revision = version.revision + 1;
   ensureQuestion(document, next, command.round ?? 1);
   const line = personLine(revision, `You used the suggestion for ${next.title}: ${next.suggestion}`);
+  const previous = answerOf(next);
   clearReview(next);
   next.state = {
     kind: 'agreed',
@@ -584,7 +592,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
     answerMessageId: line.id,
   };
   clearBlocker(document, next);
-  markDependents(document, next.id, new Set());
+  if (previous !== null && previous !== answerOf(next)) markDependents(document, next.id, new Set());
   return changed(document, revision, line, []);
 }
 
@@ -649,6 +657,7 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
         }
         continue;
       }
+      if (hasAnswer(topic)) contentChanged.add(topic.id);
       clearReview(topic);
       topic.state = {
         kind: 'agreed',
@@ -657,7 +666,6 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
         answerMessageId: command.userMessageId,
       };
       clearBlocker(document, topic);
-      contentChanged.add(topic.id);
       filed.push({ id: topic.id, title: topic.title });
       changedDocument = true;
       continue;
@@ -665,9 +673,9 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
     const note = notSureNote(answer.text) ?? '';
     const wasUnsure = topic.state.kind === 'not-sure' && topic.state.questionId === topic.id;
     if (wasUnsure && sameNote(topic.state, note) && topic.needsReview !== true) continue;
+    if (hasAnswer(topic) && !wasUnsure) contentChanged.add(topic.id);
     clearReview(topic);
     topic.state = notSureState(topic.id, question.uncertaintyHelp, note);
-    if (!wasUnsure) contentChanged.add(topic.id);
     changedDocument = true;
   }
   for (const id of contentChanged) markDependents(document, id, touched);
