@@ -204,6 +204,7 @@ atTest(
         await page.click([{ testId: 'account-button' }]);
         await page.click([{ testId: viewer.signOut }]);
         await eventually('signing out leaves the list open with Sign in', () => page.visible([{ testId: 'header-sign-in' }]), (visible) => visible, 15_000);
+        await eventually('focus moves to the list heading', () => page.focused([{ role: 'heading', name: 'Projects looking for help' }]), (focused) => focused);
         expect(await page.count([{ role: 'heading', name: card }])).toBe(1);
       });
     }

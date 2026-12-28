@@ -304,6 +304,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         viewer: null,
         accountOpen: false,
         view: state.viewer?.kind === "member" ? "signed-out" : "list",
+        focus: focus(state, "heading"),
         listFrom: null,
         confirmingDiscard: false,
       };

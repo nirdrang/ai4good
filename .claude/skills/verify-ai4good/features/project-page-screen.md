@@ -15,7 +15,7 @@ control (the route stores it in the history entry as `projectPageBack`):
 - Answer now, Answer the questions, Open the requirements workspace, Read the requirements:
   `/prd/<org>/<project>`.
 - Your projects (NGO admin): `/home`.
-- Public projects, for every viewer: `/projects/<org>?view=list`.
+- Public projects, for everyone except a volunteer, whose header has only Your work: `/projects/<org>?view=list`.
 - Read the full brief, for the NGO admin outside the public preview:
   `/discovery/<org>/<project>#review`.
 - Sign in: the Sign in dialog's first button goes to `/sign-in?return=<this path>`, which comes
