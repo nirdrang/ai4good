@@ -139,6 +139,7 @@ export const WRITE_REFUSAL_KINDS = [
   'need-changed',
   'personal-details',
   'platform-acknowledgment-missing',
+  'sample-data-agreement-needed',
   'not-the-current-contact',
   'transferee-no-account',
   'transferee-not-ngo',
