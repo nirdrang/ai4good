@@ -14,6 +14,7 @@ export type Result<T> = { ok: true; value: T } | { ok: false; refusal: Discovery
 /** A source push after something the NGO did not just do: a read moved, or a stale write returned the current brief. */
 export type ServerChange = {
   files?: DiscoveryFile[];
+  sampleDataAgreementNeeded?: boolean;
   brief?: BriefSnapshot;
   usage?: DiscoveryUsage;
   /** Chat lines saved with a brief edit or an accepted suggestion. No AI reply. */
@@ -33,7 +34,7 @@ export interface DiscoveryPort {
    * Refused at the three-file limit when the project is not funded, and when the name is already listed.
    * The read uses no reply, no free turn, and no credit.
    */
-  addFile(file: File): Promise<Result<DiscoveryFile>>;
+  addFile(file: File, input: { agreed: boolean }): Promise<Result<DiscoveryFile>>;
   /** Remove one Discovery file, freeing its place. Refused once Discovery is finished. */
   removeFile(fileId: string): Promise<Result<DiscoveryFile>>;
   subscribe(listener: (change: ServerChange) => void): () => void;

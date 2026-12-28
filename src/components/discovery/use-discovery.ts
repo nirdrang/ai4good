@@ -61,6 +61,7 @@ export type DiscoveryController = {
   usage: DiscoveryState["usage"];
   confirmation: Confirmation | null;
   published: boolean;
+  sampleDataAgreementNeeded: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
@@ -96,7 +97,7 @@ export type DiscoveryController = {
   openPanel(panel: "brief" | "questions" | "limits"): void;
   closePanel(): void;
   openChooser(): void;
-  chooseFile(file: File): Promise<void>;
+  chooseFile(file: File, agreed: boolean): Promise<void>;
   removeFile(fileId: string): Promise<void>;
   openFile(fileId: string): void;
   reopen(questionId: string): void;
@@ -324,6 +325,7 @@ export function useDiscovery(
   const [usage, setUsage] = useState(initial.usage);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
   const [published, setPublished] = useState(initial.published === true);
+  const [sampleDataAgreementNeeded, setSampleDataAgreementNeeded] = useState(initial.sampleDataAgreementNeeded);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(saved.bound);
@@ -407,6 +409,7 @@ export function useDiscovery(
       setBrief((current) => newerBrief(current, result.value.brief));
       setUsage(result.value.usage);
       setFiles(result.value.files);
+      setSampleDataAgreementNeeded(result.value.sampleDataAgreementNeeded);
     });
     return () => {
       live = false;
@@ -424,6 +427,7 @@ export function useDiscovery(
       if (change.usage) setUsage(change.usage);
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
       if (change.published !== undefined) setPublished(change.published);
+      if (change.sampleDataAgreementNeeded !== undefined) setSampleDataAgreementNeeded(change.sampleDataAgreementNeeded);
       const incomingTranscript = change.transcript;
       if (incomingTranscript) {
         setMessages((current) => {
@@ -555,12 +559,12 @@ export function useDiscovery(
     }
   }
 
-  async function chooseFile(file: File) {
+  async function chooseFile(file: File, agreed: boolean) {
     if (adding.current) return;
     adding.current = true;
     setFileNotice(null);
     try {
-      const result = await tracked(port.addFile(file));
+      const result = await tracked(port.addFile(file, { agreed }));
       if (!result.ok) {
         const spreadsheet = result.refusal.kind === "unsupported-file-type" && isSpreadsheet(file);
         setFileNotice(spreadsheet ? TEXT.fileSpreadsheet : result.refusal.reason);
@@ -606,6 +610,7 @@ export function useDiscovery(
     setBrief((current) => newerBrief(current, loaded.value.brief));
     setConfirmation(loaded.value.confirmation);
     setFiles(loaded.value.files);
+    setSampleDataAgreementNeeded(loaded.value.sampleDataAgreementNeeded);
   }
 
   async function saveChange(questionId: string) {
@@ -786,6 +791,7 @@ export function useDiscovery(
     usage,
     confirmation,
     published,
+    sampleDataAgreementNeeded,
     messages,
     drafts,
     bound,
