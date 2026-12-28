@@ -593,3 +593,31 @@ it('publishes only the finished revision and reads the published revision back',
     .toEqual({ revision: version.revision });
   expect(renderDiscoveryBrief({ ...confirmed, published: null }).published).toBeNull();
 });
+
+it('replaces only the corrected file\'s facts, in one revision, and leaves a section the NGO edited', () => {
+  const rota = { fileId: 'rota', fileName: 'rota.pdf' };
+  const read = changedBrief(changedBrief(testOpening(NEED), { kind: 'apply-file-facts', ...rota, facts: [
+    { sectionId: 'usersToday', text: '45 volunteers' }, { sectionId: 'successMeasure', text: 'Two hours' }, { sectionId: 'priority', text: 'Fewer gaps' },
+  ] }), { kind: 'apply-file-facts', fileId: 'notice', fileName: 'notice.png', facts: [{ sectionId: 'priority', text: 'Closed on Wednesdays' }] });
+  const edited = changedBrief(read, { kind: 'edit', sectionId: 'successMeasure', text: 'One hour' });
+  const reply = (version: BriefVersion, fileFacts: { sectionId: string; text: string }[]) => applyReplyTurn(version, {
+    answers: [], userMessageId: 'about', round: 3, aboutFile: rota,
+    update: { text: 'Corrected.', questions: [], agreed: [{ topicId: 'owner', answer: 'Sam' }], openQuestions: [], fileFacts },
+  });
+  const corrected = reply(edited, [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'successMeasure', text: 'Three hours' }]);
+  if (corrected.kind !== 'changed') throw new Error('the correction did not change the brief');
+  const { revision, document } = corrected.brief;
+  expect(revision).toBe(edited.revision + 1);
+  expect(document.usersToday).toEqual({ text: '50 volunteers', source: { kind: 'file', ...rota } });
+  expect(document.successMeasure).toEqual(edited.document.successMeasure);
+  expect(document.fileFacts!.map((fact) => [fact.source.fileId, fact.text])).toEqual([
+    ['notice', 'Closed on Wednesdays'], ['rota', '50 volunteers'], ['rota', 'Three hours'],
+  ]);
+  const removed = reply(edited, []);
+  expect(removed.kind === 'changed' && removed.brief.document.usersToday).toBeNull();
+  const same = applyReplyTurn(edited, { answers: [], userMessageId: 'about', round: 3, aboutFile: rota,
+    update: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], fileFacts: [
+      { sectionId: 'usersToday', text: '45 volunteers' }, { sectionId: 'successMeasure', text: 'Two hours' }, { sectionId: 'priority', text: 'Fewer gaps' },
+    ] } });
+  expect(same.kind).toBe('unchanged');
+});

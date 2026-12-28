@@ -675,16 +675,14 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
   return changed(document, version.revision + 1, null, filed);
 }
 
-function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { kind: 'apply-file-facts' }>): BriefTransition {
-  const document = clone(version.document);
-  const source: Extract<BriefSource, { kind: 'file' }> = { kind: 'file', fileId: command.fileId, fileName: command.fileName };
+function recordFileFacts(document: BriefDocument, source: Extract<BriefSource, { kind: 'file' }>, facts: readonly FileFact[]): boolean {
   const sectionTexts: Partial<Record<'usersToday' | 'successMeasure', string[]>> = {};
   let changedDocument = false;
-  for (const fact of command.facts) {
+  for (const fact of facts) {
     if (fact.sectionId === 'need') continue;
     if (fact.sectionId !== 'usersToday' && fact.sectionId !== 'successMeasure' && !document.topics[fact.sectionId]) continue;
     const recorded = document.fileFacts ?? [];
-    if (!recorded.some((item) => item.sectionId === fact.sectionId && item.text === fact.text && item.source.fileId === command.fileId)) {
+    if (!recorded.some((item) => item.sectionId === fact.sectionId && item.text === fact.text && item.source.fileId === source.fileId)) {
       document.fileFacts = [...recorded, { ...fact, source }];
       changedDocument = true;
     }
@@ -698,8 +696,27 @@ function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { 
     document[sectionId] = { text: texts.join(' '), source };
     changedDocument = true;
   }
-  if (!changedDocument) return unchanged(version);
+  return changedDocument;
+}
+
+function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { kind: 'apply-file-facts' }>): BriefTransition {
+  const document = clone(version.document);
+  if (!recordFileFacts(document, { kind: 'file', fileId: command.fileId, fileName: command.fileName }, command.facts)) return unchanged(version);
   return changed(document, version.revision + 1, null, []);
+}
+
+function reviseFileFacts(document: BriefDocument, file: { fileId: string; fileName: string }, facts: readonly FileFact[]): void {
+  const recorded = document.fileFacts ?? [];
+  const earlier = recorded.filter((item) => item.source.fileId === file.fileId);
+  const same = earlier.length === facts.length
+    && earlier.every((item, index) => item.sectionId === facts[index]!.sectionId && item.text === facts[index]!.text);
+  if (same) return;
+  document.fileFacts = recorded.filter((item) => item.source.fileId !== file.fileId);
+  for (const sectionId of ['usersToday', 'successMeasure'] as const) {
+    const source = document[sectionId]?.source;
+    if (source?.kind === 'file' && source.fileId === file.fileId) document[sectionId] = null;
+  }
+  recordFileFacts(document, { kind: 'file', fileId: file.fileId, fileName: file.fileName }, facts);
 }
 
 export type ReplyQuestionUpdate = {
@@ -723,6 +740,7 @@ export type ReplyUpdate = {
   questions: readonly ReplyQuestionUpdate[];
   agreed: readonly ReplyAgreedUpdate[];
   openQuestions: readonly ReplyOpenUpdate[];
+  fileFacts?: readonly FileFact[];
 };
 
 function matchOption(options: readonly SuggestedAnswer[], suggested: string): string | null {
@@ -853,6 +871,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
   userMessageId: string;
   round: number;
   update: ReplyUpdate;
+  aboutFile?: { fileId: string; fileName: string };
 }): BriefTransition {
   const answered = evolveBrief(current, {
     kind: 'apply-answers',
@@ -882,6 +901,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
   const touched = new Set([...protectedIds, ...input.update.agreed.map((item) => item.topicId)]);
   for (const id of changedAnswers) markDependents(document, id, touched);
   for (const open of input.update.openQuestions) applyModelOpen(document, open, input.round);
+  if (input.aboutFile && input.update.fileFacts) reviseFileFacts(document, input.aboutFile, input.update.fileFacts);
   if (input.update.causeLabels !== undefined) {
     document.causeLabels = [...new Set(input.update.causeLabels.map(canonicalLabel))]
       .filter((label) => label !== '' && label.length <= SCOPE_CAUSE_LABEL_MAX_CHARS && !document.removedCauseLabels.includes(label))
