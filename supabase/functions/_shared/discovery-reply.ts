@@ -356,7 +356,7 @@ export function parseReplyInput(input: unknown, topicIds: readonly string[]): Re
     causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))];
   }
   const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
-  const data = input.data === undefined || noKinds ? undefined : parseDataReport(input.data);
+  const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);
   if (data === null) return null;
   const fit = input.fit === undefined ? undefined : parseFit(input.fit);
   if (fit === null) return null;
@@ -429,6 +429,7 @@ export function planReplyTurn(input: {
   current: BriefVersion | null;
   need: string;
   answers: readonly DiscoveryAnswer[];
+  typed?: string;
   userMessageId: string;
   round: number;
   toolInput: unknown;
@@ -446,6 +447,7 @@ export function planReplyTurn(input: {
     userMessageId: input.userMessageId,
     round: input.round,
     update,
+    typed: input.typed,
   });
   const brief = applied.kind === 'refused'
     ? base

@@ -838,7 +838,7 @@ function applyDataReport(document: BriefDocument, report: ReplyDataReport | unde
   const topic = document.topics[DATA_TOPIC_ID];
   if (!question || !topic || question.askedInRound >= round || !hasAnswer(topic)) return;
   const notSure = topic.state.kind === 'not-sure';
-  const applied = report ?? (notSure && document.dataTier === null ? UNSURE_REPORT : undefined);
+  const applied = report?.kinds.length ? report : (notSure && document.dataTier === null ? UNSURE_REPORT : undefined);
   if (applied === undefined) return;
   document.dataTier = {
     tier: tierFor(applied.kinds, notSure),
@@ -850,9 +850,11 @@ function applyDataReport(document: BriefDocument, report: ReplyDataReport | unde
 
 export function dataReportMissing(document: BriefDocument, report: ReplyDataReport | undefined, round: number): boolean {
   const question = document.questions[DATA_TOPIC_ID];
-  const state = document.topics[DATA_TOPIC_ID]?.state;
-  return report === undefined && question !== undefined && question.askedInRound < round
-    && state?.kind === 'agreed' && state.source.kind === 'chat' && state.source.round === round;
+  const topic = document.topics[DATA_TOPIC_ID];
+  if (question === undefined || topic === undefined || question.askedInRound >= round) return false;
+  if (report?.kinds.length === 0) return hasAnswer(topic);
+  const state = topic.state;
+  return report === undefined && state.kind === 'agreed' && state.source.kind === 'chat' && state.source.round === round;
 }
 
 /** Answers land first. A model entry that repeats an answer already stored does not change the brief. */
@@ -861,6 +863,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
   userMessageId: string;
   round: number;
   update: ReplyUpdate;
+  typed?: string;
 }): BriefTransition {
   const answered = evolveBrief(current, {
     kind: 'apply-answers',
@@ -881,15 +884,21 @@ export function applyReplyTurn(current: BriefVersion, input: {
   const changedAnswers: string[] = [];
   for (const agreed of input.update.agreed) {
     const earlier = document.topics[agreed.topicId];
-    const hadAnswer = earlier !== undefined && hasAnswer(earlier);
+    const previous = earlier === undefined ? null : answerOf(earlier);
     const filedTopic = applyModelAgreed(document, agreed, input.round, input.userMessageId, protectedIds);
     if (!filedTopic) continue;
     filed.push(filedTopic);
-    if (hadAnswer) changedAnswers.push(filedTopic.id);
+    if (previous !== null && previous !== agreed.answer) changedAnswers.push(filedTopic.id);
   }
   const touched = new Set([...protectedIds, ...input.update.agreed.map((item) => item.topicId)]);
   for (const id of changedAnswers) markDependents(document, id, touched);
-  for (const open of input.update.openQuestions) applyModelOpen(document, open, input.round);
+  const onlyKeepsOpen = !input.typed && input.answers.length > 0
+    && input.answers.every((answer) => !answer.certain && notSureNote(answer.text) === '');
+  for (const open of input.update.openQuestions) {
+    const topic = document.topics[open.topicId];
+    if (onlyKeepsOpen && topic && topicSettled(topic)) continue;
+    applyModelOpen(document, open, input.round);
+  }
   if (input.update.causeLabels !== undefined) {
     document.causeLabels = [...new Set(input.update.causeLabels.map(canonicalLabel))]
       .filter((label) => label !== '' && label.length <= SCOPE_CAUSE_LABEL_MAX_CHARS && !document.removedCauseLabels.includes(label))

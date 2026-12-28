@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import { parseReplyInput, parseTopicPlan, planReplyTurn, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
+import { NAME } from '../../../src/components/discovery/a11y.ts';
 import { evolveBrief, type TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
 
 const TOPICS = ['priority', 'booking', 'measure', 'owner', 'info', 'rules'];
@@ -60,6 +61,23 @@ it('asks for the data report again when the reply names no kind of data', () => 
   expect(planned.brief.document.dataTier).toBeNull();
   const reply = { text: 'Noted.', questions: [], agreed: [], openQuestions: [] };
   expect(parseReplyInput({ ...reply, data: { kinds: ['secret'], reason: 'Unknown kind.' } }, TOPICS)).toBeNull();
+});
+
+it('asks for the data report again when a later answer makes the reply name no kind of data', () => {
+  const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
+  if (asked.kind !== 'changed') throw new Error('info was not asked');
+  const rated = structuredClone(asked.brief);
+  rated.document.topics.info!.state = { kind: 'agreed', answer: 'Shift counts only', source: { kind: 'chat', round: 2 }, answerMessageId: null };
+  rated.document.dataTier = { tier: 0, kinds: ['none'], reason: 'No personal data.', responsibility: 'ngo' };
+  const edited = evolveBrief(rated, { kind: 'edit', sectionId: 'info', text: 'Medical records of clients' });
+  if (edited.kind !== 'changed') throw new Error('info was not edited');
+  const withEmptyReport = (current: typeof rated, answers: Parameters<typeof planReplyTurn>[0]['answers']) => planReplyTurn({
+    current, need: 'Track grants.', userMessageId: 'user-3', round: 3, plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0, answers,
+    toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], data: { kinds: [], reason: 'See the answer.' } },
+  });
+  expect(withEmptyReport(rated, [{ questionId: 'info', choice: 'uncertain', text: NAME.notSure, certain: false }])).toMatchObject({ dataReportMissing: true });
+  expect(withEmptyReport(rated, [{ questionId: 'priority', choice: 'own', text: 'Track medical conditions', certain: true }])).toMatchObject({ dataReportMissing: true });
+  expect(withEmptyReport(edited.brief, [])).toMatchObject({ dataReportMissing: true });
 });
 
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {

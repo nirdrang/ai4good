@@ -357,6 +357,35 @@ it('reopens an agreed topic the AI lists as still open, so Discovery is not read
   expect(withdrawn.brief.document.topics.owner).toMatchObject({ needsReview: true, state: { kind: 'agreed', answer: 'Our operations lead' } });
 });
 
+it('keeps settled answers settled when the NGO only keeps another question open', () => {
+  const version = withKeyTopics(changedBrief(testOpening(NEED), { kind: 'ask-topic', topicId: 'booking', round: 1 }));
+  const reopenOwner = { text: 'Who will look after the tool?', questions: [], agreed: [], openQuestions: [{ topicId: 'owner', importance: 'needed' as const }] };
+  const ownerAfter = (text: string, typed?: string) => {
+    const result = applyReplyTurn(version, { userMessageId: 'm2', round: 2, update: reopenOwner, typed,
+      answers: [{ questionId: 'booking', choice: 'uncertain', text, certain: false }] });
+    if (result.kind !== 'changed') throw new Error('the answer was not applied');
+    return result.brief.document.topics.owner!.needsReview === true;
+  };
+  expect(ownerAfter(NAME.notSure)).toBe(false);
+  expect(ownerAfter(`${NAME.notSure} Sam no longer looks after it.`)).toBe(true);
+  expect(ownerAfter(NAME.notSure, 'Sam no longer looks after it.')).toBe(true);
+});
+
+it('keeps dependent answers settled when the AI records the same answer again', () => {
+  const agreed = changedBrief(withKeyTopics(testOpening(NEED)), { kind: 'accept-suggestion', topicId: 'measure' });
+  const state = agreed.document.topics.priority!.state;
+  if (state.kind !== 'agreed') throw new Error('priority not agreed');
+  agreed.document.topics.priority!.needsReview = true;
+  const recorded = (answer: string) => {
+    const result = applyReplyTurn(agreed, { answers: [], userMessageId: 'm2', round: 2,
+      update: { text: 'Noted.', questions: [], openQuestions: [], agreed: [{ topicId: 'priority', answer }] } });
+    if (result.kind !== 'changed') throw new Error('priority not recorded');
+    return result.brief.document.topics.measure!.needsReview === true;
+  };
+  expect(recorded(state.answer)).toBe(false);
+  expect(recorded('Fewer unfilled shifts')).toBe(true);
+});
+
 it('gives a topic the AI records from chat a question, so the brief offers Edit for it', () => {
   const version = testOpening(NEED);
   const agreed = applyReplyTurn(version, {
