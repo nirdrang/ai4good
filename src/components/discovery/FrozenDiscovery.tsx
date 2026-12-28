@@ -8,6 +8,8 @@ import { ChatMessage } from "./Conversation";
 import { DiscoveryDocument } from "./DiscoveryDocument";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { presentMessages } from "./model";
+import { useBackCloses } from "./use-back-closes";
+import { useIsPhone } from "./use-is-phone";
 
 export function FrozenDiscovery({
   state,
@@ -18,7 +20,9 @@ export function FrozenDiscovery({
   account: DiscoveryAccount;
   onOpenPlan(): void;
 }) {
+  const phone = useIsPhone();
   const [accountOpen, setAccountOpen] = useState(false);
+  useBackCloses(phone && accountOpen, () => setAccountOpen(false));
   const { project, brief } = state;
   return (
     <div
@@ -36,6 +40,7 @@ export function FrozenDiscovery({
           disabled={false}
           onOpenChange={setAccountOpen}
           onSignOut={account.onSignOut}
+          onOrgProfile={account.onOrgProfile}
         />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">

@@ -26,13 +26,13 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
 import { useLoadedDiscovery } from "./use-loaded-discovery";
 
-export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
+export type DiscoveryAccount = { name: string; email: string; onSignOut(): void; onOrgProfile(): void };
 
 export function DiscoveryScreen(props: ComponentProps<typeof ProjectScreen>) {
   return <ProjectScreen key={props.draftKey ?? ""} {...props} />;
@@ -211,9 +211,8 @@ function Loaded({
       disabled={false}
       onOpenChange={setAccountOpen}
       onSignOut={account.onSignOut}
-    >
-      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
-    </AccountDialog>
+      onOrgProfile={account.onOrgProfile}
+    />
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(
