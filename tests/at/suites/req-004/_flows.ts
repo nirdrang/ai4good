@@ -44,7 +44,7 @@ export async function answerWhenAsked(screen: DiscoveryPage, question: string, l
   await group.pick(label);
 }
 
-function sampleFile(name: string, real = false): { name: string; mimeType: string; base64: string } {
+export function sampleFile(name: string, real = false): { name: string; mimeType: string; base64: string } {
   const text = real ? 'The kitchen has 45 volunteers. Last month 38 volunteers booked a shift. Shifts last four hours. Coordinators schedule Sunday shifts by phone.' : name;
   return { name, mimeType: 'application/pdf', base64: Buffer.from(pdfFromText(text)).toString('base64') };
 }

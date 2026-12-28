@@ -346,6 +346,7 @@ export function useDiscovery(
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(saved.bound);
   const [about, setAbout] = useState(saved.about);
+  const [otherCorrections, setOtherCorrections] = useState<Record<string, string>>({});
   const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
   const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
@@ -887,7 +888,10 @@ export function useDiscovery(
     },
     send,
     startAbout(fileId) {
-      setAbout((current) => ({ fileId, text: aboutTarget(current)?.text ?? "" }));
+      if (aboutFile?.fileId === fileId) return;
+      const { [fileId]: text = "", ...others } = otherCorrections;
+      setOtherCorrections(aboutFile ? { ...others, [aboutFile.fileId]: aboutFile.text } : others);
+      setAbout({ fileId, text });
     },
     cancelAbout() {
       setAbout(null);

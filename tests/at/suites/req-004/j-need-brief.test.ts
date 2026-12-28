@@ -7,6 +7,7 @@ import { AWAITED, notYet } from './_pending.ts';
 import { discoveryScreens, type DiscoveryPage } from './_screen.ts';
 import {
   addRota,
+  sampleFile,
   agreeRequiredTopics,
   fileReady,
   answerWhenAsked,
@@ -602,6 +603,14 @@ atTest('AT-004.82', 'a reply about a file corrects what the AI took from it', { 
         await screen.reload();
         expect(await screen.composer.about(), 'the correction is saved as a draft').toBe(TEXT.aboutFile.line(name));
         expect(await screen.composer.value()).toBe(correction);
+        const other = 'sunday-rota.pdf';
+        await screen.files.openAdd();
+        await screen.files.choose(sampleFile(other, false));
+        await eventually('the second file message shows', () => screen.chat.fileReport(other), (text) => text.length > 0, 10_000);
+        await screen.chat.addOrCorrect(other);
+        expect(await screen.composer.value(), 'a correction never moves to another file').toBe('');
+        await screen.chat.addOrCorrect(name);
+        expect(await screen.composer.value(), 'the first file keeps its own correction').toBe(correction);
         await screen.composer.send();
         expect(await screen.chat.yourText(), 'Send sends only the correction').not.toContain(owner.suggested);
         await screen.chat.addOrCorrect(name);
