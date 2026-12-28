@@ -75,3 +75,24 @@ Every lane completed all eight tasks. Codex and Gemini ended with ALL WORKS. The
 | Enter must not submit the form | Codex | Declined: the amounts after the move show first, and a move can be reversed |
 | Change the button to "Try again" after a failure | Codex | Declined: the message now names the amount, and the button already does |
 | Draft as a row in the list; link to the draft; link to post a request | Claude, Gemini | Declined: a row that cannot open looks broken, and the founder ruled that Settings holds no links to other screens |
+
+### Round 3, Claude, Codex and Gemini lanes
+
+Every lane finished the tasks. Codex ended with ALL WORKS. The Claude and Gemini lanes each found one interaction that did not work.
+
+| Finding | Lane | Fix |
+| --- | --- | --- |
+| The result of a move was lost when the admin left Settings before the move ended | Claude | It shows when Settings opens again |
+| The keyboard focus outline was cut off on the project rows | Gemini | The outline stands inside the row |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| After credit moves back from another project, there is no way back to the first project | all three | Applied: a button opens the first project's credit page |
+| Settings does not say what credit pays for, that it is not cash, or the currency | all three | Applied, in one line. This replaces the round 2 decision |
+| Name the amount that can move back beside the held amount | Claude | Applied |
+| Link the draft to its page | Claude, Gemini | Declined, as before |
+| Keep the amount, or offer a button to try again, in Settings after a failure | Claude | Declined: the message names the project and the amount |
+| Remind the user that Enter confirms the move | Codex | Declined, as in round 2 |
+| Sign out and Organisation profile are lower on a phone | Codex, Gemini | Accepted: credit first was the stronger hint of round 2 |
+| A line under the page header; space kept free for the result message; a question before Sign out | Claude, Gemini | Declined: the header and Sign out belong to the Settings page that is already in the app, and the message must stand near the amount |
+| A list of past moves | Claude | Listed under Not done here |

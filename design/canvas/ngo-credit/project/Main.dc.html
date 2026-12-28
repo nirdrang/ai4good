@@ -17,6 +17,7 @@ button,input,select{font-family:inherit}
 button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
 button:focus-visible,select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 div:has(>input:focus){outline:3px solid #2563eb;outline-offset:1px}
+[data-testid=credit-project]:focus-visible{outline-offset:-3px;border-radius:14px}
 h1:focus{outline:none}h1:focus-visible{outline:3px solid #2563eb;outline-offset:4px;border-radius:4px}
 button,input,select{scroll-margin:72px 16px 16px}
 </style>
@@ -50,7 +51,7 @@ button,input,select{scroll-margin:72px 16px 16px}
         <div data-testid="credit-donated"><div style="font-size:13px;color:#475569">Donated by ai4good</div>{{donatedText}}</div>
         <div data-testid="credit-bought"><div style="font-size:13px;color:#475569">Credit you bought</div>$0.00 · you can buy credit here once payments open</div>
       </div>
-      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. It cannot be paid out as money.</p>
+      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. It cannot be paid out as money. Amounts are in US dollars.</p>
       <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">All donated credit is with your projects. Only ai4good adds more. You can move unused credit from one project back here, then add it to another.</p></sc-if>
     </section>
     <section style="display:flex;flex-direction:column;gap:6px">
