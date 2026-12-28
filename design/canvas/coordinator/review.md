@@ -64,7 +64,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 25 | A line removed from Memory has Undo until the volunteer leaves the page. | Claude and Codex, rounds 13 to 15. | round-15-codex-vol. | Boards, AT-026.37. |
 | 26 | From round 16 the personas are told that typed replies are samples: a reply that misses the question is a hint, and a reply that acts unasked or says something untrue is a defect. | A scripted reply cannot answer every sentence, so each round found new sentences. The coded screen uses a real model, and its answers are tested there under AT-026.42. | Rounds 5 to 15. | Persona prompts. |
 | 27 | A typed command that names a later time ("stop the push at 22:00", "remind Maya tomorrow"), or that is only a thought ("I might stop all"), changes nothing and says so. | The scripted chat dropped the time and acted at once. Acting early under the volunteer's name is the defect. Scheduling is not in the requirement. | round-20-claude-vol, round-20-codex-vol. | Boards. |
-| 28 | A typed message acts only when it is one plain command for its own place. When the coordinator has to interpret it as new work, a pause, or a change to the pull request, it shows what it read and asks first, as decision 7 does for answers. Two instructions in one message change nothing, and a thread's box refuses the push, the boards and Memory and points to Project chat. | "Keep pushing but do not merge" paused the push, and "add whatsapp to the pm board" started a change on a finished pull request. Each round found new sentences of this kind, so the fix is the confirm step and not one more pattern. | round-21-claude-vol; a sweep of 107 messages on both message boxes. | Boards, AT-026.42. |
+| 28 | A typed message acts only when it is one plain command for its own place. When the coordinator has to interpret it as new work, a pause, or a change to the work, it shows what it read and asks first, as decision 7 does for answers. Two instructions in one message change nothing, and a thread's box refuses the push, the boards and Memory and points to Project chat. | "Keep pushing but do not merge" paused the push, and "add whatsapp to the pm board" started a change on a finished pull request. Each round found new sentences of this kind, so the fix is the confirm step and not one more pattern. | round-21-claude-vol; a sweep of 107 messages on both message boxes. | Boards, AT-026.42. |
 
 ### Hints and findings declined
 
@@ -111,6 +111,7 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 21 | 0, 2, – | –, –, – | The coordinator asks before it acts on a message it had to interpret |
 | 22 | 1, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
 | 23 | –, 2, – | –, –, – | A merge request for a thread without a pull request says so; "stop" in any wording opens the confirm step; "What is blocked?" names paused threads |
+| 24 | CX24, 2, – | 0, 0, – | A note typed in a working thread is confirmed first, and a paid service is never added from a thread |
 GEMINIROUND
 
 ## Completion
