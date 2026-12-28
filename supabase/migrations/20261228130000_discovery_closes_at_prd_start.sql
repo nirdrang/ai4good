@@ -612,3 +612,110 @@ end;
 $$;
 revoke execute on function public.discovery_file_commit(uuid, uuid, uuid, text, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.discovery_file_commit(uuid, uuid, uuid, text, jsonb) to service_role;
+
+create or replace function public.viewer_discovery_files(p_project_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_confirmed_at timestamptz;
+begin
+  if not public.viewer_may_read_project_files(p_project_id) then
+    return '[]'::jsonb;
+  end if;
+  select c.confirmed_at into v_confirmed_at
+    from public.prd_records r
+    join public.discovery_confirmations c on c.project_id = r.project_id and c.revision = r.discovery_revision
+   where r.project_id = p_project_id;
+  return (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at, f.id), '[]'::jsonb)
+    from public.discovery_files f
+   where f.project_id = p_project_id
+     and (v_confirmed_at is null or f.created_at <= v_confirmed_at)
+     and (f.removed_at is null or (f.removed_at > v_confirmed_at and exists (
+       select 1 from public.projects p join public.org_memberships m on m.org_id = p.org_id
+        where p.id = p_project_id and m.account_id = auth.uid()
+     ))));
+end;
+$$;
+revoke execute on function public.viewer_discovery_files(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.viewer_discovery_files(uuid) to authenticated;
+
+create or replace function public.my_organizations(p_account_id uuid)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_email text;
+  v_meta jsonb;
+  v_name text;
+begin
+  select email, raw_user_meta_data into v_email, v_meta from auth.users where id = p_account_id;
+  if not found then return null; end if;
+  select signer_name into v_name from public.acknowledgments
+   where account_id = p_account_id order by acknowledged_at desc limit 1;
+  v_name := coalesce(
+    nullif(btrim(v_name), ''), nullif(btrim(v_meta->>'full_name'), ''), nullif(btrim(v_meta->>'name'), ''),
+    split_part(coalesce(v_email, ''), '@', 1)
+  );
+  return jsonb_build_object(
+    'person', jsonb_build_object('name', v_name, 'email', coalesce(v_email, '')),
+    'organizations', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', o.id, 'name', o.name, 'role', m.role, 'mission', o.mission, 'country', o.country,
+               'website', o.website, 'logo', o.logo, 'vetted', coalesce(v.vetted, false),
+               'projects', coalesce((
+                 select jsonb_agg(jsonb_build_object(
+                          'id', p.id,
+                          'title', p.name,
+                          'stage', case
+                                     when n.stage = 'draft' then 'draft'
+                                     when d.project_id is not null then 'declined'
+                                     when c.revision is not null and c.revision = b.revision then 'brief-ready'
+                                     else 'discovery'
+                                   end,
+                          'savedAt', n.updated_at,
+                          'submittedAt', n.submitted_at,
+                          'finishedAt', c.confirmed_at,
+                          'declinedAt', d.declined_at,
+                          'reason', d.reason,
+                          'nextStep', d.reshaping,
+                          'waitingQuestions', coalesce((
+                            select count(*)
+                              from jsonb_array_elements_text(
+                                     case when jsonb_typeof(b.document->'questionOrder') = 'array'
+                                          then b.document->'questionOrder' else '[]'::jsonb end
+                                   ) q(id)
+                             where b.document->'questions' ? q.id
+                               and (
+                                     coalesce(b.document->'topics'->(b.document->'questions'->q.id->>'topicId')->'state'->>'kind', 'open') = 'open'
+                                     or coalesce((b.document->'topics'->(b.document->'questions'->q.id->>'topicId')->>'needsReview')::boolean, false)
+                                   )
+                          ), 0)
+                        ) order by p.created_at, p.id)
+                   from public.need_intakes n
+                   join public.projects p on p.id = n.project_id
+                   left join public.discovery_declines d on d.project_id = p.id
+                   left join lateral (
+                     select x.confirmed_at, x.revision
+                       from public.discovery_confirmations x where x.project_id = p.id
+                      order by x.revision desc limit 1
+                   ) c on true
+                   left join lateral (
+                     select r.revision, r.document from public.brief_revisions r
+                      where r.project_id = p.id
+                        and r.revision = coalesce((select g.discovery_revision from public.prd_records g where g.project_id = p.id), r.revision)
+                      order by r.revision desc limit 1
+                   ) b on true
+                  where n.org_id = o.id and p.deleted_at is null
+               ), '[]'::jsonb)
+             ) order by m.created_at, o.id)
+        from public.org_memberships m
+        join public.organizations o on o.id = m.org_id
+        left join public.org_vetting v on v.org_id = o.id
+       where m.account_id = p_account_id
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke execute on function public.my_organizations(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.my_organizations(uuid) to service_role;

@@ -189,8 +189,9 @@ atTest(
         await match.accept();
         await writable(seed, 'in-progress');
 
-        const confirmed = (await seed.read()).brief;
+        const { brief: confirmed, files } = await seed.read();
         expect((await edit(seed, await seed.read(), 'A newer need that was never confirmed.')).json).toMatchObject({ ok: true });
+        expect((await removeFile(seed, files[0]!.id)).json).toMatchObject({ ok: true });
         const newer = await seed.read();
         expect(newer.brief.revision).toBeGreaterThan(confirmed.revision);
         expect((await addFile(seed, 'in-flight.pdf')).body).toMatchObject({ ok: true });
@@ -211,7 +212,10 @@ atTest(
         const frozen = await seed.read();
         expect(await planRevision(seed)).toBe(confirmed.revision);
         expect(frozen.brief, 'the frozen document is the confirmed one').toEqual(confirmed);
+        expect(frozen.files, 'the frozen document keeps the files it was confirmed with').toEqual(files);
         expect(frozen.frozen).toEqual({ laterChanges: true });
+        const home = await seed.post('my-organizations', {});
+        expect(JSON.stringify(home.json), 'the home does not ask the NGO to continue the chat').toContain('"stage":"brief-ready"');
         await refusesEveryWrite(seed);
       } finally {
         await seed.sql.close();

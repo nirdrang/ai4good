@@ -69,6 +69,10 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
       body: body instanceof FormData ? body : JSON.stringify({ ...body, ...scope }) });
   }
 
+  function announce(next: DiscoveryState) {
+    for (const listener of listeners) listener(next);
+  }
+
   function schedule() {
     clearTimeout(timer);
     timer = undefined;
@@ -100,6 +104,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
       }
       const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
       if (result.ok) state = result.value;
+      if (result.ok && result.value.frozen) announce(result.value);
       schedule();
       return result;
     })().catch((error: unknown): Result<DiscoveryState> => ({ ok: false, refusal: errorRefusal(error) }));
@@ -108,7 +113,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
 
   async function refresh() {
     const result = await load();
-    if (result.ok) for (const listener of listeners) listener(result.value);
+    if (result.ok) announce(result.value);
     schedule();
   }
 

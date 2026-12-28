@@ -37,9 +37,7 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   }
   const need = await needIntakeAnswer(reads, projectId);
   if (need.status !== 200) return json(need.body, need.status);
-  const { frozen, confirmation } = answer.body;
-  const frozenAt = frozen === null || confirmation === null ? Infinity : Date.parse(confirmation.at);
-  const filesView = files.rows.filter((file) => Date.parse(file.created_at) <= frozenAt).map(screenFile);
+  const filesView = files.rows.map(screenFile);
   const intake = need.body.need.description?.trim();
   const transcript: unknown[] = intake ? [{ id: 'intake', role: 'user', parts: [{ type: 'text', text: `From your request\n\n${intake}` }] }] : [];
   const lines = [...answer.body.lines];
@@ -53,6 +51,6 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   transcript.push(...lines);
   return json({ ...answer.body, ...(usage === null ? {} : { usage }), files: filesView,
     state: { project: { title: source.name, organizationName: organization.rows[0].name, funded: source.funded_at != null },
-      transcript, brief: answer.body.brief, files: filesView, usage, confirmation, frozen,
+      transcript, brief: answer.body.brief, files: filesView, usage, confirmation: answer.body.confirmation, frozen: answer.body.frozen,
       published: answer.body.published !== null, ...(answer.body.published === null ? {} : { publishedBrief: answer.body.published }) } }, answer.status);
 }));

@@ -135,6 +135,16 @@ describe('Discovery polling and writes', () => {
     await vi.waitFor(() => expect(listener).toHaveBeenCalledWith(frozen));
     unsubscribe();
   });
+  it('gives every open screen the frozen brief when one of them loads it', async () => {
+    const frozen = { ...state, frozen: { laterChanges: false } };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen }))));
+    const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
+    const listener = vi.fn();
+    const unsubscribe = port.subscribe(listener);
+    await port.load();
+    expect(listener).toHaveBeenCalledWith(frozen);
+    unsubscribe();
+  });
   it('does one free opening and reloads its saved state', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: null })))
       .mockResolvedValueOnce(new Response('data: {"type":"finish"}\n\n'))
