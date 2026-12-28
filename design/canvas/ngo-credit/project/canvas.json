@@ -58,12 +58,28 @@
    "title": "6 · Phone · No posted project",
    "is_interactive": true
   },
+  "PhoneChanged.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Phone · The amounts changed meanwhile",
+   "is_interactive": true
+  },
+  "PhoneNoCredit.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 · Phone · No credit from ai4good yet",
+   "is_interactive": true
+  },
   "Desktop.dc.html": {
    "x": 0,
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "7 · Desktop · Settings",
+   "title": "9 · Desktop · Settings",
    "is_interactive": true
   },
   "DesktopProject.dc.html": {
@@ -71,7 +87,7 @@
    "y": 1300,
    "w": 1280,
    "h": 900,
-   "title": "8 · Desktop · One project's credit",
+   "title": "10 · Desktop · One project's credit",
    "is_interactive": true
   }
  },
@@ -82,6 +98,8 @@
   "PhoneHeld.dc.html",
   "PhoneFails.dc.html",
   "PhoneNoProjects.dc.html",
+  "PhoneChanged.dc.html",
+  "PhoneNoCredit.dc.html",
   "Desktop.dc.html",
   "DesktopProject.dc.html"
  ],
@@ -91,7 +109,7 @@
    "y": -300,
    "text": "NGO credit in Settings, phone (390 × 844)",
    "kind": "title1",
-   "maxW": 2740
+   "maxW": 3680
   },
   "desktop": {
    "x": 0,

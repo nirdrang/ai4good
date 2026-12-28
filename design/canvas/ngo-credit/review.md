@@ -19,6 +19,8 @@ Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated
 ## Rules for screen build
 
 - The phone's or browser's own Back button on a project's credit page returns to Settings, not out of the app. The preview cannot do this.
+- The ledger counts millionths of a dollar. Every amount shown, and every amount that can move, is rounded down to the cent.
+- Each move carries an id, so a repeated request after a lost answer moves the credit once.
 
 ## Persona reviews
 
@@ -107,3 +109,19 @@ The Claude lane finished every task and ended with ALL WORKS.
 | "$0.60 left · $0.60 held" reads as two amounts | Applied: "$0.60 left, $0.60 of it held for a reply" |
 | Settings does not say that a project needs credit before a volunteer is invited | Applied |
 | Say what $5 buys; link the draft; a button to try again in Settings; a question before Sign out | Declined, as in earlier rounds |
+
+## Interrogate
+
+### Claude lane, commit 26cb4fea
+
+Seven findings, all proven by a run against the boards or the ledger migration, and all fixed:
+
+| Finding | Fix |
+| --- | --- |
+| After a paid reply leaves part of a cent, "All" asks for more than the project holds and the ledger refuses it | Amounts round down to the cent; AT-007.49 covers it |
+| An NGO that has no credit yet is told that all of it is with its projects | Its own text, a new board, and AT-007.52 |
+| "Your amounts are unchanged" is false when the ledger refuses because they changed | Its own message, a new board, and AT-007.51 |
+| After a lost answer, "Try again" can move the credit twice | A rule for screen wiring, and AT-007.51 |
+| The amount field does not look off while a move runs | It looks off |
+| Tests 47 to 53 and the boards disagree in four details | Tests 48, 49 and 53 say what the boards do; the draft note now also shows when no project is posted |
+| Change order 023 names one of three REQ-006 sentences that disagree | It names all three |

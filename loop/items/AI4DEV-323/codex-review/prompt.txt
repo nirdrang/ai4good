@@ -8,6 +8,8 @@ http://127.0.0.1:4390/PhoneNoDonated.dc.html : Settings when no donated credit i
 http://127.0.0.1:4390/PhoneHeld.dc.html : one project's credit while a reply is being written, phone, 390 by 844
 http://127.0.0.1:4390/PhoneFails.dc.html : one project's credit, where the first move fails on purpose, phone, 390 by 844
 http://127.0.0.1:4390/PhoneNoProjects.dc.html : Settings with no posted project, phone, 390 by 844
+http://127.0.0.1:4390/PhoneChanged.dc.html : one project's credit, where someone else moved credit after you opened the page, phone, 390 by 844
+http://127.0.0.1:4390/PhoneNoCredit.dc.html : Settings before ai4good has given any credit, phone, 390 by 844
 http://127.0.0.1:4390/Desktop.dc.html : Settings, desktop, 1280 by 900
 http://127.0.0.1:4390/DesktopProject.dc.html : one project's credit, desktop, 1280 by 900
 Reload a page to start it again. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
