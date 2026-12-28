@@ -111,7 +111,6 @@ export const TEXT = {
   headerReview: "Review",
   account: "Account",
   replyLimits: "Reply limits",
-  accountLimits: (left: number) => `Reply limits · ${left} free today`,
   usageLine: {
     free: (left: number, grant: number) => `Free reply · ${left} of ${grant} left today`,
     freeNoCharge: (left: number, grant: number) => `No charge · ${left} of ${grant} free replies left today`,

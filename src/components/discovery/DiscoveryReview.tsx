@@ -16,7 +16,7 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
-import { AccountLimits, LimitsDialog, LimitsSide } from "./ReplyLimits";
+import { LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useBackCloses } from "./use-back-closes";
 import { useIsPhone } from "./use-is-phone";
@@ -106,10 +106,8 @@ function Loaded({
     <AccountMenu
       account={account}
       organizationName={review.project.organizationName}
-      freeLeft={review.usage.dailyLeft}
       open={accountOpen}
       onOpenChange={setAccountOpen}
-      onOpenLimits={() => setLimitsOpen(true)}
     />
   );
   const showStatus = finished && seenRevision !== review.confirmation?.revision;
@@ -153,17 +151,13 @@ function Loaded({
 function AccountMenu({
   account,
   organizationName,
-  freeLeft,
   open,
   onOpenChange,
-  onOpenLimits,
 }: {
   account: DiscoveryAccount;
   organizationName: string;
-  freeLeft: number;
   open: boolean;
   onOpenChange(open: boolean): void;
-  onOpenLimits(): void;
 }) {
   return (
     <AccountDialog
@@ -172,15 +166,8 @@ function AccountMenu({
       disabled={false}
       onOpenChange={onOpenChange}
       onSignOut={account.onSignOut}
-    >
-      <AccountLimits
-        left={freeLeft}
-        onOpen={() => {
-          onOpenChange(false);
-          onOpenLimits();
-        }}
-      />
-    </AccountDialog>
+      onOrgProfile={account.onOrgProfile}
+    />
   );
 }
 

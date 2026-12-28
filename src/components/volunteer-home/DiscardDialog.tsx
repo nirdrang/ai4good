@@ -49,7 +49,9 @@ export function DiscardDialog(props: {
               onClick={props.onDiscard}
               className={OUTLINE}
             >
-              Discard changes
+              {props.intent === "account-sign-out"
+                ? "Discard changes and sign out"
+                : "Discard changes"}
             </Button>
             <Button
               type="button"

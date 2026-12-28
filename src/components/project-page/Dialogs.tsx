@@ -2,7 +2,16 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import {
+  SettingsGroup,
+  SettingsItem,
+  SettingsPage,
+  SettingsRow,
+} from "@/components/account/SettingsPage";
+import { NgoSettings } from "@/components/account/NgoSettings";
+import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { cn } from "@/lib/utils";
+import type { ProjectPageView } from "./model";
 import type { PlaceholderCopy } from "./placeholders";
 import type { Person } from "./port";
 import { testIds } from "./testids";
@@ -14,48 +23,60 @@ const keepFocusOnOutsidePress = (event: { detail: { originalEvent: Event } }) =>
 
 export function AccountDialog(props: {
   open: boolean;
-  phone: boolean;
   person: Person;
+  page: ProjectPageView;
   onClose: () => void;
+  onProfile: () => void;
   onSignOut: () => void;
 }) {
+  const onOpenChange = (open: boolean) => (open ? undefined : props.onClose());
+  const account = props.person.account;
+  if (account.kind === "ngo")
+    return (
+      <NgoSettings
+        open={props.open}
+        onOpenChange={onOpenChange}
+        name={props.person.name}
+        email={props.person.email}
+        organisation={account.organisation}
+        onOrgProfile={props.onProfile}
+        onSignOut={props.onSignOut}
+      />
+    );
+  if (account.kind === "volunteer")
+    return (
+      <VolunteerSettings
+        open={props.open}
+        onOpenChange={onOpenChange}
+        name={props.person.name}
+        email={props.person.email}
+        github={
+          props.page.workspaces?.role === "volunteer"
+            ? (props.page.project.volunteer?.github ?? null)
+            : null
+        }
+        onProfile={props.onProfile}
+        onSignOut={props.onSignOut}
+      />
+    );
   return (
-    <Dialog open={props.open} onOpenChange={(open) => (open ? undefined : props.onClose())}>
-      <DialogPortal>
-        <DialogOverlay className="bg-foreground/45" />
-        <DialogPrimitive.Content
-          data-testid={testIds.accountDialog}
-          aria-describedby={undefined}
-          onCloseAutoFocus={keepFocus}
-          onPointerDownOutside={keepFocusOnOutsidePress}
-          className={cn(
-            "fixed z-50 flex flex-col gap-2.5 rounded-[14px] bg-background p-[18px] text-foreground shadow-xl outline-none [overflow-wrap:anywhere]",
-            props.phone ? "inset-x-4 top-16" : "right-8 top-[72px] w-80",
-          )}
-        >
-          <DialogTitle className="text-[17px] font-bold">{props.person.name}</DialogTitle>
-          <p className="text-sm leading-5 text-foreground/80">{props.person.email}</p>
-          <p className="text-sm leading-5 text-foreground/80">{props.person.role}</p>
-          <Button
-            type="button"
-            variant="outline"
-            data-testid={testIds.accountSignOut}
-            onClick={props.onSignOut}
-            className={cn(ACTION, OUTLINE)}
-          >
-            Sign out
-          </Button>
-          <Button
-            type="button"
-            data-testid={testIds.accountClose}
-            onClick={props.onClose}
-            className={ACTION}
-          >
-            Close
-          </Button>
-        </DialogPrimitive.Content>
-      </DialogPortal>
-    </Dialog>
+    <SettingsPage
+      open={props.open}
+      onOpenChange={onOpenChange}
+      testId={testIds.accountDialog}
+      closeTestId={testIds.accountClose}
+      name={props.person.name}
+      detail={props.person.role}
+    >
+      <SettingsGroup label="Account" plain>
+        <SettingsItem label="Email" value={props.person.email} />
+      </SettingsGroup>
+      <SettingsGroup>
+        <SettingsRow testId={testIds.accountSignOut} danger onClick={props.onSignOut}>
+          Sign out
+        </SettingsRow>
+      </SettingsGroup>
+    </SettingsPage>
   );
 }
 

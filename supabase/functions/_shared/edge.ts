@@ -176,7 +176,6 @@ export function prdRelay(): PrdRelayDeps {
       PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
       GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
       GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-      PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
     },
   });
 }
@@ -252,7 +251,6 @@ export async function syncPrdFromGithub(
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   if (!configured.ok) return { ok: false, reason: configured.reason, status: 503 };
   const synced = await syncRepo(projectId, {
@@ -268,7 +266,6 @@ export async function publishPrdCloseTag(projectId: string): Promise<void> {
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   if (!configured.ok) {
     console.error(`prd close tag: ${configured.reason}`);
@@ -289,7 +286,6 @@ function githubStatsApp(): GithubApp | null {
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   statsApp = configured.ok ? githubApp(configured.config) : null;
   return statsApp;
