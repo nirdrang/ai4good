@@ -11,7 +11,7 @@ import type {
   DiscoveryUsage,
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
-import { nextFileId, nextOpenQuestions, questionForTopic, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
+import { nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
@@ -255,6 +255,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return refusal("stale-revision", STALE);
   }
 
+  function closed(): Result<never> | null {
+    if (scenario === "plan-starting" && !state.frozen) {
+      state = planStartedState();
+      notify(state);
+    }
+    return state.frozen ? refusal("discovery-frozen", TEXT.closed.title) : null;
+  }
+
   const world: FixtureWorld = {
     async load() {
       return { ok: true, value: structuredClone(state) };
@@ -274,6 +282,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return () => commit({ ...state, usage: held(state.usage, -1) });
     },
     applyTurn({ messages, request }) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
       if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
@@ -401,6 +411,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       };
     },
     async saveBriefEdit(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (input.text.trim().length === 0) return refusal("empty-edit", TEXT.review.emptyEdit);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
@@ -454,6 +466,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async askTopic(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const topic = state.brief.topics.find((item) => item.id === input.topicId);
       if (!topic) return refusal("unknown-topic", "That topic is not in the brief.");
@@ -467,6 +481,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async acceptSuggestion(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
@@ -500,6 +516,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async undoSuggestion(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const before = accepted.get(input.revision);
       if (!before || before.topicId !== input.topicId) {
@@ -517,6 +535,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async removeCauseLabel(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (input.baseRevision !== state.brief.revision) return stale();
       if (!state.brief.causeLabels.includes(input.label)) {
@@ -539,6 +559,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation && state.confirmation.revision === input.revision) {
         return { ok: true, value: structuredClone(state.confirmation) };
       }
@@ -571,6 +593,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     fileRefusal,
     addFile,
     async removeFile(fileId) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const file = state.files.find((item) => item.id === fileId);
       if (!file) return refusal("no-such-file", "The file is not in this project.");
@@ -676,6 +700,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
   }
 
   function fileRefusal(file: File): { kind: string; reason: string } | null {
+    const refused = closed();
+    if (refused && !refused.ok) return refused.refusal;
     if (state.confirmation) return { kind: "finished", reason: TEXT.filesFinished };
     if (!FILE_MEDIA_TYPES.includes(file.type)) return { kind: "unsupported-file-type", reason: TEXT.fileType };
     const discoveryCount = state.files.length;
