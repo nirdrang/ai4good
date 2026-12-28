@@ -82,7 +82,28 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 
 ## Persona reviews
 
-ROUNDS
+Each lane drove the boards in headless Chromium at the board sizes. The same prompts ran on Codex GPT-6.2 Sol (xhigh), Claude Opus (medium) and Gemini 4 Neon (high). Personas: Priya Raman, a volunteer developer who worries that the AI spends credits unasked, and Maya Okafor at the kitchen, on a phone between shifts. Reports: `loop/items/AI4DEV-327/codex-review/`. A dash is a lane that did not run that round. The numbers are the interactions that do not work, in the order Codex, Claude, Gemini.
+
+| Round | Volunteer | NGO | Changed after |
+| --- | --- | --- | --- |
+| 1 | 9, 7, – | 6, 6, – | One component per size; no viewer switch; no NGO desktop |
+| 2 | 9, 3, – | 4, 2, – | Spend warning when the push pauses |
+| 3 | 9, 2, – | 3, 5, – | NGO ideas become suggestions with Accept and Dismiss |
+| 4 | 8, 5, – | 2, 4, – | Stop needs a confirm press; credits page Back |
+| 5 | 8, 3, – | 1, 3, – | Typed answers that rule an option out ask again |
+| 6 | 7, 4, – | 2, 2, – | A thread paused by hand stays paused after an answer |
+| 7 | 6, 5, – | 1, 2, – | Step badges jump to their step; Memory rules hold messages |
+| 8 | 9, 0, – | 3, 0, – | Chat topic, search and board fixes |
+| 9 | 7, –, – | 1, –, – | PM cards open their dev items; NGO note stays on the answer |
+| 10 | 8, 4, – | 1, 1, – | Progress words; restart keeps the stop in the log |
+| 11 | 5, 4, – | 4, 0, – | Unsent chat text kept; NGO chat topic without a copied note |
+| 12 | 6, –, – | 1, –, – | Reply and state mismatches |
+| 13 | 9, 5, – | 1, 0, 0 | Confirm strip for typed answers; paused threads grouped by who owes the answer |
+| 14 | 4, 3, – | 1, 2, – | Log only grows; status answers from the state; plain words for the NGO |
+| 15 | 2, 8, – | 1, 2, – | Pause or resume running threads in one press; Change my answer; Undo in Memory |
+| 16 | 3, 1, – | 0, 0, – | Rules against messages also cover the acceptance note; restart line in the chat |
+| 17 | 1, 1, – | 0, 0, – | "Tell Maya" follows the rule; a "never merge" rule is saved |
+GEMINIROUND
 
 ## Completion
 
