@@ -140,8 +140,8 @@ falsely In Progress.
 
    > The brief is on the branch. Type
    > `/pstack:poteto-mode Read loop/items/<item>/brief.md and follow it.`
-   > The lead merges when CI is green, the reviews are settled and no question to you is
-   > open, then hands the board back to `/controller done`.
+   > The lead merges when CI is green, the reviews are settled and no question or usability
+   > hint to you is open, then hands the board back to `/controller done`.
 
    In a project thread or a cloud session (`CLAUDE_CODE_REMOTE` is `true`), nobody types in
    this session's terminal, so a printed instruction stops the item. Invoke
@@ -305,7 +305,8 @@ part only: CI green on the exact head, reviews settled, and no open question or 
 usability hint to the founder, then `gh pr merge --squash`,
 then leave the worktree with `ExitWorktree(action: "keep")`. It deletes nothing. Its last
 step is to invoke
-`/controller done <id>`. The gate is pstack's own verify and interrogate, CI, and the founder.
+`/controller done <id>`. The gate is pstack's own verify and interrogate, CI, and an
+answer to anything the founder was asked.
 There is no second local run of the suite.
 
 On `/controller done <id>`, you do the board:
