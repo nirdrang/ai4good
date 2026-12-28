@@ -109,7 +109,8 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 19 | 4, 2, – | 1, 0, – | "Add it" adds the idea under discussion; a thread that is not running cannot be paused; "do not resume" changes nothing; Memory and the board log say what is true after a stop. The Codex NGO finding (chat says an answer is still owed after it was sent) did not reproduce in eight scripted tries, by the reported steps on both start boards |
 | 20 | 4, 3, – | –, –, – | A typed command with a later time, or a thought such as "I might stop all", changes nothing |
 | 21 | 0, 2, – | –, –, – | The coordinator asks before it acts on a message it had to interpret |
-| 22 | CX22, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
+| 22 | 1, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
+| 23 | –, 2, – | –, –, – | A merge request for a thread without a pull request says so; "stop" in any wording opens the confirm step; "What is blocked?" names paused threads |
 GEMINIROUND
 
 ## Completion
