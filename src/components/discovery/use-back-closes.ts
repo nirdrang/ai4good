@@ -25,6 +25,10 @@ function leave(): void {
   });
 }
 
+export function backSettled(): Promise<void> {
+  return settling ?? Promise.resolve();
+}
+
 function dropStray(): void {
   const id = marker();
   if (id !== undefined && !owned.has(id)) leave();

@@ -20,6 +20,8 @@ export const SCENARIOS = [
   "confirmed-tier-2",
   "confirmed-tier-1",
   "confirmed-unvetted",
+  "plan-started",
+  "plan-starting",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -168,11 +170,21 @@ export const GIVEN = {
     tier: 1 as const,
     labels: [] as const,
   },
+  "plan-started": {
+    ...CONFIRMED,
+    tier: 1 as const,
+    labels: [] as const,
+  },
+  "plan-starting": {
+    ...CONFIRMED,
+    tier: 1 as const,
+    labels: [] as const,
+  },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 
 export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;
 
-export const SAMPLE_ACCOUNT = { name: "Dana Okonkwo (sample account)", email: "dana@harborkitchen.org" } as const;
+export const SAMPLE_ACCOUNT = { name: "Dana Okonkwo (sample account)", email: "dana@harborkitchen.org.uk" } as const;
 
 /** The fixture calls this, when it exists, once per model call it stands in for.
  * The screen test installs it with exposeFunction. Nothing in src/ calls it. */

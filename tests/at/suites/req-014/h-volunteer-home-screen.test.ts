@@ -750,16 +750,6 @@ atTest(
                 testIds.homeHeading,
               ],
           [
-            "Account > Your work",
-            async (s) => {
-              await s.openAccount();
-              expect(await s.page.count(id(testIds.accountUnsavedNote))).toBe(1);
-              await s.page.click(id(testIds.accountWork));
-            },
-            "You are leaving your profile.",
-            testIds.homeHeading,
-          ],
-          [
             "Account > Sign out",
             async (s) => {
               await s.openAccount();
@@ -802,12 +792,13 @@ atTest(
             await screen.isFocused(id(opener), `${viewport}: Keep editing returns to ${opener}`);
           }
           await screen.openAccount();
-          await page.click(id(testIds.accountWork));
+          expect(await page.count(id(testIds.accountUnsavedNote))).toBe(1);
+          await page.click(id(testIds.accountSignOut));
           await page.click(id(testIds.profileFormDiscardNo));
           await screen.gone(id(testIds.profileFormDiscard), `${viewport} Account: kept`);
           await screen.isFocused(
             id(testIds.accountButton),
-            `${viewport}: Keep editing after Account > Your work returns to the Account button`,
+            `${viewport}: Keep editing after Account > Sign out returns to the Account button`,
           );
         });
 
@@ -1029,12 +1020,6 @@ atTest(
           await page.click(id(testIds.headerHome));
           await atTop(screen, `${viewport} the logo`);
 
-          await page.scrollIntoView(id(testIds.profileEdit));
-          await screen.openEditor();
-          await screen.openAccount();
-          await page.click(id(testIds.accountWork));
-          await atTop(screen, `${viewport} Account > Your work`);
-
           await screen.openAccount();
           await page.click(id(testIds.accountProfile));
           await screen.shows(id(testIds.profileForm), `${viewport}: Account > Your profile`);
@@ -1073,13 +1058,9 @@ atTest(
           const { page } = screen;
           await screen.openAccount();
           const dialog = await page.text(id(testIds.accountDialog));
-          for (const part of [VOLUNTEER.name, VOLUNTEER.email, `GitHub: ${VOLUNTEER.github.login}`])
+          for (const part of [VOLUNTEER.name, VOLUNTEER.email, VOLUNTEER.github.login])
             expect(dialog, `${viewport}: the dialog shows ${part}`).toContain(part);
-          for (const control of [
-            testIds.accountWork,
-            testIds.accountProfile,
-            testIds.accountSignOut,
-          ])
+          for (const control of [testIds.accountProfile, testIds.accountSignOut])
             expect(await page.count(id(control)), `${viewport}: ${control}`).toBe(1);
 
           await screen.isFocused(
@@ -1115,9 +1096,8 @@ atTest(
           await screen.openAccount();
           await page.click(id(testIds.accountProfile));
           await screen.shows(id(testIds.profileForm), `${viewport}: Your profile opens the editor`);
-          await screen.openAccount();
-          await page.click(id(testIds.accountWork));
-          await screen.shows(id(testIds.homeHeading), `${viewport}: Your work opens the home`);
+          await page.click(id(testIds.headerHome));
+          await screen.shows(id(testIds.homeHeading), `${viewport}: the logo opens the home`);
 
           await screen.opensPlaceholder(
             id(testIds.projectNgoAnswersOpen),
