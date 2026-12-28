@@ -65,9 +65,11 @@ async function until(name, check) {
 async function signIn(page, who) {
   const session = sessions[who];
   await page.goto(route);
-  await page.getByLabel('Email', { exact: true }).fill(session.email);
-  await page.getByLabel('Password', { exact: true }).fill(session.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('signin-email').fill(session.email);
+  await page.getByTestId('signin-password').fill(session.password);
+  await page.getByTestId('signin-submit').click();
+  await page.waitForURL(route);
+  pass(`the ${who} signed in on the real sign-in screen and returned to the PRD`);
 }
 
 try {

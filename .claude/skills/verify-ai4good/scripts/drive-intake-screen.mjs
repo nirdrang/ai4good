@@ -34,8 +34,15 @@ try {
   await page.locator(id('signin-email')).fill(input.email);
   await page.locator(id('signin-password')).fill(input.password);
   await page.locator(id('signin-submit')).click();
-  await page.waitForURL(`${input.baseUrl}/home`);
-  await page.goto(`${input.baseUrl}/projects/${organizationId}`);
+  await page.waitForURL(`${input.baseUrl}/home?return=${encodeURIComponent(`/projects/${organizationId}?view=list`)}`);
+  await page.locator(id('org-profile-form')).waitFor();
+  await page.locator(id('org-mission')).fill('We pack food parcels for families every Friday.');
+  await page.locator(id('org-country')).selectOption('Kenya');
+  await page.locator(id('org-profile-save')).click();
+  await page.waitForURL(`${input.baseUrl}/projects/${organizationId}?view=list`);
+  await page.locator(id('nav-public-list')).waitFor();
+  pass('sign-in on the list asks for the unfinished profile first, then returns to the list');
+  await page.locator(id('nav-projects')).click();
   await page.locator(id('projects-empty')).waitFor();
   await shot('01-your-projects-empty');
   pass('signed in; Your projects is empty');

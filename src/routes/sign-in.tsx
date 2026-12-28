@@ -9,6 +9,7 @@ import {
   type Step,
 } from "@/components/sign-in";
 import { authPort, type RealAuthPort } from "@/lib/auth-port";
+import { isReturnPath, returnSearch } from "@/lib/return-path";
 import { getSupabase } from "@/lib/supabase";
 
 declare module "@tanstack/history" {
@@ -21,22 +22,10 @@ export const Route = createFileRoute("/sign-in")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { step?: Step; return?: string } => ({
     ...(typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {}),
-    ...(typeof search.return === "string" && isReturnPath(search.return)
-      ? { return: search.return }
-      : {}),
+    ...returnSearch(search),
   }),
   component: SignInPage,
 });
-
-const HERE = "http://return.invalid";
-
-function isReturnPath(path: string): boolean {
-  if (!path.startsWith("/") || path.startsWith("//")) return false;
-  if ([...path].some((char) => char === "\\" || char <= "\u001f" || char === "\u007f"))
-    return false;
-  const target = new URL(path, HERE);
-  return target.origin === HERE && target.pathname.replace(/\/+$/, "") !== "/sign-in";
-}
 
 type AuthRoute = { step: Step; depth: number };
 
@@ -100,7 +89,10 @@ function SignInPage() {
       if (leaving.current) return;
       leaving.current = true;
       setFinished(justFinished);
-      if (returnTo !== null) return router.history.replace(returnTo);
+      if (returnTo !== null)
+        return account.type === "ngo"
+          ? void navigate({ to: "/home", search: { return: returnTo }, replace: true })
+          : router.history.replace(returnTo);
       if (account.type === "volunteer" && !justFinished)
         return void navigate({ to: "/volunteer", replace: opts.replace });
       const organizationId =

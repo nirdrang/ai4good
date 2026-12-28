@@ -202,6 +202,14 @@ export function withGithubStats(args: SignupCompletionArgs, stats: PublicGithubS
 }
 
 export function decideSignupCompletion(input: WriteRouteInput): WriteRouteDecision<SignupCompletionArgs> {
+  if (input.standing.kind === 'account') {
+    return {
+      ok: false,
+      kind: 'refused',
+      reason: `complete_signup refuses ${input.caller.id}: this account has already completed signup`,
+      status: 409,
+    };
+  }
   const verifiedGithubHandle = input.caller.githubHandle;
   const decision = validateCompleteSignup(
     {

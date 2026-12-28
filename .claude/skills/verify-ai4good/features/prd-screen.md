@@ -20,7 +20,7 @@ Run `bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]`. It
 
 Desktop, as the Dev and then as the NGO administrator:
 
-1. The Dev signs in. The topic list, the main chat, and the PRD panel are on the page. `prd-snapshot` answers 200 and names the same topics.
+1. The Dev opens the route signed out, signs in on the real sign-in screen and returns to the route. The topic list, the main chat, and the PRD panel are on the page. `prd-snapshot` answers 200 and names the same topics.
 2. The Dev sends one main-chat message. An AI reply appears, attributed to the AI. The turn row is settled, a provider ledger entry has real input tokens, and available funds fell by that turn's charge.
 3. The Dev types a draft and does not send. After the save, a reload still shows the draft.
 4. The NGO administrator signs in on the same route in a new browser context. The main chat says "You can read along" and has no composer.

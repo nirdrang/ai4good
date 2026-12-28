@@ -19,7 +19,7 @@ The function behind the review actions is described in [discovery-brief.md](disc
 
 The one local stack must already be running from this checkout. Run the Doctor checks in the verify skill and confirm the functions mount. Do not restart a stack someone else started. Edge function changes need the stack owner to load the committed files. An integration acceptance run resets the database; finish that run before driving the screen.
 
-Run `bun .claude/skills/verify-ai4good/scripts/prepare-chat-page.ts`. It follows email signup, mail confirmation, password sign-in, NGO completion, need start and submit. It prints a throwaway email, password and screen URL; keep those credentials out of evidence. Its setup transcript is redacted. The need describes volunteer scheduling across three kitchens.
+Run `bun .claude/skills/verify-ai4good/scripts/prepare-chat-page.ts`. It follows email signup, mail confirmation, password sign-in, NGO completion, the organisation profile, need start and submit. It prints a throwaway email, password and screen URL; keep those credentials out of evidence. Its setup transcript is redacted. The need describes volunteer scheduling across three kitchens.
 
 Set the app's `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the local status values, then run `bun run dev` and open the printed URL. Sign in using the printed credentials. The automatic drive passes these settings directly to the app process it starts; it writes no environment file.
 
@@ -29,7 +29,7 @@ Run `bun .claude/skills/verify-ai4good/scripts/drive-discovery-screen.ts [outDir
 
 Publish needs a vetted organisation, and vetting needs a platform administrator. The drive makes one through the sanctioned operator bypass (the admin users API and one insert into `public.accounts`), and the transcript says so. The administrator then vets each organisation through `set-organization-vetting`.
 
-1. Sign in. The first AI reply and answerable question cards appear. The transcript starts with "From your request". Daily replies equal the grant: the opening was free. The usage has `reservedMicros` and `spentTodayMicros`.
+1. Open the chat signed out: the real sign-in screen opens. Sign in: the chat opens again. The first AI reply and answerable question cards appear. The transcript starts with "From your request". Daily replies equal the grant: the opening was free. The usage has `reservedMicros` and `spentTodayMicros`.
 2. Select a Suggested answer and Send. The answer is agreed in the stored brief, the brief revision rises, and exactly one daily reply is used.
 3. Select "I'm not sure yet. Keep it open." on an open question (a key topic when one is asked) and Send with an empty message. The topic is not sure, the daily count and the fuel spent today do not change, and "Kept open · no charge" shows. The database has one turn with billing `kept-open` and no credit reserved or charged.
 4. Add a sample PDF through the file chooser. Reading progresses to Ready with facts. Its facts reach the stored brief, and usage stays unchanged.

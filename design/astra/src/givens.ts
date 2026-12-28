@@ -19,6 +19,7 @@ export const SCENARIOS = [
   "daily-empty",
   "confirmed-tier-2",
   "confirmed-tier-1",
+  "confirmed-unvetted",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -158,6 +159,11 @@ export const GIVEN = {
     labels: ["food security", "community meals"] as const,
   },
   "confirmed-tier-1": {
+    ...CONFIRMED,
+    tier: 1 as const,
+    labels: [] as const,
+  },
+  "confirmed-unvetted": {
     ...CONFIRMED,
     tier: 1 as const,
     labels: [] as const,

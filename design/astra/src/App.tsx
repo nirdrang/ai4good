@@ -444,7 +444,7 @@ function Workspace() {
   const nav = [
     { route: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { route: "projects", label: "My projects", icon: FolderOpen },
-    { route: "funding", label: "Project fuel", icon: Wallet },
+    { route: "funding", label: "Project credit", icon: Wallet },
   ].map((item) => ({ ...item, route: routeSchema.parse(item.route) }));
   if (route === "project-intake") return <IntakeShell />;
   const projectNav: { route: Route; label: string; step: number }[] = [

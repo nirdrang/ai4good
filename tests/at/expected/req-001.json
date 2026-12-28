@@ -50,7 +50,8 @@
         "AT-001.18": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.30": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-revocation"] },
         "AT-001.31": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-reissue"] },
-        "AT-001.34": { "kind": "capability-pending", "capabilities": ["vendors.gotrue-sign-in-rate-limit"] }
+        "AT-001.34": { "kind": "capability-pending", "capabilities": ["vendors.gotrue-sign-in-rate-limit"] },
+        "AT-001.50": { "kind": "pending", "phase": "sut-missing" }
       }
     },
     "integration": {
@@ -84,7 +85,8 @@
         "AT-001.35",
         "AT-001.33",
         "AT-001.41",
-        "AT-001.05"
+        "AT-001.05",
+        "AT-001.50"
       ],
       "red": {
         "AT-001.02": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithGithub"] },

@@ -18,7 +18,7 @@ const SPEC: WriteRouteSpec<VolunteerProfileArgs, AccountWriteRouteInput> = {
 
 function decide(body: Record<string, unknown>, callerType: AccountType = 'volunteer') {
   return writePipeline(SPEC, {
-    caller: { id: VOLUNTEER, githubHandle: 'octo', emailVerified: true },
+    caller: { id: VOLUNTEER, githubHandle: 'octo', githubUserId: null, emailVerified: true },
     standing: { kind: 'account', accountType: callerType, lifecycle: 'active', orgRole: null, orgExists: false, orgSeatAccountId: null, subject: null },
     body, target: null, subject: null, ip: null,
   });
@@ -68,7 +68,8 @@ atTest('AT-007.02', 'profile saves skills, causes, availability and an optional 
     expect(decide({ ...base, skills: ['Python', 'Python\u00a0'] })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, bio: '\u0085\u001c' })).toMatchObject({ ok: true, args: { p_bio: null } });
     expect(decide({ ...base, availabilityHoursPerWeek: 0 })).toMatchObject({ ok: false, kind: 'invalid-request' });
-    expect(decide({ ...base, availabilityHoursPerWeek: 169 })).toMatchObject({ ok: false, kind: 'invalid-request' });
+    expect(decide({ ...base, availabilityHoursPerWeek: 40 })).toMatchObject({ ok: true, args: { p_availability_hours_per_week: 40 } });
+    expect(decide({ ...base, availabilityHoursPerWeek: 41 })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, availabilityHoursPerWeek: '6' })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide({ ...base, githubHandle: 'other' })).toMatchObject({ ok: false, kind: 'invalid-request' });
     expect(decide(base, 'ngo')).toMatchObject({ ok: false, kind: 'not-a-volunteer', status: 403 });
@@ -81,7 +82,8 @@ atTest('AT-007.02', 'profile saves skills, causes, availability and an optional 
     const education = `education ${suffix}`;
     const food = `food security ${suffix}`;
     await seedCauseLabels(stack, [education, food]);
-    const volunteerBearer = await signedInVolunteer(stack, sut, w.email('volunteer'));
+    const email = w.email('volunteer');
+    const volunteerBearer = await signedInVolunteer(stack, sut, email);
     const read = () => functionPost(stack, 'volunteer-profile', {}, volunteerBearer);
 
     const first = { skills: ['Python', 'Data analysis'], causes: [food, education], availabilityHoursPerWeek: 6 };
@@ -95,6 +97,15 @@ atTest('AT-007.02', 'profile saves skills, causes, availability and an optional 
     const savedWithBio = await functionPost(stack, 'set-volunteer-profile', second, volunteerBearer);
     const expectedSecond = { skills: ['TypeScript'], causes: [food], availabilityHoursPerWeek: 10, bio };
     expect(savedWithBio, JSON.stringify(savedWithBio.json)).toMatchObject({ status: 200, json: { ok: true, ...expectedSecond } });
+    expect((await read()).json).toMatchObject({ ok: true, ...expectedSecond });
+
+    const tooMany = await functionPost(stack, 'set-volunteer-profile', { ...second, availabilityHoursPerWeek: 41 }, volunteerBearer);
+    expect(tooMany.status, JSON.stringify(tooMany.json)).toBe(400);
+    const sql = sqlClient(stack);
+    try {
+      await expect(sql`update public.volunteer_profiles set availability_hours_per_week = 41
+        where account_id = (select id from auth.users where email = ${email})`, 'the table holds at most 40 hours').rejects.toThrow();
+    } finally { await sql.close(); }
     expect((await read()).json).toMatchObject({ ok: true, ...expectedSecond });
   },
   default: async () => { throw new AtPending('AT-007.02', 'sut-missing', 'The drill stack has not been configured.'); },

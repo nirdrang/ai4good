@@ -35,7 +35,7 @@ One NGO project connects these screens:
 3. Discovery questions, answers, and a live brief.
 4. Scope review and explicit confirmation.
 5. Submission for human review.
-6. Project fuel and simulated top-ups.
+6. Project credit and simulated top-ups.
 7. The volunteer project view after PRD materialization, with PM and development boards.
 8. The accepted Design workspace, with screen review, NGO handoff, and sign-off into sample Build items.
 
@@ -71,7 +71,7 @@ The prototype saves drafts, answers, usage, confirmation, and purchases in this 
 It is a single-browser mock. Concurrent funding changes and backend enforcement need later implementation.
 Money uses integer millionths of a dollar. Paid fixture replies use $0.040 plus a $0.006 fee.
 The $0.25 reservation is an illustrative spending limit for a mock reply.
-An approval moves available fuel once. Reopening this mock returns the unused next-stage allocation for review.
+An approval moves available credit once. Reopening this mock returns the unused next-stage allocation for review.
 This reversal represents fixture editing, not a production transfer contract.
 
 ## Authorship

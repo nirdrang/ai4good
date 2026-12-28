@@ -2,7 +2,7 @@
 
 ### Open Questions
 
-**Resolved / superseded (trail only):** Q1+Q8: moot — volunteer AI access is platform-managed, attributed per volunteer, and instantly revocable, with no external-provisioning dependency (RM-66). Q2: resolved; no product impact. Q5: the v1 reward is completion credit plus the "Shipped first tool" badge only (REQ-014); NGO tips at completion → v1.5; honoraria revisited only if Goal 2 underperforms. Q6: the pilot uses 10 free turns per enrolled project per UTC day, or 30 when vetted, across at most 20 NGOs with one sponsored project each. Free turns precede paid USD fuel, including on funded projects (REQ-002/004/006). Vetting raises the daily grant from 10 to 30.
+**Resolved / superseded (trail only):** Q1+Q8: moot — volunteer AI access is platform-managed, attributed per volunteer, and instantly revocable, with no external-provisioning dependency (RM-66). Q2: resolved; no product impact. Q5: the v1 reward is completion credit plus the "Shipped first tool" badge only (REQ-014); NGO tips at completion → v1.5; honoraria revisited only if Goal 2 underperforms. Q6: the pilot uses 10 free turns per enrolled project per UTC day, or 30 when vetted, across at most 20 NGOs with one sponsored project each. Free turns precede paid USD credit, including on funded projects (REQ-002/004/006). Vetting raises the daily grant from 10 to 30.
 
 **Still open:**
 
@@ -24,17 +24,17 @@
 
 Rows: risk (severity): mitigation → contingency.
 
-- Volunteers exceed fuel without enforcement (High): low-balance alerts, a hard zero cut-off, a transparent ledger → NGO top-up; the platform absorbs week-1 pilot overruns.
-- AI consumes fuel with no viable deliverable (High): the first-match disclaimer, a per-project fuel cap bounding exposure, user-test checkpoints during builds, the Goal 4 target, and burn-per-deliverable on the NGO panel (REQ-034) → transparency + post-mortem; no refund; the completion record notes the outcome (REQ-012).
+- Volunteers exceed credit without enforcement (High): low-balance alerts, a hard zero cut-off, a transparent ledger → NGO top-up; the platform absorbs week-1 pilot overruns.
+- AI consumes credit with no viable deliverable (High): the first-match disclaimer, a per-project credit cap bounding exposure, user-test checkpoints during builds, the Goal 4 target, and burn-per-deliverable on the NGO panel (REQ-034) → transparency + post-mortem; no refund; the completion record notes the outcome (REQ-012).
 - Malicious NGO posts a commercial need (High): the founder vetting gate + founder background review of every project when its intake goes public (assisted by advisory findings) → return, decline, or break-glass hide; deactivate; policy documented. Accepted exposure: every NGO's intake — vetted or not — is public before review; personal data typed into an intake is public until hidden (the form warns); later edits and the Discovery document are not re-reviewed.
 - Volunteers ghost mid-project (High): a 14-day inactivity reminder → 21-day auto-release → re-opened; the NGO can request re-match; responsiveness shown on the project page.
-- Payment succeeds but fuel is not credited (High): tight-cadence reconciliation detects and auto-corrects to Stripe truth → undecidable cases surface to the founder (money dashboard + notification).
+- Payment succeeds but credit is not added (High): tight-cadence reconciliation detects and auto-corrects to Stripe truth → undecidable cases surface to the founder (money dashboard + notification).
 - Anthropic outage stops Discovery (High): a "service degraded" banner, queued intakes, a manual scope option → alternate provider post-v1.
 - NGOs sign up but never fund (Medium): the free Discovery funnel; the $50 minimum at match-acceptance, not publish; abandonment detection → loosen if funnel-killing; unfunded projects tagged clearly.
 - NGO expects an SLA / completion guarantee (Medium): the mandatory no-SLA acknowledgment at signup and every match acceptance; the Promise link per top-up → admin outreach; next-match priority.
 - AI-code license/quality issues (Medium): MIT by default (Platform Promise); the first-match disclaimer carries the volunteer IP attestation (REQ-007, no v1 CLA); the NGO may open GitHub Issues on its repo post-completion (REQ-012); a remediation playbook is published.
 - Regulators deem verification documents sensitive PII (Medium): restricted access; a DPA available → explicit consent + a data-minimization review.
-- Fuel-cost inflation, Anthropic price rises (Medium): the percentage skim scales; changes communicated to NGOs in advance → a monthly rate-card adjustment.
+- Credit-cost inflation, Anthropic price rises (Medium): the percentage skim scales; changes communicated to NGOs in advance → a monthly rate-card adjustment.
 - Lovable security incident hits the integration (Medium): exposure bounded — ai4good's only seat is a read-only monitoring account (editor role, no billing or admin; build Tier-2 is fixtures-only) and volunteers use their own accounts → rotate volunteer and monitoring-account credentials; pause Lovable recommendations until remediation is confirmed; in-flight projects continue on the fallback build path (REQ-021).
 
 ---

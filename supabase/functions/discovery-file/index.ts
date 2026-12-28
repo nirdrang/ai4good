@@ -5,6 +5,11 @@ import { organizationIdField, refuseWrite } from '../_shared/write-routes.ts';
 
 const uploads = new WeakMap<Record<string, unknown>, File>();
 
+function sentName(field: FormDataEntryValue | null) {
+  if (typeof field !== 'string' || field === '') return;
+  try { return decodeURIComponent(field); } catch { return; }
+}
+
 Deno.serve(writeRoute({
   name: 'discovery-file', target: organizationIdField,
   readBody: async (request) => {
@@ -24,7 +29,7 @@ Deno.serve(writeRoute({
     const contentHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))]
       .map((byte) => byte.toString(16).padStart(2, '0')).join('');
     const value = { action: form.get('action') ?? 'add', organizationId: form.get('organizationId'), projectId: form.get('projectId'),
-      file: { id: crypto.randomUUID(), name: file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
+      file: { id: crypto.randomUUID(), name: sentName(form.get('fileName')) ?? file.name, sizeBytes: file.size, mediaType: file.type.split(';')[0].trim().toLowerCase(), contentHash } };
     uploads.set(value.file, file);
     return { ok: true, value };
   },

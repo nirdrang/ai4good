@@ -1,5 +1,5 @@
 import { edgeHandler, json, readJsonBody, readVolunteerHome, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
-import { isRecord } from '../_shared/write-routes.ts';
+import { isRecord, timeZoneField } from '../_shared/write-routes.ts';
 
 const SUPABASE_URL = requireEnv('SUPABASE_URL');
 const ANON_KEY = requireEnv('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY');
@@ -10,8 +10,7 @@ Deno.serve(edgeHandler('volunteer-home', async (request: Request): Promise<Respo
   if (!caller) return refusal('authenticate before reading your volunteer home', 401);
   const body = await readJsonBody(request);
   if (!body.ok) return refusal(body.reason, 400);
-  const zone = body.value.timeZone;
-  const home = await readVolunteerHome(caller.id, typeof zone === 'string' && zone.length <= 64 ? zone : null);
+  const home = await readVolunteerHome(caller.id, timeZoneField(body.value.timeZone));
   if (!home.ok && home.code === '42501') return json({ ok: false, kind: home.details ?? 'refused', reason: home.message }, 403);
   if (!home.ok) throw new Error(home.message);
   if (!isRecord(home.value)) {

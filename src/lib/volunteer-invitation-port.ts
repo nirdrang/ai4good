@@ -176,7 +176,10 @@ export function volunteerInvitationPort(opts: {
   }
 
   async function load(): Promise<InvitationSnapshot> {
-    const answer = await call("volunteer-invitation", { matchId: opts.matchId });
+    const answer = await call("volunteer-invitation", {
+      matchId: opts.matchId,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
     if (answer.status === 401) return SIGNED_OUT;
     if (answer.status !== 200 || answer.body.ok !== true)
       throw new Error(`volunteer-invitation answered ${answer.status}`);

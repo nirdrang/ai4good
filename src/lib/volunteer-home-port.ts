@@ -11,6 +11,7 @@ import {
   type Notice,
   type ProfileInput,
 } from "../components/volunteer-home/model";
+import { answerReadsSettled } from "./answer-reads";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 export type HomeLinks = { matchId: string | null; organizationId: string };
@@ -61,6 +62,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
   }
 
   async function load(): Promise<HomeSnapshot> {
+    await answerReadsSettled();
     const response = await post("volunteer-home", {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });

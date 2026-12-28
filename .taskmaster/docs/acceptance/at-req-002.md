@@ -11,16 +11,16 @@ Source: prd-mvp.md REQ-002 (+ REQ-004 two-layer money for allowance behavior at 
 ## B. Tiers & the daily Discovery allowance
 
 - **AT-002.04 (P0)** — Given an email-verified NGO with an enrolled project, its daily grant is exactly 10 free turns, or 30 when vetted. Another project or member receives no additional grant. Unvetted NGOs can draft but cannot publish. [d95]
-- **AT-002.05 (P0)** — Given no eligible free turn and no available fuel, sending is blocked and the draft remains. Show ordinary fuel checkout and the next UTC daily reset. Vetting raises an unvetted NGO's daily grant from 10 to 30 without resetting turns already used. [d95]
-- **AT-002.26 (P0)** — Given exhausted daily capacity, funding project fuel permits paid continuation. Buying fuel changes no daily grant or usage. [d95]
+- **AT-002.05 (P0)** — Given no eligible free turn and no available credit, sending is blocked and the draft remains. Show ordinary credit checkout and the next UTC daily reset. Vetting raises an unvetted NGO's daily grant from 10 to 30 without resetting turns already used. [d95]
+- **AT-002.26 (P0)** — Given exhausted daily capacity, funding project credit permits paid continuation. Buying credit changes no daily grant or usage. [d95]
 - **AT-002.27 (P0)** — Given exhausted daily capacity, the next UTC day restores 10 free turns, or 30 when vetted, without a lifetime cap. [d95]
 - **AT-002.06 (P0)** — Given zero, partial, or full daily capacity, the UTC day change resets daily usage exactly once without rollover. The daily grant is 10, or 30 when vetted. [d95]
 - **AT-002.07 (P0)** — Given k turns used today, vetting raises the daily grant from 10 to 30 and preserves k. Subsequent UTC days grant 30 while vetted. [d95]
 - **AT-002.08 (P0)** — Given an enrolled NGO, unvetting, re-vetting, reopening Discovery, or recreating a project never creates another sponsorship or resets consumed daily turns. Vetting raises the daily grant from 10 to 30. [d95]
 - **AT-002.09 [retired — cx r2: remaining-credit visibility is a REQ-004 transparency clause → AT-REQ-004.46]**
-- **AT-002.10 (P0)** — Given exhausted Discovery credits, When the NGO follows the paid-continuation path (UI and API), Then it routes to the ordinary project-fuel checkout; no separately-purchasable Discovery-credit SKU, wallet, or Discovery-only balance exists — ordinary project/general fuel checkout is permitted [cross: REQ-006]. [cx r2: permit fuel checkout, forbid only a Discovery wallet]
+- **AT-002.10 (P0)** — Given exhausted Discovery credits, When the NGO follows the paid-continuation path (UI and API), Then it routes to the ordinary project-credit checkout; no separately-purchasable Discovery-credit SKU, wallet, or Discovery-only balance exists — ordinary project/general credit checkout is permitted [cross: REQ-006]. [cx r2: permit credit checkout, forbid only a Discovery wallet]
 - **AT-002.25 [retired — cx r2: funded-turn billing/allowance-side is a REQ-004 obligation → AT-REQ-004.04/05/48]**
-- **AT-002.31 (P0)** — Given an NGO regardless of vetting status (unverified or vetted), When it funds ordinary project fuel, Then funding succeeds — funding is not vetting-gated (only publishing is). [cx r2: resolves the REQ-002-"may fund" vs REQ-006 tension in-suite]
+- **AT-002.31 (P0)** — Given an NGO regardless of vetting status (unverified or vetted), When it funds ordinary project credit, Then funding succeeds — funding is not vetting-gated (only publishing is). [cx r2: resolves the REQ-002-"may fund" vs REQ-006 tension in-suite]
 
 ## C. The vetting action & its audit record
 
@@ -28,7 +28,7 @@ Source: prd-mvp.md REQ-002 (+ REQ-004 two-layer money for allowance behavior at 
 - **AT-002.11b (P0)** — Given a vet attempt with any one required audit field absent (name, reference link, attestation, evidence type…), When submitted, Then the vet does not commit and no partial vetted state results. [cx r2: field-omission negative]
 - **AT-002.29 (P0)** — Given a vet or unvet request from a non-admin (NGO account, volunteer, or unauthenticated caller), When attempted, Then it is rejected — no tier change and no verification-outcome event. [cx r2: negative authorization path]
 - **AT-002.30 (P0)** — Given v1, When the vetting surfaces are inspected, Then only the manual founder vet/unvet path exists — no automated verification/KYC workflow or document-review status transition (the verification machinery is deferred, → RM-6). [cx r2: "verification machinery is deferred"] [d109: vetting is a check of the organisation's registration details by the ai4good team, not a call; in v1 that check is this manual vet action, which records the evidence type, and no automated KYC workflow exists]
-- **AT-002.12 (P0)** — Given a vetted NGO, When the admin runs unvet/revoke, Then publishing closes and the action is audit-recorded; project-fuel funding is NOT blocked (fuel is fundable from draft onward regardless of vetting, REQ-006). [cx: funding-gate claim removed — REQ-006 is the money authority]
+- **AT-002.12 (P0)** — Given a vetted NGO, When the admin runs unvet/revoke, Then publishing closes and the action is audit-recorded; project-credit funding is NOT blocked (credit is fundable from draft onward regardless of vetting, REQ-006). [cx: funding-gate claim removed — REQ-006 is the money authority]
 - **AT-002.13 (P0)** — Given a vet or unvet action, When it lands, Then the verification-outcome notification is emitted to the NGO through the normal event path [cross: REQ-016] — never a side-channel email.
 - **AT-002.14 (P0)** — Given the vetting flow, When performed, Then it is a single audited admin action — no multi-step approval chain exists in v1. [cx: promoted P1→P0 — explicit REQ clause]
 

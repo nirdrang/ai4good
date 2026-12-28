@@ -243,6 +243,7 @@ export const BRIEF_REASONS = {
   noSuggestion: 'This topic has no suggestion to accept.',
   noUndo: 'There is no used suggestion to undo.',
   notConfirmed: 'Finish the planning chat before you publish the brief.',
+  notVetted: 'ai4good vets your organisation before you can publish the brief.',
 } as const;
 
 function option(id: string, label: string): SuggestedAnswer {
