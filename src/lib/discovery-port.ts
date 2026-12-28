@@ -43,7 +43,7 @@ export function isDiscoveryState(value: unknown): value is DiscoveryState {
     && record(value.usage) && typeof value.usage.dailyLeft === "number"
     && ["free", "paid", "unavailable"].includes(String(value.usage.nextReply))
     && (value.confirmation === null || (record(value.confirmation) && typeof value.confirmation.revision === "number"))
-    && (value.frozen == null || (record(value.frozen) && typeof value.frozen.laterChanges === "boolean"));
+    && (value.frozen == null || (record(value.frozen) && typeof value.frozen.laterChanges === "boolean" && typeof value.frozen.planReady === "boolean"));
 }
 
 export function filesReading(files: readonly DiscoveryFile[]): boolean {

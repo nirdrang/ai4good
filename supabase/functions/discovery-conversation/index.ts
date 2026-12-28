@@ -25,10 +25,11 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   const organization = await reads.organization(source.org_id);
   if (!organization.ok) throw new Error('The Discovery organisation could not be read.');
   if (organization.rows[0] === undefined) return json(TENANT_NOT_FOUND.body, TENANT_NOT_FOUND.status);
+  const before = await reads.discoveryFilesOf!(projectId);
   const answer = await conversationAnswer(reads, projectId);
   if (answer.status !== 200) return json(answer.body, answer.status);
   const usage = source === undefined ? null : screenUsage(await reads.discoveryUsage(caller.id, source.org_id, projectId));
-  const files = await reads.discoveryFilesOf!(projectId);
+  const files = answer.body.frozen === null ? before : await reads.discoveryFilesOf!(projectId);
   if (!files.ok) throw new Error(files.detail);
   for (const file of files.rows) {
     if (file.status === 'reading' && Date.parse(file.heartbeat) < Date.now() - 5 * 60 * 1000) {

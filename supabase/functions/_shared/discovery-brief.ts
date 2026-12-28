@@ -1046,11 +1046,11 @@ function confirmationFrom(value: unknown): Confirmation | null {
   return { revision, approver, at, acceptedGaps: gaps as AcceptedGap[] };
 }
 
-export type FrozenBrief = { laterChanges: boolean };
+export type FrozenBrief = { laterChanges: boolean; planReady: boolean };
 
 export function frozenFromRead(value: unknown): FrozenBrief | null {
   if (!isRecord(value) || !isRecord(value.frozen)) return null;
-  return { laterChanges: value.frozen.later_changes === true };
+  return { laterChanges: value.frozen.later_changes === true, planReady: value.frozen.plan_ready === true };
 }
 
 export function briefViewFromRead(value: unknown): { brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[] } {

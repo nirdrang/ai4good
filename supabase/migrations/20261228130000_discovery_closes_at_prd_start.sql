@@ -25,6 +25,20 @@ end;
 $$;
 revoke execute on function public.prd_refuse_discovery_revision() from public, anon, authenticated, service_role;
 
+alter table public.prd_records add column discovery_file_ids uuid[] not null default '{}';
+
+create function public.discovery_confirmed_file_ids(p_project_id uuid, p_revision bigint)
+returns uuid[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(f.id order by f.created_at, f.id), '{}')
+    from public.discovery_confirmations c
+    join public.discovery_files f on f.project_id = c.project_id
+     and f.created_at <= c.confirmed_at and (f.removed_at is null or f.removed_at > c.confirmed_at)
+   where c.project_id = p_project_id and c.revision = p_revision;
+$$;
+revoke execute on function public.discovery_confirmed_file_ids(uuid, bigint) from public, anon, authenticated, service_role;
+
+update public.prd_records set discovery_file_ids = public.discovery_confirmed_file_ids(project_id, discovery_revision);
+
 create function public.prd_settle_open_discovery()
 returns trigger
 language plpgsql
@@ -34,6 +48,8 @@ as $$
 declare
   v_turn public.discovery_turns;
 begin
+  update public.prd_records set discovery_file_ids = public.discovery_confirmed_file_ids(new.project_id, new.discovery_revision)
+   where project_id = new.project_id;
   update public.discovery_turns set status = 'failed', charged_credits = 0, settled_at = clock_timestamp()
    where project_id = new.project_id and status = 'open'
    returning * into v_turn;
@@ -60,6 +76,7 @@ set search_path = ''
 as $$
 declare
   v_frozen bigint;
+  v_plan_state text;
   v_revision bigint;
   v_document jsonb;
   v_confirmation jsonb;
@@ -67,7 +84,7 @@ declare
   v_published jsonb;
   v_previous jsonb;
 begin
-  select discovery_revision into v_frozen from public.prd_records where project_id = p_project_id;
+  select discovery_revision, state into v_frozen, v_plan_state from public.prd_records where project_id = p_project_id;
   select revision, document into v_revision, v_document
     from public.brief_revisions
    where project_id = p_project_id and (v_frozen is null or revision = v_frozen)
@@ -108,7 +125,7 @@ begin
     'previous', v_previous,
     'frozen', case when v_frozen is not null then jsonb_build_object('later_changes', exists (
       select 1 from public.brief_revisions where project_id = p_project_id and revision > v_frozen
-    )) end
+    ), 'plan_ready', v_plan_state in ('open', 'closed')) end
   );
 end;
 $$;
@@ -616,20 +633,17 @@ grant execute on function public.discovery_file_commit(uuid, uuid, uuid, text, j
 create or replace function public.viewer_discovery_files(p_project_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  v_confirmed_at timestamptz;
+  v_frozen uuid[];
 begin
   if not public.viewer_may_read_project_files(p_project_id) then
     return '[]'::jsonb;
   end if;
-  select c.confirmed_at into v_confirmed_at
-    from public.prd_records r
-    join public.discovery_confirmations c on c.project_id = r.project_id and c.revision = r.discovery_revision
-   where r.project_id = p_project_id;
+  select discovery_file_ids into v_frozen from public.prd_records where project_id = p_project_id;
   return (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at, f.id), '[]'::jsonb)
     from public.discovery_files f
    where f.project_id = p_project_id
-     and (v_confirmed_at is null or f.created_at <= v_confirmed_at)
-     and (f.removed_at is null or (f.removed_at > v_confirmed_at and exists (
+     and (v_frozen is null or f.id = any(v_frozen))
+     and (f.removed_at is null or (v_frozen is not null and exists (
        select 1 from public.projects p join public.org_memberships m on m.org_id = p.org_id
         where p.id = p_project_id and m.account_id = auth.uid()
      ))));

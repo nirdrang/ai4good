@@ -123,7 +123,7 @@ describe('Discovery polling and writes', () => {
     unsubscribe();
   });
   it('gives an open screen the frozen brief when its message is refused', async () => {
-    const frozen = { ...state, frozen: { laterChanges: true } };
+    const frozen = { ...state, frozen: { laterChanges: true, planReady: true } };
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, kind: 'discovery-frozen', reason: 'Closed' }), { status: 409 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen })));
     vi.stubGlobal('fetch', fetcher);
@@ -136,7 +136,7 @@ describe('Discovery polling and writes', () => {
     unsubscribe();
   });
   it('gives every open screen the frozen brief when one of them loads it', async () => {
-    const frozen = { ...state, frozen: { laterChanges: false } };
+    const frozen = { ...state, frozen: { laterChanges: false, planReady: true } };
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, state: frozen }))));
     const port = discoveryPort({ organizationId: 'org', projectId: 'project' });
     const listener = vi.fn();

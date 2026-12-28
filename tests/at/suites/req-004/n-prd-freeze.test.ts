@@ -92,6 +92,7 @@ async function invite(sut: DiscoverySut, w: World, seed: Seed, tag: string) {
       const answered = await functionPost(stack, 'answer-match', { matchId: made.json.matchId, answer: 'accept', agreedTermsVersion: '1' }, await bearer(stack, volunteerEmail));
       expect(answered.status, JSON.stringify(answered.json)).toBe(200);
     },
+    startPlan: () => seed.sql`select public.prd_open_begin(${volunteerId}::uuid, ${seed.scope.organizationId}::uuid, ${seed.projectId}::uuid)`,
     openPlan: () => openWithoutGithub(seed.sql, volunteerId, seed.scope.organizationId, seed.projectId),
   };
 }
@@ -213,10 +214,14 @@ atTest(
         expect(await planRevision(seed)).toBe(confirmed.revision);
         expect(frozen.brief, 'the frozen document is the confirmed one').toEqual(confirmed);
         expect(frozen.files, 'the frozen document keeps the files it was confirmed with').toEqual(files);
-        expect(frozen.frozen).toEqual({ laterChanges: true });
+        expect(frozen.frozen).toEqual({ laterChanges: true, planReady: true });
         const home = await seed.post('my-organizations', {});
         expect(JSON.stringify(home.json), 'the home does not ask the NGO to continue the chat').toContain('"stage":"brief-ready"');
         await refusesEveryWrite(seed);
+        await seed.sql`select public.restore_project_file(
+          (select id from public.accounts where account_type = 'platform_admin' limit 1),
+          (select id from public.discovery_files where project_id = ${seed.projectId}::uuid and name = 'scoped.pdf'))`;
+        expect((await seed.read()).files, 'a file restored later does not join the frozen document').toEqual(files);
       } finally {
         await seed.sql.close();
       }
@@ -250,8 +255,13 @@ atTest(
         await screen.status.seeBrief();
         await screen.review.edit(TEXT.review.need);
         await screen.review.fill(TEXT.review.need, 'A change after the plan started.');
-        await match.openPlan();
+        await match.startPlan();
         await screen.review.save(TEXT.review.need);
+        await screen.frozen.ready();
+        expect(await screen.frozen.notice(), 'the notice says the plan is being set up').toContain(TEXT.closed.planPending);
+        expect(await screen.frozen.controls(), 'the plan cannot be opened yet').toEqual(['account-button']);
+        await match.openPlan();
+        await screen.reload();
         await expectFrozen(screen, await planRevision(backend), false);
       });
     },

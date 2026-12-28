@@ -43,7 +43,7 @@ The completed Discovery chat stays complete while matching proceeds.
 Until the matched volunteer starts work in the PRD screen, the NGO keeps reviewing and editing the Discovery document here; a confirmed edit updates the project page. No public surface shows that an edit happened.
 When the volunteer starts PRD work, Discovery closes: the document is frozen as the PRD's source and this screen is read-only, with no message box, no Edit, no file add or remove, and no confirm (d96, AT-004.74).
 The closed screen names the revision that the detailed plan uses and shows that revision. When the NGO changed the brief after that confirmation, it says that the later changes are not in the plan.
-It has one action, Open the detailed plan. The old messages stay readable in a closed Chat history section. An open screen changes to this view when the server refuses its write.
+It has one action, Open the detailed plan. While the plan is still being set up, a line says so in place of the button. The old messages stay readable in a closed Chat history section. An open screen changes to this view when the server refuses its write.
 
 ## Workspace layout
 

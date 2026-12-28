@@ -895,7 +895,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
 }
 
 export function planStartedState(): DiscoveryState {
-  return { ...confirmedState("confirmed-tier-1"), transcript: midState(false).transcript, frozen: { laterChanges: true } };
+  return { ...confirmedState("confirmed-tier-1"), transcript: midState(false).transcript, frozen: { laterChanges: true, planReady: true } };
 }
 
 function planStartingState(): DiscoveryState {

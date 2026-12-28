@@ -238,6 +238,7 @@ export const TEXT = {
     laterChanges: (revision: number) =>
       `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. If they matter, tell your volunteer when you answer a question there.`,
     openPlan: "Open the detailed plan",
+    planPending: "The detailed plan is still being set up. Reload this page in a few minutes to open it.",
     history: "Chat history",
   },
   filesFinished: "The planning chat is finished, so files cannot be added. Change an answer to reopen it.",

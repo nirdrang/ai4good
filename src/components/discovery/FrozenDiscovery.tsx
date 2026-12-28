@@ -57,14 +57,18 @@ export function FrozenDiscovery({
                 <p className="m-0 text-base">{TEXT.closed.laterChanges(brief.revision)}</p>
               ) : null}
             </div>
-            <Button
-              type="button"
-              data-testid="open-plan"
-              className="h-auto min-h-12 w-full whitespace-normal md:w-auto md:self-start"
-              onClick={onOpenPlan}
-            >
-              {TEXT.closed.openPlan}
-            </Button>
+            {state.frozen?.planReady ? (
+              <Button
+                type="button"
+                data-testid="open-plan"
+                className="h-auto min-h-12 w-full whitespace-normal md:w-auto md:self-start"
+                onClick={onOpenPlan}
+              >
+                {TEXT.closed.openPlan}
+              </Button>
+            ) : (
+              <p className="m-0 text-base">{TEXT.closed.planPending}</p>
+            )}
           </section>
           <DiscoveryDocument projectTitle={project.title} brief={brief} files={state.files} />
           <details className="group min-w-0">
