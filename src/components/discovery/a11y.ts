@@ -165,6 +165,7 @@ export const TEXT = {
   closeFile: "Close",
   dropHere: "Drop a file here",
   notSentYet: "This file has not been sent yet.",
+  sendingFile: "Sending this file…",
   fileStatus: {
     readingPrefix: "Reading…",
     reading: (percent: number) => `Reading… ${percent}%`,

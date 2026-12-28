@@ -63,6 +63,7 @@ export type DiscoveryController = {
   confirmation: Confirmation | null;
   published: boolean;
   heldFile: File | null;
+  sendingFile: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
@@ -340,6 +341,7 @@ export function useDiscovery(
   const [panel, setPanel] = useState<DiscoveryPanel | null>(null);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
   const [heldFile, setHeldFile] = useState<File | null>(null);
+  const [sendingFile, setSendingFile] = useState(false);
   const [highlight, setHighlight] = useState<{ messageId: string; text: string } | null>(null);
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
   const [restore, setRestore] = useState<{ nonce: number; opener: DiscoveryOpener } | null>(null);
@@ -585,6 +587,7 @@ export function useDiscovery(
   async function sendFile(file: File, agreed: boolean) {
     if (adding.current) return;
     adding.current = true;
+    setSendingFile(true);
     setFileNotice(null);
     try {
       const result = await tracked(port.addFile(file, { agreed }));
@@ -599,6 +602,7 @@ export function useDiscovery(
       if (opener) setRestore({ nonce: Date.now(), opener });
     } finally {
       adding.current = false;
+      setSendingFile(false);
     }
   }
 
@@ -816,6 +820,7 @@ export function useDiscovery(
     confirmation,
     published,
     heldFile,
+    sendingFile,
     messages,
     drafts,
     bound,
@@ -873,7 +878,7 @@ export function useDiscovery(
       if (!fileRows(filesRef.current, initial.project.funded).canAdd) return;
       remember("add");
       setRestore(null);
-      releaseHeldFile();
+      if (!sendingFile) releaseHeldFile();
       setPanel({ kind: "chooser" });
     },
     chooseFile,

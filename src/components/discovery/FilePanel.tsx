@@ -27,11 +27,13 @@ function useFinePointer(): boolean {
 
 function HeldFile({
   name,
+  sending,
   notice,
   onAdd,
   onRelease,
 }: {
   name: string;
+  sending: boolean;
   notice: string | null;
   onAdd(): void;
   onRelease(): void;
@@ -45,7 +47,7 @@ function HeldFile({
         {NAME.beforeAdding(name)}
       </h3>
       <p className="m-0 text-sm">
-        {SAMPLE_DATA_AGREEMENT.intro} {notice ? null : TEXT.notSentYet}
+        {SAMPLE_DATA_AGREEMENT.intro} {sending || notice ? null : TEXT.notSentYet}
       </p>
       <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm">
         {SAMPLE_DATA_AGREEMENT.statements.map((statement) => (
@@ -53,12 +55,15 @@ function HeldFile({
         ))}
       </ul>
       <Ack sentence={SAMPLE_DATA_AGREEMENT.agree} checked={agreed} onChange={setAgreed} />
-      <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!agreed} onClick={onAdd}>
+      <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!agreed || sending} onClick={onAdd}>
         {SCREEN.addHeldFile.name}
       </Button>
-      <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={onRelease}>
+      <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" disabled={sending} onClick={onRelease}>
         {SCREEN.chooseAnotherFile.name}
       </Button>
+      <p aria-live="polite" className="m-0 text-sm">
+        {sending ? TEXT.sendingFile : null}
+      </p>
       {notice ? <p className="m-0 text-sm text-destructive">{notice}</p> : null}
     </div>
   );
@@ -70,6 +75,7 @@ function PanelBody({
   view,
   notice,
   heldName,
+  sending,
   onChoose,
   onAddHeld,
   onReleaseHeld,
@@ -81,6 +87,7 @@ function PanelBody({
   view: FileReadView | null;
   notice: string | null;
   heldName: string | null;
+  sending: boolean;
   onChoose(file: File): void;
   onAddHeld(): void;
   onReleaseHeld(): void;
@@ -103,7 +110,7 @@ function PanelBody({
   );
   let body: ReactNode;
   if (mode === "chooser" && heldName !== null) {
-    body = <HeldFile name={heldName} notice={notice} onAdd={onAddHeld} onRelease={onReleaseHeld} />;
+    body = <HeldFile name={heldName} sending={sending} notice={notice} onAdd={onAddHeld} onRelease={onReleaseHeld} />;
   } else if (mode === "chooser") {
     body = (
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
@@ -221,6 +228,7 @@ export function FileOverlay({
   view,
   notice,
   heldName,
+  sending,
   onChoose,
   onAddHeld,
   onReleaseHeld,
@@ -232,6 +240,7 @@ export function FileOverlay({
   view: FileReadView | null;
   notice: string | null;
   heldName: string | null;
+  sending: boolean;
   onChoose(file: File): void;
   onAddHeld(): void;
   onReleaseHeld(): void;
@@ -247,6 +256,7 @@ export function FileOverlay({
       view={view}
       notice={notice}
       heldName={heldName}
+      sending={sending}
       onChoose={onChoose}
       onAddHeld={onAddHeld}
       onReleaseHeld={onReleaseHeld}

@@ -242,6 +242,7 @@ function Loaded({
       view={discovery.fileView}
       notice={discovery.fileNotice}
       heldName={discovery.heldFile?.name ?? null}
+      sending={discovery.sendingFile}
       onChoose={(file) => void discovery.chooseFile(file)}
       onAddHeld={() => void discovery.addHeldFile()}
       onReleaseHeld={discovery.releaseHeldFile}
