@@ -136,7 +136,6 @@ export type DiscoveryState = {
   confirmation: Confirmation | null;
   published?: boolean;
   publishedBrief?: BriefSnapshot;
-  /** The volunteer started the detailed plan from `brief`, so nothing here can change. */
   frozen?: { laterChanges: boolean } | null;
 };
 

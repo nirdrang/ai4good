@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import type { DiscoveryPort } from "./port";
 
-export function useLoadedDiscovery(
-  port: DiscoveryPort,
-  active = true,
-): { state: DiscoveryState | null; failed: boolean } {
+export function useLoadedDiscovery(port: DiscoveryPort): { state: DiscoveryState | null; failed: boolean } {
   const [state, setState] = useState<DiscoveryState | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -23,7 +20,7 @@ export function useLoadedDiscovery(
     return () => {
       live = false;
     };
-  }, [port, active]);
+  }, [port]);
   useEffect(
     () =>
       port.subscribe((change) => {
@@ -31,5 +28,5 @@ export function useLoadedDiscovery(
       }),
     [port],
   );
-  return { state, failed: failed && state === null };
+  return { state, failed };
 }

@@ -57,7 +57,7 @@ function ProjectScreen({
   showLimits?: number | null;
   draftKey?: string | null;
 }) {
-  const { state, failed } = useLoadedDiscovery(port, active);
+  const { state, failed } = useLoadedDiscovery(port);
   if (failed) return <Refused />;
   if (!state) return <p>Loading the planning chat.</p>;
   if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
