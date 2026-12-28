@@ -63,6 +63,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 24 | The NGO can change a sent answer until the volunteer uses it, or keep the old one. The old answer stands until the new one is sent; a cancelled change leaves nothing behind. | Gemini and Claude asked for it in rounds 13 to 15, and the chat gave no way to correct a mistake. | round-13-agy-ngo, round-15-claude-ngo, round-18-codex-ngo. | Boards, AT-026.40. |
 | 25 | A line removed from Memory has Undo until the volunteer leaves the page. | Claude and Codex, rounds 13 to 15. | round-15-codex-vol. | Boards, AT-026.37. |
 | 26 | From round 16 the personas are told that typed replies are samples: a reply that misses the question is a hint, and a reply that acts unasked or says something untrue is a defect. | A scripted reply cannot answer every sentence, so each round found new sentences. The coded screen uses a real model, and its answers are tested there under AT-026.42. | Rounds 5 to 15. | Persona prompts. |
+| 27 | A typed command that names a later time ("stop the push at 22:00", "remind Maya tomorrow") changes nothing and says so. | The scripted chat dropped the time and acted at once. Acting early under the volunteer's name is the defect. Scheduling is not in the requirement. | round-20-claude-vol defects 1 to 3. | Boards. |
 
 ### Hints and findings declined
 
