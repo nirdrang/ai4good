@@ -16,6 +16,10 @@ Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated
 | Held credit is named, and lowers the amount that can move back | The server refuses to move back what an open reply holds | Error detail `insufficient-project-credit` | Built; the held amount is not in any answer yet, so screen wiring adds it |
 | "Credit you bought" stays the read-only line of the Settings page | Request of 2026-12-28: "leave Buy credit for later" | Brief | Built |
 
+## Rules for screen build
+
+- The phone's or browser's own Back button on a project's credit page returns to Settings, not out of the app. The preview cannot do this.
+
 ## Persona reviews
 
 Persona: Maya, volunteer coordinator and only admin of a small community kitchen, not technical, on a phone. Prompt and reports: `loop/items/AI4DEV-323/codex-review/`.
@@ -43,3 +47,31 @@ All eight tasks completed. Four interactions did not work, and all four are fixe
 | Say what $5 buys | Declined: the founder ruled no price per reply |
 | Link the draft to its page | Declined: the founder ruled that Settings holds no links to other screens |
 | A list of past moves | Declined for the pilot; listed under Not done here |
+
+### Round 2, Claude, Codex and Gemini lanes
+
+Every lane completed all eight tasks. Codex and Gemini ended with ALL WORKS. The Claude lane found two interactions that did not work, and a Gemini hint uncovered a third.
+
+| Finding | Fix |
+| --- | --- |
+| Project rows did nothing while credit was moving, and did not look off | They look off until the move ends |
+| The phone's own Back button left Settings | A rule for screen build, above |
+| The amount could be typed over while credit was moving | The field is locked until the move ends |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Credit is below the fold on a phone | Codex, Gemini | Applied: the two credit sections stand first in Settings |
+| Moving credit between projects takes many taps when no donated credit is left | all three | Applied in part: the empty Add form has a button for each project with credit to move back. One direct move between projects stays declined, as in round 1 |
+| The list does not say that credit is held | Claude, Gemini | Applied |
+| A failure shown in the list names no project or amount | Claude | Applied: it names both |
+| Quick amounts are off without a reason, and Add has no "All" | Claude, Gemini | Applied: an amount that is too big is left out, and "All" shows when $25.00 or less is left. Move back has the same quick amounts plus "All" |
+| The project name is small and grey | Claude | Applied |
+| "Tap a project" on a computer; no word in Settings that credit can move back | Gemini | Applied: "Choose a project to add credit or move unused credit back." |
+| "Request" and "project" are not connected when nothing is posted | Gemini | Applied |
+| The currency is not named | Gemini | Applied: "Amounts are in US dollars." |
+| Show a total of all credit | Gemini | Declined: a third figure to reconcile; the amounts after the move already show both sides |
+| Say what credit pays for in Settings too | Claude | Declined: the project page says it beside the form |
+| Say "Return to kitchen" in place of "Move back" | Codex | Declined: the line under it says the credit goes back to the donated credit |
+| Enter must not submit the form | Codex | Declined: the amounts after the move show first, and a move can be reversed |
+| Change the button to "Try again" after a failure | Codex | Declined: the message now names the amount, and the button already does |
+| Draft as a row in the list; link to the draft; link to post a request | Claude, Gemini | Declined: a row that cannot open looks broken, and the founder ruled that Settings holds no links to other screens |
