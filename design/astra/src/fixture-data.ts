@@ -617,6 +617,7 @@ function midState(paid: boolean): DiscoveryState {
     ],
     brief: snapshot,
     files: [],
+    sampleDataAgreementNeeded: false,
     usage: midUsage(paid),
     confirmation: null,
   };
@@ -805,6 +806,7 @@ function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
       causeLabels: [given.label],
     },
     files: given.files.map((file) => tookFile(file.name, file.facts)),
+    sampleDataAgreementNeeded: tier === 2,
     usage: midUsage(false),
     confirmation: null,
   };
@@ -881,6 +883,7 @@ function confirmedState(scenario: "confirmed-tier-2" | "confirmed-tier-1"): Disc
       causeLabels: [...given.labels],
     },
     files: given.files.map((file) => tookFile(file.name, file.facts)),
+    sampleDataAgreementNeeded: given.tier === 2,
     usage: midUsage(false),
     confirmation: {
       revision: given.revision,
@@ -961,6 +964,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
     transcript: [intake, opening],
     brief: snapshot,
     files,
+    sampleDataAgreementNeeded: false,
     usage: usage(),
     confirmation: null,
   };

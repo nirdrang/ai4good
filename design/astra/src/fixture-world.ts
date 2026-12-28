@@ -40,8 +40,8 @@ export type FixtureWorld = {
   finish(input: { revision: number; acks: { reviewed: true; openGaps: boolean; data: boolean } }): Promise<Result<Confirmation>>;
   publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
   buyFuel(amountMicros: number): DiscoveryUsage;
-  fileRefusal(file: File): { kind: string; reason: string } | null;
-  addFile(file: File): Result<DiscoveryFile>;
+  fileRefusal(file: File, agreed: boolean): { kind: string; reason: string } | null;
+  addFile(file: File, agreed: boolean): Result<DiscoveryFile>;
   removeFile(fileId: string): Promise<Result<DiscoveryFile>>;
 };
 
@@ -56,6 +56,7 @@ function isState(value: unknown): value is DiscoveryState {
     typeof state.brief?.revision === "number" &&
     Array.isArray(state.transcript) &&
     Array.isArray(state.files) &&
+    typeof state.sampleDataAgreementNeeded === "boolean" &&
     typeof state.usage?.allocationMicros === "number" &&
     typeof state.project?.title === "string"
   );
@@ -191,6 +192,14 @@ function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function readSampleDataAgreed(scenario: ScreenScenario): boolean {
+  try {
+    return localStorage.getItem(`${storageKey(scenario)}.sample-data-agreed`) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function readSpentDay(scenario: ScreenScenario): string {
   try {
     return localStorage.getItem(`${storageKey(scenario)}.spent-day`) ?? "";
@@ -202,6 +211,7 @@ function readSpentDay(scenario: ScreenScenario): string {
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
   let spentDay = readSpentDay(scenario);
+  let sampleDataAgreed = readSampleDataAgreed(scenario);
   const listeners = new Set<(change: ServerChange) => void>();
   const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
@@ -220,15 +230,18 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
 
   function commit(next: DiscoveryState, transcript = false) {
     if (infoState(next.brief) !== infoState(state.brief)) next.brief.dataTier = dataTierFor(next.brief);
+    next.sampleDataAgreementNeeded = next.brief.dataTier?.tier === 2 && !sampleDataAgreed;
     state = next;
     try {
       localStorage.setItem(storageKey(scenario), JSON.stringify(state));
       localStorage.setItem(`${storageKey(scenario)}.spent-day`, spentDay);
+      localStorage.setItem(`${storageKey(scenario)}.sample-data-agreed`, String(sampleDataAgreed));
     } catch {
       // A private window can refuse storage. The in-memory world still answers.
     }
     notify({
       files: state.files,
+      sampleDataAgreementNeeded: state.sampleDataAgreementNeeded,
       brief: state.brief,
       usage: state.usage,
       confirmation: state.confirmation,
@@ -699,11 +712,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return lines.join("\n\n");
   }
 
-  function fileRefusal(file: File): { kind: string; reason: string } | null {
+  function fileRefusal(file: File, agreed: boolean): { kind: string; reason: string } | null {
     const refused = closed();
     if (refused && !refused.ok) return refused.refusal;
     if (state.confirmation) return { kind: "finished", reason: TEXT.filesFinished };
     if (!FILE_MEDIA_TYPES.includes(file.type)) return { kind: "unsupported-file-type", reason: TEXT.fileType };
+    if (state.sampleDataAgreementNeeded && !agreed) {
+      return { kind: "sample-data-agreement-needed", reason: "Agree to the sample data statements before you add a file." };
+    }
     const discoveryCount = state.files.length;
     if (!state.project.funded && discoveryCount >= 3) return { kind: "file-limit", reason: TEXT.fileLimit };
     if (state.files.some((item) => item.name === file.name)) {
@@ -712,8 +728,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return null;
   }
 
-  function addFile(file: File): Result<DiscoveryFile> {
-    const blocked = fileRefusal(file);
+  function addFile(file: File, agreed: boolean): Result<DiscoveryFile> {
+    const blocked = fileRefusal(file, agreed);
     if (blocked) return refusal(blocked.kind, blocked.reason);
     const next = structuredClone(state);
     const id = nextFileId(file.name, next.files.map((item) => item.id));
@@ -724,6 +740,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       status: { kind: "reading", percent: 5 },
       tookFromIt: null,
     };
+    if (state.sampleDataAgreementNeeded) sampleDataAgreed = true;
     next.files = [...next.files, created];
     commit(next);
     scheduleRead(id, 5);
