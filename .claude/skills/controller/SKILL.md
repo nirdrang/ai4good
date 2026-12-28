@@ -22,7 +22,11 @@ poteto-mode, owns everything between the brief and the pull request.
 the item's worktree, and stop. The founder then runs `/pstack:poteto-mode` here and talks to
 the lead directly (founder ruling 2026-08-29: "i dont like it that i cant interact with the
 lead. i want to run the controller it finshed with the brief and them i run the pstack poteto
-mode on that session"). Never spawn the mechanic as a subagent.
+mode on that session"). Never spawn the mechanic as a subagent. One exception: in a
+project thread that is reused for a new task, a fresh agent runs both the controller and the
+mechanic, because the main session still holds the old task (founder 2026-12-28: "make sure the
+new task runs on a new agent inside the thread to not use old context"). The `reuse-thread` skill
+runs that hand-over.
 
 You never check out an item branch in the main folder. The branch guard refuses it. The item
 branch lives in a linked worktree under `.claude/worktrees/`, and the session moves into that
