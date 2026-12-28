@@ -155,3 +155,16 @@ Codex finished every task and found one interaction that did not work: the messa
 | --- | --- |
 | Explain the free daily replies in Settings too | Applied |
 | Enter must not move credit; "Return to the kitchen"; link to the draft | Declined, as in earlier rounds |
+
+### Round 6, Claude and Codex lanes
+
+Both finished every task and ended with ALL WORKS.
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| When the amounts changed meanwhile, the message does not say what they are now | Claude, Codex | Applied: it names the current amount |
+| Keep space for the result message | Claude | Declined: the message is about the move just made and must stand near the amounts |
+| "Left to give after this"; "Take back"; a contact link; how much a project needs before an invitation | Claude | Declined: the present words tested well in every round, and the last two belong to other screens |
+| Show a total; remind the user to finish the second move; link to the draft; what $5 buys; past moves | Claude, Codex | Declined, as in earlier rounds; the list of past moves is under Not done here |
+
+After round 6 the board's code lost what was left of options B and C. The scripted run over every board gave the same results before and after.

@@ -23,6 +23,6 @@ Change order 020 records the ruling of 2026-12-19: "All project top up is from a
 
 These sentences describe paid credit, so they change with the work on buying credit.
 
-- REQ-006 still says "v1 top-up is manual — the 20% warning and 0% blocker drive top-up from the project page". The ruling of 2026-12-19 puts top-up on the account page. 
+- REQ-006 still says "v1 top-up is manual — the 20% warning and 0% blocker drive top-up from the project page". The ruling of 2026-12-19 puts top-up on the account page.
 - REQ-006 and AT-006.04 say "Credit is fundable from `draft` onward". Donated credit cannot go into a draft: the ledger refuses it.
 - REQ-006 says "Only at completion or cancellation does leftover credit release to the general balance". Unused donated credit can move back at any time (d117).

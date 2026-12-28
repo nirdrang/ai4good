@@ -70,7 +70,6 @@ button,input,select{scroll-margin:72px 16px 16px}
       </div>
       </sc-if>
       <sc-if value="{{noProjects}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-projects-empty" style="margin:0;padding:4px;font-size:15px;line-height:22px">No project can hold credit yet. When you post a request, it becomes a project here and you can give it credit.</p></sc-if>
-      
       <p data-testid="credit-draft-note" style="margin:0;padding:4px 4px 0;font-size:14px;line-height:20px;color:#475569">Food donation log is a draft. You can give it credit after you post it.</p>
     </section>
     <section style="display:flex;flex-direction:column;gap:6px">
@@ -143,7 +142,7 @@ class Component extends DCLogic {
     super(props);
     const s = props.state ?? 'normal';
     this.state = {
-      view: props.start === 'project' ? 'move' : 'list', home: null, opened: false, id: 'volunteer-scheduling', dir: 'add', amount: '', error: '', notice: '', failure: '', busy: false,
+      view: props.start === 'project' ? 'move' : 'list', home: null, id: 'volunteer-scheduling', dir: 'add', amount: '', error: '', notice: '', failure: '', busy: false,
       failed: s !== 'fails' && s !== 'changed', donated: s === 'none-donated' || s === 'no-credit' ? 0 : 18000,
       projects: s === 'no-projects' ? [] : [
         { id: 'volunteer-scheduling', title: 'Volunteer scheduling', left: s === 'none-donated' ? 16500 : s === 'no-credit' ? 0 : 500, held: s === 'held' ? 60 : 0 },
@@ -157,18 +156,18 @@ class Component extends DCLogic {
   later(fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, 0); }
   toHeading() { this.later(() => { if (this.scroll) this.scroll.scrollTop = 0; if (this.heading) this.heading.focus({ preventScroll: true }); }); }
   renderVals() {
-    const mode = 'A', s = this.state, desktop = this.props.device === 'desktop';
+    const s = this.state, desktop = this.props.device === 'desktop';
     const p = s.projects.find((x) => x.id === s.id) ?? { title: '', left: 0, held: 0 };
     const free = (x) => Math.floor(x.left - x.held), max = s.dir === 'add' ? Math.floor(s.donated) : free(p);
     const c = this.cents(s.amount), ok = c !== null && c > 0 && c <= max;
     const verb = s.dir === 'add' ? 'Add' : 'Move back';
     const clear = { amount: '', error: '', notice: '', failure: '' };
-    const open = (id) => { if (s.busy) return; this.setState({ ...clear, view: mode === 'B' ? 'list' : 'move', id, dir: 'add', opened: true, forId: '' }); if (mode !== 'B') this.toHeading(); };
+    const open = (id) => { if (s.busy) return; this.setState({ ...clear, view: 'move', id, dir: 'add', forId: '' }); this.toHeading(); };
     const setDir = (dir) => () => { if (!s.busy && dir !== s.dir) this.setState({ ...clear, dir }); };
     const seg = (on) => ({ opacity: s.busy ? 0.55 : 1, cursor: s.busy ? 'not-allowed' : 'pointer', flex: 1, minHeight: 44, border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 600, background: on ? '#fff' : 'transparent', color: on ? '#0f172a' : '#475569', boxShadow: on ? '0 1px 3px rgba(15,23,42,.2)' : 'none' });
     const presets = [500, 1000, 2500].filter((v) => v < max).map((v) => ({ v, label: '$' + v / 100 }));
     if (s.dir === 'back' || max <= 2500) presets.push({ v: max, label: 'All ' + this.money(max) });
-    const sources = mode === 'A' && s.dir === 'add' && max <= 0 ? s.projects.filter((x) => x.id !== s.id && free(x) > 0) : [];
+    const sources = s.dir === 'add' && max <= 0 ? s.projects.filter((x) => x.id !== s.id && free(x) > 0) : [];
     const tooMuch = s.dir === 'add' ? `You have ${this.money(max)} of donated credit. Enter that or less.` : `You can move back up to ${this.money(max)}.`;
     const submit = (e) => {
       e.preventDefault();
@@ -182,7 +181,7 @@ class Component extends DCLogic {
       this.setState({ busy: true, error: '', notice: '', failure: '' });
       this.move = setTimeout(() => {
         const changed = this.props.state === 'changed';
-        if (!s.failed) { this.setState({ busy: false, failed: true, ...(changed ? { donated: 800, projects: s.projects.map((x) => (x.id === 'weekly-meal-counts' ? { ...x, left: 17200 } : x)) } : {}), failure: (s.dir === 'add' ? `${this.money(c)} was not added to ${p.title}.` : `${this.money(c)} was not moved back from ${p.title}.`) + (changed ? ' Your amounts have changed since you opened this page. Check them and try again.' : ' Your amounts are unchanged. Try again.') }); return; }
+        if (!s.failed) { this.setState({ busy: false, failed: true, ...(changed ? { donated: 800, projects: s.projects.map((x) => (x.id === 'weekly-meal-counts' ? { ...x, left: 17200 } : x)) } : {}), failure: (s.dir === 'add' ? `${this.money(c)} was not added to ${p.title}.` : `${this.money(c)} was not moved back from ${p.title}.`) + (changed ? ` Your amounts changed after you opened this page. ${s.dir === 'add' ? `You now have ${this.money(800)} of donated credit.` : `This project now has ${this.money(p.left)}.`} Check the amount and try again.` : ' Your amounts are unchanged. Try again.') }); return; }
         const d = s.dir === 'add' ? c : -c;
         this.setState({
           busy: false, amount: '', donated: s.donated - d,
@@ -211,26 +210,22 @@ class Component extends DCLogic {
         this.later(() => { const el = this.scroll && this.scroll.querySelector(`[data-testkey="${s.id}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); } });
       },
       donatedText: `${this.money(s.donated)} not yet given to a project`, noDonated: s.donated < 1, donatedEmptyText: s.projects.some((x) => free(x) > 0) ? 'All donated credit is with your projects. Only ai4good adds more. You can move unused credit from one project back here, then add it to another.' : 'You have no donated credit to give now. Only ai4good adds it.',
-      donatedShort: this.money(s.donated),
       hasProjects: s.projects.length > 0, noProjects: s.projects.length === 0,
-      listNotice: s.view === 'list' && !!s.notice, listFailure: s.view === 'list' && !!s.failure, listBusy: s.view === 'list' && s.busy && mode !== 'B', listBusyText: s.dir === 'add' ? `Adding credit to ${p.title}…` : `Moving credit back from ${p.title}…`, notice: s.notice, failure: s.failure,
+      listNotice: s.view === 'list' && !!s.notice, listFailure: s.view === 'list' && !!s.failure, listBusy: s.view === 'list' && s.busy, listBusyText: s.dir === 'add' ? `Adding credit to ${p.title}…` : `Moving credit back from ${p.title}…`, notice: s.notice, failure: s.failure,
       projects: s.projects.map((x, i) => ({
-        ...x, leftText: `${this.money(x.left)} left` + (x.held ? `, ${this.money(x.held)} of it held for a reply` : ''), open: () => open(x.id), openNow: mode === 'B' && s.id === x.id && s.opened,
+        ...x, leftText: `${this.money(x.left)} left` + (x.held ? `, ${this.money(x.held)} of it held for a reply` : ''), open: () => open(x.id),
         wrap: { borderTop: i ? '1px solid #e2e8f0' : 'none' },
       })),
       hasNext: !!s.notice && s.dir === 'back' && !!s.forId, nextText: `Add credit to ${s.projects.find((x) => x.id === s.forId)?.title}`, openNext: () => open(s.forId),
-      openMove: () => open(s.id), rowsLocked: s.busy, rowOpacity: s.busy ? 0.55 : 1,
+      rowsLocked: s.busy, rowOpacity: s.busy ? 0.55 : 1,
       hasSources: sources.length > 0, sources: sources.map((x) => ({ id: x.id, label: `Move back from ${x.title} · up to ${this.money(free(x))}`, pick: () => { open(x.id); this.setState({ dir: 'back', forId: s.id }); } })),
       projectTitle: p.title, projectLeft: this.money(p.left),
       hasHeld: p.held > 0, heldText: `${this.money(p.held)} is held for a reply that is being written now. ${this.money(p.left - p.held)} can move back.`,
       setAdd: setDir('add'), setBack: setDir('back'), isAdd: s.dir === 'add', isBack: s.dir === 'back', addStyle: seg(s.dir === 'add'), backStyle: seg(s.dir === 'back'),
-      fromValue: s.dir === 'add' ? 'donated' : s.id, toValue: s.dir === 'add' ? s.id : 'donated',
-      onFrom: (e) => { const v = e.target.value; this.setState(v === 'donated' ? { ...clear, dir: 'add' } : { ...clear, dir: 'back', id: v }); },
-      onTo: (e) => { const v = e.target.value; this.setState(v === 'donated' ? { ...clear, dir: 'back' } : { ...clear, dir: 'add', id: v }); },
       submit, amount: s.amount, locked: s.busy, canMove: !empty, cannotMove: empty,
       onAmount: (e) => { const v = this.cents(e.target.value); this.setState({ amount: e.target.value, error: v !== null && v > max ? tooMuch : '', notice: '', failure: '' }); },
       amountLabel: s.dir === 'add' ? 'Amount to add' : 'Amount to move back',
-      availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (mode !== 'A' || sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : (free(p) > 0 ? 'You can move unused credit back from this project. ' : '') + 'Only ai4good adds more.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
+      availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : (free(p) > 0 ? 'You can move unused credit back from this project. ' : '') + 'Only ai4good adds more.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
       amountBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', border: `1px solid ${s.error ? '#b91c1c' : '#64748b'}`, borderRadius: 12, background: '#fff', opacity: s.busy ? 0.55 : 1 },
       invalid: s.error ? 'true' : 'false', hasError: !!s.error, noError: !s.error, error: s.error,
       quick: empty ? [] : presets.map((q) => ({ key: String(q.v), label: q.label, off: q.v > max || s.busy, on: c === q.v ? 'true' : 'false', pick: () => this.setState({ amount: (q.v / 100).toFixed(2), error: '', notice: '', failure: '' }),
