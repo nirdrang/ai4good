@@ -45,7 +45,7 @@ Conditional questions belong to their topic. They do not silently increase the p
 Show blockers separately from the topic state, and name the human who can answer an unresolved prerequisite.
 Show the number of confirmed required topics out of the total required topics.
 If a percentage is shown, derive it from those counts.
-Message counts, fuel consumption, and the scorer's coverage score are separate measures.
+Message counts, credit consumption, and the scorer's coverage score are separate measures.
 
 Each topic has its own lasting chat with the AI. Its context is the current PRD and the approved Discovery document.
 Opening a topic shows the topic as a document at its current revision: its text with every assimilated decision and its sources.
@@ -124,7 +124,7 @@ Automatic scoring and the planning package use an explicit service configuration
 Validate the configured model's capabilities and record the effective provider parameters.
 
 Each PRD chat turn runs in the backend: an edge function calls the model with the PRD tools, runs each tool as a function over the database rules, and streams the reply. The model and its provider are settings, reached through the OpenAI Responses format, and the model key stays on the server. The AI changes PRD state only through the PRD tools.
-PRD uses USD fuel. Discovery's free turn allowance does not continue into PRD.
+PRD uses USD project credit. Discovery's free turn allowance does not continue into PRD.
 Price each model request's reported tokens with versioned rates for the model that served it when the request ends.
 Settle once per model-request event identifier, associated with a stable application request identifier.
 Preserve fractional cents and distinguish a reported zero cost from missing cost.
@@ -142,7 +142,7 @@ The bar shows settled spend, with pending spend as a hatched part of it.
 The color band uses the unrounded settled percentage only: green below 80%, yellow from 80% through 95%, and red above 95%. Pending spend never changes the band.
 Red alone does not block a funded request.
 Keep pending reservations distinct from settled spend and subtract them from available funds.
-Topic navigation and viewing the current PRD do not consume fuel.
+Topic navigation and viewing the current PRD do not consume credit.
 
 ## Close and continue to UI Design
 

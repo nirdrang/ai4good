@@ -1,7 +1,7 @@
 import { authPost, functionPost, sqlClient, type Stack } from "../../harness/live-stack.ts";
 import { testOpening } from "../../harness/discovery-topic-plan.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
-import { bearer, PASSWORD } from "../req-007/_match.ts";
+import { bearer, creditProject, PASSWORD } from "../req-007/_match.ts";
 import {
   INVITATION,
   NEWER_WAITING,
@@ -70,6 +70,7 @@ async function seedProject(stack: Stack, sut: HomeSut, email: (tag: string) => s
   } finally {
     await sql.close();
   }
+  await creditProject(stack, ngo, projectId);
   return { projectId, organizationId: ngo.organizationId };
 }
 

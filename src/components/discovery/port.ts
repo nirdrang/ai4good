@@ -31,7 +31,7 @@ export interface DiscoveryPort {
   /**
    * Upload one file and start its read. The result carries the created file and its id.
    * Refused at the three-file limit when the project is not funded, and when the name is already listed.
-   * The read uses no reply, no free turn, and no fuel.
+   * The read uses no reply, no free turn, and no credit.
    */
   addFile(file: File): Promise<Result<DiscoveryFile>>;
   /** Remove one Discovery file, freeing its place. Refused once Discovery is finished. */

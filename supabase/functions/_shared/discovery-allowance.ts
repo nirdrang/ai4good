@@ -40,7 +40,7 @@ export function remainingCredits(granted: number, spent: number): number {
 export function dailyAllowanceExhaustedReason(organizationId: string): string {
   return (
     `discovery_allowance refuses: organisation ${organizationId} has no Discovery credits left today` +
-    ` — fund project fuel to continue now, or wait for the next UTC day`
+    ` — add project credit to continue now, or wait for the next UTC day`
   );
 }
 

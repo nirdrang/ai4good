@@ -573,7 +573,7 @@ async function spendRow(): Promise<Record<string, unknown> | undefined> {
   const r = await functionPost(stack, 'discovery-message', { organizationId, projectId: projectId1, message: 'That is everything. Please record this need.' }, ngoAccessToken);
   recordHttp('discovery-message-allowance-exhausted', 'POST', r.url, r.status, r.json);
   const reason = String(r.json.reason ?? '');
-  const namesRemedies = ['get vetted', 'fund project fuel', 'wait for the next UTC day'].every((remedy) => reason.includes(remedy));
+  const namesRemedies = ['get vetted', 'add project credit', 'wait for the next UTC day'].every((remedy) => reason.includes(remedy));
   const ok = r.status === 409 && r.json.kind === 'daily-allowance-exhausted' && namesRemedies;
   record('d7', 'a send with no allowance left is refused daily-allowance-exhausted, naming the tier remedies', ok, `status ${r.status}: ${JSON.stringify(redactValue(r.json))}`);
 }

@@ -78,7 +78,7 @@ The Discovery agent must work toward completion. It must not keep an open-ended 
 Show a Discovery progress panel above the conversation. It contains the agreed topic count, percentage, remaining topics, and **Finish Discovery**.
 This panel belongs to Discovery. It is separate from the shared process bar and the Discovery usage gauge.
 
-Progress equals agreed required topics divided by required topics. It does not measure messages, tokens, fuel, time, or AI confidence.
+Progress equals agreed required topics divided by required topics. It does not measure messages, tokens, credit, time, or AI confidence.
 Use a stable checklist. Conditional follow-up questions belong to their existing topic and keep that topic open until resolved.
 In the volunteer fixture, six topics cover priority, booking, maintenance, success measure, booking rules, and information handled.
 If trained roles require an approval owner, booking rules remain open until that owner is agreed. The denominator stays six.
@@ -89,7 +89,7 @@ Optional detail must not delay completion. Unknown facts stay visible; the agent
 
 When required topics are agreed, the AI states that Discovery is ready for review and stops asking questions.
 The interface replaces the composer with a finish invitation. Completion must stop further automatic model calls and charges.
-The **Finish Discovery** action stays reachable throughout, also with no fuel. Since 2026-11-18 completion needs an agreed answer to each key topic; see Phone redesign, 2026-11-18. On a phone it is a secondary Review button until every topic is answered or kept open; see Phone redesign, 2026-11-18.
+The **Finish Discovery** action stays reachable throughout, also with no credit. Since 2026-11-18 completion needs an agreed answer to each key topic; see Phone redesign, 2026-11-18. On a phone it is a secondary Review button until every topic is answered or kept open; see Phone redesign, 2026-11-18.
 Clicking it opens one review page (revision 12). On a phone the brief comes first; see Phone redesign, 2026-11-18. Elsewhere the open questions come first, each with its importance (Needed before build, A suggestion exists, or Can wait), why it matters, and any suggested answer. The NGO can use the suggestion, answer in the chat, or keep the question open.
 The NGO can return to the conversation or acknowledge the gaps and finish anyway.
 Unanswered topics, uncertainty, dependent questions, and an empty summary do not block acknowledged completion, except the three key topics (founder 2026-11-18; see Phone redesign, 2026-11-18).
@@ -111,25 +111,25 @@ Verify that the last answer stops questioning, finishing is free, and repeated c
 
 ## Funding panel
 
-Keep these values visible together in one Discovery usage card (revision 12). One two-part bar shows free replies first, then paid fuel. One line gives the daily turns left of the grant and fuel values; the reset sits in the card's footer. The card stays visible while the brief is open. Since 2026-11-18, on every screen size, no usage card sits above the message box: a short usage line shows only near the limit, and the card's values move to a Reply limits panel; see Phone redesign, 2026-11-18.
+Keep these values visible together in one Discovery usage card (revision 12). One two-part bar shows free replies first, then paid credit. One line gives the daily turns left of the grant and credit values; the reset sits in the card's footer. The card stays visible while the brief is open. Since 2026-11-18, on every screen size, no usage card sits above the message box: a short usage line shows only near the limit, and the card's values move to a Reply limits panel; see Phone redesign, 2026-11-18.
 
 | Value | Example | Rule |
 | --- | --- | --- |
 | Daily free turns | 3 of 10 remaining today | One completed free reply consumes one turn. The daily grant is 10, or 30 when vetted. |
-| Paid fuel available | $10.00 | This is available USD allocated to this gate, after reservations. |
+| Paid credit available | $10.00 | This is available USD allocated to this gate, after reservations. |
 | Next reply | Free · 1 turn | Free applies when daily capacity remains. |
 | Reset | Resets at 03:00 in your time zone | Convert 00:00 UTC to the viewer's actual local time. |
 
-If free capacity is exhausted, the usage line says "Using fuel" with the fuel left; Send never names a price [founder 2026-12-10: no price per reply].
+If free capacity is exhausted, the usage line says "Using project credit" with the credit left; Send never names a price [founder 2026-12-10: no price per reply].
 Show the paid reservation or turn spending limit where the NGO can inspect it.
 If a concurrent request changes the displayed funding mode, refresh that mode before accepting a newly paid submission.
 A submission labeled Free cannot silently become Paid.
 
-The **Buy fuel** action uses the existing project checkout, acknowledgment, and $50 minimum.
+The **Buy credit** action uses the existing project checkout, acknowledgment, and $50 minimum.
 There is no separate paid-credit SKU. A $10.00 example is a remaining balance, not a new minimum purchase.
-Buying fuel does not replenish daily turns.
+Buying credit does not replenish daily turns.
 
-A paid reply carries no cost line [founder 2026-12-10: no price per reply]; Reply limits shows the fuel used today when it is known.
+A paid reply carries no cost line [founder 2026-12-10: no price per reply]; Reply limits shows the credit used today when it is known.
 Keep fractional cents in storage. Small charges must not appear as free because of display rounding.
 If final usage is missing, retain the relevant reservation.
 
@@ -150,7 +150,7 @@ Label reservations separately from settled charges. A paid allocation of zero ha
 Use labels and numbers in addition to color. Red is a usage warning and does not itself block a funded reply.
 
 When the NGO approves the gate, carry available paid funds to the next allocation once.
-Retain pending reservations until settlement. A transfer cannot increase project fuel.
+Retain pending reservations until settlement. A transfer cannot increase project credit.
 Free turns never become dollars. The prototype's former per-gate free grants do not apply to this pilot.
 
 ## Required states
@@ -158,9 +158,9 @@ Free turns never become dollars. The prototype's former per-gate free grants do 
 | State | Visible behavior |
 | --- | --- |
 | Free capacity available | Free label, daily turns left of the grant, paid balance, active composer. |
-| Daily cap reached, fuel available | Paid label, USD balance, next reset. |
-| Daily cap reached, no fuel | Preserve draft; show Buy fuel and applicable reset. |
-| Fuel exhausted, free eligible | Free composer remains available. |
+| Daily cap reached, credit available | Paid label, USD balance, next reset. |
+| Daily cap reached, no credit | Preserve draft; show Buy credit and applicable reset. |
+| Credit exhausted, free eligible | Free composer remains available. |
 | Streaming | Show progress; prevent duplicate submission. |
 | Failure or automatic retry | Preserve answers; no extra free charge; show retry state. |
 | Brief ready | Show review and NGO confirmation of the current revision. |
@@ -200,11 +200,11 @@ The rules below stay inside the sections above. They say how the screen presents
 - The usage card starts with one plain sentence. The sentence says whether the next reply is free and how many free replies remain today.
   If a limit stops free replies, the sentence names the limit and says when free replies return at the next UTC reset.
 - If no reply is possible, the next-reply value is "Not available now". The card and composer then omit the paid hold.
-- In paid mode, the usage card headline shows paid mode, the fuel left, a low-fuel warning at yellow and red, and the per-reply hold. No usage line sits beside Send (revision 12).
-- Buy fuel appears only when free replies are used up. It states the $50 minimum and that fuel does not add free replies.
-- The pending message says the shown fuel already excludes the hold, that only actual usage is charged, and that the hold is not an extra charge.
+- In paid mode, the usage card headline shows paid mode, the credit left, a low-credit warning at yellow and red, and the per-reply hold. No usage line sits beside Send (revision 12).
+- Buy credit appears only when free replies are used up. It states the $50 minimum and that credit does not add free replies.
+- The pending message says the shown credit already excludes the hold, that only actual usage is charged, and that the hold is not an extra charge.
 - Yellow and red gauge captions say that replies still work.
-- Limit messages name the Discovery usage card as the place to add fuel. They use no position word such as "beside".
+- Limit messages name the Discovery usage card as the place to add credit. They use no position word such as "beside".
 
 ### Review and confirmation
 
@@ -229,8 +229,8 @@ Guided interview (revision 7):
 Paid sending (revision 7):
 
 - In paid mode the send button says "Send paid reply". The amount and the temporary hold show in the usage card, not beside Send (revision 12).
-- If the fuel cannot cover the hold, the gauge caption says "More fuel needed to reply". It does not say that replies still work.
-  The rule "Yellow and red gauge captions say that replies still work" applies only when the fuel covers the hold.
+- If the credit cannot cover the hold, the gauge caption says "More credit needed to reply". It does not say that replies still work.
+  The rule "Yellow and red gauge captions say that replies still work" applies only when the credit covers the hold.
 
 Reading the brief (revisions 8 and 9):
 
@@ -240,7 +240,7 @@ Reading the brief (revisions 8 and 9):
 - An arrow in the brief heading expands the whole brief across the workspace, with every section open.
   "Back to chat" restores the conversation, the earlier section views, the selected answers, and the message draft.
 - Edit from the expanded brief returns to the conversation and uses no turn.
-- Reading and expanding stay available when free replies and fuel are both empty.
+- Reading and expanding stay available when free replies and credit are both empty.
 - Expanding the brief does not confirm or finish Discovery. Finish Discovery still opens the final review.
 
 Resolved in revision 12: on a phone, the brief card opens a labeled full-screen panel with Back to chat.
@@ -267,7 +267,7 @@ Files:
 - Choosing or dropping a file starts the read at once. No question comes first. The panel closes. The founder decided this on 2026-10-01: a Discovery file is ingested automatically.
 - The file appears in Your files as Reading with a percent, then Ready with the number of facts. The read never pauses. The read never asks a question.
 - Selecting the file opens a read-only panel in the same place. It shows the file name, the size, the read progress, and the facts when the read is ready. It has no answer box. Closing the panel does not stop the read. Focus returns to the control that opened the panel.
-- A read uses no reply, no free turn, and no fuel. The usage card does not change.
+- A read uses no reply, no free turn, and no credit. The usage card does not change.
 - When the read finishes, its facts enter the brief. The brief marks them as coming from that file. A file fact does not agree a topic. The NGO agrees topics in the chat.
 - The next main-chat reply says, in one sentence, what the file showed. It asks nothing about the file.
 - Finish Discovery on the review page stays unavailable while a file is still being read. After confirmation, Add a file stays disabled.
@@ -309,8 +309,8 @@ Founder ruling 2026-11-18, after two persona retests of the canvas in `design/ca
 
 - **Header.** The project name, the NGO and the save state, an Account button (name, email, organisation, Sign out), the topic count with one segment per topic, and Questions, Your brief and Review buttons. Review is secondary until every topic is answered or kept open and the three key topics are agreed, then primary. No primary Finish Discovery button sits in the header before that. Finishing stays available at any coverage, as above.
 - **First screen.** One line says what the answers become. The first AI message, the current question and its answer choices, and the message box fit at 390 by 844.
-- **Answering.** One message box. A tapped answer choice, including "I'm not sure yet. Keep it open.", fills the message box, the NGO can change the words, and Send sends it. Sending "I'm not sure yet. Keep it open." unchanged uses no free reply and no fuel, and the AI's reply to it is free too (founder 2026-11-18); the sent bubble says "Kept open · no charge". If the NGO edits that text, it is an ordinary answer, charged as usual, and the AI decides whether it settles the topic. MARKED: changes the metering rule that one completed reply uses one free turn. After Send the answer shows in the chat with a waiting line: "Preparing your next question…", or "Updating your brief…" after the last topic. The answer card always shows the question the AI just asked.
-- **Usage (founder 2026-11-18, on phone and desktop).** No usage card or bar sits above the message box. A short line above the message box shows only when it matters: when 3 or fewer free replies are left today ("Only 2 free replies left today · no charge"), when none are left, or in paid mode (the fuel left and "paid reply", in the gauge's warning colour at yellow and red). Otherwise the chat shows no usage text. The line carries a Reply limits link, and the Account menu always has Reply limits with today's free count. Reply limits opens a panel (full screen on a phone, beside the chat on desktop) with the bar, the values, the reset, the hold, and Buy fuel when it applies. The usage values and metering rules above are unchanged; only where and when they show changes. MARKED: changes AT-004.46 and AT-004.72.
+- **Answering.** One message box. A tapped answer choice, including "I'm not sure yet. Keep it open.", fills the message box, the NGO can change the words, and Send sends it. Sending "I'm not sure yet. Keep it open." unchanged uses no free reply and no credit, and the AI's reply to it is free too (founder 2026-11-18); the sent bubble says "Kept open · no charge". If the NGO edits that text, it is an ordinary answer, charged as usual, and the AI decides whether it settles the topic. MARKED: changes the metering rule that one completed reply uses one free turn. After Send the answer shows in the chat with a waiting line: "Preparing your next question…", or "Updating your brief…" after the last topic. The answer card always shows the question the AI just asked.
+- **Usage (founder 2026-11-18, on phone and desktop).** No usage card or bar sits above the message box. A short line above the message box shows only when it matters: when 3 or fewer free replies are left today ("Only 2 free replies left today · no charge"), when none are left, or in paid mode (the credit left and "paid reply", in the gauge's warning colour at yellow and red). Otherwise the chat shows no usage text. The line carries a Reply limits link, and the Account menu always has Reply limits with today's free count. Reply limits opens a panel (full screen on a phone, beside the chat on desktop) with the bar, the values, the reset, the hold, and Buy credit when it applies. The usage values and metering rules above are unchanged; only where and when they show changes. MARKED: changes AT-004.46 and AT-004.72.
 - **Questions.** Order: Answer now, then the open questions with Answer, then later topics, then answered topics as one-line rows.
 - **Files.** The first AI message offers "Attach a sample rota (optional)", and a paperclip sits beside the message box. The sample-data advice sits above Choose a file.
 - **Review.** The brief comes first, each section with Edit. A line at the top gives the number of open questions and jumps to them. The open questions follow the brief, each with an amber "Still to decide" label, its importance, why it matters, its suggestion, Use the suggestion (secondary) and Answer in chat. Using a suggestion shows "Added to your brief" with Undo. Any change to an answer clears the acknowledgments.

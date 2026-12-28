@@ -18,7 +18,7 @@ const SPEC: WriteRouteSpec<VolunteerProfileArgs, AccountWriteRouteInput> = {
 
 function decide(body: Record<string, unknown>, callerType: AccountType = 'volunteer') {
   return writePipeline(SPEC, {
-    caller: { id: VOLUNTEER, githubHandle: 'octo', emailVerified: true },
+    caller: { id: VOLUNTEER, githubHandle: 'octo', githubUserId: null, emailVerified: true },
     standing: { kind: 'account', accountType: callerType, lifecycle: 'active', orgRole: null, orgExists: false, orgSeatAccountId: null, subject: null },
     body, target: null, subject: null, ip: null,
   });

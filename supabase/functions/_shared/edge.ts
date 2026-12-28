@@ -17,6 +17,7 @@ import {
   type WriteStanding,
 } from './write-routes.ts';
 
+import type { CoordinatorFunction } from './coordinator.ts';
 import type { FileRow } from './discovery-files.ts';
 import { requireEnv } from './env.ts';
 import { githubApp, githubConfig, type GithubApp } from './github/app.ts';
@@ -175,7 +176,6 @@ export function prdRelay(): PrdRelayDeps {
       PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
       GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
       GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-      PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
     },
   });
 }
@@ -251,7 +251,6 @@ export async function syncPrdFromGithub(
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   if (!configured.ok) return { ok: false, reason: configured.reason, status: 503 };
   const synced = await syncRepo(projectId, {
@@ -267,7 +266,6 @@ export async function publishPrdCloseTag(projectId: string): Promise<void> {
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   if (!configured.ok) {
     console.error(`prd close tag: ${configured.reason}`);
@@ -288,19 +286,18 @@ function githubStatsApp(): GithubApp | null {
     PRD_GITHUB_ORG: Deno.env.get('PRD_GITHUB_ORG'),
     GITHUB_APP_ID: Deno.env.get('GITHUB_APP_ID'),
     GITHUB_APP_PRIVATE_KEY: Deno.env.get('GITHUB_APP_PRIVATE_KEY'),
-    PRD_GITHUB_REPO_VISIBILITY: Deno.env.get('PRD_GITHUB_REPO_VISIBILITY'),
   });
   statsApp = configured.ok ? githubApp(configured.config) : null;
   return statsApp;
 }
 
-export async function readLinkedGithubStats(handle: string): Promise<PublicGithubStatsResult> {
+export async function readLinkedGithubStats(userId: string): Promise<PublicGithubStatsResult> {
   const apiBase = Deno.env.get('GITHUB_API_URL')?.trim();
-  if (apiBase) return readPublicGithubStats({ handle, fetch, token: null, apiBase });
+  if (apiBase) return readPublicGithubStats({ userId, fetch, token: null, apiBase });
   const app = githubStatsApp();
   const minted = app ? await app.installationToken(fetch) : null;
   const token = minted?.ok ? minted.token : null;
-  return readPublicGithubStats({ handle, fetch, token, apiBase: 'https://api.github.com' });
+  return readPublicGithubStats({ userId, fetch, token, apiBase: 'https://api.github.com' });
 }
 
 function settledRefusal(value: unknown): string | null {
@@ -335,6 +332,18 @@ export function discoveryFileWorker() {
       method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(row),
     }).then((response) => response.body?.cancel()),
     admits: (request: Request) => request.headers.get('authorization') === headers.authorization,
+  };
+}
+
+export function coordinatorWorker() {
+  const key = requireEnv('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
+  const authorization = `Bearer ${key}`;
+  return {
+    call: (name: CoordinatorFunction, args: Record<string, unknown>) => callDatabaseFunction(name, args),
+    kick: (projectId: string) => fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/coordinator-turn`, {
+      method: 'POST', headers: { apikey: key, authorization, 'content-type': 'application/json' }, body: JSON.stringify({ projectId }),
+    }).then((response) => response.body?.cancel()),
+    admits: (request: Request) => request.headers.get('authorization') === authorization,
   };
 }
 

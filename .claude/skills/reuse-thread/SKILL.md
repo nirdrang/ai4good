@@ -1,0 +1,69 @@
+---
+name: reuse-thread
+description: Start a new task in an old project thread that is still signed in to Codex and Gemini. Resets the checkout and the local database, then hands the task to a fresh agent that has none of the thread's earlier context. Use for /reuse-thread, "reuse this thread", or whenever a finished thread gets a new item.
+---
+
+# reuse-thread
+
+Reusing a signed-in thread is the default, so that no new Codex or Gemini sign-in is needed
+(founder 2026-12-28: "make this our default behavior to reuse old threads in order to reutlize
+their logins"). The new task runs in a new agent (founder 2026-12-28: "make sure the new task
+runs on a new agent inside the thread to not use old context").
+
+You are the thread's main session. You are the host: you reset the machine, start the lead, and
+do the few things the lead has no tool for. The fresh agent is the lead: it makes every decision
+about the task.
+
+## 1. Reset
+
+Run it from GitHub's main, because an old checkout may not have it. It takes about a minute, so
+give the command a 10 minute timeout.
+
+```bash
+cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/thread-reset.sh > /tmp/thread-reset.sh && bash /tmp/thread-reset.sh
+```
+
+- `STOP:` means the old task left something, or a step failed. Report the line and start nothing.
+  Do not clean up around it.
+- `stored` means that a sign-in file is there, not that it still works. Prove each one with a live
+  prompt: `codex exec "Reply OK"` and `agy -p "Reply OK"`.
+- `NOT signed in` or a failed prompt for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.
+- `CLEAN SLATE READY`: go on. The script deletes no branch and no worktree. Report the worktrees
+  and the free disk it lists. Only the founder decides what to delete.
+
+## 2. Start the lead
+
+Rename the thread and start a new checklist for the new task. Then start one agent: type
+`claude`, a name such as `lead-dev-19`, no `model`, no `isolation`. Its prompt holds only this:
+
+```text
+Read /home/user/ai4good/.claude/skills/reuse-thread/lead.md before anything else.
+Task: <the founder's messages about the new task, word for word, with their ids>
+Item: <board id and title, or "none">
+Thread: <thread id> · Checkout: /home/user/ai4good on branch <branch>
+First push: <"plain", or "needs --force-with-lease", from the reset report>
+Pull request: <the attribution lines and body rules this session was given>
+Project instructions: <the project's own instructions, word for word>
+```
+
+Add no summary of the thread's earlier work, no opinion about the task, and no advice.
+
+## 3. Serve the lead
+
+The lead ends its run with `REQUEST` lines when it needs you. Do every line, then resume it once
+with `SendMessage`. Give one status for each request, and one line that says what else changed on
+the machine, or "nothing else changed".
+
+| Request | What you do |
+|---|---|
+| `REQUEST lane id=.. agent=.. cwd=.. prompt=.. result=..` | Start that agent type. The first line of its prompt is `Read <poteto-mode folder>/worker.md before anything else.`, then the working folder, the prompt file and the result file. Start all lanes of one message together. Status: `done`, `failed` or `partial`, and the result path. |
+| `REQUEST card file=..` | Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
+| `REQUEST watch pr=..` | Call `subscribe_pr_activity`. Forward each event that needs work. |
+| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. |
+| `DONE ..` | Check the pull request or the result yourself, then post it. |
+
+- Never answer a question that is meant for the founder, and never answer from the old task.
+- Forward each new founder message about the task to the lead, word for word, with its id.
+- Do not edit the checkout or use the database while the lead has the task.
+- If the lead asks for a compact at a gate, or a resume fails, start a new lead with the prompt
+  from step 2 plus `Resume from: <the resume note>`.

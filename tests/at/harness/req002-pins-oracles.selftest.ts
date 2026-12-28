@@ -34,16 +34,16 @@ describe('scanExhaustedSentence refusals', () => {
   const SAMPLE_ORG = '00000000-0000-4000-8000-000000000002';
   const SAMPLE_REMAINING = remainingCredits(dailyGrantFor('unverified'), 0);
   const EXHAUSTED_FORMAT =
-    'discovery_allowance refuses: organisation % has no Discovery credits left today — fund project fuel to continue now, or wait for the next UTC day';
+    'discovery_allowance refuses: organisation % has no Discovery credits left today — add project credit to continue now, or wait for the next UTC day';
   const GET_VETTED_FORMAT =
-    'discovery_allowance refuses: organisation % has no Discovery credits left today — get vetted, fund project fuel to continue now, or wait for the next UTC day';
+    'discovery_allowance refuses: organisation % has no Discovery credits left today — get vetted, add project credit to continue now, or wait for the next UTC day';
   const EXCEEDS_FORMAT =
     'discovery_allowance refuses: organisation % still has % Discovery credits remaining today — this debit is larger than what remains';
   const MATCHING_EXHAUSTED_RENDERER =
     'export function dailyAllowanceExhaustedReason(organizationId: string): string {\n' +
     '  return (\n' +
     '    `discovery_allowance refuses: organisation ${organizationId} has no Discovery credits left today` +\n' +
-    '    ` — fund project fuel to continue now, or wait for the next UTC day`\n' +
+    '    ` — add project credit to continue now, or wait for the next UTC day`\n' +
     '  );\n' +
     '}\n';
   const MATCHING_EXCEEDS_RENDERER =

@@ -16,6 +16,7 @@ import {
 } from "../../harness/live-stack.ts";
 import { parsePrdSnapshot, type PrdSnapshot } from "../../../../src/lib/prd-stream.ts";
 import type { GithubRepo } from "../../../../supabase/functions/_shared/github/repo.ts";
+import { REPOSITORY_POLICY } from "../../../../supabase/functions/_shared/repository-policy.ts";
 import { parseSection, renderSection, sectionPath } from "../../../../supabase/functions/_shared/prd/file.ts";
 import {
   OPEN_STEPS,
@@ -416,7 +417,7 @@ async function proveOpenedRepository(seeded: Seed, snapshot: PrdSnapshot): Promi
   if (found.result !== "exists") {
     throw new Error(`the repository was ${found.result} on the second look`);
   }
-  expect(found.visibility).toBe(loaded.config.visibility);
+  expect(found.visibility).toBe(REPOSITORY_POLICY.visibility);
   expect(found.id).toBe(asNumber(row.repo_id));
   expect(found.url).toBe(row.repo_url);
   const protection = await loaded.client.protection(row.repo_name);

@@ -61,7 +61,8 @@
         "AT-032.04",
         "AT-032.12",
         "AT-032.08",
-        "AT-032.05"
+        "AT-032.05",
+        "AT-032.11"
       ],
       "red": {
         "AT-032.07": {
@@ -73,10 +74,6 @@
           "phase": "sut-missing"
         },
         "AT-032.10": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-032.11": {
           "kind": "pending",
           "phase": "sut-missing"
         },
