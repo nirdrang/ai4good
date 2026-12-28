@@ -20,6 +20,7 @@ export type IntakeScreenProps = {
   port: IntakePort;
   start?: StartView;
   onSignIn: () => void;
+  onOrgProfile: () => void;
   discoveryChat?: (projectId: ProjectId) => ReactNode;
 };
 
@@ -51,7 +52,13 @@ function applyFocus(root: HTMLElement, request: NonNullable<IntakeState["focus"]
   element.focus();
 }
 
-function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () => void }) {
+function Header({
+  state,
+  actions,
+  phone,
+  onSignIn,
+  onOrgProfile,
+}: ViewProps & { onSignIn: () => void; onOrgProfile: () => void }) {
   const { view, viewer, posting, listFrom } = state;
   const signedIn = viewer !== null;
   const toChat = view === "list" && listFrom === "discovery" && signedIn;
@@ -145,13 +152,20 @@ function Header({ state, actions, phone, onSignIn }: ViewProps & { onSignIn: () 
           disabled={posting}
           onOpenChange={actions.account}
           onSignOut={() => void actions.signOut()}
+          onOrgProfile={onOrgProfile}
         />
       ) : null}
     </header>
   );
 }
 
-export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: IntakeScreenProps) {
+export function IntakeScreen({
+  port,
+  start = "home",
+  onSignIn,
+  onOrgProfile,
+  discoveryChat,
+}: IntakeScreenProps) {
   const { state, actions } = useIntake(port, start);
   const phone = useIsMobile();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -190,7 +204,7 @@ export function IntakeScreen({ port, start = "home", onSignIn, discoveryChat }: 
       ref={rootRef}
       className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-background font-sans text-foreground"
     >
-      <Header {...props} onSignIn={onSignIn} />
+      <Header {...props} onSignIn={onSignIn} onOrgProfile={onOrgProfile} />
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto bg-muted/50">
         <main
           className={
