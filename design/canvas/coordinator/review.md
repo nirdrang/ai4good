@@ -60,7 +60,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 21 | In the pilot the credits page says that ai4good gives the credits. | Decision d117. | interrogate-codex finding 9. | Boards, AT-026.38. |
 | 22 | A decision does not tick its step; the step is done when the work is built. | The step turned green before anything was built. | round-14-claude-vol hint. | Boards. |
 | 23 | "Stop all" also holds threads that wait for an answer, and the chat card has one button to pause or resume the running threads. | An answer given during a full pause restarted spending. | round-15-codex-vol. | Boards, AT-026.32. |
-| 24 | The NGO can change a sent answer until the volunteer uses it, or keep the old one. | Gemini and Claude asked for it in rounds 13 to 15, and the chat gave no way to correct a mistake. | round-13-agy-ngo, round-15-claude-ngo. | Boards, AT-026.40. |
+| 24 | The NGO can change a sent answer until the volunteer uses it, or keep the old one. The old answer stands until the new one is sent; a cancelled change leaves nothing behind. | Gemini and Claude asked for it in rounds 13 to 15, and the chat gave no way to correct a mistake. | round-13-agy-ngo, round-15-claude-ngo, round-18-codex-ngo. | Boards, AT-026.40. |
 | 25 | A line removed from Memory has Undo until the volunteer leaves the page. | Claude and Codex, rounds 13 to 15. | round-15-codex-vol. | Boards, AT-026.37. |
 | 26 | From round 16 the personas are told that typed replies are samples: a reply that misses the question is a hint, and a reply that acts unasked or says something untrue is a defect. | A scripted reply cannot answer every sentence, so each round found new sentences. The coded screen uses a real model, and its answers are tested there under AT-026.42. | Rounds 5 to 15. | Persona prompts. |
 
@@ -103,8 +103,13 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 15 | 2, 8, – | 1, 2, – | Pause or resume running threads in one press; Change my answer; Undo in Memory |
 | 16 | 3, 1, – | 0, 0, – | Rules against messages also cover the acceptance note; restart line in the chat |
 | 17 | 1, 1, – | 0, 0, – | "Tell Maya" follows the rule; a "never merge" rule is saved |
+| 18 | –, 1, – | 4, –, – | A change to a sent answer counts only when it is sent; "show me" and "list" never add work to a board |
 GEMINIROUND
 
 ## Completion
 
 COMPLETION
+
+## PRD and contract changes
+
+Decision d121 (`loop/state/decisions.jsonl`), for design decisions 4, 5, 6, 10, 17 and 18. REQ-026 changes in `loop/out/pure-s5-req-021-026.md`, assembled into `.taskmaster/docs/prd-mvp.md` and `requirements/req-026.md`. Row 29 of `design/ui-ux-instructions.md` names the design. Acceptance tests AT-026.31 to AT-026.42 are new and pending in `tests/at/suites/req-026/`; AT-026.02 and AT-026.29 are amended. The manifest gains D7 Coordinator screens, and its screen wiring leaf lists the new ids. Two lines that existed only in the assembled PRD were copied back into their pure sections, so the assembly no longer reverts them.
