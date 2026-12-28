@@ -14,7 +14,7 @@ import { decideDiscoveryBrief, prepareDiscoveryBrief, renderDiscoveryBrief } fro
 import type { Caller } from '../../../supabase/functions/_shared/caller.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 import { testOpening } from './discovery-topic-plan.ts';
-import { NAME } from '../../../src/components/discovery/a11y.ts';
+import { NAME, TEXT } from '../../../src/components/discovery/a11y.ts';
 
 const NEED = 'We coordinate 45 volunteers across three community kitchens.';
 
@@ -76,8 +76,9 @@ it('keeps a topic not sure when the screen saves its not-sure answer as an edit'
   expect(evolveBrief(kept, { kind: 'edit', sectionId: 'priority', text: NAME.notSure }).kind).toBe('unchanged');
 });
 
-it('marks an answered dependent when its prerequisite suggestion is accepted', () => {
+it('marks an answered dependent when an accepted suggestion changes its prerequisite', () => {
   const version = testOpening(NEED);
+  version.document.topics.priority!.state = { kind: 'agreed', answer: 'Fewer unfilled shifts', source: { kind: 'chat', round: 1 }, answerMessageId: null };
   version.document.topics.measure!.state = {
     kind: 'agreed',
     answer: 'Two hours a week, down from four',
@@ -512,7 +513,8 @@ it('refuses a suggestion on a finished brief before it compares the base revisio
 });
 
 it('undoes a used suggestion by restoring the topics and questions of the revision before it', () => {
-  const ruled = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'rules', text: 'Weekly shift limit' });
+  const booked = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'booking', text: 'Coordinators book every shift by phone' });
+  const ruled = changedBrief(booked, { kind: 'edit', sectionId: 'rules', text: 'Weekly shift limit' });
   const used = changedBrief(ruled, { kind: 'accept-suggestion', topicId: 'booking' });
   expect(used.document.topics.rules!.needsReview).toBe(true);
   const undone = evolveBrief(used, { kind: 'undo-suggestion', topicId: 'booking', previous: ruled.document });
@@ -530,8 +532,60 @@ it('undoes a used suggestion by restoring the topics and questions of the revisi
   expect(evolveBrief(used, { kind: 'undo-suggestion', topicId: 'missing', previous: ruled.document })).toEqual(noSuggestion);
 });
 
+it('keeps the answers that depend on a topic settled when the topic is confirmed unchanged', () => {
+  const agreed = changedBrief(withKeyTopics(testOpening(NEED)), { kind: 'accept-suggestion', topicId: 'measure' });
+  const reviewing = structuredClone(agreed);
+  reviewing.document.topics.priority!.needsReview = true;
+  const state = reviewing.document.topics.priority!.state;
+  if (state.kind !== 'agreed') throw new Error('priority not agreed');
+  const edited = changedBrief(reviewing, { kind: 'edit', sectionId: 'priority', text: state.answer });
+  const accepted = changedBrief(reviewing, { kind: 'accept-suggestion', topicId: 'priority' });
+  for (const { document } of [edited, accepted]) {
+    expect(document.topics.priority!.needsReview).not.toBe(true);
+    expect(document.topics.measure).toEqual(agreed.document.topics.measure);
+    expect(document.questions.measure).toEqual(agreed.document.questions.measure);
+  }
+  const changed = changedBrief(reviewing, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
+  expect(changed.document.topics.measure).toMatchObject({ needsReview: true, reviewBecause: 'priority' });
+});
+
+it('keeps answers settled when the topic they depend on gets its first answer', () => {
+  const measured = changedBrief(testOpening(NEED), { kind: 'accept-suggestion', topicId: 'measure' });
+  const answered = changedBrief(measured, { kind: 'apply-answers', round: 1, userMessageId: 'm1',
+    answers: [{ questionId: 'priority', choice: 'Fewer unfilled shifts', text: 'Fewer unfilled shifts', certain: true }] });
+  const edited = changedBrief(measured, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
+  const accepted = changedBrief(measured, { kind: 'accept-suggestion', topicId: 'priority' });
+  for (const { document } of [answered, edited, accepted]) {
+    expect(document.topics.priority!.state.kind).toBe('agreed');
+    expect(document.topics.measure).toEqual(measured.document.topics.measure);
+  }
+});
+
+it('says the NGO kept an answer it confirmed unchanged', () => {
+  const reviewing = withKeyTopics(testOpening(NEED));
+  reviewing.document.topics.priority!.needsReview = true;
+  const state = reviewing.document.topics.priority!.state;
+  if (state.kind !== 'agreed') throw new Error('priority not agreed');
+  const kept = evolveBrief(reviewing, { kind: 'edit', sectionId: 'priority', text: state.answer });
+  expect(kept).toMatchObject({ kind: 'changed', personLine: { parts: [{ text: TEXT.keptAnswer('Main priority', state.answer) }] } });
+  const changed = evolveBrief(reviewing, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
+  expect(changed).toMatchObject({ kind: 'changed', personLine: { parts: [{ text: TEXT.changedAnswer('Main priority', 'Fewer unfilled shifts') }] } });
+});
+
+it('keeps the answers that depend on a topic settled when its not-sure note is confirmed unchanged', () => {
+  const kept = `${NAME.notSure} Ask the board.`;
+  const unsure = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'priority', text: kept });
+  const agreed = changedBrief(unsure, { kind: 'accept-suggestion', topicId: 'measure' });
+  const reviewing = structuredClone(agreed);
+  reviewing.document.topics.priority!.needsReview = true;
+  const confirmed = changedBrief(reviewing, { kind: 'edit', sectionId: 'priority', text: kept });
+  expect(confirmed.document.topics.priority!.needsReview).not.toBe(true);
+  expect(confirmed.document.topics.measure).toEqual(agreed.document.topics.measure);
+});
+
 it('refuses to undo a suggestion once a later change touched the brief', () => {
-  const used = changedBrief(testOpening(NEED), { kind: 'accept-suggestion', topicId: 'measure' });
+  const prioritised = changedBrief(testOpening(NEED), { kind: 'edit', sectionId: 'priority', text: 'Less coordination time' });
+  const used = changedBrief(prioritised, { kind: 'accept-suggestion', topicId: 'measure' });
   const edited = changedBrief(used, { kind: 'edit', sectionId: 'priority', text: 'Fewer unfilled shifts' });
   expect(edited.document.topics.measure!.needsReview).toBe(true);
   expect(evolveBrief(edited, { kind: 'undo-suggestion', topicId: 'measure', previous: used.document }))
