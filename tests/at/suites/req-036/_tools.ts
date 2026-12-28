@@ -174,7 +174,6 @@ function toolDeps(world: ToolsWorld, fetchImpl: GithubFetch = fetch): PrdToolDep
     PRD_GITHUB_ORG: world.config.org,
     GITHUB_APP_ID: world.config.appId,
     GITHUB_APP_PRIVATE_KEY: world.config.privateKey,
-    PRD_GITHUB_REPO_VISIBILITY: world.config.visibility,
   });
   if (!configured.ok) throw new Error(configured.reason);
   return { rpc: hintRpc(world.seeded.stack), github: githubRepo(configured.config, fetchImpl) };
@@ -517,7 +516,6 @@ async function commitInProcess(
     PRD_GITHUB_ORG: world.config.org,
     GITHUB_APP_ID: world.config.appId,
     GITHUB_APP_PRIVATE_KEY: world.config.privateKey,
-    PRD_GITHUB_REPO_VISIBILITY: world.config.visibility,
   });
   if (!configured.ok) throw new Error(configured.reason);
   return commitTurn(world.seeded.projectId, grantId, {

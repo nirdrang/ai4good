@@ -46,7 +46,7 @@ export type ProjectPageView = {
 
 export type ProjectPageSnapshot = {
   viewer: PageViewer;
-  person: { name: string; email: string; role: string } | null;
+  person: { name: string; email: string; role: string; account: PersonAccount } | null;
   asOf: string;
   page: ProjectPageView;
 };
@@ -115,6 +115,17 @@ function viewerOf(caller: ProjectPageFacts['caller']): PageViewer {
   return caller.accountType === 'volunteer' ? 'volunteer' : 'public';
 }
 
+export type PersonAccount =
+  | { kind: 'ngo'; organisation: string }
+  | { kind: 'volunteer' }
+  | { kind: 'other' };
+
+function accountOf(caller: NonNullable<ProjectPageFacts['caller']>): PersonAccount {
+  if (caller.accountType === 'volunteer') return { kind: 'volunteer' };
+  if (caller.accountType === 'ngo' && caller.adminOf !== null) return { kind: 'ngo', organisation: caller.adminOf };
+  return { kind: 'other' };
+}
+
 function personRole(caller: NonNullable<ProjectPageFacts['caller']>): string {
   if (caller.accountType === 'platform_admin') return 'ai4good team';
   if (caller.accountType === 'volunteer') return 'Volunteer developer';
@@ -145,7 +156,7 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
     viewer,
     person: facts.caller === null
       ? null
-      : { name: facts.caller.name, email: facts.caller.email, role: personRole(facts.caller) },
+      : { name: facts.caller.name, email: facts.caller.email, role: personRole(facts.caller), account: accountOf(facts.caller) },
     asOf: facts.asOf,
     page: {
       project: {

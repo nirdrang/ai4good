@@ -112,20 +112,6 @@ export function FuelNotice({
   );
 }
 
-export function AccountLimits({ left, onOpen }: { left: number; onOpen(): void }) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      data-testid="account-limits"
-      className="h-auto min-h-11 whitespace-normal"
-      onClick={onOpen}
-    >
-      {TEXT.accountLimits(left)}
-    </Button>
-  );
-}
-
 function LimitsBody({ usage }: { usage: DiscoveryUsage }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">

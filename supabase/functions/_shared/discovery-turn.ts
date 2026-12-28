@@ -1,5 +1,5 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
-import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
+import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, frozenFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type FrozenBrief, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
 import { askedQuestionIds, DATA_REPORT_REQUEST, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
@@ -135,7 +135,7 @@ export type DiscoveryConversationAnswer = {
   status: 200;
   body: {
     ok: true; conversation: DiscoveryConversationView; allowance: Allowance | null;
-    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null;
+    brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[]; published: BriefSnapshot | null; frozen: FrozenBrief | null;
   };
 } | typeof TENANT_NOT_FOUND | typeof TENANT_READ_FAILED;
 export async function conversationAnswer(
@@ -163,7 +163,8 @@ export async function conversationAnswer(
       ? briefVersionFrom(briefRead.value.published.revision, briefRead.value.published.document) : null;
     return { status: 200, body: { ok: true, conversation: { projectId, turns, elicitation, scopes, scope },
       allowance: allowance.ok ? renderDiscoveryAllowance(allowance.value) : null,
-      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published) } };
+      brief: view.brief, confirmation: view.confirmation, lines: view.lines, published: published === null ? null : snapshotOf(published),
+      frozen: frozenFromRead(briefRead.value) } };
   } catch {
     return TENANT_READ_FAILED;
   }

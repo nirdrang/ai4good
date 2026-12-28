@@ -243,6 +243,7 @@ export const BRIEF_REASONS = {
   noSuggestion: 'This topic has no suggestion to accept.',
   noUndo: 'There is no used suggestion to undo.',
   notConfirmed: 'Finish the planning chat before you publish the brief.',
+  frozen: 'The planning chat is closed. Your volunteer started the detailed plan from your confirmed brief.',
   notVetted: 'ai4good vets your organisation before you can publish the brief.',
 } as const;
 
@@ -1043,6 +1044,13 @@ function confirmationFrom(value: unknown): Confirmation | null {
   const gaps = value.accepted_gaps ?? value.acceptedGaps;
   if (revision === null || approver === null || at === null || !Array.isArray(gaps)) return null;
   return { revision, approver, at, acceptedGaps: gaps as AcceptedGap[] };
+}
+
+export type FrozenBrief = { laterChanges: boolean; planReady: boolean };
+
+export function frozenFromRead(value: unknown): FrozenBrief | null {
+  if (!isRecord(value) || !isRecord(value.frozen)) return null;
+  return { laterChanges: value.frozen.later_changes === true, planReady: value.frozen.plan_ready === true };
 }
 
 export function briefViewFromRead(value: unknown): { brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[] } {

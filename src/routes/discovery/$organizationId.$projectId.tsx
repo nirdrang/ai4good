@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DiscoveryReview, DiscoveryScreen } from "@/components/discovery";
+import { backSettled } from "@/components/discovery/use-back-closes";
 import { discoveryPort } from "@/lib/discovery-port";
 import { getSupabase } from "@/lib/supabase";
 
@@ -36,23 +37,23 @@ function DiscoveryPage() {
   }, []);
 
   useEffect(() => {
-    if (session === "signed-out")
-      void navigate({
-        to: "/sign-in",
-        search: { return: location.pathname + location.hash },
-        replace: true,
-      });
+    if (session !== "signed-out") return;
+    const here = location.pathname + location.hash;
+    void backSettled().then(() =>
+      navigate({ to: "/sign-in", search: { return: here }, replace: true }),
+    );
   }, [session, navigate]);
 
   if (session !== "signed-in") return null;
-  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut(); } };
+  const account = { ...person, onSignOut: () => { void getSupabase().auth.signOut(); }, onOrgProfile: () => void navigate({ to: "/home", search: { view: "profile" } }) };
+  const openPlan = () => { void navigate({ to: "/prd/$organizationId/$projectId", params: { organizationId, projectId } }); };
   return (
     <main className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-background p-3 text-foreground md:p-4">
       <div hidden={review} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <DiscoveryScreen port={port} account={account} active={!review} returnFocus={returnFocus} draftKey={`discovery-draft:${projectId}`} onOpenReview={() => { location.hash = "review"; }} />
+        <DiscoveryScreen port={port} account={account} active={!review} returnFocus={returnFocus} draftKey={`discovery-draft:${projectId}`} onOpenPlan={openPlan} onOpenReview={() => { location.hash = "review"; }} />
       </div>
       {review ? (
-        <DiscoveryReview port={port} account={account} draftKey={`discovery-review-draft:${projectId}`} onBackToChat={(questionId) => {
+        <DiscoveryReview port={port} account={account} onOpenPlan={openPlan} draftKey={`discovery-review-draft:${projectId}`} onBackToChat={(questionId) => {
           setReturnFocus(questionId === null ? null : { questionId, nonce: ++nonce.current });
           location.hash = "";
         }} />
