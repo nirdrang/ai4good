@@ -1,7 +1,7 @@
 # NGO credit in Settings: review record
 
 Requirement: REQ-006 as amended by d117 (pilot credit). Screen: the credit section of the NGO's Settings page and the credit page of one project, on a phone (390 by 844) and on desktop (1280 by 900).
-Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY
+Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798493888-7bc6`
 Options page: https://claude.ai/artifact/2iCFaK1dtjQKLSJkmZYBnE
 
 Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated credit. Volunteer scheduling holds $5.00, Weekly meal counts report holds $0.00, and Food donation log is a draft.
@@ -168,3 +168,9 @@ Both finished every task and ended with ALL WORKS.
 | Show a total; remind the user to finish the second move; link to the draft; what $5 buys; past moves | Claude, Codex | Declined, as in earlier rounds; the list of past moves is under Not done here |
 
 After round 6 the board's code lost what was left of options B and C. The scripted run over every board gave the same results before and after.
+
+## Completion
+
+The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the three rules above. Buying credit is a later piece of work.
+
+Decisions that changed the requirement text (d122, REQ-006 "Pilot credit in Settings"): the account page for credit is Settings; a credit page for each posted project; Add and Move back with no minimum amount and no second confirmation; held credit is named; a draft cannot take credit.
