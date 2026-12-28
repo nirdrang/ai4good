@@ -574,7 +574,7 @@ The evidence set includes acceptance results, relevant unit and integration test
 
 A new commit invalidates evidence that depended on the previous revision. The controller rechecks the current pull-request head before accepting review readiness or a merge authorization.
 
-The current project rule requires both green CI on the exact head and explicit founder authorization to merge. The lead does not steer the board. The product integration must encode any future delegated merge authority explicitly. A build-start action does not grant merge authority. See [project instructions](../../AGENTS.md) and [current CI configuration](../../.github/workflows/ci.yml).
+The current project rule lets the lead merge without asking the founder when CI is green on the exact head, reviews are finished with every finding settled, and no question or usability hint to the founder is open. The lead does not steer the board. The product integration must encode any future delegated merge authority explicitly. A build-start action does not grant merge authority. See [project instructions](../../AGENTS.md) and [current CI configuration](../../.github/workflows/ci.yml).
 
 The release sequence has separate results:
 

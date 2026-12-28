@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 /home/user/ai4good/tests/at
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  15:40:58
+   Duration  45.44s (transform 667ms, setup 0ms, import 625ms, tests 44.64s, environment 0ms)
+
