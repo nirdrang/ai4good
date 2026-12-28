@@ -6,15 +6,21 @@ export const FILE_LINK_LIFETIME_SECONDS = 15 * 60;
 export const FILE_MEDIA_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 
 export type FileDigest = { facts: FileFact[]; questions: string[] };
+export type AboutFile = { fileId: string; fileName: string };
 export type FileRow = {
   id: string; project_id: string; name: string; media_type: string; size_bytes: number;
   content_hash: string; status: 'reading' | 'read' | 'failed'; heartbeat: string;
   facts_count: number; total_parts: number; completed_parts: number; failure_reason: string | null;
   created_by: string; created_at: string; removed_at: string | null; digest: FileDigest | null;
+  read_at: string | null; read_facts: FileFact[] | null;
 };
 
 export function fileLimitReached(funded: boolean, files: readonly { removedAt?: string | null }[]): boolean {
   return !funded && files.filter((file) => !file.removedAt).length >= 3;
+}
+
+export function fileSectionIds(topicIds: readonly string[]): string[] {
+  return ['usersToday', 'successMeasure', ...topicIds];
 }
 
 export function parseFileDigest(value: unknown, sectionIds: readonly string[]): FileDigest | null {
@@ -39,12 +45,13 @@ export function screenFile(row: FileRow) {
   };
 }
 
-export function fileReport(row: FileRow): string {
-  const facts = row.digest?.facts ?? [];
-  if (facts.length === 0) return `I finished reading ${row.name} and found no facts relevant to this need.`;
-  const first = facts[0]!.text.replace(/[\r\n]+/g, ' ').replace(/[\s.;:]+$/, '');
-  const more = facts.length - 1;
-  return `I finished reading ${row.name}: ${first}${more > 0 ? ` (${more} more ${more === 1 ? 'fact' : 'facts'} in Your files)` : ''}.`;
+export function fileCorrection(file: AboutFile, before: readonly FileFact[], after: readonly FileFact[]) {
+  const old = new Set(before.map((fact) => fact.text));
+  const next = new Set(after.map((fact) => fact.text));
+  const changed = [...next].filter((text) => !old.has(text));
+  const removed = [...old].filter((text) => !next.has(text));
+  if (changed.length === 0 && removed.length === 0) return null;
+  return { ...file, changed, removed, kept: next.size - changed.length };
 }
 
 export function fileDigestContext(files: readonly FileRow[]) {

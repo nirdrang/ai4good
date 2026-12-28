@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
-import { parseReplyInput, parseTopicPlan, planReplyTurn, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
+import { parseReplyInput, parseTopicPlan, planReplyTurn, replyCharge, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
 import type { TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
 
 const TOPICS = ['priority', 'booking', 'measure', 'owner', 'info', 'rules'];
@@ -178,4 +178,19 @@ it('gives the screen the fuel used today, which is none while the server spends 
   };
   expect(screenUsage(payload)?.spentTodayMicros).toBe(0);
   expect(screenUsage({ ...payload, spent_today_micros: 250_000 })?.spentTodayMicros).toBe(250_000);
+});
+
+it('requires the complete fact list on a reply about a file and refuses it on any other reply', () => {
+  const plain = { text: 'Corrected.', questions: [], agreed: [], openQuestions: [] };
+  const about = { ...plain, fileFacts: [{ sectionId: 'usersToday', text: ' 50 volunteers ' }, { sectionId: 'booking', text: 'By phone' }] };
+  expect(replyTool(TOPICS, true).input_schema.required).toContain('fileFacts');
+  expect(replyTool(TOPICS).input_schema.properties).not.toHaveProperty('fileFacts');
+  expect(parseReplyInput(about, TOPICS, true)?.fileFacts).toEqual([{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'booking', text: 'By phone' }]);
+  expect(parseReplyInput(plain, TOPICS, true)).toBeNull();
+  expect(parseReplyInput(about, TOPICS)).toBeNull();
+  expect(parseReplyInput({ ...about, fileFacts: [{ sectionId: 'need', text: 'A rota' }] }, TOPICS, true)).toBeNull();
+});
+
+it('charges nothing for the opening and for a kept-open reply', () => {
+  expect(['opening', 'kept-open', 'free', 'fuel'].map((billing) => replyCharge(billing).kind)).toEqual(['none', 'none', 'free', 'paid']);
 });

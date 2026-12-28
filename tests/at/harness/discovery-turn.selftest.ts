@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
-import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
+import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
-import { NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
+import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
+import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
 const projectId = '11111111-1111-4111-8111-111111111111';
@@ -75,4 +77,103 @@ it('prepares a forced reply without a provider call and skips an empty assistant
 
 it('has no token prices in reserve settings', () => {
   expect(Object.keys(reserveSettings()).sort()).toEqual(['effort', 'max_output_tokens', 'message_max_chars', 'model', 'turn_deadline_seconds']);
+});
+
+const fileId = '33333333-3333-4333-8333-333333333333';
+const rota = { id: fileId, name: 'rota.pdf', status: 'read', removed_at: null, read_at: '2026-01-01T10:00:00.5+00:00',
+  read_facts: [{ sectionId: 'usersToday', text: '45 volunteers' }],
+  digest: { facts: [{ sectionId: 'usersToday', text: '45 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }], questions: ['Which days?'] } } as FileRow;
+const aboutFile = { fileId, fileName: 'rota.pdf' };
+const settledTurn = (seq: number, openedAt: string, more: Partial<DiscoveryTurnSqlRow> = {}) => ({
+  id: `turn-${seq}`, project_id: projectId, seq, status: 'settled', billing: 'free', utc_day: '2026-01-01', opened_at: openedAt,
+  user_message_id: `user-${seq}`, user_message: `Message ${seq}`, assistant_message: `Reply ${seq}`,
+  assistant_ui: { id: `reply-${seq}`, role: 'assistant', parts: [] }, base_revision: seq, request_settings: { model: 'm', max_tokens: 1, effort: 'low' }, ...more,
+}) as DiscoveryTurnSqlRow;
+
+it('places each file message between the turns around the end of its read', () => {
+  const ids = (files: FileRow[]) => discoveryTranscript({ intake: 'Our need', lines: [], files, turns: [
+    settledTurn(1, '2026-01-01T09:00:00+00:00'), settledTurn(2, '2026-01-01T11:00:00+00:00'),
+  ].map(turnViewFromSql) }).map((message) => (message as { id: string }).id);
+  const at = (id: string, read_at: string | null) => ({ ...rota, id, read_at });
+  expect(ids([rota])).toEqual(['intake', 'user-1', 'reply-1', `file-report:${fileId}`, 'user-2', 'reply-2']);
+  expect(ids([at('late', '2026-01-01T12:00:00+00:00')])).toEqual(['intake', 'user-1', 'reply-1', 'user-2', 'reply-2', 'file-report:late']);
+  expect(ids([at('second', '2026-01-01T10:30:00+00:00'), at('first', '2026-01-01T10:00:00+00:00')]))
+    .toEqual(['intake', 'user-1', 'reply-1', 'file-report:first', 'file-report:second', 'user-2', 'reply-2']);
+  expect(ids([at('old', null)])).toEqual(['intake', 'user-1', 'reply-1', 'user-2', 'reply-2']);
+});
+
+it('shows what the read first reported and the file a message was about', () => {
+  const about = settledTurn(1, '2026-01-01T11:00:00+00:00', { request_settings: { model: 'm', max_tokens: 1, effort: 'low', about_file: aboutFile } });
+  expect(discoveryTranscript({ intake: null, lines: [], files: [rota], turns: [turnViewFromSql(about)] })).toMatchObject([
+    { role: 'assistant', parts: [{ type: 'data-file-report', data: { ...aboutFile, facts: ['45 volunteers'] } }] },
+    { id: 'user-1', role: 'user', parts: [{ type: 'data-about-file', data: aboutFile }, { type: 'text', text: 'Message 1' }] },
+    { id: 'reply-1' },
+  ]);
+});
+
+const aboutBody = { ...body, message: 'We are 50 now.', aboutFileId: fileId };
+
+it('takes a reply about a file only with a file id, a message and no answers', () => {
+  expect(decision(aboutBody)).toMatchObject({ ok: true, args: { p_message: 'We are 50 now.', p_settings: { about_file_id: fileId } } });
+  const answers = [{ questionId: 'priority', choice: 'own', text: 'Track deadlines', certain: true }];
+  for (const wrong of [{ aboutFileId: 'rota' }, { aboutFileId: null }, { message: '', answers }, { answers }, { mode: 'opening' }]) {
+    expect(decision({ ...aboutBody, ...wrong })).toMatchObject({ ok: false, kind: 'invalid-request' });
+  }
+});
+
+function aboutReads(files: FileRow[], turns: DiscoveryTurnSqlRow[] = []): CallerReads {
+  const read = evolveBrief(testOpening('Need'), { kind: 'apply-file-facts', ...aboutFile, facts: rota.digest!.facts });
+  if (read.kind !== 'changed') throw new Error('the file facts did not reach the brief');
+  const asked = evolveBrief(read.brief, { kind: 'ask-topic', topicId: 'info', round: 1 });
+  if (asked.kind !== 'changed') throw new Error('the topic was not asked');
+  return { ...reads, discoveryFilesOf: async () => ({ ok: true, rows: files }), discoveryTurnsOf: async () => ({ ok: true, rows: turns }),
+    discoveryBriefOf: async () => ({ ok: true, value: asked.brief }) };
+}
+function aboutArgs(): DiscoveryReserveArgs {
+  const result = decision(aboutBody);
+  if (!result.ok) throw new Error(result.reason);
+  return result.args;
+}
+const noProvider = async () => { throw new Error('preparation must not call the provider'); };
+
+it('refuses a file that is not in the project, but still replays a stored reply about it', async () => {
+  const prepare = discoveryPrepare({ model: 'm', create: noProvider, stream: noProvider }, []);
+  for (const files of [[], [{ ...rota, status: 'reading' as const }], [{ ...rota, removed_at: '2026-01-02' }]]) {
+    expect(await prepare(caller, aboutArgs(), aboutReads(files))).toMatchObject({ ok: false, kind: 'no-such-file', status: 409, reason: 'The file is not in this project.' });
+  }
+  const parts = [{ type: 'text', text: 'Corrected.' }, { type: 'data-file-corrected', data: { ...aboutFile, changed: ['50 volunteers'], removed: [], kept: 1 } }];
+  const stored = settledTurn(1, '2026-01-01T09:00:00+00:00', { user_message_id: 'message-1', assistant_ui: { id: 'reply-1', role: 'assistant', parts } });
+  const prepared = await prepare(caller, aboutArgs(), aboutReads([], [stored]));
+  if (!prepared.ok) throw new Error(prepared.reason);
+  expect(replyStreamHead({ turn: stored, need: {}, context: [], replay: 'stored' }, prepared.args)?.replay).toEqual({ text: 'Corrected.', parts: [parts[1]] });
+});
+
+it('sends the corrected digest to settle and reports the change, also after a separate data report', async () => {
+  const seen: Parameters<MessagesPort['create']>[0][] = [];
+  const answer = (name: string, input: unknown) => ({ ok: true as const, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name, input } });
+  const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => {
+    seen.push(request);
+    return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal data.' })
+      : answer('reply', { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
+        fileFacts: [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }] });
+  } };
+  const earlier = settledTurn(1, '2026-01-01T09:00:00+00:00', { request_settings: { model: 'm', max_tokens: 1, effort: 'low', about_file: aboutFile } });
+  const source = aboutReads([rota], [earlier]);
+  const prepared = await discoveryPrepare(port, [])(caller, aboutArgs(), source);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const brief = await source.discoveryBriefOf(projectId);
+  const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
+  const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} },
+    need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value, usage }, prepared.args);
+  expect(acted.failure).toBeNull();
+  expect(seen.map((request) => request.toolChoice?.name)).toEqual(['reply', 'data_report']);
+  expect(seen[0]!.messages[0]!.content).toBe('About the file "rota.pdf": Message 1');
+  expect(seen[0]!.messages.at(-1)!.content).toBe('About the file "rota.pdf": We are 50 now.');
+  expect(acted.args?.p_elicitation).toMatchObject({
+    fileDigest: { fileId, digest: { facts: [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }], questions: ['Which days?'] } },
+    document: { usersToday: { text: '50 volunteers' }, dataTier: { tier: 0 } },
+  });
+  const corrected = { type: 'data-file-corrected', data: { ...aboutFile, changed: ['50 volunteers'], removed: ['45 volunteers'], kept: 1 } };
+  expect(acted.tail).toContainEqual(corrected);
+  expect((acted.args?.p_elicitation?.ui as { parts: unknown[] }).parts).toContainEqual(corrected);
 });

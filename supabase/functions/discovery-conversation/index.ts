@@ -1,5 +1,5 @@
 import { screenUsage } from '../_shared/discovery-reply.ts';
-import { conversationAnswer } from '../_shared/discovery-turn.ts';
+import { conversationAnswer, discoveryTranscript } from '../_shared/discovery-turn.ts';
 import { uuidField } from '../_shared/write-routes.ts';
 import { callerReads, discoveryFileWorker, edgeHandler, json, readJsonBody, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
 import { screenFile } from '../_shared/discovery-files.ts';
@@ -40,16 +40,7 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   if (need.status !== 200) return json(need.body, need.status);
   const filesView = files.rows.map(screenFile);
   const intake = need.body.need.description?.trim();
-  const transcript: unknown[] = intake ? [{ id: 'intake', role: 'user', parts: [{ type: 'text', text: `From your request\n\n${intake}` }] }] : [];
-  const lines = [...answer.body.lines];
-  for (const turn of answer.body.conversation.turns) {
-    while (lines.length > 0 && Number(lines[0].id.replace('you-', '')) <= turn.baseRevision) transcript.push(lines.shift());
-    if (turn.status !== 'settled') continue;
-    if (turn.billing !== 'opening') transcript.push({ id: turn.userMessageId, role: 'user', parts: [{ type: 'text', text: turn.userMessage }] });
-    if (turn.assistantUI !== null) transcript.push(turn.assistantUI);
-    else if (turn.assistantMessage) transcript.push({ id: `${turn.id}:assistant`, role: 'assistant', parts: [{ type: 'text', text: turn.assistantMessage }] });
-  }
-  transcript.push(...lines);
+  const transcript = discoveryTranscript({ intake, turns: answer.body.conversation.turns, lines: answer.body.lines, files: files.rows });
   return json({ ...answer.body, ...(usage === null ? {} : { usage }), files: filesView,
     state: { project: { title: source.name, organizationName: organization.rows[0].name, funded: source.funded_at != null },
       transcript, brief: answer.body.brief, files: filesView, usage, confirmation: answer.body.confirmation, frozen: answer.body.frozen,

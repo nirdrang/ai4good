@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { briefVersionFrom, evolveBrief, type BriefVersion } from './discovery-brief.ts';
-import { parseFileDigest, type FileDigest, type FileRow } from './discovery-files.ts';
+import { fileSectionIds, parseFileDigest, type FileDigest, type FileRow } from './discovery-files.ts';
 import { fileReadModelPort } from './discovery-model.ts';
 import { discoveryFileWorker } from './edge.ts';
 import { isRecord } from './write-routes.ts';
@@ -30,7 +30,7 @@ export async function readDiscoveryFile(row: FileRow): Promise<void> {
     if (!image && !pdf) throw new Error('This file type cannot be read. Add a PDF or a picture (PNG, JPEG, GIF or WebP).');
     if (await fileReadCommit(row.id, 'parts', { total: 1 }) === null) return;
     const port = fileReadModelPort();
-    const sectionIds = ['usersToday', 'successMeasure', ...(brief?.document.topicOrder ?? [])];
+    const sectionIds = fileSectionIds(brief?.document.topicOrder ?? []);
     const saved = Array.isArray(claimed.parts) ? claimed.parts.find((part) => isRecord(part) && part.part_index === 0) : undefined;
     let digest: FileDigest | null = isRecord(saved) ? saved.digest as FileDigest : null;
     for (let attempt = 0; attempt < FILE_READ_ATTEMPTS && digest === null; attempt++) {
