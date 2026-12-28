@@ -64,6 +64,10 @@ for _ in $(seq 1 30); do docker info > /dev/null 2>&1 && break; sleep 2; done
 docker info > /dev/null 2>&1 || stop "docker did not start; look at /tmp/dockerd.log"
 
 echo "reset: rebuilding the database"
+old_server='supabase functions serve'
+pkill -f "$old_server"
+for _ in $(seq 1 20); do pgrep -f "$old_server" > /dev/null || break; sleep 1; done
+! pgrep -f "$old_server" > /dev/null || stop "an old functions server is still running and would remove the new one: $(pgrep -f "$old_server" | tr '\n' ' ')"
 bunx supabase stop --no-backup || stop "the old database did not stop; see the message above"
 
 env_file=supabase/functions/.env

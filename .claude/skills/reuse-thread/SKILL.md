@@ -25,7 +25,9 @@ cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/th
 
 - `STOP:` means the old task left something, or a step failed. Report the line and start nothing.
   Do not clean up around it.
-- `NOT signed in` for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.
+- `stored` means that a sign-in file is there, not that it still works. Prove each one with a live
+  prompt: `codex exec "Reply OK"` and `agy -p "Reply OK"`.
+- `NOT signed in` or a failed prompt for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.
 - `CLEAN SLATE READY`: go on. The script deletes no branch and no worktree. Report the worktrees
   and the free disk it lists. Only the founder decides what to delete.
 

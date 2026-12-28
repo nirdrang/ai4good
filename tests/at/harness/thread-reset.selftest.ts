@@ -15,6 +15,8 @@ const STUBS = {
   bunx: "exit 0",
   docker: '[ "$1" != exec ] || echo 20260101000000',
   curl: "printf 400",
+  pkill: "exit 1",
+  pgrep: "exit 1",
   codex: '[ ! -f "$STUBS/signed-out" ]',
   agy: "exit 0",
 };
