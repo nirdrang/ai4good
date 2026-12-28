@@ -15,7 +15,7 @@ control (the route stores it in the history entry as `projectPageBack`):
 - Answer now, Answer the questions, Open the requirements workspace, Read the requirements:
   `/prd/<org>/<project>`.
 - Your projects (NGO admin): `/home`.
-- Public projects, for the NGO admin and a signed-out visitor: `/projects/<org>?view=list`.
+- Public projects, for every viewer: `/projects/<org>?view=list`.
 - Read the full brief, for the NGO admin outside the public preview:
   `/discovery/<org>/<project>#review`.
 - Sign in: the Sign in dialog's first button goes to `/sign-in?return=<this path>`, which comes
@@ -24,10 +24,8 @@ control (the route stores it in the history entry as `projectPageBack`):
   character, or is `/sign-in` itself is dropped, and the sign-in ends on `/home`.
 
 These still open the screen's placeholder dialog, because no screen exists for them yet: UI
-Design, Your work (the volunteer home), the brief for anyone but the NGO admin (and for the NGO
-admin in the public preview), and Public projects for any other signed-in person, because the
-organisation's list answers 404 to a non-member and no public list exists outside an
-organisation. A file's Open
+Design, Your work (the volunteer home), and the brief for anyone but the NGO admin (and for the
+NGO admin in the public preview). A file's Open
 opens a dialog whose `file-download` button asks `project-file` for a short-lived signed link
 with the caller's session and follows it.
 

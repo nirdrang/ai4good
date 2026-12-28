@@ -140,7 +140,7 @@ async function volunteer(world: World, tag: string): Promise<string> {
   const { w, sut } = world;
   const email = w.email(tag);
   const session = await confirmedSession(sut, email);
-  await sut.linkGithubIdentity(session, 'riverside-octocat');
+  await sut.linkGithubIdentity(session, `list-${session.accountId.slice(0, 8)}`);
   const completion = await sut.completeSignup(
     session, { accountType: 'volunteer', acknowledgmentTextVersion: 'tos-2026-01+promise-2026-01', ...SIGNER }, '203.0.113.7',
   );
@@ -171,7 +171,7 @@ atTest(
     const host = await ngo(world, 'list-host', 'finished');
     const other = await ngo(world, 'list-other', 'finished');
     const volunteerEmail = await volunteer(world, 'list-volunteer');
-    const card = 'Donation pickup calendar';
+    const card = `Donation pickup calendar ${crypto.randomUUID().slice(0, 8)}`;
     await postCard(other.organizationId, card);
     const list = `/projects/${host.organizationId}`;
 
