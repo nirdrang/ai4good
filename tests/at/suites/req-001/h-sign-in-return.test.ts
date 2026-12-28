@@ -21,17 +21,21 @@ const driver = useScreenDriver({
 type World = Awaited<ReturnType<AtContext['open']>>;
 type Ngo = { email: string; organizationId: string };
 
-async function ngo(world: World, tag: string, profile: 'finished' | 'unfinished'): Promise<Ngo> {
-  const { w, sut } = world;
-  const email = w.email(tag);
+async function confirmedSession(sut: World['sut'], email: string) {
   await sut.registerWithEmailPassword(email, PASSWORD);
   const link = await sut.emailedVerificationLink(email);
   if (link === null) throw new Error(`no confirmation email for ${email}`);
   if (!(await sut.useVerificationLink(link)).ok) throw new Error(`confirming ${email} was refused`);
   const signedIn = await sut.signInWithEmailPassword(email, PASSWORD);
   if (!signedIn.ok) throw new Error(`signing ${email} in was refused`);
+  return signedIn.session;
+}
+
+async function ngo(world: World, tag: string, profile: 'finished' | 'unfinished'): Promise<Ngo> {
+  const { w, sut } = world;
+  const email = w.email(tag);
   const completion = await sut.completeSignup(
-    signedIn.session,
+    await confirmedSession(sut, email),
     { accountType: 'ngo', organizationName: 'Harbor Community Kitchen', acknowledgmentTextVersion: 'tos-2026-01+promise-2026-01', ...SIGNER },
     '203.0.113.7',
   );
@@ -127,6 +131,81 @@ atTest(
         expect(landed.origin, 'sign-in stays on this site').not.toContain('evil.example');
         expect(landed.searchParams.get('return')).toBeNull();
         await eventually('home shows', () => page.count([{ testId: 'home-heading' }]), (count) => count > 0, 15_000);
+      });
+    }
+  },
+);
+
+async function volunteer(world: World, tag: string): Promise<string> {
+  const { w, sut } = world;
+  const email = w.email(tag);
+  const session = await confirmedSession(sut, email);
+  await sut.linkGithubIdentity(session, `list-${session.accountId.slice(0, 8)}`);
+  const completion = await sut.completeSignup(
+    session, { accountType: 'volunteer', acknowledgmentTextVersion: 'tos-2026-01+promise-2026-01', ...SIGNER }, '203.0.113.7',
+  );
+  if (!completion.ok) throw new Error(`the volunteer sign-up for ${email} did not complete`);
+  return email;
+}
+
+async function postCard(organizationId: string, title: string): Promise<void> {
+  const sql = sqlClient(stack!);
+  try {
+    const [project] = await sql`insert into public.projects (org_id, name) values (${organizationId}::uuid, ${title}) returning id` as { id: string }[];
+    await sql`insert into public.need_intakes (project_id, org_id, description, urgency, stage, submitted_at)
+      values (${project!.id}::uuid, ${organizationId}::uuid, 'Drivers miss pickups.', 'soon', 'discovery_in_progress', now())`;
+  } finally {
+    await sql.close();
+  }
+}
+
+atTest(
+  'AT-001.51',
+  'the public list opens for a signed-in volunteer and for the admin of another organisation, with their own header',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'the public list for a non-member needs the real routes on the stack');
+    }
+    const world = await ctx.open();
+    const host = await ngo(world, 'list-host', 'finished');
+    const other = await ngo(world, 'list-other', 'finished');
+    const volunteerEmail = await volunteer(world, 'list-volunteer');
+    const card = `Donation pickup calendar ${crypto.randomUUID().slice(0, 8)}`;
+    await postCard(other.organizationId, card);
+    const list = `/projects/${host.organizationId}`;
+
+    const listShows = async (page: ScreenPage, who: string) => {
+      await eventually(`${who} sees the list`, () => page.count([{ role: 'heading', name: 'Projects looking for help' }]), (count) => count === 1, 15_000);
+      await eventually(`${who} sees the card`, () => page.count([{ role: 'heading', name: card }]), (count) => count === 1, 15_000);
+      expect(await page.count([{ testId: 'header-sign-in' }]), `${who} is not asked to sign in`).toBe(0);
+    };
+
+    for (const viewer of [
+      { who: 'the volunteer', email: volunteerEmail, header: 'Volunteer', back: 'Your work', home: '/volunteer', mine: 0, signOut: 'account-sign-out' },
+      { who: 'the other admin', email: other.email, header: 'Harbor Community Kitchen', back: 'Projects', home: '/home', mine: 1, signOut: 'sign-out' },
+    ]) {
+      await opened((base) => `${base}${list}`, async (page) => {
+        await page.click([{ testId: 'header-sign-in' }]);
+        await signIn(page, viewer.email);
+        await at(page, 'sign-in returns to the public list', (url) => url.pathname === list);
+        await listShows(page, viewer.who);
+        expect(await page.text([{ role: 'banner' }])).toContain(viewer.header);
+        expect(await page.count([{ text: 'Your project', exact: true }])).toBe(viewer.mine);
+
+        expect((await page.text([{ testId: 'intake-back' }])).trim()).toBe(viewer.back);
+        await page.click([{ testId: 'intake-back' }]);
+        const home = await at(page, `${viewer.who} goes to their own page`, (url) => url.pathname === viewer.home);
+
+        await page.go(-1);
+        await at(page, 'browser Back returns to the list', (url) => url.origin === home.origin && url.pathname === list);
+        await listShows(page, viewer.who);
+
+        await page.click([{ testId: 'account-button' }]);
+        await page.click([{ testId: viewer.signOut }]);
+        await eventually('signing out leaves the list open with Sign in', () => page.visible([{ testId: 'header-sign-in' }]), (visible) => visible, 15_000);
+        await eventually('focus moves to the list heading', () => page.focused([{ role: 'heading', name: 'Projects looking for help' }]), (focused) => focused);
+        expect(await page.count([{ role: 'heading', name: card }])).toBe(1);
       });
     }
   },
