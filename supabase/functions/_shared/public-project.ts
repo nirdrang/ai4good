@@ -1,3 +1,4 @@
+import { REPOSITORY_POLICY, type RepositoryPolicy } from './repository-policy.ts';
 import { COMPLEXITY_TIERS, type ComplexityTier } from './scope.ts';
 import type { ReadResult } from './tenant-reads.ts';
 
@@ -14,6 +15,7 @@ export type PublicProjectView = {
   status: PublicProjectStatus;
   volunteer: PublicProjectVolunteer | null;
   repository: PublicProjectRepository;
+  repositoryPolicy: RepositoryPolicy;
   complexityTier: ComplexityTier | null;
   causes: string[];
 };
@@ -71,6 +73,7 @@ export function publicProjectView(source: PublicProjectSource): PublicProjectVie
     status: publicProjectStatus(source),
     volunteer: publicVolunteer(source),
     repository: publicRepository(source.repo_url),
+    repositoryPolicy: REPOSITORY_POLICY,
     complexityTier: complexityTierOf(source.complexity_tier),
     causes: [...(source.cause_labels ?? [])],
   };
