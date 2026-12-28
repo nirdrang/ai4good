@@ -119,12 +119,10 @@ button,input,select{scroll-margin:72px 16px 16px}
       <button type="button" data-testid="credit-quick-amount" data-testkey="{{q.key}}" onClick="{{q.pick}}" disabled="{{q.off}}" aria-pressed="{{q.on}}" style="{{q.style}}">{{q.label}}</button>
     </sc-for>
   </div>
-  <sc-if value="{{showAfter}}" hint-placeholder-val="{{ false }}">
     <dl data-testid="credit-after" style="margin:0;padding:12px 14px;border-radius:12px;background:#f1f5f9;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:22px">
       <div style="display:flex;justify-content:space-between;gap:12px"><dt>{{afterProjectLabel}}</dt><dd data-testid="credit-after-project" style="margin:0;font-weight:600;white-space:nowrap">{{afterProject}}</dd></div>
       <div style="display:flex;justify-content:space-between;gap:12px"><dt>Donated credit after</dt><dd data-testid="credit-after-donated" style="margin:0;font-weight:600;white-space:nowrap">{{afterDonated}}</dd></div>
     </dl>
-  </sc-if>
   <button type="submit" data-testid="credit-move-submit" aria-disabled="{{locked}}" style="{{submitStyle}}">{{submitText}}</button>
   </sc-if>
 </form>
@@ -153,7 +151,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.move); }
   money(c) { return (c <= -1 ? '-$' : '$') + (Math.floor(Math.abs(c)) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  cents(t) { const v = t.trim().replace(/^\$/, '').replace(/,(?=\d{3}(\D|$))/g, ''); return /^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(v) ? Math.round(Number(v) * 100) : null; }
+  cents(t) { const v = t.trim().replace(/^\$/, ''); return /^((\d+|\d{1,3}(,\d{3})+)(\.\d{0,2})?|\.\d{1,2})$/.test(v) ? Math.round(Number(v.replace(/,/g, '')) * 100) : null; }
   later(fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, 0); }
   toHeading() { this.later(() => { if (this.scroll) this.scroll.scrollTop = 0; if (this.heading) this.heading.focus({ preventScroll: true }); }); }
   renderVals() {
@@ -187,7 +185,7 @@ class Component extends DCLogic {
         this.setState({
           busy: false, amount: '', donated: s.donated - d,
           projects: s.projects.map((x) => (x.id === s.id ? { ...x, left: x.left + d } : x)),
-          notice: s.dir === 'add' ? `${this.money(c)} added to ${p.title}.` : `${this.money(c)} moved back to your donated credit.`,
+          notice: s.dir === 'add' ? `${this.money(c)} added to ${p.title}.` : `${this.money(c)} moved back from ${p.title}. You now have ${this.money(s.donated + c)} of donated credit.`,
         });
         if (s.dir === 'add' ? s.donated === c : p.left - p.held === c) this.toHeading();
       }, 700);
@@ -235,8 +233,8 @@ class Component extends DCLogic {
       invalid: s.error ? 'true' : 'false', hasError: !!s.error, error: s.error,
       quick: empty ? [] : presets.map((q) => ({ key: String(q.v), label: q.label, off: q.v > max || s.busy, on: c === q.v ? 'true' : 'false', pick: () => this.setState({ amount: (q.v / 100).toFixed(2), error: '', notice: '', failure: '' }),
         style: { flex: '1 0 auto', padding: '0 10px', whiteSpace: 'nowrap', minHeight: 44, borderRadius: 12, border: c === q.v ? '2px solid #0f172a' : '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontSize: 15, fontWeight: 600 } })),
-      showAfter: ok, afterProjectLabel: `${p.title} after`,
-      afterProject: ok ? this.money(p.left + (s.dir === 'add' ? c : -c)) : '', afterDonated: ok ? this.money(s.donated - (s.dir === 'add' ? c : -c)) : '',
+      afterProjectLabel: `${p.title} after`,
+      afterProject: ok ? this.money(p.left + (s.dir === 'add' ? c : -c)) : '–', afterDonated: ok ? this.money(s.donated - (s.dir === 'add' ? c : -c)) : '–',
       submitText: s.busy ? (s.dir === 'add' ? 'Adding…' : 'Moving back…') : ok ? `${verb} ${this.money(c)}` : (s.dir === 'add' ? 'Add credit' : 'Move credit back'),
       submitStyle: { minHeight: 50, border: 'none', borderRadius: 12, background: '#0f172a', color: '#fff', fontSize: 16, fontWeight: 600, opacity: s.busy ? 0.6 : 1 },
     };

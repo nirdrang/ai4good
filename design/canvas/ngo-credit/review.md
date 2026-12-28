@@ -125,3 +125,24 @@ Seven findings, all proven by a run against the boards or the ledger migration, 
 | The amount field does not look off while a move runs | It looks off |
 | Tests 47 to 53 and the boards disagree in four details | Tests 48, 49 and 53 say what the boards do; the draft note now also shows when no project is posted |
 | Change order 023 names one of three REQ-006 sentences that disagree | It names all three |
+
+### Codex lane, commit 26cb4fea
+
+Four findings. Three hold and are fixed, and one is a limit of the preview:
+
+| Finding | Fix |
+| --- | --- |
+| ",005" is read as $5.00 and moves | A comma counts only between groups of three digits; AT-007.50 covers it |
+| "All" asks for part of a cent too much or leaves it behind | The Claude lane found it too. Amounts round down; less than a cent stays in the project |
+| A move back does not name the project in its result | It names the project and the donated credit after the move; AT-007.49 covers it |
+| Tab leaves the page after the last button | Limit of the preview: the app's dialog keeps the focus, and AT-007.53 covers it |
+
+### Round 4, Codex lane
+
+Codex finished every task and ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| The button moves down when the two amounts appear | Applied: the two lines always show, with a dash until there is a valid amount |
+| Show the donated credit in the result of a move back | Applied |
+| Enter must not move credit; "Try again" button; link to the draft | Declined, as in earlier rounds |
