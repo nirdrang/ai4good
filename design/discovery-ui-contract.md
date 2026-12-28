@@ -274,7 +274,7 @@ Files:
 - When the read ends, the chat shows a message at once: "I finished reading (file). Here is what I took from it:", the facts as a list, "Anything to add or correct?", and what a reply costs. While a question is open it adds "Or just answer the next question." A file with no facts gets the same invitation. The next reply does not repeat the facts (d123).
 - The message moves into view only while the message box is empty. It never moves the screen while the NGO is typing.
 - Add or correct points the message box at the file. A line above the box says "About: (file)", with Cancel. Cancel gives back what the box held before. Answers picked for questions stay as drafts.
-- A reply about a file is an ordinary reply. The sent message is headed "About (file)". The AI reply lists the changed facts and says that the other facts stay as they were. The facts in Your files and in the brief follow.
+- A reply about a file is an ordinary reply. The sent message is headed "About (file)". The AI reply lists the changed facts and the facts that went away, and says that the other facts stay as they were. The facts in Your files and in the brief follow.
 - The button shows while the chat is open, also when every topic is agreed. It is gone after confirmation. A removed file takes its message with it.
 - Finish Discovery on the review page stays unavailable while a file is still being read. After confirmation, Add a file stays disabled.
 - There is no "AI can read" switch. Every uploaded file is read. At most three Discovery files while the project is not funded. Intake takes no files (d101), so every file in the panel was added during Discovery.

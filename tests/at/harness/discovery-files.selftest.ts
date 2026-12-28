@@ -72,14 +72,16 @@ it('passes only completed live digests to later turns', () => {
   expect(context[0]!.content).toContain('Which days?');
 });
 
-it('says which facts a correction changed, removed and kept, and nothing when no text changed', () => {
+it('says which facts a correction changed, removed and kept, and nothing when no fact changed', () => {
   const file = { fileId: 'file', fileName: 'rota.pdf' };
   const fact = (text: string, sectionId = 'usersToday') => ({ sectionId, text });
   const before = [fact('45 volunteers'), fact('Three kitchens')];
   expect(fileCorrection(file, before, [fact('50 volunteers'), fact('Three kitchens')]))
     .toEqual({ ...file, changed: ['50 volunteers'], removed: ['45 volunteers'], kept: 1 });
   expect(fileCorrection(file, before, [fact('Three kitchens')])).toEqual({ ...file, changed: [], removed: ['45 volunteers'], kept: 1 });
-  expect(fileCorrection(file, before, [fact('Three kitchens', 'priority'), fact('45 volunteers')])).toBeNull();
+  expect(fileCorrection(file, before, [fact('Three kitchens'), fact('45 volunteers')])).toBeNull();
+  expect(fileCorrection(file, before, [fact('Three kitchens', 'priority'), fact('45 volunteers')]))
+    .toEqual({ ...file, changed: ['Three kitchens'], removed: [], kept: 1 });
 });
 
 it('refuses unsupported, oversized and non-admin uploads before storage', () => {

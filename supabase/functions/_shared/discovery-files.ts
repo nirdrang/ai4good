@@ -48,7 +48,8 @@ export function screenFile(row: FileRow) {
 export function fileCorrection(file: AboutFile, before: readonly FileFact[], after: readonly FileFact[]) {
   const old = new Set(before.map((fact) => fact.text));
   const next = new Set(after.map((fact) => fact.text));
-  const changed = [...next].filter((text) => !old.has(text));
+  const isKept = (fact: FileFact) => before.some((item) => item.sectionId === fact.sectionId && item.text === fact.text);
+  const changed = [...new Set(after.filter((fact) => !isKept(fact)).map((fact) => fact.text))];
   const removed = [...old].filter((text) => !next.has(text));
   if (changed.length === 0 && removed.length === 0) return null;
   return { ...file, changed, removed, kept: next.size - changed.length };

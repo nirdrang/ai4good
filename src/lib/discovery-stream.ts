@@ -121,7 +121,6 @@ export type DiscoveryDataTypes = {
   charge: { kind: "none" } | { kind: "free" } | { kind: "paid"; usageMicros: number; feeMicros: number };
   /** What the AI took from a file when its read ended. The only part of its message. */
   "file-report": AboutFile & { facts: string[] };
-  /** The file the NGO's message is about. */
   "about-file": AboutFile;
   /** How this reply changed what the AI took from the file. `kept` counts the facts that did not change. */
   "file-corrected": AboutFile & { changed: string[]; removed: string[]; kept: number };

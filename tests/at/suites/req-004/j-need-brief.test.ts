@@ -546,7 +546,9 @@ atTest('AT-004.82', 'a reply about a file corrects what the AI took from it', { 
         await screen.composer.send();
         const reply = await eventually('the reply shows what it cost', () => screen.chat.lastAssistantText(), (text) => text.includes(TEXT.freeReceipt), 15_000);
         expect(reply, 'the reply lists the corrected fact').toContain(TEXT.fileCorrected.changed(name));
-        expect(reply.slice(reply.indexOf(TEXT.fileCorrected.changed(name))), 'the reply shows the new number').toMatch(right);
+        const [now, before] = reply.slice(reply.indexOf(TEXT.fileCorrected.changed(name))).split(TEXT.fileCorrected.dropped);
+        expect(now, 'the reply shows the new number').toMatch(right);
+        expect(before, 'the reply shows what it no longer says').toMatch(wrong);
         const sent = await screen.chat.yourText();
         expect(sent, 'the message is headed with the file').toContain(TEXT.aboutFile.heading(name));
         expect(sent).toContain(correction);

@@ -227,7 +227,7 @@ export type PresentedMessage = {
   about: string | null;
   report: AboutFile | null;
   paragraphs: string[];
-  facts: { items: string[]; after: string | null } | null;
+  facts: { items: string[]; dropped: string[]; after: string | null } | null;
   filed: string[];
   receipt: string | null;
 };
@@ -272,12 +272,12 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
         report = part.data;
         const found = part.data.facts.length > 0;
         paragraphs.push((found ? TEXT.fileReport.lead : TEXT.fileReport.nothing)(part.data.fileName));
-        if (found) facts = { items: part.data.facts, after: null };
+        if (found) facts = { items: part.data.facts, dropped: [], after: null };
       } else if (part.type === "data-file-corrected") {
         const { fileName, changed, removed, kept } = part.data;
         const corrected = changed.length > 0;
         paragraphs.push((corrected ? TEXT.fileCorrected.changed : TEXT.fileCorrected.removed)(fileName));
-        facts = { items: corrected ? changed : removed, after: kept > 0 ? TEXT.fileCorrected.kept : null };
+        facts = { items: corrected ? changed : removed, dropped: corrected ? removed : [], after: kept > 0 ? TEXT.fileCorrected.kept : null };
       }
     }
     return [{ id: message.id, role: message.role, about, report, paragraphs, facts, filed, receipt }];

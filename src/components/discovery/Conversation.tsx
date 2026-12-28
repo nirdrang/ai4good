@@ -20,6 +20,18 @@ function topIn(node: HTMLElement, item: Element): number {
   return item.getBoundingClientRect().top - node.getBoundingClientRect().top + node.scrollTop;
 }
 
+function FactList({ facts }: { facts: readonly string[] }) {
+  return (
+    <ul className="my-2 flex list-disc flex-col gap-1 pl-5">
+      {facts.map((fact, index) => (
+        <li key={index} className="[overflow-wrap:anywhere]">
+          {fact}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ChatMessage({
   message,
   compact,
@@ -68,13 +80,13 @@ export function ChatMessage({
       })}
       {message.facts ? (
         <>
-          <ul className="my-2 flex list-disc flex-col gap-1 pl-5">
-            {message.facts.items.map((fact, index) => (
-              <li key={`${message.id}-t-${index}`} className="[overflow-wrap:anywhere]">
-                {fact}
-              </li>
-            ))}
-          </ul>
+          <FactList facts={message.facts.items} />
+          {message.facts.dropped.length > 0 ? (
+            <>
+              <p className="m-0">{TEXT.fileCorrected.dropped}</p>
+              <FactList facts={message.facts.dropped} />
+            </>
+          ) : null}
           {message.facts.after ? <p className="m-0">{message.facts.after}</p> : null}
         </>
       ) : null}

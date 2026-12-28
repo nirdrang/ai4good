@@ -28,8 +28,7 @@ export type FileScript = {
   name: string;
   size: string;
   facts: string[];
-  /** The fact a message about this file changes, before and after. */
-  correction?: readonly [string, string];
+  correction?: { before: string; after: string };
 };
 
 const FILE_SCRIPTS: readonly FileScript[] = [
@@ -43,10 +42,10 @@ const FILE_SCRIPTS: readonly FileScript[] = [
       "Shifts are 4 hours long.",
       "Each kitchen needs three volunteers per shift.",
     ],
-    correction: [
-      "Last month 38 of your 45 volunteers booked at least one shift.",
-      "Last month 38 of your 52 volunteers booked at least one shift.",
-    ],
+    correction: {
+      before: "Last month 38 of your 45 volunteers booked at least one shift.",
+      after: "Last month 38 of your 52 volunteers booked at least one shift.",
+    },
   },
   {
     id: "sunday-gaps",
@@ -108,8 +107,10 @@ export function fileFacts(file: DiscoveryFile): string[] {
 
 export function correctFacts(file: DiscoveryFile, message: string): string[] {
   const facts = fileFacts(file);
-  const [from, to] = scriptForName(file.name).correction ?? [];
-  return from && to && facts.includes(from) ? facts.map((fact) => (fact === from ? to : fact)) : [...facts, message];
+  const { correction } = scriptForName(file.name);
+  return correction && facts.includes(correction.before)
+    ? facts.map((fact) => (fact === correction.before ? correction.after : fact))
+    : [...facts, message];
 }
 
 export function replyKind(

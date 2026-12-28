@@ -111,6 +111,13 @@ it('shows what the read first reported and the file a message was about', () => 
   ]);
 });
 
+it('shows no free reply used on an opening or a kept-open reply stored as free', () => {
+  const ui = { id: 'reply', role: 'assistant', parts: [{ type: 'text', text: 'Hello' }, { type: 'data-charge', data: { kind: 'free' } }] };
+  const charges = (['opening', 'kept-open', 'free'] as const).map((billing) => discoveryTranscript({ intake: null, lines: [], files: [],
+    turns: [turnViewFromSql(settledTurn(1, '2026-01-01T09:00:00+00:00', { billing, assistant_ui: ui }))] }).at(-1));
+  expect(charges).toMatchObject([{ kind: 'none' }, { kind: 'none' }, { kind: 'free' }].map((data) => ({ parts: [{ text: 'Hello' }, { type: 'data-charge', data }] })));
+});
+
 const aboutBody = { ...body, message: 'We are 50 now.', aboutFileId: fileId };
 
 it('takes a reply about a file only with a file id, a message and no answers', () => {
@@ -161,6 +168,7 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const source = aboutReads([rota], [earlier]);
   const prepared = await discoveryPrepare(port, [])(caller, aboutArgs(), source);
   if (!prepared.ok) throw new Error(prepared.reason);
+  expect(prepared.args.p_settings.about_file_digest).toEqual(rota.digest);
   const brief = await source.discoveryBriefOf(projectId);
   const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} },

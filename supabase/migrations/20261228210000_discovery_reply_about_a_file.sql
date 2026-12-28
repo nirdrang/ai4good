@@ -233,6 +233,9 @@ begin
       if not found then
         raise exception 'The file is not in this project.' using errcode = 'P0001', detail = 'no-such-file';
       end if;
+      if coalesce(p_settings->'about_file_digest', 'null'::jsonb) is distinct from coalesce(v_file.digest, 'null'::jsonb) then
+        raise exception 'What the AI took from this file changed. Check it, then send again.' using errcode = 'P0001', detail = 'stale-revision';
+      end if;
     end if;
     if v_revision is not null and v_file.id is null then
       for v_topic_id in select jsonb_array_elements_text(coalesce(v_document->'topicOrder', '[]'::jsonb))

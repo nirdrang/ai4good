@@ -59,6 +59,10 @@ export function turnViewFromSql(row: DiscoveryTurnSqlRow) {
   };
 }
 export type DiscoveryTurnView = ReturnType<typeof turnViewFromSql>;
+function withCharge(ui: unknown, billing: string): unknown {
+  if (!isRecord(ui) || !Array.isArray(ui.parts)) return ui;
+  return { ...ui, parts: ui.parts.map((part) => isRecord(part) && part.type === 'data-charge' ? { ...part, data: replyCharge(billing) } : part) };
+}
 export function discoveryTranscript(input: {
   intake: string | null | undefined; turns: readonly DiscoveryTurnView[]; lines: readonly PersonLine[]; files: readonly FileRow[];
 }): unknown[] {
@@ -76,7 +80,7 @@ export function discoveryTranscript(input: {
     if (turn.billing !== 'opening') transcript.push({ id: turn.userMessageId, role: 'user', parts: [
       ...(turn.aboutFile ? [{ type: 'data-about-file', data: turn.aboutFile }] : []), { type: 'text', text: turn.userMessage },
     ] });
-    if (turn.assistantUI !== null) transcript.push(turn.assistantUI);
+    if (turn.assistantUI !== null) transcript.push(withCharge(turn.assistantUI, turn.billing));
     else if (turn.assistantMessage) transcript.push({ id: `${turn.id}:assistant`, role: 'assistant', parts: [{ type: 'text', text: turn.assistantMessage }] });
   }
   transcript.push(...lines, ...reports.map((report) => report.message));
@@ -88,7 +92,7 @@ type TopicPlanning = { request: DiscoveryModelRequest; withTopics(topicIds: read
 export type ReplyReserveFields = {
   mode: 'answer' | 'opening'; user_message_id: string;
   answers: DiscoveryAnswer[]; note: string; expected_charge: 'free' | 'paid'; assistant_message_id: string;
-  about_file_id?: string;
+  about_file_id?: string; about_file_digest?: FileDigest | null;
 };
 export type DiscoveryReserveArgs = {
   p_account_id: string; p_organization_id: string; p_project_id: string; p_message: string;
@@ -328,7 +332,7 @@ async function prepareReply(
   } } : undefined;
   return { ok: true, args: {
     ...args,
-    p_settings: { ...args.p_settings, model: port.model },
+    p_settings: { ...args.p_settings, model: port.model, ...(aboutRow === undefined ? {} : { about_file_digest: aboutRow.digest }) },
     [PREPARED_REQUEST]: request,
     ...(planning === undefined ? {} : { [PREPARED_PLANNING]: planning }),
   } };
