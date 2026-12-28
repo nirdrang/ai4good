@@ -371,6 +371,18 @@ it('keeps settled answers settled when the NGO only keeps another question open'
   expect(ownerAfter(NAME.notSure, 'Sam no longer looks after it.')).toBe(true);
 });
 
+it('keeps a required review when the NGO only keeps another question open', () => {
+  const version = withKeyTopics(changedBrief(testOpening(NEED), { kind: 'ask-topic', topicId: 'booking', round: 1 }));
+  const state = version.document.topics.info!.state;
+  if (state.kind !== 'agreed') throw new Error('info not agreed');
+  version.document.topics.info!.needsReview = true;
+  const result = applyReplyTurn(version, { userMessageId: 'm2', round: 2,
+    answers: [{ questionId: 'booking', choice: 'uncertain', text: NAME.notSure, certain: false }],
+    update: { text: 'Noted.', questions: [], agreed: [{ topicId: 'info', answer: state.answer }], openQuestions: [{ topicId: 'info', importance: 'needed' }] } });
+  if (result.kind !== 'changed') throw new Error('the answer was not applied');
+  expect(result.brief.document.topics.info!.needsReview).toBe(true);
+});
+
 it('keeps dependent answers settled when the AI records the same answer again', () => {
   const agreed = changedBrief(withKeyTopics(testOpening(NEED)), { kind: 'accept-suggestion', topicId: 'measure' });
   const state = agreed.document.topics.priority!.state;

@@ -895,8 +895,8 @@ export function applyReplyTurn(current: BriefVersion, input: {
   const onlyKeepsOpen = !input.typed && input.answers.length > 0
     && input.answers.every((answer) => !answer.certain && notSureNote(answer.text) === '');
   for (const open of input.update.openQuestions) {
-    const topic = document.topics[open.topicId];
-    if (onlyKeepsOpen && topic && topicSettled(topic)) continue;
+    const before = current.document.topics[open.topicId];
+    if (onlyKeepsOpen && before && topicSettled(before)) continue;
     applyModelOpen(document, open, input.round);
   }
   if (input.update.causeLabels !== undefined) {
