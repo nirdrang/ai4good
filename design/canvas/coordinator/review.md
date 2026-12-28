@@ -59,6 +59,10 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 20 | Only a message that is wholly a resume command turns the push on or resumes threads. Any other sentence about the push leaves it off or pauses it. | A misread sentence must never start spending. | interrogate-codex finding 1, interrogate-claude finding 2. | Boards, AT-026.32. |
 | 21 | In the pilot the credits page says that ai4good gives the credits. | Decision d117. | interrogate-codex finding 9. | Boards, AT-026.38. |
 | 22 | A decision does not tick its step; the step is done when the work is built. | The step turned green before anything was built. | round-14-claude-vol hint. | Boards. |
+| 23 | "Stop all" also holds threads that wait for an answer, and the chat card has one button to pause or resume the running threads. | An answer given during a full pause restarted spending. | round-15-codex-vol. | Boards, AT-026.32. |
+| 24 | The NGO can change a sent answer until the volunteer uses it. | Gemini and Claude asked for it in rounds 13 to 15, and the chat gave no way to correct a mistake. | round-13-agy-ngo, round-15-claude-ngo. | Boards, AT-026.40. |
+| 25 | A line removed from Memory has Undo until the volunteer leaves the page. | Claude and Codex, rounds 13 to 15. | round-15-codex-vol. | Boards, AT-026.37. |
+| 26 | From round 16 the personas are told that typed replies are samples: a reply that misses the question is a hint, and a reply that acts unasked or says something untrue is a defect. | A scripted reply cannot answer every sentence, so each round found new sentences. The coded screen uses a real model, and its answers are tested there under AT-026.42. | Rounds 5 to 15. | Persona prompts. |
 
 ### Hints and findings declined
 
@@ -67,16 +71,14 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Pull request, preview and merged-PR links show a notice | Codex (every round) | The canvas has no GitHub. The coded screen links out to the real pull request and preview. |
 | Browser Back leaves the app | Claude, Codex (NGO) | Separate boards share no address history. Screen build uses routes, so Back works there. |
 | Exact credit numbers, per-thread amounts, a spending limit | Codex (every round) | Founder ruling: a bar only, no amounts, project-wide. |
-| "Change my answer" for the NGO | Claude | The answer goes to Priya at once; the NGO can say more in the discussion or chat. |
 | Bottom tabs for the NGO | agy, Claude | Three pages and a badge on the menu; tabs would take a fifth of the phone height. |
 | One name for the AI on both sides | Claude | The volunteer works with a coordinator; the NGO gets an AI helper. On the NGO's pages the words are now the same everywhere, because the kitchen has a shift coordinator of its own. |
-| Undo for Remove in Memory | Claude | A removed line never comes back by design; the volunteer can add it again. |
 | Confirm before Invite Maya | Codex | Inviting is reversible and costs nothing. |
 | Badge meanings, Overview vs Threads, "On" pill label, legend spacing, "pull" wording | Claude, Codex | Copy and spacing polish for screen build. |
 | Credits rows open their thread; estimated weeks beside the bar | Claude, Codex (round 14) | The page answers what used the credits; links are polish for screen build. |
 | Small link heights, one-line edit boxes, step names cut on a phone, Escape in a memory edit, topic label cleared after one message | Claude, Codex | Layout and keyboard polish for screen build, where the real components set these. |
 | The conversation above the brief on the NGO's phone; a progress figure on the NGO's home | Claude, Codex, Gemini | The menu and the progress page give it in one tap; screen build can reorder without a contract change. |
-| Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Remove undoes it. |
+| Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Edit or Remove changes it back. |
 
 ## Persona reviews
 
