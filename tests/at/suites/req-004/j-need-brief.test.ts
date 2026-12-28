@@ -23,10 +23,10 @@ import {
 } from './_flows.ts';
 import { fileDigestContext, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
 import { parseReplyInput, screenUsage } from '../../../../supabase/functions/_shared/discovery-reply.ts';
-import { latestAsks, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
-import type { BriefQuestion } from '../../../../src/lib/discovery-stream.ts';
+import { latestAsks, mergeTranscript, reviewReadiness, usageLine } from '../../../../src/components/discovery/model.ts';
+import type { BriefQuestion, DiscoveryUIMessage } from '../../../../src/lib/discovery-stream.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
-import { applyReplyTurn, evolveBrief, KEY_TOPICS, requiredAgreement, snapshotOf, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { applyReplyTurn, evolveBrief, KEY_TOPICS, requiredAgreement, snapshotOf, type BriefVersion, type ReplyQuestionUpdate } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening, TEST_TOPIC_IDS } from '../../harness/discovery-topic-plan.ts';
 import { agreeKeyTopics, liveBrief } from './_brief.ts';
 import { keyTopicPromptProblems } from './_source-pins.ts';
@@ -428,34 +428,38 @@ atTest(
   { surface: 'ui', timeoutMs: { loop: 240_000, integration: 900_000 } },
   {
     default: async (ctx) => {
-      const given = GIVEN['mid-interview'];
       const fact = '38 of your 45 volunteers booked at least one shift';
+      const name = 'volunteer-rota.pdf';
+      const line = (id: string, role: 'user' | 'assistant'): DiscoveryUIMessage => ({ id, role, parts: [] });
+      expect(
+        mergeTranscript([line('a1', 'assistant'), line('u2', 'user'), line('a2', 'assistant')], [line('a1', 'assistant'), line('report', 'assistant')], 'u2').map((message) => message.id),
+        'a file message that arrives during a reply goes before the message being answered',
+      ).toEqual(['a1', 'report', 'u2', 'a2']);
       for (const viewport of SIZES) {
         await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
+          const usage = await screen.usage.text();
           await addRota(screen);
-          const owner = screen.chat.question(given.open[0].question);
-          await owner.pick(given.open[0].suggested);
-          const during = await screen.composer.send();
-          if (!screen.backend) expect(during, 'a main-chat reply during the read does not report 38 of your 45').not.toContain('38 of your 45');
-          const duringCalls = await screen.modelCalls();
-          if (!screen.backend) expect(duringCalls, 'the read is one file-read and the reply is one turn').toEqual(['file-read', 'chat-turn']);
-          if (screen.backend) await fileReady(screen, 'volunteer-rota.pdf');
-          else await eventually(
-            'the row shows Ready · 4 facts',
-            () => screen.files.row('volunteer-rota.pdf'),
-            (text) => text.includes('Ready · 4 facts'),
-            8_000,
-          );
-          if (!screen.backend) expect(await screen.modelCalls(), 'reaching Ready makes no model call').toEqual(duringCalls);
+          if (screen.backend) await fileReady(screen, name);
+          const report = await eventually('the chat says what the AI took from the file', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+          expect(report, 'the file message names the file').toContain(TEXT.fileReport.lead(name));
+          const facts = screen.backend
+            ? (await screen.backend.sql`select digest from public.discovery_files where project_id = ${screen.backend.projectId}::uuid` as Pick<FileRow, 'digest'>[])[0]!.digest!.facts.map((item) => item.text)
+            : [fact, 'Shifts are 4 hours long.'];
+          expect(facts.length).toBeGreaterThan(0);
+          for (const item of facts) expect(report, 'the file message lists the facts').toContain(item);
+          for (const part of [TEXT.fileReport.invite, TEXT.fileReport.cost.free, TEXT.fileReport.orAnswer]) {
+            expect(report, 'the file message invites the NGO to add or correct, and says the cost').toContain(part);
+          }
+          expect(await screen.chat.fileReportSmallControls(name), 'Add or correct is at least 44 px high').toEqual([]);
+          const log = await screen.conversationBox();
+          const message = await screen.chat.fileReportBox(name);
+          expect(message.y >= log.y - 1 && message.y < log.y + log.height, 'the file message scrolls into view').toBe(true);
+          expect(await screen.modelCalls(), 'the file message makes no model call beyond the read').toEqual(['file-read']);
+          expect(await screen.usage.text(), 'the file message uses no reply').toBe(usage);
           await screen.composer.fill('What did the file show?');
           const reply = await screen.composer.send();
-          const report = reply.split('\n\n')[0] ?? '';
-          if (!screen.backend) {
-            expect(report, 'the report is one sentence').not.toContain('?');
-            expect(reply, 'the next reply reports what the file showed').toContain(fact);
-            expect(reply, 'the reply does not ask if the fact is right').not.toContain('Is that right?');
-            expect(reply, 'the reply does not ask the NGO to agree').not.toContain('when you agree');
-          }
+          expect(reply, 'the next reply does not repeat the report').not.toContain('I finished reading');
+          if (!screen.backend) expect(reply, 'the next reply does not repeat the facts').not.toContain(fact);
           await screen.brief.open();
           const brief = await screen.brief.text();
           if (screen.backend) {
@@ -468,7 +472,7 @@ atTest(
             expect(state.brief.revision).toBeGreaterThan(4);
             expect(state.files[0]!.tookFromIt).toBeTruthy();
             expect(brief).toContain(state.files[0]!.tookFromIt!);
-            expect(await screen.modelCalls()).toEqual(['file-read', 'chat-turn', 'chat-turn']);
+            expect(await screen.modelCalls()).toEqual(['file-read', 'chat-turn']);
           } else {
           const fromAt = brief.indexOf(TEXT.source.file('volunteer-rota.pdf'));
           const tookAt = brief.indexOf('The AI took from it:');
@@ -480,12 +484,164 @@ atTest(
           }
         });
       }
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+        const owner = GIVEN['mid-interview'].open[0];
+        await addRota(screen);
+        await screen.chat.question(owner.question).pick(owner.suggested);
+        const during = await screen.composer.send();
+        if (!screen.backend) expect(during, 'a main-chat reply during the read does not report the facts').not.toContain(fact);
+        if (screen.backend) await fileReady(screen, name);
+        await eventually('the file message follows a reply sent during the read', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+      });
+      if (TIER === 'loop') await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
+        const typed = 'Our operations lead, with help from';
+        await addRota(screen);
+        await screen.chat.scrollToTop();
+        await screen.composer.fill(typed);
+        const before = await screen.firstReplyBox();
+        await eventually('the file message arrives while the NGO types', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+        expect((await screen.firstReplyBox()).y, 'the chat does not move while text is in the box').toBeCloseTo(before.y, 0);
+        expect(await screen.composer.value(), 'the typed text stays').toBe(typed);
+        await screen.files.openAdd();
+        await screen.files.choose({ name: 'kitchen-photo.pdf', mimeType: 'application/pdf', base64: Buffer.from('photo').toString('base64') });
+        const empty = await eventually('a file with no facts gets a message too', () => screen.chat.fileReport('kitchen-photo.pdf'), (text) => text.length > 0, 10_000);
+        expect(empty, 'the message says nothing was found').toContain(TEXT.fileReport.nothing('kitchen-photo.pdf'));
+      });
     },
     drill: async () => {
       throw new AtPending('AT-004.68', 'sut-missing', 'The drill stack is not configured.');
     },
   },
 );
+atTest('AT-004.82', 'a reply about a file corrects what the AI took from it', { surface: 'ui', timeoutMs: { loop: 240_000, integration: 900_000 } }, {
+  default: async (ctx) => {
+    const name = 'volunteer-rota.pdf';
+    const owner = GIVEN['mid-interview'].open[0];
+    const wrong = /\b45\b/;
+    const right = /\b52\b/;
+    const correction = 'The number of volunteers in this file is wrong. The right number is 52.';
+    for (const viewport of SIZES) {
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
+        await addRota(screen);
+        if (screen.backend) await fileReady(screen, name);
+        const report = await eventually('the file message shows', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+        expect(report, 'the file message holds the fact to correct').toMatch(wrong);
+        const half = 'Our operations';
+        await screen.composer.fill(half);
+        const answering = await screen.composer.answering();
+        await screen.chat.addOrCorrect(name);
+        expect(await screen.composer.about(), 'the box names the file').toBe(TEXT.aboutFile.line(name));
+        expect(await screen.composer.focused(), 'Add or correct moves to the box').toBe(true);
+        expect(await screen.composer.value(), 'the box is empty for the correction').toBe('');
+        expect(await screen.composer.sendDisabled(), 'an empty correction cannot be sent').toBe(true);
+        expect(await screen.smallControls([screen.chatRoot()]), 'every control is at least 44 px high').toEqual([]);
+        await screen.composer.fill('Not this');
+        await screen.composer.cancelAbout(name);
+        expect(await screen.composer.about(), 'Cancel ends the correction').toBe('');
+        expect(await screen.composer.value(), 'Cancel gives back the half-typed answer').toBe(half);
+        expect(await screen.composer.answering(), 'the box answers the same question again').toBe(answering);
+        await screen.chat.addOrCorrect(name);
+        await screen.composer.fill(correction);
+        expect(await screen.usage.line()).toBe(TEXT.usageLine.free(3, 10));
+        await screen.composer.send();
+        const reply = await eventually('the reply shows what it cost', () => screen.chat.lastAssistantText(), (text) => text.includes(TEXT.freeReceipt), 15_000);
+        expect(reply, 'the reply lists the corrected fact').toContain(TEXT.fileCorrected.changed(name));
+        expect(reply.slice(reply.indexOf(TEXT.fileCorrected.changed(name))), 'the reply shows the new number').toMatch(right);
+        const sent = await screen.chat.yourText();
+        expect(sent, 'the message is headed with the file').toContain(TEXT.aboutFile.heading(name));
+        expect(sent).toContain(correction);
+        await eventually('the correction used exactly one free reply', () => screen.usage.line(), (line) => line === TEXT.usageLine.free(2, 10));
+        expect(await screen.composer.about()).toBe('');
+        expect(await screen.composer.value(), 'the half-typed answer is still in the box').toBe(half);
+        expect(await screen.chat.question(owner.question).isAsked(), 'the pending question is still open').toBe(true);
+        await screen.files.reopen(name);
+        const panel = screen.filePanel(name);
+        const took = await eventually('the file panel shows the new fact', () => panel.text(), (text) => right.test(text));
+        expect(took, 'the file panel no longer shows the old fact').not.toMatch(wrong);
+        await panel.close();
+        await screen.brief.open();
+        const brief = await screen.brief.text();
+        const fromFile = brief.slice(brief.indexOf(TEXT.source.file(name)));
+        expect(fromFile, 'the brief shows the new fact').toMatch(right);
+        expect(fromFile, 'the brief no longer shows the old fact').not.toMatch(wrong);
+        await screen.brief.back();
+        if (screen.backend) {
+          const { sql, projectId } = screen.backend;
+          const [file] = await sql`select id, digest from public.discovery_files where project_id = ${projectId}::uuid` as Pick<FileRow, 'id' | 'digest'>[];
+          expect(JSON.stringify(file!.digest)).toMatch(right);
+          expect(JSON.stringify(file!.digest)).not.toMatch(wrong);
+          const [revision] = await sql`select document from public.brief_revisions where project_id = ${projectId}::uuid order by revision desc limit 1` as { document: BriefVersion['document'] }[];
+          const listed = (facts: readonly { sectionId: string; text: string }[]) => [...new Set(facts.map((item) => `${item.sectionId}: ${item.text}`))].sort();
+          expect(listed((revision!.document.fileFacts ?? []).filter((item) => item.source.fileId === file!.id)), 'the brief holds the corrected facts; it never records a fact about the need')
+            .toEqual(listed(file!.digest!.facts.filter((item) => item.sectionId !== 'need')));
+          const [turn] = await sql`select charged_credits from public.discovery_turns where project_id = ${projectId}::uuid order by seq desc limit 1` as { charged_credits: number }[];
+          expect(Number(turn!.charged_credits)).toBe(1);
+        }
+        await screen.reload();
+        const kept = await eventually('the file message is back after a reload', () => screen.chat.fileReport(name), (text) => text.length > 0, 15_000);
+        expect(kept, 'the file message still shows what the AI first took').toMatch(wrong);
+        expect(await screen.chat.yourText(), 'the heading is still there').toContain(TEXT.aboutFile.heading(name));
+        await screen.files.reopen(name);
+        await panel.remove();
+        await eventually('the message of a removed file is gone', () => screen.chat.fileReportShown(name), (shown) => shown === false, 15_000);
+      });
+      if (TIER !== 'loop') continue;
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, async (screen) => {
+        await addRota(screen);
+        await eventually('the file message shows', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+        const card = screen.chat.question(owner.question);
+        await screen.chat.addOrCorrect(name);
+        await card.pick(owner.suggested);
+        expect(await screen.composer.about(), 'an answer ends an empty correction').toBe('');
+        await screen.chat.addOrCorrect(name);
+        await screen.composer.fill(correction);
+        await screen.questions.answer(GIVEN['mid-interview'].open[1].question);
+        expect(await screen.composer.value(), 'another question keeps a typed correction').toBe(correction);
+        await screen.reload();
+        expect(await screen.composer.about(), 'the correction is saved as a draft').toBe(TEXT.aboutFile.line(name));
+        expect(await screen.composer.value()).toBe(correction);
+        await screen.composer.send();
+        expect(await screen.chat.yourText(), 'Send sends only the correction').not.toContain(owner.suggested);
+        await screen.chat.addOrCorrect(name);
+        await screen.files.reopen(name);
+        await screen.filePanel(name).remove();
+        await eventually('removing the file ends its correction', () => screen.composer.about(), (text) => text === '');
+      });
+      await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
+        await addRota(screen);
+        const report = await eventually('the file message shows', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+        expect(report, 'with no reply available the message names no cost').not.toContain('It uses');
+        await screen.chat.addOrCorrect(name);
+        await screen.composer.fill(correction);
+        expect(await screen.composer.sendDisabled(), 'with no reply available a correction cannot be sent').toBe(true);
+        expect(await screen.usage.line(), 'the usage line says why').toContain('No free replies left today');
+      });
+    }
+    if (TIER === 'loop') await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop' }, async (screen) => {
+      const mid = GIVEN['mid-interview'];
+      await addRota(screen);
+      await eventually('the file message shows', () => screen.chat.fileReport(name), (text) => text.length > 0, 10_000);
+      for (const item of mid.open) await answerWhenAsked(screen, item.question, item.suggested);
+      await answerWhenAsked(screen, mid.notSure.question, 'Two hours a week');
+      await screen.composer.send();
+      await answerWhenAsked(screen, mid.next.question, 'Weekly shift limit');
+      await screen.composer.send();
+      await eventually('the ready invitation replaces the box', () => screen.ready.visible(), (open) => open);
+      expect(await screen.chat.fileReport(name), 'with no open question the message does not point to one').not.toContain(TEXT.fileReport.orAnswer);
+      await screen.chat.addOrCorrect(name);
+      expect(await screen.composer.formCount(), 'Add or correct shows the box').toBe(1);
+      await screen.composer.cancelAbout(name);
+      await eventually('Cancel hides the box again', () => screen.composer.formCount(), (count) => count === 0);
+      await screen.chat.addOrCorrect(name);
+      await screen.composer.fill(correction);
+      expect(await screen.composer.send(), 'a correction is taken after every topic is agreed').toContain(TEXT.fileCorrected.changed(name));
+      await eventually('the ready invitation is back', () => screen.ready.visible(), (open) => open);
+    });
+  },
+  drill: async () => {
+    throw new AtPending('AT-004.82', 'sut-missing', 'The drill stack is not configured.');
+  },
+});
 atTest('AT-004.69', 'a long PDF is read whole into one digest', { surface: 'ui', timeoutMs: { integration: 600_000 } }, {
   integration: async (ctx) => {
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop' }, async (screen) => {

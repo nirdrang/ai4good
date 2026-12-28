@@ -120,6 +120,11 @@ export class DiscoveryPage {
     question: (text: string): QuestionGroupObject => questionGroup(this.page, text),
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
+    fileReport: (name: string): Promise<string> => readText(this.page, this.fileReportRoot(name)),
+    fileReportShown: (name: string): Promise<boolean> => this.page.visible(this.fileReportRoot(name)),
+    addOrCorrect: (name: string): Promise<void> => this.page.click([...this.fileReportRoot(name), landmark('button', NAME.addOrCorrect(name))]),
+    fileReportSmallControls: (name: string): Promise<string[]> => this.smallControls(this.fileReportRoot(name)),
+    fileReportBox: (name: string): Promise<Box> => waitBox(this.page, this.fileReportRoot(name), NAME.fileReport(name)),
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
     requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
     requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
@@ -214,6 +219,8 @@ export class DiscoveryPage {
     sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
     sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
     answering: (): Promise<string> => readText(this.page, [{ testId: 'answering' }]),
+    about: (): Promise<string> => readText(this.page, [{ testId: 'about-file' }]),
+    cancelAbout: (name: string): Promise<void> => this.page.click([landmark('button', NAME.cancelAbout(name))]),
     focused: (): Promise<boolean> =>
       this.page.focused([
         landmark(SCREEN.composer.role, SCREEN.composer.name),
@@ -668,6 +675,11 @@ export class DiscoveryPage {
       text: (): Promise<string> => this.page.text([root]),
       answerCount: (): Promise<number> => this.page.count([root, { role: 'textbox' as const }]),
       sendCount: (): Promise<number> => this.page.count(button(TEXT.send)),
+      remove: async (): Promise<void> => {
+        await this.page.click(button(TEXT.removeFile));
+        await this.page.click(button(TEXT.removeYes));
+        await eventually('removing the file closes its panel', () => this.page.visible([root]), (open) => open === false, 15_000);
+      },
       closeBox: (): Promise<Box> => waitBox(this.page, button(TEXT.closeFile), TEXT.closeFile),
       textBox: (phrase: string, exact = true): Promise<Box> =>
         waitBox(this.page, [root, { text: phrase, exact }], phrase),
@@ -718,6 +730,10 @@ export class DiscoveryPage {
     } finally {
       await this.limits.back();
     }
+  }
+
+  private fileReportRoot(name: string): LocatorStep[] {
+    return [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.fileReport(name))];
   }
 
   private firstCard(): LocatorStep {

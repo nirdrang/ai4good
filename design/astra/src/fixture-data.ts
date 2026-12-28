@@ -28,13 +28,9 @@ export type FileScript = {
   name: string;
   size: string;
   facts: string[];
-  report: string;
+  /** The fact a message about this file changes, before and after. */
+  correction?: readonly [string, string];
 };
-
-const ROTA_FACT =
-  "last month 38 of your 45 volunteers booked at least one shift, and the same 20 people filled most shifts";
-const SUNDAY_FACT = "14 empty Sunday shifts this year, most of them in August at the harbor kitchen";
-const KITCHEN_FACT = "volunteers must be 16 or older and finish a hygiene course before their first shift";
 
 const FILE_SCRIPTS: readonly FileScript[] = [
   {
@@ -47,7 +43,10 @@ const FILE_SCRIPTS: readonly FileScript[] = [
       "Shifts are 4 hours long.",
       "Each kitchen needs three volunteers per shift.",
     ],
-    report: `I finished reading volunteer-rota.pdf, and it shows that ${ROTA_FACT}.`,
+    correction: [
+      "Last month 38 of your 45 volunteers booked at least one shift.",
+      "Last month 38 of your 52 volunteers booked at least one shift.",
+    ],
   },
   {
     id: "sunday-gaps",
@@ -58,7 +57,6 @@ const FILE_SCRIPTS: readonly FileScript[] = [
       "Most of them were in August.",
       "Most of them were at the harbor kitchen.",
     ],
-    report: `I finished reading sunday-gaps.pdf, and it shows that ${SUNDAY_FACT}.`,
   },
   {
     id: "kitchen-rules",
@@ -71,8 +69,8 @@ const FILE_SCRIPTS: readonly FileScript[] = [
       "Volunteers sign in when they arrive.",
       "Volunteers cancel at least a day ahead.",
     ],
-    report: `I finished reading kitchen-rules.pdf, and it shows that ${KITCHEN_FACT}.`,
   },
+  { id: "kitchen-photo", name: "kitchen-photo.pdf", size: "90 KB", facts: [] },
 ];
 
 function slug(name: string): string {
@@ -101,8 +99,17 @@ export function scriptForName(name: string): FileScript {
       "Most shifts need three volunteers.",
       "Sunday evening shifts have the most gaps.",
     ],
-    report: `I finished reading ${name}, and it shows that shifts are listed by kitchen and by day.`,
   };
+}
+
+export function fileFacts(file: DiscoveryFile): string[] {
+  return file.tookFromIt?.split(/(?<=\.) /) ?? [];
+}
+
+export function correctFacts(file: DiscoveryFile, message: string): string[] {
+  const facts = fileFacts(file);
+  const [from, to] = scriptForName(file.name).correction ?? [];
+  return from && to && facts.includes(from) ? facts.map((fact) => (fact === from ? to : fact)) : [...facts, message];
 }
 
 export function replyKind(
@@ -411,6 +418,7 @@ function filed(id: string, title: string): DiscoveryUIMessage["parts"][number] {
   return { type: "data-filed", data: { topics: [{ id, title }] } };
 }
 
+const NO_CHARGE: DiscoveryUIMessage["parts"][number] = { type: "data-charge", data: { kind: "none" } };
 const FREE_CHARGE: DiscoveryUIMessage["parts"][number] = { type: "data-charge", data: { kind: "free" } };
 
 function midUsage(paid: boolean): DiscoveryUsage {
@@ -602,7 +610,7 @@ function midState(paid: boolean): DiscoveryState {
     project: { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen", funded: false },
     transcript: [
       message("intake", "user", `${TEXT.source.intake}\n\n${NEED}`),
-      message("a1", "assistant", THANKS, [FREE_CHARGE]),
+      message("a1", "assistant", THANKS, [NO_CHARGE]),
       message("u-priority", "user", priority.answer),
       message("a2", "assistant", "I saved your first decision in the brief.", [filed("priority", priority.title), FREE_CHARGE]),
       message("u-booking", "user", booking.answer),
@@ -612,7 +620,7 @@ function midState(paid: boolean): DiscoveryState {
         "a4",
         "assistant",
         "I kept the success measure open in your brief. Below are three questions: the success measure, in case you want to answer it now, and two new ones. Answer any of them when you are ready.",
-        [FREE_CHARGE, ...questions.filter((question) => ["measure", "owner", "info"].includes(question.id)).map(questionPart)],
+        [NO_CHARGE, ...questions.filter((question) => ["measure", "owner", "info"].includes(question.id)).map(questionPart)],
       ),
     ],
     brief: snapshot,
@@ -944,7 +952,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
     parts: [
       { type: "text", text: openingText(discoveryCount) },
       ...snapshot.questions.map(questionPart),
-      { type: "data-charge", data: { kind: "free" } },
+      NO_CHARGE,
     ],
   };
   const intake: DiscoveryUIMessage = {
