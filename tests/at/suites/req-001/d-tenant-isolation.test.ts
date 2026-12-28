@@ -151,11 +151,12 @@ atTest(
         status: 'volunteer_matched',
         volunteer: { name: null, githubHandle: 'riverside-dev' },
         repository: { state: 'pending' },
+        repositoryPolicy: { visibility: 'public', license: 'MIT' },
         complexityTier: null,
         causes: [],
       });
       expect(Object.keys(view).sort()).toEqual([
-        'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'status', 'volunteer',
+        'causes', 'complexityTier', 'organizationName', 'projectId', 'projectName', 'repository', 'repositoryPolicy', 'status', 'volunteer',
       ]);
       expect(JSON.stringify(view)).not.toContain(source.assigned_volunteer_id);
       expect('organizationId' in view).toBe(false);
@@ -181,7 +182,7 @@ atTest(
         projectId: project.id,
         projectName: 'Riverside Shelter Website 22',
         organizationName: 'Riverside Shelter 22',
-        status: 'planning_chat', volunteer: null, repository: { state: 'pending' }, complexityTier: null, causes: [],
+        status: 'planning_chat', volunteer: null, repository: { state: 'pending' }, repositoryPolicy: { visibility: 'public', license: 'MIT' }, complexityTier: null, causes: [],
       });
       expect(JSON.stringify(page.page)).not.toContain('organizationId');
       expect(JSON.stringify(page.page)).not.toContain('assignedVolunteerId');

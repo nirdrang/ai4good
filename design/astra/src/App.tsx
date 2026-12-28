@@ -20,7 +20,7 @@ import designPreviewUrl from "../design-review-preview.html?url";
 import { Badge, Button, PageTitle, routeSchema, type Route, type ScreenProps } from "./components";
 import { initialState, readState, refreshDay, storageKey, type MockState } from "./model";
 import { AccountDialog } from "@/components/account/AccountDialog";
-import { AccountLimits, DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
+import { DiscoveryReview, DiscoveryScreen, type DiscoveryPort } from "@/components/discovery";
 import { confirmationCurrent } from "@/components/discovery/model";
 import { useBackCloses } from "@/components/discovery/use-back-closes";
 import type { DiscoveryState } from "@/lib/discovery-stream";
@@ -45,6 +45,7 @@ import { PrdShell } from "./PrdShell";
 import { ProjectBuild } from "./ProjectBuild";
 import { AuthShell } from "./AuthShell";
 import { SAMPLE_ACCOUNT } from "./givens";
+import { openOrgProfile, openVolunteerProfile, startsOnProfile } from "./settings-links";
 import { Dashboard, Funding, Intake, Projects, Publish } from "./screens";
 
 function readRoute(): Route {
@@ -264,6 +265,7 @@ const SIGNED_IN = {
   onSignOut: () => {
     location.hash = "auth/sign-in";
   },
+  onOrgProfile: openOrgProfile,
 };
 
 function isAuthHash(): boolean {
@@ -385,12 +387,6 @@ function Workspace() {
     setLimitsRequest((current) => (current?.route === route ? current : null));
     if (route !== "discovery-review") setPreviewRequest(false);
   }, [route]);
-  function openLimits() {
-    setAccountOpen(false);
-    const target = route === "discovery-review" ? route : "discovery";
-    setLimitsRequest({ route: target, nonce: Date.now() });
-    navigate(target);
-  }
   const [prdSelection] = useState(() => prdShellSelection());
   const [prdViewer, setPrdViewer] = useState(prdSelection.viewer);
   const prdWorld = useMemo(
@@ -420,7 +416,11 @@ function Workspace() {
   if (route === "org-home")
     return (
       <div className="org-home-shell" data-runtime="fixtures-only">
-        <OrgHomeScreen port={orgHomePort} />
+        <OrgHomeScreen
+          port={orgHomePort}
+          startOn={startsOnProfile() ? "profile" : "home"}
+          onProfileDone={() => history.back()}
+        />
       </div>
     );
   if (route === "volunteer-home")
@@ -432,7 +432,7 @@ function Workspace() {
   if (route === "volunteer-invitation")
     return (
       <div className="volunteer-invitation-shell" data-runtime="fixtures-only">
-        <InvitationScreen port={invitationPort} />
+        <InvitationScreen port={invitationPort} onProfile={openVolunteerProfile} />
       </div>
     );
   if (route === "project-page")
@@ -499,6 +499,7 @@ function Workspace() {
             disabled={false}
             onOpenChange={setAccountOpen}
             onSignOut={SIGNED_IN.onSignOut}
+            onOrgProfile={openOrgProfile}
             trigger={
               <button type="button" className="avatar" data-testid="header-account" aria-label="Account">
                 {SAMPLE_ACCOUNT.name
@@ -508,9 +509,7 @@ function Workspace() {
                   .join("")}
               </button>
             }
-          >
-            <AccountLimits left={discoveryState.usage.dailyLeft} onOpen={openLimits} />
-          </AccountDialog>
+          />
           <button
             type="button"
             ref={navToggleRef}
