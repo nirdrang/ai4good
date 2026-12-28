@@ -236,7 +236,7 @@ export const TEXT = {
     body: (revision: number) =>
       `Your volunteer started the detailed plan. It is written from revision ${revision} of your brief, shown here. You can read the brief, but not change it.`,
     laterChanges: (revision: number) =>
-      `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. Tell your volunteer if they matter.`,
+      `You changed your brief after you confirmed revision ${revision}. Those later changes are not in the detailed plan. If they matter, tell your volunteer when you answer a question there.`,
     openPlan: "Open the detailed plan",
     history: "Chat history",
   },
