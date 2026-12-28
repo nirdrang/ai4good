@@ -562,6 +562,15 @@ export function callerReads(supabaseUrl: string, anonKey: string, authorization:
       try { return { ok: true, rows: JSON.parse(text) }; }
       catch { return { ok: false, detail: text }; }
     },
+    sampleDataAgreementNeeded: async (projectId) => {
+      const response = await fetch(`${base}/rpc/viewer_sample_data_agreement_needed`, {
+        method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_project_id: projectId }),
+      });
+      const text = await response.text();
+      if (!response.ok || (text !== 'true' && text !== 'false')) return { ok: false, detail: text };
+      return { ok: true, value: text === 'true' };
+    },
     projectFile: async (fileId) => {
       const response = await fetch(`${base}/rpc/viewer_project_file`, {
         method: 'POST', headers: { ...headers, 'content-type': 'application/json' },

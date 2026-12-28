@@ -1,3 +1,4 @@
+import { SAMPLE_DATA_AGREEMENT } from './acknowledgment-copy.ts';
 import { FILE_MAX_BYTES, FILE_MEDIA_TYPES } from './discovery-files.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
 import { integerField, isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput } from './write-routes.ts';
@@ -25,5 +26,7 @@ export function decideDiscoveryFile(input: AccountWriteRouteInput) {
     }
   }
   return { ok: true as const, args: { p_account_id: input.caller.id, p_organization_id: input.target,
-    p_project_id: projectId, p_action: action, p_file: file } };
+    p_project_id: projectId, p_action: action, p_file: file,
+    p_agreement_version: input.body.agreementVersion === SAMPLE_DATA_AGREEMENT.version ? SAMPLE_DATA_AGREEMENT.version : null,
+    p_ip: input.ip } };
 }
