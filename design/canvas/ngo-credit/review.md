@@ -15,3 +15,31 @@ Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated
 | A draft is named under the list and cannot be opened | The server refuses credit for a draft | Error detail `project-not-posted` | Built |
 | Held credit is named, and lowers the amount that can move back | The server refuses to move back what an open reply holds | Error detail `insufficient-project-credit` | Built; the held amount is not in any answer yet, so screen wiring adds it |
 | "Credit you bought" stays the read-only line of the Settings page | Request of 2026-12-28: "leave Buy credit for later" | Brief | Built |
+
+## Persona reviews
+
+Persona: Maya, volunteer coordinator and only admin of a small community kitchen, not technical, on a phone. Prompt and reports: `loop/items/AI4DEV-323/codex-review/`.
+
+### Round 1, Claude lane only (Codex and Gemini wait for a sign-in)
+
+All eight tasks completed. Four interactions did not work, and all four are fixed:
+
+| Finding | Fix |
+| --- | --- |
+| Back did nothing while credit was moving | Back works; the list says the move is running, then shows its result |
+| The switch did nothing while credit was moving, and did not look off | It looks off until the move ends |
+| Pressing the side of the switch already chosen cleared the amount | The amount stays |
+| Focus left the amount field after a move, so Enter did not try again | Focus stays in the field |
+
+| Hint | Decision |
+| --- | --- |
+| "Add credit" appears twice | Applied: the switch says Add and Move back, the button says Add credit or Move credit back |
+| The reassurance is far from the amount | Applied: "Unused credit can move back later" stands beside the amount |
+| An empty form shows with nothing to move | Applied: one sentence replaces the form |
+| The held amount and "no credit to move back" disagree | Applied: the sentence names the held amount |
+| No warning while typing an amount that is too big | Applied |
+| Move credit straight from one project to another | Declined: two moves do it, and the page says how |
+| Keep the amount when the direction changes | Declined: a kept amount could be moved the wrong way |
+| Say what $5 buys | Declined: the founder ruled no price per reply |
+| Link the draft to its page | Declined: the founder ruled that Settings holds no links to other screens |
+| A list of past moves | Declined for the pilot; listed under Not done here |
