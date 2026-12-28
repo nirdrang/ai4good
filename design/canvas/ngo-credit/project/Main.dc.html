@@ -51,7 +51,7 @@ button,input,select{scroll-margin:72px 16px 16px}
         <div data-testid="credit-donated"><div style="font-size:13px;color:#475569">Donated by ai4good</div>{{donatedText}}</div>
         <div data-testid="credit-bought"><div style="font-size:13px;color:#475569">Credit you bought</div>$0.00 · you can buy credit here once payments open</div>
       </div>
-      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for AI replies in your projects. A project also needs credit before ai4good can invite a volunteer. It cannot be paid out as money. Amounts are in US dollars.</p>
+      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for planning chat replies after the free ones each day. A project also needs credit before ai4good can invite a volunteer. It cannot be paid out as money. Amounts are in US dollars.</p>
       <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">{{donatedEmptyText}}</p></sc-if>
     </section>
     <section style="display:flex;flex-direction:column;gap:6px">
@@ -107,12 +107,14 @@ button,input,select{scroll-margin:72px 16px 16px}
   <sc-if value="{{canMove}}" hint-placeholder-val="{{ true }}">
   <div style="display:flex;flex-direction:column;gap:6px">
     <label for="credit-amount" style="font-size:15px;line-height:22px;font-weight:600">{{amountLabel}}</label>
-    <span id="credit-amount-hint" data-testid="credit-available" style="font-size:14px;line-height:20px;color:#475569">{{availableText}}</span>
+    <div style="min-height:44px">
+  <sc-if value="{{noError}}" hint-placeholder-val="{{ true }}"><span id="credit-amount-hint" data-testid="credit-available" style="font-size:14px;line-height:20px;color:#475569">{{availableText}}</span></sc-if>
+  <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}"><span id="credit-amount-error" data-testid="credit-amount-error" role="alert" style="font-size:14px;line-height:20px;font-weight:600;color:#b91c1c">{{error}}</span></sc-if>
+    </div>
     <div style="{{amountBox}}">
       <span aria-hidden="true" style="font-size:20px;font-weight:600;color:#475569">$</span>
       <input id="credit-amount" data-testid="credit-amount" ref="{{setAmount}}" value="{{amount}}" onChange="{{onAmount}}" readOnly="{{locked}}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-invalid="{{invalid}}" aria-describedby="credit-amount-hint credit-amount-error" style="flex:1;min-width:0;height:50px;border:none;outline:none;background:transparent;font-size:20px;font-weight:600;color:#0f172a">
     </div>
-    <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}"><span id="credit-amount-error" data-testid="credit-amount-error" role="alert" style="font-size:14px;line-height:20px;font-weight:600;color:#b91c1c">{{error}}</span></sc-if>
   </div>
   <div role="group" aria-label="Quick amounts" style="display:flex;gap:8px">
     <sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
@@ -230,7 +232,7 @@ class Component extends DCLogic {
       amountLabel: s.dir === 'add' ? 'Amount to add' : 'Amount to move back',
       availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (mode !== 'A' || sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : (free(p) > 0 ? 'You can move unused credit back from this project. ' : '') + 'Only ai4good adds more.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
       amountBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', border: `1px solid ${s.error ? '#b91c1c' : '#64748b'}`, borderRadius: 12, background: '#fff', opacity: s.busy ? 0.55 : 1 },
-      invalid: s.error ? 'true' : 'false', hasError: !!s.error, error: s.error,
+      invalid: s.error ? 'true' : 'false', hasError: !!s.error, noError: !s.error, error: s.error,
       quick: empty ? [] : presets.map((q) => ({ key: String(q.v), label: q.label, off: q.v > max || s.busy, on: c === q.v ? 'true' : 'false', pick: () => this.setState({ amount: (q.v / 100).toFixed(2), error: '', notice: '', failure: '' }),
         style: { flex: '1 0 auto', padding: '0 10px', whiteSpace: 'nowrap', minHeight: 44, borderRadius: 12, border: c === q.v ? '2px solid #0f172a' : '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontSize: 15, fontWeight: 600 } })),
       afterProjectLabel: `${p.title} after`,

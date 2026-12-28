@@ -146,3 +146,12 @@ Codex finished every task and ended with ALL WORKS.
 | The button moves down when the two amounts appear | Applied: the two lines always show, with a dash until there is a valid amount |
 | Show the donated credit in the result of a move back | Applied |
 | Enter must not move credit; "Try again" button; link to the draft | Declined, as in earlier rounds |
+
+### Round 5, Codex lane
+
+Codex finished every task and found one interaction that did not work: the message for an amount that is too big pushed the buttons down, so a tap on Add credit picked $10. Fixed: the message stands in the place of the line above the field, and nothing moves.
+
+| Hint | Decision |
+| --- | --- |
+| Explain the free daily replies in Settings too | Applied |
+| Enter must not move credit; "Return to the kitchen"; link to the draft | Declined, as in earlier rounds |
