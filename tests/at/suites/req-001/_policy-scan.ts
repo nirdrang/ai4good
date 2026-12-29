@@ -82,6 +82,7 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   coord_messages: 'unreachable-by-client-roles',
   coord_dev_starts: 'unreachable-by-client-roles',
   coord_actions: 'unreachable-by-client-roles',
+  work_state_changes: 'unreachable-by-client-roles',
 };
 
 export type PolicyProblem = { code: string; detail: string };

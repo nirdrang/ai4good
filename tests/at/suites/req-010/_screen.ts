@@ -139,6 +139,11 @@ const PENDING_AT_INTEGRATION: Partial<
     reason:
       "a requirement's build status (Done, In progress) has no store until building records it; the list reads titles and must-haves from the closed PRD",
   },
+  "AT-010.35": {
+    stage: "design",
+    reason:
+      "UI Design has no screen records yet and a requirement has no build status, so those two bars have nothing to count",
+  },
 };
 
 type Seeded = SeededProject & {

@@ -169,7 +169,6 @@ export async function seedProject(
         values (${projectId}::uuid, 1, '{}'::jsonb, ${SHA}, ${maya}::uuid, false, ${PROJECT_PAGE_PRD.closedAt}::timestamptz)`;
       return seeded;
     }
-    if (!given.waiting) return seeded;
     const [chat] =
       (await sql`insert into public.prd_chats (project_id, kind) values (${projectId}::uuid, 'main')
       returning id`) as { id: string }[];
@@ -182,6 +181,7 @@ export async function seedProject(
           now() - make_interval(days => ${2 - index}::int, hours => 1))
         returning id, created_at`) as { id: string; created_at: Date }[];
       if (!message) throw new Error("no PRD message row");
+      if (!given.waiting) continue;
       await sql`insert into public.prd_questions
           (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message, posted_at)
         select ${projectId}::uuid, s.id, 'ngo', 'posted', ${`Question ${index + 1} for the kitchen`},

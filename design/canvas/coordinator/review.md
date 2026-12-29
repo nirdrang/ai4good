@@ -33,7 +33,7 @@ Sample: Harbor Community Kitchen's volunteer shift scheduling app. Priya Raman (
 
 ## Design decisions
 
-Each row: the decision, why, the evidence, the result. PRD marks a decision that changes the requirement (decision d121).
+Each row: the decision, why, the evidence, the result. PRD marks a decision that changes the requirement (decision d124).
 
 | # | Decision | Why | Evidence | Result |
 | --- | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ The chat replies on the boards are written samples. Screen build and screen wiri
 
 ## PRD and contract changes
 
-Decision d121 (`loop/state/decisions.jsonl`), for design decisions 4, 5, 6, 10, 17, 18, 30 and 35. REQ-026 changes in `loop/out/pure-s5-req-021-026.md`, assembled into `.taskmaster/docs/prd-mvp.md` and `requirements/req-026.md`. Row 29 of `design/ui-ux-instructions.md` names the design. Acceptance tests AT-026.31 to AT-026.42 are new and pending in `tests/at/suites/req-026/`; AT-026.02, AT-026.03 and AT-026.29 are amended. The manifest gains D7 Coordinator screens, and its screen wiring leaf lists the new ids. Two lines that existed only in the assembled PRD were copied back into their pure sections, so the assembly no longer reverts them.
+Decision d124 (`loop/state/decisions.jsonl`), for design decisions 4, 5, 6, 10, 17, 18, 30 and 35. REQ-026 changes in `loop/out/pure-s5-req-021-026.md`, assembled into `.taskmaster/docs/prd-mvp.md` and `requirements/req-026.md`. Row 29 of `design/ui-ux-instructions.md` names the design. Acceptance tests AT-026.31 to AT-026.42 are new and pending in `tests/at/suites/req-026/`; AT-026.02, AT-026.03 and AT-026.29 are amended. The manifest gains D7 Coordinator screens, and its screen wiring leaf lists the new ids. Two lines that existed only in the assembled PRD were copied back into their pure sections, so the assembly no longer reverts them.
 
 ## Known gaps
 

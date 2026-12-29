@@ -193,7 +193,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
                 onLocked={() => dispatch({ type: "locked-pressed" })}
               />
             ) : null}
-            <StepsSection view={view} phone={phone} />
+            <StepsSection view={view} phone={phone} asOf={snapshot.asOf} />
           </div>
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
             <NeedSection view={view} phone={phone} onOpen={open} />
