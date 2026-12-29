@@ -139,6 +139,7 @@ export type DiscoveryState = {
   transcript: DiscoveryUIMessage[];
   brief: BriefSnapshot;
   files: DiscoveryFile[];
+  sampleDataAgreementNeeded: boolean;
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
   published?: boolean;

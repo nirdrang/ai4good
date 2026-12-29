@@ -420,7 +420,7 @@ async function actReply(
   const reply = request.reply!;
   const planWith = (toolInput: unknown) => planReplyTurn({
     current, need: reservation.need.description ?? reservation.need.title,
-    answers: reply.answers, userMessageId: reply.userMessageId, round: reservation.turn.seq,
+    answers: reply.answers, typed: args.p_settings.note, userMessageId: reply.userMessageId, round: reservation.turn.seq,
     toolInput, plan: topicPlan, topicIds: reply.topicIds, openingTitle: reply.opening ? reservation.need.title : null, discoveryFileCount: reply.discoveryFileCount,
     aboutFile: reply.about?.file,
   });

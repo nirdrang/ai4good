@@ -80,14 +80,12 @@ function ProjectPageAt({
       case "volunteer-profile":
         return () => void navigate({ to: "/volunteer", search: { view: "profile" } });
       case "public-list":
-        return port.viewer() === "ngo-admin" || !port.signedIn()
-          ? () =>
-              void navigate({
-                to: "/projects/$organizationId",
-                params: { organizationId },
-                search: { view: "list" },
-              })
-          : null;
+        return () =>
+          void navigate({
+            to: "/projects/$organizationId",
+            params: { organizationId },
+            search: { view: "list" },
+          });
       default:
         return null;
     }

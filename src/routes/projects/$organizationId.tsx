@@ -48,6 +48,8 @@ function ProjectsPage() {
           search: { return: `/projects/${organizationId}?view=list` },
         })
       }
+      onOwnHome={(home) => void navigate({ to: home === "your-work" ? "/volunteer" : "/home" })}
+      onVolunteerProfile={() => void navigate({ to: "/volunteer", search: { view: "profile" } })}
       onOrgProfile={() => void navigate({ to: "/home", search: { view: "profile" } })}
       discoveryChat={(projectId) => (
         <Link

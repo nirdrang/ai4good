@@ -12,6 +12,7 @@ import type {
   DiscoveryUIMessage,
   DiscoveryUsage,
 } from "@/lib/discovery-stream";
+import { FILE_MEDIA_TYPES } from "../../../supabase/functions/_shared/file-media-types.ts";
 import { NAME, TEXT } from "./a11y";
 import {
   answerText,
@@ -60,6 +61,8 @@ export type DiscoveryPanel =
 
 export type DiscoveryOpener = "brief" | "questions" | "limits" | "add" | { kind: "file"; fileId: string };
 
+export type HeldFile = { file: File; agreed: boolean };
+
 export type DiscoveryController = {
   project: DiscoveryState["project"];
   brief: DiscoveryState["brief"];
@@ -67,6 +70,8 @@ export type DiscoveryController = {
   usage: DiscoveryState["usage"];
   confirmation: Confirmation | null;
   published: boolean;
+  heldFile: HeldFile | null;
+  sendingFile: boolean;
   messages: DiscoveryUIMessage[];
   drafts: Readonly<Record<string, Draft>>;
   bound: string | null;
@@ -106,6 +111,9 @@ export type DiscoveryController = {
   closePanel(): void;
   openChooser(): void;
   chooseFile(file: File): Promise<void>;
+  agreeToHeldFile(agreed: boolean): void;
+  addHeldFile(): Promise<void>;
+  releaseHeldFile(): void;
   removeFile(fileId: string): Promise<void>;
   openFile(fileId: string): void;
   reopen(questionId: string): void;
@@ -342,6 +350,7 @@ export function useDiscovery(
   const [usage, setUsage] = useState(initial.usage);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(initial.confirmation);
   const [published, setPublished] = useState(initial.published === true);
+  const [sampleDataAgreementNeeded, setSampleDataAgreementNeeded] = useState(initial.sampleDataAgreementNeeded);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(saved.drafts);
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(saved.bound);
@@ -354,6 +363,8 @@ export function useDiscovery(
   const [pinned, setPinned] = useState<string[]>([]);
   const [panel, setPanel] = useState<DiscoveryPanel | null>(null);
   const [fileNotice, setFileNotice] = useState<string | null>(null);
+  const [heldFile, setHeldFile] = useState<HeldFile | null>(null);
+  const [sendingFile, setSendingFile] = useState(false);
   const [highlight, setHighlight] = useState<{ messageId: string; text: string } | null>(null);
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
   const [restore, setRestore] = useState<{ nonce: number; opener: DiscoveryOpener } | null>(null);
@@ -428,6 +439,7 @@ export function useDiscovery(
       setUsage(result.value.usage);
       setFiles(result.value.files);
       takeTranscript(result.value.transcript);
+      setSampleDataAgreementNeeded(result.value.sampleDataAgreementNeeded);
     });
     return () => {
       live = false;
@@ -446,6 +458,7 @@ export function useDiscovery(
       if ("confirmation" in change) setConfirmation(change.confirmation ?? null);
       if (change.published !== undefined) setPublished(change.published);
       if (change.transcript) takeTranscript(change.transcript);
+      if (change.sampleDataAgreementNeeded !== undefined) setSampleDataAgreementNeeded(change.sampleDataAgreementNeeded);
     });
   }, [port, setMessages]);
 
@@ -592,12 +605,37 @@ export function useDiscovery(
   }
 
   async function chooseFile(file: File) {
+    if (!sampleDataAgreementNeeded) return sendFile(file, false);
+    if (FILE_MEDIA_TYPES.some((type) => type === file.type)) {
+      setFileNotice(null);
+      setHeldFile({ file, agreed: false });
+    } else {
+      setFileNotice(isSpreadsheet(file) ? TEXT.fileSpreadsheet : TEXT.fileType);
+    }
+  }
+
+  function agreeToHeldFile(agreed: boolean) {
+    setHeldFile((held) => held && { ...held, agreed });
+  }
+
+  async function addHeldFile() {
+    if (heldFile?.agreed) await sendFile(heldFile.file, true);
+  }
+
+  function releaseHeldFile() {
+    setFileNotice(null);
+    setHeldFile(null);
+  }
+
+  async function sendFile(file: File, agreed: boolean) {
     if (adding.current) return;
     adding.current = true;
+    setSendingFile(true);
     setFileNotice(null);
     try {
-      const result = await tracked(port.addFile(file));
+      const result = await tracked(port.addFile(file, { agreed }));
       if (!result.ok) {
+        if (result.refusal.kind === "sample-data-agreement-needed") setHeldFile({ file, agreed: false });
         const spreadsheet = result.refusal.kind === "unsupported-file-type" && isSpreadsheet(file);
         setFileNotice(spreadsheet ? TEXT.fileSpreadsheet : result.refusal.reason);
         return;
@@ -607,6 +645,7 @@ export function useDiscovery(
       if (opener) setRestore({ nonce: Date.now(), opener });
     } finally {
       adding.current = false;
+      setSendingFile(false);
     }
   }
 
@@ -644,6 +683,7 @@ export function useDiscovery(
     setConfirmation(loaded.value.confirmation);
     setFiles(loaded.value.files);
     takeTranscript(loaded.value.transcript);
+    setSampleDataAgreementNeeded(loaded.value.sampleDataAgreementNeeded);
   }
 
   async function saveChange(questionId: string) {
@@ -848,6 +888,8 @@ export function useDiscovery(
     usage,
     confirmation,
     published,
+    heldFile,
+    sendingFile,
     messages: shownMessages(messages, files),
     drafts,
     bound: aboutFile ? null : bound,
@@ -918,10 +960,13 @@ export function useDiscovery(
       if (!fileRows(filesRef.current, initial.project.funded).canAdd) return;
       remember("add");
       setRestore(null);
-      setFileNotice(null);
+      if (!sendingFile) releaseHeldFile();
       setPanel({ kind: "chooser" });
     },
     chooseFile,
+    agreeToHeldFile,
+    addHeldFile,
+    releaseHeldFile,
     removeFile,
     openFile,
     reopen(questionId) {

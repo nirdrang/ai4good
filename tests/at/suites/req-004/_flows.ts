@@ -5,6 +5,7 @@ import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import type { DiscoveryPage } from './_screen.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
 import { KEY_TOPICS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import type { BriefQuestion } from '../../../../src/lib/discovery-stream.ts';
 
 export async function fileReady(screen: DiscoveryPage, name: string): Promise<void> {
   if (!screen.backend) throw new Error('A backend file check needs the real route.');
@@ -16,11 +17,12 @@ export async function fileReady(screen: DiscoveryPage, name: string): Promise<vo
   if (!await screen.review.readyVisible()) await eventually('the file row shows Ready', () => screen.files.row(name), (text) => text.includes('Ready'), 10_000);
 }
 
-export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<void> {
-  for (let round = 0; round < 6; round++) {
+export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<{ endedWithReply: boolean }> {
+  let endedWithReply = false;
+  for (let round = 0; round < 12; round++) {
     let state = await screen.backend!.read();
     const open = state.brief.topics.filter((topic) => topic.required && (topic.state.kind !== 'agreed' || topic.needsReview));
-    if (open.length === 0) return;
+    if (open.length === 0) return { endedWithReply };
     let questions = state.brief.questions.filter((question) => open.some((topic) => topic.id === question.topicId));
     if (questions.length === 0) {
       await screen.review.open();
@@ -28,14 +30,26 @@ export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<void> 
       state = await screen.backend!.read();
       questions = state.brief.questions.filter((question) => open.some((topic) => topic.id === question.topicId));
     }
-    for (const question of questions) await answerWhenAsked(screen, question.text, question.options[0]!.label);
+    const keptAnswer = (question: BriefQuestion) => {
+      const topic = open.find((item) => item.id === question.topicId)!;
+      return question.options.find((option) => topic.state.kind === 'agreed' && option.label === topic.state.answer)?.label;
+    };
+    for (const question of questions) await answerWhenAsked(screen, question.text, keptAnswer(question) ?? question.options[0]!.label);
     const before = state.usage.dailyLeft;
-    await screen.composer.send();
+    endedWithReply = questions.some((question) => keptAnswer(question) === undefined);
+    if (endedWithReply) {
+      await screen.composer.send();
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+    } else {
+      await screen.composer.press();
+      await eventually('the answers kept unchanged leave review', () => screen.backend!.read(),
+        ({ brief }) => questions.every((question) => brief.topics.find((topic) => topic.id === question.topicId)?.needsReview !== true), 30_000);
+    }
     const after = await screen.backend!.read();
-    expect(after.usage.dailyLeft).toBe(before - 1);
+    expect(after.usage.dailyLeft, 'only an answer that is new or changed uses a reply').toBe(before - (endedWithReply ? 1 : 0));
     for (const question of questions) expect(after.brief.topics.find((topic) => topic.id === question.topicId)?.state.kind).toBe('agreed');
   }
-  expect((await screen.backend!.read()).brief.topics.filter((topic) => topic.required).every((topic) => topic.state.kind === 'agreed' && !topic.needsReview)).toBe(true);
+  throw new Error('the required topics did not settle');
 }
 
 export async function answerWhenAsked(screen: DiscoveryPage, question: string, label: string): Promise<void> {

@@ -281,6 +281,14 @@ export class DiscoveryPage {
     text: (): Promise<string> => this.page.text([this.chooserRoot()]),
     chooseCount: (): Promise<number> =>
       this.page.count([this.chooserRoot(), landmark('button', SCREEN.chooseFile.name)]),
+    addHeldDisabled: async (): Promise<boolean> =>
+      (await this.page.attribute([this.chooserRoot(), landmark('button', SCREEN.addHeldFile.name)], 'disabled')) !== null,
+    addHeld: (): Promise<void> => this.page.click([this.chooserRoot(), landmark('button', SCREEN.addHeldFile.name)]),
+    chooseAnother: (): Promise<void> => this.page.click([this.chooserRoot(), landmark('button', SCREEN.chooseAnotherFile.name)]),
+    checkboxCount: (): Promise<number> => this.page.count([this.chooserRoot(), { role: 'checkbox' }]),
+    ticked: async (name: string): Promise<boolean> =>
+      (await this.page.attribute([this.chooserRoot(), landmark('checkbox', name)], 'aria-checked')) === 'true',
+    tick: (name: string): Promise<void> => this.page.click([this.chooserRoot(), landmark('checkbox', name)]),
     cancel: async (): Promise<void> => {
       await this.page.click([this.chooserRoot(), landmark('button', SCREEN.cancelAdding.name)]);
       await eventually('Cancel closes the chooser', () => this.page.visible([this.chooserRoot()]), (open) => open === false);

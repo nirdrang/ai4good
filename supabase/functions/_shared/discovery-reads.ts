@@ -24,6 +24,7 @@ export type ProjectFile = { id: string; project_id: string; name: string; media_
 
 export type DiscoveryReads = {
   discoveryFilesOf?(projectId: string): Promise<ReadResult<FileRow>>;
+  sampleDataAgreementNeeded?(projectId: string): Promise<{ ok: true; value: boolean } | { ok: false; detail: string }>;
   projectFile?(fileId: string): Promise<{ ok: true; value: ProjectFile | null } | { ok: false; detail: string }>;
   discoveryTurnsOf(projectId: string): Promise<ReadResult<DiscoveryTurnSqlRow>>;
   discoveryScopesOf(projectId: string): Promise<ReadResult<ScopeSqlRow>>;

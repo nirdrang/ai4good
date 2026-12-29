@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { SettingsGroup, SettingsItem, SettingsPage, SettingsRow } from "./SettingsPage";
 
 export type VolunteerSettingsProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   container?: HTMLElement | null;
+  trigger?: ReactNode;
   initialFocus?: string;
   name: string;
   email: string;
@@ -19,6 +21,7 @@ export function VolunteerSettings({ dirty = false, ...props }: VolunteerSettings
       open={props.open}
       onOpenChange={props.onOpenChange}
       container={props.container}
+      trigger={props.trigger}
       testId="account-dialog"
       closeTestId="account-close"
       initialFocus={props.initialFocus}

@@ -3,24 +3,28 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { AccountDialog } from "@/components/account/AccountDialog";
 import { CardEdit } from "./CardEdit";
 import { CardPreview } from "./CardPreview";
 import { DiscoveryStart } from "./DiscoveryStart";
 import { IntakeForm } from "./IntakeForm";
-import type { IntakePort, ProjectId } from "./port";
+import type { IntakePort, ProjectId, Viewer } from "./port";
 import { ProjectsHome } from "./ProjectsHome";
 import { PublicList } from "./PublicList";
 import { SignedOut } from "./SignedOut";
 import { testIds } from "./testids";
 import { BUTTON, OUTLINE, type ViewProps } from "./ui";
+import { ViewerAccount } from "./ViewerAccount";
 import { useIntake, type FocusTarget, type IntakeState, type StartView } from "./use-intake";
+
+export type OwnHome = "your-projects" | "your-work";
 
 export type IntakeScreenProps = {
   port: IntakePort;
   start?: StartView;
   onSignIn: () => void;
+  onOwnHome: (home: OwnHome) => void;
   onOrgProfile: () => void;
+  onVolunteerProfile: () => void;
   discoveryChat?: (projectId: ProjectId) => ReactNode;
 };
 
@@ -52,19 +56,44 @@ function applyFocus(root: HTMLElement, request: NonNullable<IntakeState["focus"]
   element.focus();
 }
 
+const OWN_HOME: Record<Viewer["kind"], OwnHome | null> = {
+  member: "your-projects",
+  "other-ngo": "your-projects",
+  volunteer: "your-work",
+  "no-home": null,
+};
+const HOME_NAME: Record<OwnHome, { short: string; full: string }> = {
+  "your-projects": { short: "Projects", full: "Your projects" },
+  "your-work": { short: "Your work", full: "Your work" },
+};
+
+function viewerLabel(viewer: Viewer | null): string {
+  if (viewer === null) return "Not signed in";
+  if (viewer.kind === "volunteer") return "Volunteer";
+  return viewer.orgName ?? "Signed in";
+}
+
 function Header({
   state,
   actions,
   phone,
   onSignIn,
+  onOwnHome,
   onOrgProfile,
-}: ViewProps & { onSignIn: () => void; onOrgProfile: () => void }) {
+  onVolunteerProfile,
+}: ViewProps &
+  Pick<IntakeScreenProps, "onSignIn" | "onOwnHome" | "onOrgProfile" | "onVolunteerProfile">) {
   const { view, viewer, posting, listFrom } = state;
   const signedIn = viewer !== null;
   const toChat = view === "list" && listFrom === "discovery" && signedIn;
-  const orgLabel = viewer ? viewer.orgName : "Not signed in";
+  const label = viewerLabel(viewer);
+  const home = viewer && OWN_HOME[viewer.kind];
+  const homeName = home && HOME_NAME[home];
+  const goHome = (withinScreen: () => void) => () =>
+    viewer?.kind === "member" ? withinScreen() : home && onOwnHome(home);
   const navClass = (active: boolean) =>
     cn("h-11 rounded-lg px-3 text-[15px] font-semibold", active && "bg-accent");
+
   return (
     <header
       className={cn(
@@ -74,14 +103,16 @@ function Header({
     >
       {phone ? (
         <>
-          {signedIn && view !== "home" && view !== "signed-out" ? (
+          {homeName && view !== "home" && view !== "signed-out" ? (
             <Button
               type="button"
               variant="outline"
               data-testid={testIds.intakeBack}
-              onClick={actions.back}
+              onClick={goHome(actions.back)}
               disabled={posting}
-              aria-label={toChat ? "Back to the planning chat" : "Back to your projects"}
+              aria-label={
+                toChat ? "Back to the planning chat" : `Back to ${homeName.full.toLowerCase()}`
+              }
               className={cn(
                 BUTTON,
                 OUTLINE,
@@ -89,7 +120,7 @@ function Header({
               )}
             >
               <ChevronLeft aria-hidden="true" />
-              {toChat ? "Chat" : "Projects"}
+              {toChat ? "Chat" : homeName.short}
             </Button>
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-px">
@@ -97,7 +128,7 @@ function Header({
               ai4good
             </span>
             <span className="truncate text-[13px] leading-[18px] text-muted-foreground">
-              {orgLabel}
+              {label}
             </span>
           </div>
         </>
@@ -106,19 +137,19 @@ function Header({
           <span className="shrink-0 text-base font-bold tracking-[.02em] text-green-800">
             ai4good
           </span>
-          <span className="shrink-0 text-sm text-muted-foreground">{orgLabel}</span>
+          <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
           <nav aria-label="Main" className="ml-4 flex flex-1 gap-1.5">
-            {signedIn ? (
+            {homeName ? (
               <Button
                 type="button"
                 variant="ghost"
                 data-testid={testIds.navProjects}
-                onClick={actions.home}
+                onClick={goHome(actions.home)}
                 disabled={posting}
                 aria-current={view === "home" ? "page" : undefined}
                 className={navClass(view !== "list")}
               >
-                Your projects
+                {homeName.full}
               </Button>
             ) : null}
             <Button
@@ -146,13 +177,14 @@ function Header({
         </Button>
       ) : null}
       {viewer ? (
-        <AccountDialog
+        <ViewerAccount
           viewer={viewer}
           open={state.accountOpen}
           disabled={posting}
           onOpenChange={actions.account}
           onSignOut={() => void actions.signOut()}
           onOrgProfile={onOrgProfile}
+          onVolunteerProfile={onVolunteerProfile}
         />
       ) : null}
     </header>
@@ -163,7 +195,9 @@ export function IntakeScreen({
   port,
   start = "home",
   onSignIn,
+  onOwnHome,
   onOrgProfile,
+  onVolunteerProfile,
   discoveryChat,
 }: IntakeScreenProps) {
   const { state, actions } = useIntake(port, start);
@@ -204,7 +238,13 @@ export function IntakeScreen({
       ref={rootRef}
       className="flex h-dvh w-full min-w-0 flex-col overflow-hidden bg-background font-sans text-foreground"
     >
-      <Header {...props} onSignIn={onSignIn} onOrgProfile={onOrgProfile} />
+      <Header
+        {...props}
+        onSignIn={onSignIn}
+        onOwnHome={onOwnHome}
+        onOrgProfile={onOrgProfile}
+        onVolunteerProfile={onVolunteerProfile}
+      />
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto bg-muted/50">
         <main
           className={
