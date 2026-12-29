@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
 import { sqlClient, stackFromEnv } from "../../harness/live-stack.ts";
 import type { NeedsSut, World } from "../req-003/_contract.ts";
@@ -124,7 +125,7 @@ atTest("AT-010.33", "work states are recorded once per change and cadence reads 
 
 atTest(
   "AT-010.34",
-  "a PRD question records the work state of each status it moves through",
+  "a PRD question and a board item record the work state of each status they move through",
   TIMED,
   {
     default: liveOnly("AT-010.34"),
@@ -167,11 +168,11 @@ atTest(
         const ngoQuestion = String(ngoRows[0].id);
         const devQuestion = String(devRows[0].id);
 
-        const current = async (question: string) => {
+        const current = async (itemKey: string) => {
           const rows =
             (await sql`select state::text as state, waiting_on::text as party, count(*) over () as total
             from public.work_state_changes
-           where project_id = ${projectId}::uuid and item_key = ${`prd-question:${question}`}
+           where project_id = ${projectId}::uuid and item_key = ${itemKey}
            order by changed_at desc, id desc limit 1`) as Array<{
               state: string;
               party: string | null;
@@ -188,32 +189,51 @@ atTest(
             row_revision = row_revision + 1 where id = ${question}::uuid`;
         };
 
-        expect(await current(ngoQuestion)).toEqual({
+        expect(await current(`prd-question:${ngoQuestion}`)).toEqual({
           state: "waiting",
           party: "volunteer",
           rows: 1,
         });
-        expect(await current(devQuestion)).toEqual({
+        expect(await current(`prd-question:${devQuestion}`)).toEqual({
           state: "waiting",
           party: "volunteer",
           rows: 1,
         });
 
         await move(ngoQuestion, "posted");
-        expect(await current(ngoQuestion)).toEqual({ state: "waiting", party: "ngo", rows: 2 });
+        expect(await current(`prd-question:${ngoQuestion}`)).toEqual({
+          state: "waiting",
+          party: "ngo",
+          rows: 2,
+        });
         await move(ngoQuestion, "answering");
-        expect(await current(ngoQuestion), "still waiting on the NGO, so nothing new").toEqual({
+        expect(
+          await current(`prd-question:${ngoQuestion}`),
+          "still waiting on the NGO, so nothing new",
+        ).toEqual({
           state: "waiting",
           party: "ngo",
           rows: 2,
         });
         await move(ngoQuestion, "complete");
-        expect(await current(ngoQuestion)).toEqual({ state: "working", party: null, rows: 3 });
+        expect(await current(`prd-question:${ngoQuestion}`)).toEqual({
+          state: "working",
+          party: null,
+          rows: 3,
+        });
         await move(ngoQuestion, "used");
-        expect(await current(ngoQuestion)).toEqual({ state: "done", party: null, rows: 4 });
+        expect(await current(`prd-question:${ngoQuestion}`)).toEqual({
+          state: "done",
+          party: null,
+          rows: 4,
+        });
 
         await move(devQuestion, "answered", "None");
-        expect(await current(devQuestion)).toEqual({ state: "done", party: null, rows: 2 });
+        expect(await current(`prd-question:${devQuestion}`)).toEqual({
+          state: "done",
+          party: null,
+          rows: 2,
+        });
 
         const rows =
           (await sql`select public.project_cadence(${projectId}::uuid, clock_timestamp(), interval '7 days')::text as value`) as Array<{
@@ -223,6 +243,80 @@ atTest(
         expect(read.counts).toEqual({ working: 0, waiting: 0, idle: 0, done: 2 });
         expect(read.changes.current).toBe(6);
         expect(read.oldestWaiting).toBeNull();
+
+        const externalId = randomUUID();
+        const filedAt = Date.now() - HOUR;
+        let deliveries = 0;
+        const board = async (state: string) => {
+          deliveries += 1;
+          const change = {
+            kind: "issue",
+            externalId,
+            identifier: "PRJDEV-1",
+            tree: "dev",
+            title: "Build the rota",
+            state,
+            updatedAt: new Date(filedAt + deliveries * 1000).toISOString(),
+          };
+          await sql`select public.coord_board_apply(${projectId}::uuid, ${randomUUID()}, ${JSON.stringify(change)}::text::jsonb)`;
+          const items = (await sql`select id from public.board_items
+            where project_id = ${projectId}::uuid and external_id = ${externalId}`) as Array<{
+            id: string;
+          }>;
+          const itemKey = `board:${items[0].id}`;
+          const pages =
+            (await sql`select (public.project_page(null, ${projectId}::uuid)->>'buildLastMoveAt')::timestamptz as at,
+              (select max(changed_at) from public.work_state_changes
+                where project_id = ${projectId}::uuid and item_key = ${itemKey}) as changed,
+              public.project_cadence(${projectId}::uuid, clock_timestamp(), interval '7 days')->>'counts' as counts`) as Array<{
+              at: Date | null;
+              changed: Date;
+              counts: string;
+            }>;
+          return {
+            item: await current(itemKey),
+            lastMove: pages[0].at?.getTime() ?? null,
+            changedAt: pages[0].changed.getTime(),
+            counts: JSON.parse(pages[0].counts) as Cadence["counts"],
+          };
+        };
+
+        const filed = await board("todo");
+        expect(filed.item).toEqual({ state: "idle", party: null, rows: 1 });
+        expect(filed.changedAt, "a filed item is dated by the board").toBe(filedAt + 1000);
+        expect(filed.lastMove, "nothing has moved before the first start").toBeNull();
+        expect(filed.counts).toEqual({ working: 0, waiting: 0, idle: 1, done: 2 });
+
+        const started = await board("in_progress");
+        expect(started.item).toEqual({ state: "working", party: null, rows: 2 });
+        expect(started.lastMove).toBe(started.changedAt);
+        expect(started.lastMove).toBeGreaterThan(filed.changedAt);
+
+        const review = await board("in_review");
+        expect(review.item, "review is still work, so nothing new").toEqual({
+          state: "working",
+          party: null,
+          rows: 2,
+        });
+        expect(review.lastMove).toBe(started.lastMove);
+
+        const finished = await board("done");
+        expect(finished.item).toEqual({ state: "done", party: null, rows: 3 });
+        expect(finished.lastMove).toBe(finished.changedAt);
+        expect(finished.lastMove).toBeGreaterThan(started.lastMove!);
+        expect(finished.counts).toEqual({ working: 0, waiting: 0, idle: 0, done: 3 });
+
+        const cancelled = await board("cancelled");
+        expect(cancelled.item).toEqual({ state: "cancelled", party: null, rows: 4 });
+        expect(cancelled.lastMove, "a cancelled item does not move Building").toBe(
+          finished.lastMove,
+        );
+        expect(cancelled.counts, "a cancelled item leaves the counts").toEqual({
+          working: 0,
+          waiting: 0,
+          idle: 0,
+          done: 2,
+        });
       } finally {
         await sql.close();
       }

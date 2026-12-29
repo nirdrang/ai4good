@@ -1,4 +1,4 @@
-create type public.work_state as enum ('working', 'waiting', 'idle', 'done');
+create type public.work_state as enum ('working', 'waiting', 'idle', 'done', 'cancelled');
 create type public.work_party as enum ('ngo', 'volunteer', 'credit');
 
 create table public.work_state_changes (
@@ -70,6 +70,7 @@ as $$
     'counts', (
       select jsonb_object_agg(s.state, (select count(*) from current_states cs where cs.state = s.state))
         from unnest(enum_range(null::public.work_state)) as s(state)
+       where s.state <> 'cancelled'
     ),
     'changes', jsonb_build_object(
       'current', (select count(*) from changes c
@@ -122,6 +123,40 @@ create trigger prd_questions_work_state
   for each row execute function public.prd_question_work_state();
 
 revoke execute on function public.prd_question_work_state() from public, anon, authenticated, service_role;
+
+create function public.board_item_work_state()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_state public.work_state;
+begin
+  select m.state into v_state
+    from (values
+      ('backlog', 'idle'::public.work_state),
+      ('todo', 'idle'),
+      ('in_progress', 'working'),
+      ('in_review', 'working'),
+      ('done', 'done'),
+      ('cancelled', 'cancelled')
+    ) as m(board_state, state)
+   where m.board_state = new.state;
+  if not found then
+    raise exception 'no work state for a board item in state %', new.state;
+  end if;
+  perform public.record_work_state(new.project_id, 'board:' || new.id::text, v_state, null,
+    case when tg_op = 'INSERT' then new.linear_updated_at else clock_timestamp() end);
+  return null;
+end;
+$$;
+
+create trigger board_items_work_state
+  after insert or update of state on public.board_items
+  for each row execute function public.board_item_work_state();
+
+revoke execute on function public.board_item_work_state() from public, anon, authenticated, service_role;
 
 revoke execute on function public.record_work_state(uuid, text, public.work_state, public.work_party, timestamptz)
   from public, anon, authenticated, service_role;
