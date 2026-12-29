@@ -72,6 +72,8 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 33 | A thread that is ready for review can be stopped when the volunteer asks in words; it has no Stop button at rest. | The reply told her to press a button that was not there. | interrogate-agy finding 1. | Boards, AT-026.35. |
 | 34 | A confirm strip goes away when what it asks no longer applies. A changed answer on a paused thread says that the thread stays paused. | The strip promised work on a paused thread. | interrogate-agy finding 6. | Boards, AT-026.33, AT-026.42. |
 | 35 | The NGO's coordinator pages add no third consumer of the PM projection. Progress shows the status panel's data, and the chat answers as the project assistant does. | REQ-026 allows exactly two consumers. | interrogate-agy finding 9. | AT-026.03. PRD. |
+| 36 | When the coordinator saves a rule about starting work or spending credits and cannot tell whether the rule holds back current work, it says so and offers to pause the push. | Rounds 27, 28, 31 and 32 each found a rule in new words that was saved and then not followed. The shared cause was a promise to follow every rule. | round-27, 28, 31 and 32 claude-vol. | Boards, AT-026.37. |
+| 37 | A typed limit on spending changes nothing and says that no limit can be set from the chat. | "Do not spend too much" paused everything. The founder ruled a bar only, with no amounts. | round-30-claude-vol. | Boards, AT-026.42. |
 
 ### Hints and findings declined
 
