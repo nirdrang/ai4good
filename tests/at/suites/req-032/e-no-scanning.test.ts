@@ -44,12 +44,8 @@ atTest('AT-032.07', 'uploads use no content scanning', { timeoutMs: { integratio
       expect(answered!.status, 'the upload answered before the file was read').toBe('reading');
       expect((await waitForFile(stack, seed.freshBearer, seed.projectId, fileId)).status).toBe('read');
 
-      await seed.sql`do $$
-        declare job record;
-        begin
-          if to_regclass('cron.job') is null then return; end if;
-          for job in select command from cron.job where active loop execute job.command; end loop;
-        end $$`;
+      const jobs = await seed.sql`select command from cron.job where active` as { command: string }[];
+      for (const job of jobs) await seed.sql.unsafe(job.command);
       expect((await databaseCalls()) - callsBefore, 'the database sent a request').toBe(0);
 
       await new Promise((resolve) => setTimeout(resolve, LATE_WORK_MS));

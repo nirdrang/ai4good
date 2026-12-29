@@ -6,26 +6,29 @@ import { readLocalConfig } from '../../harness/local-stack.ts';
 import { lineOf, posix, productFiles, REPO_ROOT, type SourceFile } from '../req-002/_source-scan.ts';
 
 const QUOTE = `['"\`]`;
-const specifier = (names: string) => new RegExp(`${QUOTE}(?:npm:)?(?:${names})(?:@[^'"\`]*)?(?:/[^'"\`]*)?${QUOTE}`, 'gi');
+const specifier = (names: string) => new RegExp(`${QUOTE}(?:npm:|[^'"\`\\s]*/)?(?:${names})(?:@[^'"\`]*)?(?:/[^'"\`]*)?${QUOTE}`, 'gi');
 
+const PART = '(?:\\$\\{[^}]*\\}|[\\w.-])+';
 const host = (name: string) => `(?:${QUOTE}|//)(?:[\\w-]+\\.)*${name}\\b`;
 
+const awsHost = (service: string) => host(`${service}(?:-fips)?\\.${PART}\\.amazonaws\\.com`);
+
 const SCAN_HOOKS: ReadonlyArray<{ what: string; pattern: RegExp }> = [
-  { what: 'an antivirus engine package (ClamAV)', pattern: specifier('clamscan|clamdjs|clamav\\.js|node-clam|clamd-client') },
-  { what: 'an antivirus engine call (ClamAV)', pattern: /\/\/clam(?:av|d)\b|\bNodeClam\b|\bclamd\.\w+\(/gi },
+  { what: 'an antivirus engine package (ClamAV)', pattern: specifier('clamscan|clamdjs|clamav\\.js|node-clam|clamd-client|clamdscan') },
+  { what: 'an antivirus engine call (ClamAV)', pattern: /\/\/clam(?:av|d)\b|['"`]clam(?:av|d)(?::\d+)?['"`]|\bNodeClam\b|\bclamd\.\w+\(/gi },
   { what: 'an antivirus service (VirusTotal)', pattern: new RegExp(host('virustotal\\.com'), 'gi') },
   { what: 'an antivirus service package (VirusTotal)', pattern: specifier('virustotal[\\w.-]*') },
   { what: 'a content moderation endpoint', pattern: /\/moderations\b|\bmoderations\.create\b/gi },
   { what: 'a content moderation model', pattern: /\bomni-moderation\b|\btext-moderation-/gi },
   { what: 'a PII scanner (Presidio)', pattern: /\bpresidio-(?:analyzer|anonymizer|image-redactor)\b/gi },
-  { what: 'a DLP scanner (Google DLP)', pattern: new RegExp(`${host('dlp\\.googleapis\\.com')}|@google-cloud/dlp\\b`, 'gi') },
-  { what: 'a PII scanner (AWS Comprehend)', pattern: new RegExp(`\\bclient-comprehend\\b|${host('comprehend\\.[a-z0-9-]+\\.amazonaws\\.com')}|\\bDetectPiiEntities`, 'gi') },
-  { what: 'an image scanner (AWS Rekognition)', pattern: new RegExp(`\\bclient-rekognition\\b|${host('rekognition\\.[a-z0-9-]+\\.amazonaws\\.com')}|\\bRekognitionClient\\b|\\bDetectModerationLabels`, 'gi') },
-  { what: 'a DLP scanner (AWS Macie)', pattern: new RegExp(`\\bclient-macie2?\\b|${host('macie2?\\.[a-z0-9-]+\\.amazonaws\\.com')}`, 'gi') },
+  { what: 'a DLP scanner (Google DLP)', pattern: new RegExp(`${host(`(?:${PART}-)?dlp\\.(?:${PART}\\.rep\\.)?googleapis\\.com`)}|@google-cloud/dlp\\b`, 'gi') },
+  { what: 'a PII scanner (AWS Comprehend)', pattern: new RegExp(`\\bclient-comprehend\\b|${awsHost('comprehend')}|\\bDetectPiiEntities`, 'gi') },
+  { what: 'an image scanner (AWS Rekognition)', pattern: new RegExp(`\\bclient-rekognition\\b|${awsHost('rekognition')}|\\bRekognitionClient\\b|\\bDetectModerationLabels`, 'gi') },
+  { what: 'a DLP scanner (AWS Macie)', pattern: new RegExp(`\\bclient-macie2?\\b|${awsHost('macie2?')}`, 'gi') },
 ];
 
 const SCRIPT_ROOTS = ['supabase/functions', 'src'] as const;
-const SCRIPT_EXTENSIONS = ['.js', '.mjs', '.cjs', '.jsx'];
+const SCRIPT_FILE = /\.(?:[mc]?js|jsx|[mc]ts)$|^(?:deno\.jsonc?|import_map\.json)$/;
 
 export function scriptFiles(root: string = REPO_ROOT): SourceFile[] {
   const found: SourceFile[] = [];
@@ -35,7 +38,7 @@ export function scriptFiles(root: string = REPO_ROOT): SourceFile[] {
       const full = join(dir, name);
       const rel = posix(`${relative}${name}`);
       if (statSync(full).isDirectory()) walk(full, `${rel}/`);
-      else if (SCRIPT_EXTENSIONS.some((extension) => name.endsWith(extension))) found.push({ path: rel, text: readFileSync(full, 'utf8') });
+      else if (SCRIPT_FILE.test(name)) found.push({ path: rel, text: readFileSync(full, 'utf8') });
     }
   };
   for (const scriptRoot of SCRIPT_ROOTS) walk(join(root, scriptRoot), `${scriptRoot}/`);
@@ -59,7 +62,7 @@ export function scanUploadScanning(files: readonly SourceFile[]): string[] {
 }
 
 const FILE_WORKER = /\bdiscoveryFileWorker\b/;
-const OPENS_FILE = /\b(?:download|sign)\b/;
+const OPENS_FILE = /\.(?:download|sign)\b|\{[^{}]*\b(?:download|sign)\b[^{}]*\}\s*=/;
 const FILE_BUCKET = /\/discovery-files\/|['"`]discovery-files['"`]/;
 
 export function uploadedFileReaders(files: readonly SourceFile[]): string[] {

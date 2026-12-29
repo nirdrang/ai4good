@@ -22,6 +22,16 @@ const PLANTED: ReadonlyArray<[string, string]> = [
   ['a scanner address', "await fetch('https://comprehend.eu-west-1.amazonaws.com/');"],
   ['AWS Rekognition', "import { RekognitionClient } from '@aws-sdk/client-rekognition';"],
   ['AWS Macie', "import { Macie2Client } from '@aws-sdk/client-macie2';"],
+  ['ClamAV over TCP', "await Deno.connect({ hostname: 'clamd', port: 3310 });"],
+  ['the ClamAV command', "new Deno.Command('/usr/bin/clamdscan', { args: ['-'] });"],
+  ['a ClamAV package from a CDN', "import av from 'https://esm.sh/clamdjs@0.4.3';"],
+  ['a VirusTotal package from a CDN', "import vt from 'https://esm.sh/virustotal-api@2';"],
+  ['an AWS address with a region variable', 'await fetch(`https://comprehend.${region}.amazonaws.com/`);'],
+  ['an AWS FIPS address', "await fetch('https://rekognition-fips.us-east-1.amazonaws.com/');"],
+  ['an AWS Macie address with a region call', "await fetch(`https://macie2.${Deno.env.get('AWS_REGION')}.amazonaws.com/findings`);"],
+  ['a regional Google DLP address', "await fetch('https://eu-dlp.googleapis.com/v2/projects/p/content:inspect');"],
+  ['a Google DLP regional endpoint', "await fetch('https://dlp.europe-west1.rep.googleapis.com/v2/projects/p/content:inspect');"],
+  ['a scanner alias in an import map', '{ "imports": { "av-engine": "npm:clamscan@2.1.2" } }'],
 ];
 
 describe('scanUploadScanning', () => {
@@ -56,14 +66,14 @@ describe('scanUploadScanning', () => {
     ]);
   });
 
-  it('reads JavaScript modules under the functions and the app, and skips node_modules', () => {
+  it('reads other script modules and import maps under the functions and the app, and skips node_modules', () => {
     const root = mkdtempSync(join(tmpdir(), 'req032-scripts-'));
     try {
       for (const dir of ['supabase/functions/_shared', 'src/lib', 'src/node_modules/x']) mkdirSync(join(root, dir), { recursive: true });
-      for (const file of ['supabase/functions/_shared/av.js', 'src/lib/a.mjs', 'src/lib/b.cjs', 'src/lib/c.jsx', 'src/lib/d.ts', 'src/node_modules/x/e.js']) {
+      for (const file of ['supabase/functions/_shared/av.js', 'src/lib/a.mjs', 'src/lib/b.cjs', 'src/lib/c.jsx', 'src/lib/d.ts', 'src/lib/e.mts', 'src/lib/f.cts', 'supabase/functions/deno.json', 'src/node_modules/x/e.js']) {
         writeFileSync(join(root, file), 'export {};');
       }
-      expect(scriptFiles(root).map((file) => file.path).sort()).toEqual(['src/lib/a.mjs', 'src/lib/b.cjs', 'src/lib/c.jsx', 'supabase/functions/_shared/av.js']);
+      expect(scriptFiles(root).map((file) => file.path).sort()).toEqual(['src/lib/a.mjs', 'src/lib/b.cjs', 'src/lib/c.jsx', 'src/lib/e.mts', 'src/lib/f.cts', 'supabase/functions/_shared/av.js', 'supabase/functions/deno.json']);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
@@ -81,9 +91,14 @@ describe('uploadedFileReaders', () => {
     ['the storage client', "await client.storage.from('discovery-files').download(path);"],
     ['the file worker', 'await discoveryFileWorker().download(projectId, fileId);'],
     ['a renamed file worker', 'const files = discoveryFileWorker();\nawait files.download(projectId, fileId);'],
+    ['a destructured file worker', 'const { download } = discoveryFileWorker();\nawait download(projectId, fileId);'],
     ['a signed link', 'await discoveryFileWorker().sign(projectId, fileId, 60);'],
   ])('names a function that opens a file through %s', (_, text) => {
     expect(at(text)).toEqual(['supabase/functions/file-check/index.ts']);
+  });
+
+  it('passes a file that only talks about downloads and sign-in', () => {
+    expect(at("await discoveryFileWorker().startRead(row);\n// Volunteers download files after sign-in.\nconst note = 'Please sign in to download.';")).toEqual([]);
   });
 
   it('passes code that only imports the file types or uses another bucket', () => {
