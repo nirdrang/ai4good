@@ -110,7 +110,9 @@ function Loaded({
   const discovery = useDiscovery(port, initial, active, returnFocus, draftKey, phone);
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
+  const filesOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
+  const pageAddRef = useRef<HTMLButtonElement>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [reviewAfterReply, setReviewAfterReply] = useState(false);
@@ -118,6 +120,10 @@ function Loaded({
     setAccountOpen(false);
     discovery.closePanel();
   });
+  useBackCloses(
+    phone && discovery.panel?.kind === "file" && discovery.panel.onFiles,
+    discovery.closeFile,
+  );
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -126,8 +132,12 @@ function Loaded({
       if (opener === "brief") briefOpenerRef.current?.focus();
       else if (opener === "questions") questionsOpenerRef.current?.focus();
       else if (opener === "limits") return;
-      else if (opener === "add") addOpenerRef.current?.focus();
-      else document.getElementById(`discovery-file-${opener.fileId}`)?.focus();
+      else if (opener === "files") filesOpenerRef.current?.focus();
+      else if (opener === "add") (token.onFiles ? pageAddRef : addOpenerRef).current?.focus();
+      else {
+        const list = token.onFiles ? "files-page" : "discovery";
+        document.getElementById(`${list}-file-${opener.fileId}`)?.focus();
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [discovery.restore]);
@@ -225,7 +235,10 @@ function Loaded({
     (questionId) => phone && !finished && discovery.bound !== questionId,
   );
   const fileLimit = fileRows(discovery.files, discovery.project.funded);
-  const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
+  const onFilesPage = phone && discovery.panel?.kind === "files";
+  const showFile =
+    onFilesPage || discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
+  const choosing = onFilesPage && !discovery.heldFile ? "files" : "chooser";
   const openFileId = discovery.panel?.kind === "file" ? discovery.panel.key : null;
   const files = (
     <FilesCard
@@ -241,7 +254,14 @@ function Loaded({
   const fileOverlay = showFile ? (
     <FileOverlay
       phone={phone}
-      mode={discovery.panel?.kind === "file" ? "file" : "chooser"}
+      mode={discovery.panel?.kind === "file" ? "file" : choosing}
+      filesPage={{
+        files: discovery.files,
+        funded: discovery.project.funded,
+        finished,
+        addRef: pageAddRef,
+        onOpen: discovery.openFile,
+      }}
       view={discovery.fileView}
       notice={discovery.fileNotice}
       held={discovery.heldFile}
@@ -251,7 +271,7 @@ function Loaded({
       onAddHeld={() => void discovery.addHeldFile()}
       onReleaseHeld={discovery.releaseHeldFile}
       onRemove={openFileId && !finished ? () => void discovery.removeFile(openFileId) : undefined}
-      onClose={discovery.closePanel}
+      onClose={discovery.closeFile}
     />
   ) : null;
   const conversation = (
@@ -392,8 +412,10 @@ function Loaded({
         currentTopicId={visible[0]?.topicId ?? null}
         briefRef={briefOpenerRef}
         questionsRef={questionsOpenerRef}
+        filesRef={filesOpenerRef}
         onOpenBrief={() => discovery.openPanel("brief")}
         onOpenQuestions={() => discovery.openPanel("questions")}
+        onOpenFiles={discovery.openFiles}
         onOpenReview={replyDone ? onOpenReview : () => setReviewAfterReply(true)}
       />
       {phone ? (

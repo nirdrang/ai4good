@@ -275,6 +275,34 @@ export class DiscoveryPage {
       this.page.click([this.filesRoot(), landmark('button', NAME.openFile(name))]),
   };
 
+  readonly filesPage = {
+    open: async (): Promise<void> => {
+      await this.page.click([{ testId: 'open-files' }]);
+      await eventually('Your files opens', () => this.page.visible([this.filesPageRoot()]), (open) => open);
+    },
+    visible: (): Promise<boolean> => this.page.visible([this.filesPageRoot()]),
+    text: (): Promise<string> => this.page.text([this.filesPageRoot()]),
+    row: (name: string): Promise<string> => readText(this.page, [this.filesPageRoot(), landmark('listitem', name)]),
+    choose: (file: ScreenFile): Promise<void> => this.page.setFiles([this.filesPageRoot()], [file]),
+    openFile: (name: string): Promise<void> => this.page.click([this.filesPageRoot(), landmark('button', NAME.openFile(name))]),
+    fileFocused: (name: string): Promise<boolean> =>
+      this.page.focused([this.filesPageRoot(), landmark('button', NAME.openFile(name))]),
+    addDisabled: (): Promise<string | null> =>
+      this.page.attribute([this.filesPageRoot(), landmark('button', SCREEN.addFile.name)], 'aria-disabled'),
+    addBox: (): Promise<Box> => waitBox(this.page, [this.filesPageRoot(), landmark('button', SCREEN.addFile.name)], SCREEN.addFile.name),
+    warningBox: (): Promise<Box> => waitBox(this.page, [this.filesPageRoot(), { text: TEXT.sampleData }], 'the sample-data warning'),
+    warningColor: (): Promise<string> => this.page.style([this.filesPageRoot(), { text: TEXT.sampleData }], 'color'),
+    normalColor: (): Promise<string> => this.page.style([this.filesPageRoot()], 'color'),
+    back: (): Promise<void> => this.leaveFilesPage(SCREEN.backToChat.name),
+    close: (): Promise<void> => this.leaveFilesPage(TEXT.closeFile),
+    openerFocused: (): Promise<boolean> => this.page.focused([{ testId: 'open-files' }]),
+  };
+
+  private async leaveFilesPage(button: string): Promise<void> {
+    await this.page.click([this.filesPageRoot(), landmark('button', button)]);
+    await eventually(`${button} closes Your files`, () => this.page.visible([this.filesPageRoot()]), (open) => open === false);
+  }
+
   readonly chooser = {
     visible: (): Promise<boolean> => this.page.visible([this.chooserRoot()]),
     dropVisible: (): Promise<boolean> => this.page.visible([this.chooserRoot(), { text: TEXT.dropHere }]),
@@ -772,6 +800,10 @@ export class DiscoveryPage {
 
   private filesRoot(): LocatorStep {
     return landmark(SCREEN.files.role, SCREEN.files.name);
+  }
+
+  private filesPageRoot(): LocatorStep {
+    return landmark(SCREEN.filesFull.role, SCREEN.filesFull.name);
   }
 
   private chooserRoot(): LocatorStep {

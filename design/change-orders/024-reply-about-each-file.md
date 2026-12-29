@@ -19,6 +19,9 @@ Date: 2026-12-28. Decision d123.
 - The NGO can correct a file also when every topic is agreed, because otherwise the invitation would be a dead end.
 - Intake still takes no files (d101). The planning chat is where files are added.
 
-## Open
+## How the files stay in view (d125, 2026-12-29)
 
-- How the files stay in view during the chat: a "Your files" button in the top row, a line above the message box, or as it is today. The personas split, so the founder decides. Nothing is built for it.
+- The personas split 5 to 3 between a "Your files" button in the top row and a line above the message box. A judge settled the split and chose the button.
+- The judge set four conditions: the warning about sample or redacted data sits above Add a file in normal dark text; the first message gives the same warning; the row stays in view while the chat scrolls; the buttons keep their height, and the row wraps with large text.
+- The cost: the warning adds two lines to the first message, so on a 390 by 844 phone fewer answer choices show before the NGO scrolls.
+- What would change the choice: a short phone test with charities. If most of them cannot find how to add a file after the first message has scrolled away, use the line above the message box.

@@ -44,7 +44,7 @@ import { DECLINE_COPY, SCOPE_COPY } from './scope-copy.ts';
 import { isRecord } from './write-routes.ts';
 
 export const DISCOVERY_FILE_REQUEST =
-  'Before we start: do you have files that show how you work today? Add a file in Your files, as a PDF or a picture. Attaching is free, and you can also add files later.';
+  'Do you have files that show how you work today? Add a file in Your files, as a PDF or a picture. Use sample or redacted data, not real records. Your volunteer will see it.';
 
 export function fileExamplesSentence(examples: readonly string[]): string {
   if (examples.length === 0) return '';
@@ -53,7 +53,7 @@ export function fileExamplesSentence(examples: readonly string[]): string {
 }
 
 export const OPENING_TEXT_RULE =
-  'This is the first reply. The server already greets the NGO, asks for files and names helpful files, and each question shows as a card under your text. Write text as one sentence of at most eight words that leads into the first question. Do not ask or restate the question in text.';
+  'This is the first reply. The server already greets the NGO, asks for files and names helpful files, and each question shows as a card under your text. Write text as one sentence of at most six words that leads into the first question. Do not ask or restate the question in text.';
 
 export const DISCOVERY_READY_SENTENCE = 'The planning chat is ready for review. I have stopped asking questions.';
 

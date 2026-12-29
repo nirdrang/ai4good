@@ -1,9 +1,10 @@
 import { expect } from 'vitest';
 import { eventually } from '../../harness/screen.ts';
-import { SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import type { DiscoveryPage } from './_screen.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { SAMPLE_DATA_AGREEMENT } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { KEY_TOPICS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import type { BriefQuestion } from '../../../../src/lib/discovery-stream.ts';
 
@@ -87,6 +88,90 @@ export async function expectChooser(screen: DiscoveryPage, finePointer: boolean)
   await screen.files.choose({ name: 'kitchen-rules.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: Buffer.from('rules').toString('base64') });
   const other = await eventually('another refused type gets the PDF-or-picture message', () => screen.chooser.text(), (value) => value.includes(TEXT.fileType));
   expect(other, 'only a spreadsheet gets the spreadsheet help').not.toContain(TEXT.fileSpreadsheet);
+}
+
+export async function expectFilesButtonFits(screen: DiscoveryPage): Promise<void> {
+  const boxes = [];
+  for (const testId of ['open-questions', 'open-brief', 'open-files', 'header-review']) {
+    const box = await screen.header.box(testId);
+    await expectFullyVisible(screen, testId, box);
+    expect(box.height, `${testId} is at least 44 px high`).toBeGreaterThanOrEqual(43.5);
+    boxes.push(box);
+  }
+  const [, brief, files, review] = boxes;
+  const follows = (first: typeof brief, next: typeof brief) => next!.y >= first!.y + first!.height || (next!.y === first!.y && next!.x >= first!.x + first!.width);
+  expect(follows(brief, files), 'Your files comes after Your brief').toBe(true);
+  expect(follows(files, review), 'Review comes after Your files').toBe(true);
+  await screen.filesPage.open();
+  await screen.filesPage.close();
+}
+
+export async function expectFilesPage(screen: DiscoveryPage): Promise<void> {
+  const name = 'volunteer-rota.pdf';
+  const draft = 'Our operations';
+  await screen.composer.fill(draft);
+  const button = await screen.header.box('open-files');
+  await screen.chat.scrollToEnd();
+  expect(await screen.header.box('open-files'), 'the button stays in place at the end of the chat').toEqual(button);
+  await expectFullyVisible(screen, 'Your files', button);
+
+  await screen.filesPage.open();
+  const empty = await screen.filesPage.text();
+  expect(empty, 'the page counts the files').toContain('0 of 3 added');
+  expect(empty, 'the page lists the accepted types').toContain(TEXT.acceptedTypes);
+  const warning = await screen.filesPage.warningBox();
+  const add = await screen.filesPage.addBox();
+  expect(warning.y + warning.height, 'the warning is above Add a file').toBeLessThanOrEqual(add.y);
+  expect(await screen.filesPage.warningColor(), 'the warning has the normal text color').toBe(await screen.filesPage.normalColor());
+
+  await screen.filesPage.choose(sampleFile(name, !!screen.backend));
+  await eventually('the new file shows on the page', () => screen.filesPage.row(name), (text) => /Reading… \d+%|Ready/.test(text), 30_000);
+  expect(await screen.filesPage.visible(), 'the page stays open after a file is added').toBe(true);
+  expect(await screen.filesPage.text()).toContain('1 of 3 added');
+
+  const panel = screen.filePanel(name);
+  const openFile = async () => {
+    await screen.filesPage.openFile(name);
+    await eventually('the file opens', () => panel.visible(), (open) => open);
+  };
+  await openFile();
+  await panel.close();
+  await eventually('Close returns to the page', () => screen.filesPage.visible(), (open) => open);
+  await eventually('the focus returns to the file', () => screen.filesPage.fileFocused(name), (focused) => focused);
+  await openFile();
+  await screen.browserBack();
+  await eventually('Back returns to the page', () => screen.filesPage.visible(), (open) => open);
+  expect(await panel.visible(), 'Back closes only the file').toBe(false);
+  await screen.browserBack();
+  await eventually('a second Back returns to the chat', () => screen.filesPage.visible(), (open) => open === false);
+  await eventually('the focus returns to the button', () => screen.filesPage.openerFocused(), (focused) => focused);
+  expect(await screen.composer.value(), 'the typed draft is still in the box').toBe(draft);
+
+  await screen.filesPage.open();
+  if (screen.backend) await eventually('the stored file finishes reading', () => screen.filesPage.row(name), (text) => text.includes('Ready'), 240_000);
+  await openFile();
+  await panel.remove();
+  await eventually('Remove returns to the page', () => screen.filesPage.visible(), (open) => open);
+  expect(await screen.filesPage.text()).toContain('0 of 3 added');
+  await screen.filesPage.back();
+  expect(await screen.composer.value(), 'Back to chat keeps the draft').toBe(draft);
+}
+
+export async function expectAgreementOnFilesPage(screen: DiscoveryPage): Promise<void> {
+  const name = 'shift-notes.pdf';
+  await screen.review.back();
+  await screen.filesPage.open();
+  await screen.filesPage.choose(sampleFile(name));
+  const text = await eventually('the page asks for the agreement', () => screen.chooser.text(), (value) => value.includes(NAME.beforeAdding(name)));
+  for (const statement of SAMPLE_DATA_AGREEMENT.statements) expect(text).toContain(statement);
+  await screen.chooser.chooseAnother();
+  await eventually('Choose another file returns to the page', () => screen.filesPage.visible(), (open) => open);
+  await screen.filesPage.choose(sampleFile(name));
+  await eventually('the agreement is asked again', () => screen.chooser.visible(), (open) => open);
+  await screen.chooser.tick(SAMPLE_DATA_AGREEMENT.agree);
+  await eventually('agreeing turns Add this file on', () => screen.chooser.addHeldDisabled(), (disabled) => !disabled);
+  await screen.chooser.addHeld();
+  await eventually('Add this file returns to the page with the file', () => screen.filesPage.row(name), (row) => row.length > 0, 30_000);
 }
 
 export async function readRotaUntilReady(screen: DiscoveryPage): Promise<void> {

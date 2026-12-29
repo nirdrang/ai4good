@@ -12,10 +12,13 @@ import {
   fileReady,
   answerWhenAsked,
   expectChangeReopensDiscovery,
+  expectAgreementOnFilesPage,
   expectChooser,
   expectDocument,
   expectEditClearsReview,
   expectFileControlsFit,
+  expectFilesButtonFits,
+  expectFilesPage,
   expectFinishFlow,
   expectInside,
   expectReviewFits,
@@ -35,6 +38,7 @@ import { keyTopicPromptProblems } from './_source-pins.ts';
 const withDiscovery = discoveryScreens();
 const SCHEMES = ['light', 'dark'] as const;
 const SIZES = ['desktop', 'phone'] as const;
+const SAMPLE_DATA_REQUEST = 'Use sample or redacted data, not real records. Your volunteer will see it.';
 const fuelIn = (line: string): string => /\$\d+\.\d{2}/.exec(line)?.[0] ?? '';
 
 atTest('AT-004.61', 'the live brief updates from each reply with importance', { surface: 'ui', timeoutMs: { loop: 120_000, integration: 900_000 } }, {
@@ -269,6 +273,7 @@ atTest('AT-004.65', 'the first reply asks for files while fewer than three exist
       else for (const kind of given.fileKinds) expect(text, `the first reply names ${kind}`).toContain(kind);
       expect(text, 'the first reply points to Add a file').toContain('Add a file');
       expect(text, 'the first reply says to add it as a PDF or a picture').toContain(given.fileFormat);
+      expect(text, 'the first reply asks for sample or redacted data').toContain(SAMPLE_DATA_REQUEST);
       expect(await screen.files.addVisible(), 'Add a file is on the screen').toBe(true);
       if (screen.backend) {
         const before = await screen.backend.read();
@@ -310,6 +315,7 @@ atTest('AT-004.65', 'the first reply asks for files while fewer than three exist
     await withDiscovery(ctx, { scenario: 'first-reply-three-files', viewport: 'desktop' }, async (screen) => {
       const text = await screen.chat.lastAssistantText();
       expect(text, 'three Discovery files: the first reply does not point to Add a file').not.toContain('Add a file');
+      expect(text, 'three Discovery files: the first reply does not ask for sample data').not.toContain(SAMPLE_DATA_REQUEST);
       expect(text, 'three Discovery files: the first reply does not ask for files that show how you work today').not.toContain(
         given.filePhrase,
       );
@@ -656,6 +662,25 @@ atTest('AT-004.82', 'a reply about a file corrects what the AI took from it', { 
   },
   drill: async () => {
     throw new AtPending('AT-004.82', 'sut-missing', 'The drill stack is not configured.');
+  },
+});
+atTest('AT-004.83', 'on a phone Your files stays in the header and opens the files page', { surface: 'ui', timeoutMs: { loop: 180_000, integration: 900_000 } }, {
+  default: async (ctx) => {
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, expectFilesPage);
+    await withDiscovery(ctx, { scenario: 'finish-tier-2', viewport: 'phone' }, expectAgreementOnFilesPage);
+    await withDiscovery(ctx, { scenario: 'three-files-unfunded', viewport: 'phone' }, async (screen) => {
+      await screen.filesPage.open();
+      const text = await screen.filesPage.text();
+      for (const name of GIVEN['three-files-unfunded'].files) expect(text, `${name} is listed`).toContain(name);
+      expect(text, 'the page explains the limit').toContain(TEXT.fileLimitFull);
+      expect(await screen.filesPage.addDisabled(), 'Add a file is unavailable').toBe('true');
+    });
+    for (const viewport of ['phone', 'narrow'] as const) {
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport }, expectFilesButtonFits);
+    }
+  },
+  drill: async () => {
+    throw new CapabilityPending([AWAITED.discoverySurface]);
   },
 });
 atTest('AT-004.69', 'a long PDF is read whole into one digest', { surface: 'ui', timeoutMs: { integration: 600_000 } }, {
@@ -1164,6 +1189,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       for (const testId of ['option-1', 'option-2', 'option-3'].slice(0, choices)) {
         expect(inView(await screen.card.choiceBox(testId), reply.y), `${testId} is above the message box without scrolling`).toBe(true);
       }
+      if (!asked) expect(inView(await screen.card.choiceBox('option-1'), log.y + log.height), 'the first choice is fully inside the chat area').toBe(true);
       const firstChoice = asked?.options[0]!.label ?? given.suggested;
       await screen.card.tap('option-1');
       expect(await screen.composer.value(), 'a choice fills the message box').toBe(firstChoice);
@@ -2098,6 +2124,9 @@ atTest('AT-004.79', 'the phone Account menu signs out and controls are 44 px', {
       await screen.questions.row(GIVEN['mid-interview'].open[0].question);
       await scan(screen, 'Questions', [{ role: 'dialog', name: 'Questions' }]);
       await screen.questions.close();
+      await screen.filesPage.open();
+      await scan(screen, 'Your files', [{ role: 'dialog', name: 'Your files' }]);
+      await screen.filesPage.close();
       await screen.account.open();
       await screen.account.signOut();
       await eventually('Sign out returns to the sign-in screen', () => screen.signIn.visible(), (visible) => visible);

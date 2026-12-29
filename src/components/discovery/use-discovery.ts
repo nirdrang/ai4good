@@ -57,9 +57,18 @@ export type DiscoveryPanel =
   | { kind: "questions" }
   | { kind: "limits" }
   | { kind: "chooser" }
-  | { kind: "file"; key: string };
+  | { kind: "files" }
+  | { kind: "file"; key: string; onFiles: boolean };
 
-export type DiscoveryOpener = "brief" | "questions" | "limits" | "add" | { kind: "file"; fileId: string };
+export type DiscoveryOpener =
+  | "brief"
+  | "questions"
+  | "limits"
+  | "files"
+  | "add"
+  | { kind: "file"; fileId: string };
+
+type Restore = { nonce: number; opener: DiscoveryOpener; onFiles?: boolean };
 
 export type HeldFile = { file: File; agreed: boolean };
 
@@ -109,6 +118,8 @@ export type DiscoveryController = {
   cancelChange(questionId: string): void;
   openPanel(panel: "brief" | "questions" | "limits"): void;
   closePanel(): void;
+  closeFile(): void;
+  openFiles(): void;
   openChooser(): void;
   chooseFile(file: File): Promise<void>;
   agreeToHeldFile(agreed: boolean): void;
@@ -124,7 +135,7 @@ export type DiscoveryController = {
   showTogether(): void;
   nextQuestion(): void;
   previousQuestion(): void;
-  restore: { nonce: number; opener: DiscoveryOpener } | null;
+  restore: Restore | null;
 };
 
 function parseRefusal(error: unknown): { kind: string; reason: string } {
@@ -367,7 +378,7 @@ export function useDiscovery(
   const [sendingFile, setSendingFile] = useState(false);
   const [highlight, setHighlight] = useState<{ messageId: string; text: string } | null>(null);
   const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
-  const [restore, setRestore] = useState<{ nonce: number; opener: DiscoveryOpener } | null>(null);
+  const [restore, setRestore] = useState<Restore | null>(null);
   const openerRef = useRef<DiscoveryOpener | null>(null);
   const [oneAtATime, setOneAtATime] = useState(false);
   const [shownId, setShownId] = useState<string | null>(null);
@@ -507,6 +518,16 @@ export function useDiscovery(
     if (current !== null && boundSettled) settle(current);
     else if (current === null && composerRef.current.length > 0) type(composerRef.current);
   }, [oneBox, waiting, boundSettled]);
+  useEffect(() => {
+    if (oneBox) return;
+    if (panel?.kind === "files") {
+      remember("add");
+      setPanel(heldFile ? { kind: "chooser" } : null);
+    } else if (panel?.kind === "file" && panel.onFiles) {
+      remember({ kind: "file", fileId: panel.key });
+      setPanel({ ...panel, onFiles: false });
+    }
+  }, [oneBox, panel]);
 
   function askNow(): AskState {
     return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
@@ -640,9 +661,8 @@ export function useDiscovery(
         setFileNotice(spreadsheet ? TEXT.fileSpreadsheet : result.refusal.reason);
         return;
       }
-      setPanel(null);
-      const opener = openerRef.current;
-      if (opener) setRestore({ nonce: Date.now(), opener });
+      setHeldFile(null);
+      if (panelRef.current?.kind === "chooser") closePanel();
     } finally {
       adding.current = false;
       setSendingFile(false);
@@ -660,8 +680,10 @@ export function useDiscovery(
         return;
       }
       setAbout((current) => (current?.fileId === fileId ? null : current));
-      setPanel(null);
-      setRestore({ nonce: Date.now(), opener: "add" });
+      const at = panelRef.current;
+      const onFiles = at?.kind === "files" || (at?.kind === "file" && at.onFiles);
+      setPanel(onFiles ? { kind: "files" } : null);
+      setRestore({ nonce: Date.now(), opener: "add", onFiles });
     } finally {
       adding.current = false;
     }
@@ -670,9 +692,24 @@ export function useDiscovery(
   function openFile(fileId: string) {
     if (!filesRef.current.some((item) => item.id === fileId)) return;
     setFileNotice(null);
-    remember({ kind: "file", fileId });
+    const onFiles = panelRef.current?.kind === "files";
+    if (!onFiles) remember({ kind: "file", fileId });
     setRestore(null);
-    setPanel({ kind: "file", key: fileId });
+    setPanel({ kind: "file", key: fileId, onFiles });
+  }
+
+  function closePanel() {
+    setFileNotice(null);
+    setPanel(null);
+    const opener = openerRef.current;
+    if (opener) setRestore({ nonce: Date.now(), opener });
+  }
+
+  function closeFile() {
+    if (panel?.kind !== "file" || !panel.onFiles) return closePanel();
+    setFileNotice(null);
+    setPanel({ kind: "files" });
+    setRestore({ nonce: Date.now(), opener: { kind: "file", fileId: panel.key }, onFiles: true });
   }
 
   async function refresh() {
@@ -950,11 +987,13 @@ export function useDiscovery(
       setRestore(null);
       setPanel({ kind: next });
     },
-    closePanel() {
-      setFileNotice(null);
-      setPanel(null);
-      const opener = openerRef.current;
-      if (opener) setRestore({ nonce: Date.now(), opener });
+    closePanel,
+    closeFile,
+    openFiles() {
+      remember("files");
+      setRestore(null);
+      if (!sendingFile) releaseHeldFile();
+      setPanel({ kind: "files" });
     },
     openChooser() {
       if (!fileRows(filesRef.current, initial.project.funded).canAdd) return;

@@ -11,6 +11,8 @@ function segmentClass(topic: BriefTopic, current: boolean): string {
   return "bg-border";
 }
 
+const PHONE_BUTTON = "h-auto min-h-11 flex-auto px-1.5";
+
 export function ProgressStrip({
   brief,
   projectTitle,
@@ -25,8 +27,10 @@ export function ProgressStrip({
   currentTopicId,
   briefRef,
   questionsRef,
+  filesRef,
   onOpenBrief,
   onOpenQuestions,
+  onOpenFiles,
   onOpenReview,
 }: {
   brief: BriefSnapshot;
@@ -42,8 +46,10 @@ export function ProgressStrip({
   currentTopicId: string | null;
   briefRef: Ref<HTMLButtonElement>;
   questionsRef: Ref<HTMLButtonElement>;
+  filesRef: Ref<HTMLButtonElement>;
   onOpenBrief(): void;
   onOpenQuestions(): void;
+  onOpenFiles(): void;
   onOpenReview(): void;
 }) {
   const [tried, setTried] = useState(false);
@@ -59,7 +65,7 @@ export function ProgressStrip({
       type="button"
       data-testid={testId}
       variant={ready ? "default" : "outline"}
-      className={phone ? "h-auto min-h-11 min-w-0 flex-1 px-2" : "ml-auto h-auto min-h-11"}
+      className={phone ? PHONE_BUTTON : "ml-auto h-auto min-h-11"}
       onClick={() => {
         setTried(blocked !== null);
         if (!blocked) onOpenReview();
@@ -102,13 +108,13 @@ export function ProgressStrip({
             ))}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <Button
             ref={questionsRef}
             type="button"
             variant="outline"
             data-testid="open-questions"
-            className="h-auto min-h-11 min-w-0 flex-1 px-2"
+            className={PHONE_BUTTON}
             onClick={onOpenQuestions}
           >
             Questions
@@ -118,10 +124,20 @@ export function ProgressStrip({
             type="button"
             variant="outline"
             data-testid="open-brief"
-            className="h-auto min-h-11 min-w-0 flex-1 px-2"
+            className={PHONE_BUTTON}
             onClick={onOpenBrief}
           >
             Your brief
+          </Button>
+          <Button
+            ref={filesRef}
+            type="button"
+            variant="outline"
+            data-testid="open-files"
+            className={PHONE_BUTTON}
+            onClick={onOpenFiles}
+          >
+            {SCREEN.files.name}
           </Button>
           {review(TEXT.headerReview, "header-review")}
         </div>
