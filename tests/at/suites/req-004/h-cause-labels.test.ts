@@ -46,10 +46,10 @@ atTest('AT-004.59', 'Discovery grows the vocabulary for a new domain and a thin 
     const { w, sut, h } = await open();
     await sut.seedCauseLabelsAsOperator(['food security']);
     const ngo = await sut.provisionNgo(w.email('labels-59'), { emailVerified: true });
-    const { projectId } = await sut.startDiscoveryNeed(ngo.session, ngo.organizationId, { title: 'Forest restoration',
-      description: 'We restore native forests. Volunteers collect seed and plant trees. Coordinators need to track planting plots and tree survival.' });
-    if (TIER === 'loop') h.vendors.anthropic.script([reply(['forest restoration'])]);
-    expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId, message: 'We restore native forests. We need planting plots and tree survival recorded for this forest restoration project.' })).toMatchObject({ ok: true });
+    const { projectId } = await sut.startDiscoveryNeed(ngo.session, ngo.organizationId, { title: 'Historic boat preservation',
+      description: 'We preserve historic wooden boats as maritime heritage. Volunteers repair hulls and record each boat\'s history. Coordinators need to track the boats and their repairs.' });
+    if (TIER === 'loop') h.vendors.anthropic.script([reply(['maritime heritage'])]);
+    expect(await sut.sendMessage(ngo.session, { organizationId: ngo.organizationId, projectId, message: 'We preserve historic wooden boats. We need the boats and their repairs recorded for this maritime heritage project.' })).toMatchObject({ ok: true });
     const proposed = (await briefOf(sut, ngo.session, projectId)).causeLabels;
     expect(proposed.length).toBeGreaterThan(0);
     expect(proposed).not.toContain('food security');
