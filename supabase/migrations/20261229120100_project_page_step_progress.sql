@@ -62,6 +62,8 @@ as $$
     'buildLastMoveAt', (
       select max(c.changed_at) from public.work_state_changes c
        where c.project_id = p.id and c.item_key like 'board:%' and c.state in ('working', 'done')
+         and exists (select 1 from public.work_state_changes f
+                      where f.project_id = c.project_id and f.item_key = c.item_key and f.id < c.id)
     ),
     'requirements', (
       select coalesce(jsonb_agg(jsonb_build_object('title', s.title, 'required', s.required) order by s.ordinal), '[]'::jsonb)

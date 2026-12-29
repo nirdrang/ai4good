@@ -244,19 +244,18 @@ atTest(
         expect(read.changes.current).toBe(6);
         expect(read.oldestWaiting).toBeNull();
 
-        const externalId = randomUUID();
         const filedAt = Date.now() - HOUR;
         let deliveries = 0;
-        const board = async (state: string) => {
+        const board = async (state: string, externalId = "rota", clockAheadMs = 0) => {
           deliveries += 1;
           const change = {
             kind: "issue",
             externalId,
-            identifier: "PRJDEV-1",
+            identifier: `PRJDEV-${externalId}`,
             tree: "dev",
             title: "Build the rota",
             state,
-            updatedAt: new Date(filedAt + deliveries * 1000).toISOString(),
+            updatedAt: new Date(filedAt + deliveries * 1000 + clockAheadMs).toISOString(),
           };
           await sql`select public.coord_board_apply(${projectId}::uuid, ${randomUUID()}, ${JSON.stringify(change)}::text::jsonb)`;
           const items = (await sql`select id from public.board_items
@@ -274,6 +273,7 @@ atTest(
               counts: string;
             }>;
           return {
+            itemKey,
             item: await current(itemKey),
             lastMove: pages[0].at?.getTime() ?? null,
             changedAt: pages[0].changed.getTime(),
@@ -317,6 +317,31 @@ atTest(
           idle: 0,
           done: 2,
         });
+
+        const foundDone = await board("done", "found-done", 2 * HOUR);
+        expect(foundDone.lastMove, "nobody recorded when this item was finished").toBe(
+          finished.lastMove,
+        );
+        const older = await board("in_progress", "older");
+        await sql`delete from public.work_state_changes
+          where project_id = ${projectId}::uuid and item_key = ${older.itemKey}`;
+        const olderReview = await board("in_review", "older");
+        expect(olderReview.item, "an older item in review is still work").toEqual({
+          state: "working",
+          party: null,
+          rows: 1,
+        });
+        expect(olderReview.lastMove, "review of an older item is no move").toBe(finished.lastMove);
+        const olderDone = await board("done", "older");
+        expect(olderDone.lastMove, "finishing the older item is a move").toBeGreaterThan(
+          finished.lastMove!,
+        );
+
+        await board("todo", "clock", 2 * HOUR);
+        const clock = await board("in_progress", "clock", 2 * HOUR);
+        expect(clock.item.state, "a board clock that runs ahead does not hide the start").toBe(
+          "working",
+        );
       } finally {
         await sql.close();
       }

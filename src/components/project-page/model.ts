@@ -181,7 +181,7 @@ const STEPS_PER_SCREEN = 3;
 const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
 function lastMoveWords(iso: string | null, asOf: string): string {
-  if (iso === null) return "Nothing has moved yet.";
+  if (iso === null) return "No move is recorded yet.";
   return `Last move ${dayMonth(iso)}, ${ageWords(utcDay(iso), utcDay(asOf))}.`;
 }
 

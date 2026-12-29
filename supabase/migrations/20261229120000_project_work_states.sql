@@ -124,6 +124,22 @@ create trigger prd_questions_work_state
 
 revoke execute on function public.prd_question_work_state() from public, anon, authenticated, service_role;
 
+create function public.board_work_state(p_board_state text)
+returns public.work_state
+language sql
+immutable
+set search_path = ''
+as $$
+  select (case p_board_state
+    when 'backlog' then 'idle'
+    when 'todo' then 'idle'
+    when 'in_progress' then 'working'
+    when 'in_review' then 'working'
+    when 'done' then 'done'
+    when 'cancelled' then 'cancelled'
+  end)::public.work_state;
+$$;
+
 create function public.board_item_work_state()
 returns trigger
 language plpgsql
@@ -131,23 +147,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_state public.work_state;
+  v_first public.board_items := case when tg_op = 'INSERT' then new else old end;
 begin
-  select m.state into v_state
-    from (values
-      ('backlog', 'idle'::public.work_state),
-      ('todo', 'idle'),
-      ('in_progress', 'working'),
-      ('in_review', 'working'),
-      ('done', 'done'),
-      ('cancelled', 'cancelled')
-    ) as m(board_state, state)
-   where m.board_state = new.state;
-  if not found then
-    raise exception 'no work state for a board item in state %', new.state;
+  if tg_op = 'INSERT' or not exists (
+    select 1 from public.work_state_changes c
+     where c.project_id = new.project_id and c.item_key = 'board:' || new.id::text
+  ) then
+    perform public.record_work_state(new.project_id, 'board:' || new.id::text, public.board_work_state(v_first.state), null,
+      least(v_first.linear_updated_at, clock_timestamp()));
   end if;
-  perform public.record_work_state(new.project_id, 'board:' || new.id::text, v_state, null,
-    case when tg_op = 'INSERT' then new.linear_updated_at else clock_timestamp() end);
+  perform public.record_work_state(new.project_id, 'board:' || new.id::text, public.board_work_state(new.state), null);
   return null;
 end;
 $$;
@@ -156,6 +165,7 @@ create trigger board_items_work_state
   after insert or update of state on public.board_items
   for each row execute function public.board_item_work_state();
 
+revoke execute on function public.board_work_state(text) from public, anon, authenticated, service_role;
 revoke execute on function public.board_item_work_state() from public, anon, authenticated, service_role;
 
 revoke execute on function public.record_work_state(uuid, text, public.work_state, public.work_party, timestamptz)
