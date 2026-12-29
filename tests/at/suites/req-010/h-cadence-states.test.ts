@@ -104,6 +104,14 @@ atTest("AT-010.33", "work states are recorded once per change and cadence reads 
       expect(first.oldestWaiting?.waitingOn).toBe("ngo");
       expect(instant(first.oldestWaiting?.since)).toBe(Date.parse(before(30)));
 
+      expect(await record(sql, projectId, "now", "idle", null, before(0))).toBe(true);
+      expect(
+        (await cadence(sql, projectId)).changes.current,
+        "a change at the moment of reading counts",
+      ).toBe(6);
+      await sql`delete from public.work_state_changes
+        where project_id = ${projectId}::uuid and item_key = 'now'`;
+
       expect(await record(sql, projectId, "f", "waiting", "credit", before(2))).toBe(true);
       const second = await cadence(sql, projectId);
       expect(second.counts).toEqual({ working: 2, waiting: 2, idle: 1, done: 2 });
@@ -344,6 +352,21 @@ atTest(
         expect(clock.item.state, "a board clock that runs ahead does not hide the start").toBe(
           "working",
         );
+
+        const open = (await sql`insert into public.prd_questions
+          (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message)
+          values (${projectId}::uuid, ${sections[0].id}::uuid, 'ngo', 'posted', 'Who locks up?', 'It shapes the rota.',
+            array['Coordinators', 'Volunteers'], false, ${messages[0].id}::uuid) returning id`) as Array<{
+          id: string;
+        }>;
+        const openKey = `prd-question:${String(open[0].id)}`;
+        expect((await current(openKey)).state).toBe("waiting");
+        await sql`update public.prd_records set state = 'closed' where project_id = ${projectId}::uuid`;
+        expect(
+          (await current(openKey)).state,
+          "nobody can answer a question after the requirements close",
+        ).toBe("cancelled");
+        expect((await current(`prd-question:${ngoQuestion}`)).state).toBe("done");
       } finally {
         await sql.close();
       }

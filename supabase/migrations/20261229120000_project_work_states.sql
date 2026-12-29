@@ -74,9 +74,9 @@ as $$
     ),
     'changes', jsonb_build_object(
       'current', (select count(*) from changes c
-                   where c.changed_at >= p_now - p_period and c.changed_at < p_now),
+                   where c.changed_at > p_now - p_period and c.changed_at <= p_now),
       'prior', (select count(*) from changes c
-                 where c.changed_at >= p_now - 2 * p_period and c.changed_at < p_now - p_period)
+                 where c.changed_at > p_now - 2 * p_period and c.changed_at <= p_now - p_period)
     ),
     'lastChangeAt', (select max(c.changed_at) from changes c),
     'oldestWaiting', (
@@ -123,6 +123,27 @@ create trigger prd_questions_work_state
   for each row execute function public.prd_question_work_state();
 
 revoke execute on function public.prd_question_work_state() from public, anon, authenticated, service_role;
+
+create function public.prd_close_work_state()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.record_work_state(q.project_id, 'prd-question:' || q.id::text, 'cancelled', null)
+     from public.prd_questions q
+    where q.project_id = new.project_id and q.status not in ('used', 'answered');
+  return null;
+end;
+$$;
+
+create trigger prd_records_close_work_state
+  after update of state on public.prd_records
+  for each row when (new.state = 'closed' and old.state is distinct from 'closed')
+  execute function public.prd_close_work_state();
+
+revoke execute on function public.prd_close_work_state() from public, anon, authenticated, service_role;
 
 create function public.board_work_state(p_board_state text)
 returns public.work_state
