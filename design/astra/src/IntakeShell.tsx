@@ -18,7 +18,9 @@ export function IntakeShell() {
             This sample ends after the first message. The planning chat continues on its own screen.
           </p>
         )}
+        onOwnHome={() => undefined}
         onOrgProfile={openOrgProfile}
+        onVolunteerProfile={() => undefined}
         onSignIn={() => {
           fixture.signIn();
           setSignIns((count) => count + 1);

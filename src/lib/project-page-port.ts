@@ -1,4 +1,4 @@
-import type { ProjectPagePort, ProjectPageSnapshot, Viewer } from "../components/project-page";
+import type { ProjectPagePort, ProjectPageSnapshot } from "../components/project-page";
 import type { ProjectPageSnapshot as Answer } from "../../supabase/functions/_shared/project-page";
 import type { ReferenceFile } from "../components/project-page/model";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
@@ -21,10 +21,7 @@ export function projectPagePort(opts: {
   organizationId: string;
   projectId: string;
   onSignIn: () => void;
-}): ProjectPagePort & { viewer(): Viewer; signedIn(): boolean } {
-  let viewer: Viewer = "public";
-  let signedIn = false;
-
+}): ProjectPagePort {
   async function post(fn: string, body: Record<string, string>): Promise<Response> {
     const { data } = await getSupabase().auth.getSession();
     const token = data.session?.access_token ?? null;
@@ -48,14 +45,10 @@ export function projectPagePort(opts: {
     if (!response.ok || !isAnswer(body))
       throw new Error(`project-page answered ${response.status}`);
     const { ok: _ok, ...answer } = body;
-    viewer = answer.viewer;
-    signedIn = answer.person !== null;
     return fitsTheScreen(answer);
   }
 
   return {
-    viewer: () => viewer,
-    signedIn: () => signedIn,
     load,
     async signOut() {
       await getSupabase().auth.signOut();

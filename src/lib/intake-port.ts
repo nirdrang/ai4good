@@ -7,6 +7,7 @@ import type {
   PublicCard,
   Result,
   Urgency,
+  Viewer,
 } from "../components/project-intake";
 import { isBlank } from "../components/project-intake/model";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
@@ -120,6 +121,22 @@ function firstAssistantText(state: unknown): string {
   return "";
 }
 
+function nonMember(status: Record<string, unknown>): Viewer {
+  const email = text(status.email);
+  const person = { name: text(status.name) || email, email };
+  const finished = status.finished === true;
+  if (finished && status.type === "volunteer")
+    return {
+      ...person,
+      kind: "volunteer",
+      orgName: null,
+      github: record(status.github) ? text(status.github.handle) || null : null,
+    };
+  if (finished && status.type === "ngo" && typeof status.organizationName === "string")
+    return { ...person, kind: "other-ngo", orgName: status.organizationName };
+  return { ...person, kind: "no-home", orgName: null };
+}
+
 export function intakePort(scope: { organizationId: string }): IntakePort {
   const url = (name: string) => `${supabaseUrl().replace(/\/$/, "")}/functions/v1/${name}`;
   const openings = new Map<ProjectId, Promise<void>>();
@@ -229,6 +246,12 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
       if ((await accessToken()) === null) return ok({ viewer: null, draft: null, projects: [] });
       const answer = await call("project-intake", { organizationId: scope.organizationId });
       if (answer.status === 401) return ok({ viewer: null, draft: null, projects: [] });
+      if (answer.status === 404) {
+        const status = await call("account-status", {});
+        if (status.status === 401) return ok({ viewer: null, draft: null, projects: [] });
+        if (!succeeded(status)) return failed(status);
+        return ok({ viewer: nonMember(status.body), draft: null, projects: [] });
+      }
       if (!succeeded(answer) || !record(answer.body.viewer)) return failed(answer);
       const { viewer, draft } = answer.body;
       draftId =
@@ -237,6 +260,7 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
           : null;
       return ok({
         viewer: {
+          kind: "member",
           name: text(viewer.name),
           email: text(viewer.email),
           orgName: text(viewer.orgName),

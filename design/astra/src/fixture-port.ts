@@ -18,11 +18,11 @@ export function fixturePort(scenario: ScreenScenario, pace: Pace = "test"): Disc
   return {
     load: () => world.load(),
     chat: new FixtureChatTransport(world, pace, scope),
-    async addFile(file: File): Promise<Result<DiscoveryFile>> {
-      const blocked = world.fileRefusal(file);
+    async addFile(file: File, { agreed }: { agreed: boolean }): Promise<Result<DiscoveryFile>> {
+      const blocked = world.fileRefusal(file, agreed);
       if (blocked) return { ok: false, refusal: blocked };
       await reportModelCall("file-read");
-      return world.addFile(file);
+      return world.addFile(file, agreed);
     },
     removeFile: (fileId) => world.removeFile(fileId),
     subscribe: (listener) => world.subscribe(listener),
