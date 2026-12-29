@@ -31,11 +31,12 @@ const DELAY_MS: Record<Pace, { save: number; post: number; opening: number }> = 
   demo: { save: 800, post: 1100, opening: 900 },
 };
 
-const DANA: Viewer = {
+const DANA = {
+  kind: "member",
   name: "Dana Okonkwo",
   email: "dana@harborkitchen.org.uk",
   orgName: "Harbor Community Kitchen",
-};
+} satisfies Viewer;
 
 const SAMPLE = {
   title: "Volunteer scheduling",

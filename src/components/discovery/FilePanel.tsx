@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SAMPLE_DATA_AGREEMENT } from "../../../supabase/functions/_shared/acknowledgment-copy.ts";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { NAME, SCREEN, TEXT } from "./a11y";
+import { Ack } from "./Ack";
 import type { FileReadView } from "./model";
+import type { HeldFile } from "./use-discovery";
 
 const FULL_SCREEN =
   "inset-0 top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:rounded-none [&>button:last-child]:hidden";
@@ -23,12 +26,62 @@ function useFinePointer(): boolean {
   return fine;
 }
 
+function HeldFilePanel({
+  held,
+  sending,
+  notice,
+  onAgree,
+  onAdd,
+  onRelease,
+}: {
+  held: HeldFile;
+  sending: boolean;
+  notice: string | null;
+  onAgree(agreed: boolean): void;
+  onAdd(): void;
+  onRelease(): void;
+}) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+      <h3 ref={headingRef} tabIndex={-1} className="m-0 text-base font-semibold [overflow-wrap:anywhere] focus:outline-none">
+        {NAME.beforeAdding(held.file.name)}
+      </h3>
+      <p className="m-0 text-sm">
+        {SAMPLE_DATA_AGREEMENT.intro} {sending || notice ? null : TEXT.notSentYet}
+      </p>
+      <ul className="m-0 flex list-disc flex-col gap-2 pl-5 text-sm">
+        {SAMPLE_DATA_AGREEMENT.statements.map((statement) => (
+          <li key={statement}>{statement}</li>
+        ))}
+      </ul>
+      <Ack sentence={SAMPLE_DATA_AGREEMENT.agree} checked={held.agreed} disabled={sending} onChange={onAgree} />
+      <Button type="button" className="h-auto min-h-11 whitespace-normal" disabled={!held.agreed || sending} onClick={onAdd}>
+        {SCREEN.addHeldFile.name}
+      </Button>
+      <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" disabled={sending} onClick={onRelease}>
+        {SCREEN.chooseAnotherFile.name}
+      </Button>
+      <p aria-live="polite" className="m-0 text-sm">
+        {sending ? TEXT.sendingFile : null}
+      </p>
+      {notice ? <p className="m-0 text-sm text-destructive">{notice}</p> : null}
+    </div>
+  );
+}
+
 function PanelBody({
   phone,
   mode,
   view,
   notice,
+  held,
+  sending,
   onChoose,
+  onAgree,
+  onAddHeld,
+  onReleaseHeld,
   onRemove,
   onClose,
 }: {
@@ -36,7 +89,12 @@ function PanelBody({
   mode: "chooser" | "file";
   view: FileReadView | null;
   notice: string | null;
+  held: HeldFile | null;
+  sending: boolean;
   onChoose(file: File): void;
+  onAgree(agreed: boolean): void;
+  onAddHeld(): void;
+  onReleaseHeld(): void;
   onRemove?: () => void;
   onClose(): void;
 }) {
@@ -55,7 +113,9 @@ function PanelBody({
     </Button>
   );
   let body: ReactNode;
-  if (mode === "chooser") {
+  if (mode === "chooser" && held !== null) {
+    body = <HeldFilePanel held={held} sending={sending} notice={notice} onAgree={onAgree} onAdd={onAddHeld} onRelease={onReleaseHeld} />;
+  } else if (mode === "chooser") {
     body = (
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         <input
@@ -171,7 +231,12 @@ export function FileOverlay({
   mode,
   view,
   notice,
+  held,
+  sending,
   onChoose,
+  onAgree,
+  onAddHeld,
+  onReleaseHeld,
   onRemove,
   onClose,
 }: {
@@ -179,7 +244,12 @@ export function FileOverlay({
   mode: "chooser" | "file";
   view: FileReadView | null;
   notice: string | null;
+  held: HeldFile | null;
+  sending: boolean;
   onChoose(file: File): void;
+  onAgree(agreed: boolean): void;
+  onAddHeld(): void;
+  onReleaseHeld(): void;
   onRemove?: () => void;
   onClose(): void;
 }) {
@@ -191,7 +261,12 @@ export function FileOverlay({
       mode={mode}
       view={view}
       notice={notice}
+      held={held}
+      sending={sending}
       onChoose={onChoose}
+      onAgree={onAgree}
+      onAddHeld={onAddHeld}
+      onReleaseHeld={onReleaseHeld}
       onRemove={onRemove}
       onClose={onClose}
     />

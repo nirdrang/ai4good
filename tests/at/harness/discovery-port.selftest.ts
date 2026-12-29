@@ -12,7 +12,7 @@ const state: DiscoveryState = {
   project: { title: 'Scheduling', organizationName: 'Kitchen', funded: false },
   brief: { revision: 1, need: { text: 'Scheduling', source: { kind: 'intake' } }, usersToday: null, successMeasure: null,
     topics: [], questions: [], dataTier: null, fit: null, causeLabels: [] },
-  transcript: [], files: [], confirmation: null,
+  transcript: [], files: [], sampleDataAgreementNeeded: false, confirmation: null,
   usage: { dailyLeft: 10, dailyGrant: 10, availableMicros: 0, reservedMicros: 0, allocationMicros: 0,
     settledMicros: 0, holdMicros: 0, nextResetAt: null, nextReply: 'free' },
 };

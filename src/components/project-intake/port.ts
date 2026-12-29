@@ -1,6 +1,10 @@
 export type Urgency = "urgent" | "soon" | "flexible";
 export type ProjectId = string & { readonly __brand: "ProjectId" };
-export type Viewer = { name: string; email: string; orgName: string };
+export type Viewer = { name: string; email: string } & (
+  | { kind: "member" | "other-ngo"; orgName: string }
+  | { kind: "volunteer"; orgName: null; github: string | null }
+  | { kind: "no-home"; orgName: null }
+);
 export type DraftText = { title: string; description: string; urgency: Urgency | null };
 export type PostedProject = { id: ProjectId; title: string; description: string; urgency: Urgency };
 export type PublicCard = {

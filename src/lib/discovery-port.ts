@@ -1,6 +1,7 @@
 import { DefaultChatTransport } from "ai";
 import type { DiscoveryPort, Result, ServerChange } from "../components/discovery/port";
 import type { DiscoveryFile, DiscoveryRefusal, DiscoveryState, DiscoveryUIMessage } from "./discovery-stream";
+import { SAMPLE_DATA_AGREEMENT } from "../../supabase/functions/_shared/acknowledgment-copy.ts";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
@@ -40,6 +41,7 @@ export function isDiscoveryState(value: unknown): value is DiscoveryState {
     && typeof value.project.organizationName === "string" && typeof value.project.funded === "boolean"
     && record(value.brief) && typeof value.brief.revision === "number" && Array.isArray(value.brief.topics)
     && Array.isArray(value.brief.questions) && Array.isArray(value.transcript) && Array.isArray(value.files)
+    && typeof value.sampleDataAgreementNeeded === "boolean"
     && record(value.usage) && typeof value.usage.dailyLeft === "number"
     && ["free", "paid", "unavailable"].includes(String(value.usage.nextReply))
     && (value.confirmation === null || (record(value.confirmation) && typeof value.confirmation.revision === "number"))
@@ -146,13 +148,14 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         return new Response(body, { status: response.status, headers: response.headers });
       },
     }),
-    async addFile(file) {
+    async addFile(file, { agreed }) {
       if (file.size > FILE_MAX_BYTES) return { ok: false, refusal: { kind: "file-too-large", reason: "Choose a file of 10 MB or less." } };
       const form = new FormData();
       form.set("organizationId", scope.organizationId);
       form.set("projectId", scope.projectId);
       form.set("file", file);
       form.set("fileName", encodeURIComponent(file.name));
+      if (agreed) form.set("agreementVersion", SAMPLE_DATA_AGREEMENT.version);
       return write("discovery-file", form, "file");
     },
     removeFile: (fileId) => write("discovery-file", { action: "remove", fileId }, "file"),
