@@ -130,6 +130,13 @@ try {
     await page.getByRole('button', { name: 'Add a file', exact: true }).click();
   }
   await page.locator('input[type=file]').setInputFiles({ name: 'sample-rota.pdf', mimeType: 'application/pdf', buffer: Buffer.from(input.rotaPdf, 'base64') });
+  const agree = page.getByRole('checkbox', { name: 'I understand and agree for our NGO.', exact: true });
+  await agree.or(page.getByRole('listitem', { name: 'sample-rota.pdf', exact: true })).first().waitFor();
+  if (await agree.count() > 0) {
+    await agree.click();
+    await page.getByRole('button', { name: 'Add this file', exact: true }).click();
+    pass('the brief holds sensitive data, so the file waited for the sample-data agreement');
+  }
   const withFile = await until('file read', async () => {
     const state = await read();
     const file = state.files.find((file) => file.name === 'sample-rota.pdf');
