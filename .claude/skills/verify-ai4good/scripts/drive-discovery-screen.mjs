@@ -121,7 +121,14 @@ try {
   await log.getByText('Kept open · no charge', { exact: true }).first().waitFor();
   pass(`kept "${topicOf(keptOpen, kept.topicId).title}" open: daily replies unchanged at ${keptOpen.usage.dailyLeft}, topic not sure, receipt shown`);
 
-  await page.getByRole('button', { name: 'Add a file', exact: true }).click();
+  const phone = viewport === 'phone';
+  const filesPage = page.getByRole('dialog', { name: 'Your files', exact: true });
+  if (phone) {
+    await page.getByRole('button', { name: 'Your files', exact: true }).click();
+    await filesPage.getByText('Use sample or redacted data, not real records. ai4good and your volunteer will see it.', { exact: true }).waitFor();
+  } else {
+    await page.getByRole('button', { name: 'Add a file', exact: true }).click();
+  }
   await page.locator('input[type=file]').setInputFiles({ name: 'sample-rota.pdf', mimeType: 'application/pdf', buffer: Buffer.from(input.rotaPdf, 'base64') });
   const withFile = await until('file read', async () => {
     const state = await read();
@@ -132,6 +139,13 @@ try {
   assert.deepEqual(withFile.usage, keptOpen.usage);
   assert.ok(withFile.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt);
   pass('file reached read with facts and unchanged usage');
+  if (phone) {
+    await filesPage.getByRole('listitem', { name: 'sample-rota.pdf', exact: true }).getByText(/^Ready · /).waitFor();
+    await page.screenshot({ path: join(input.outDir, `${viewport}-your-files.png`) });
+    await filesPage.getByRole('button', { name: 'Back to chat', exact: true }).click();
+    await filesPage.waitFor({ state: 'hidden' });
+    pass('the Your files page stayed open, showed the file as Ready, and went back to the chat');
+  }
 
   const report = log.getByRole('article', { name: 'What the AI took from sample-rota.pdf', exact: true });
   await report.getByText('I finished reading sample-rota.pdf. Here is what I took from it:', { exact: true }).waitFor();
