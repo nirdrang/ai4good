@@ -1,7 +1,7 @@
 # Coordinator screens: review record
 
 Requirement: REQ-026 (platform task management), the push of decision d119, with the work-state names of the cadence item. Screen: the project coordinator, the project's AI agent, as the volunteer sees it on desktop and phone and as the NGO sees it on a phone.
-Canvas: https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4, version 1798501393-807d.
+Canvas: https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4, version 1798526269-233a.
 Copy for screen build: `design/canvas/coordinator/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
@@ -141,8 +141,11 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 34 | –, 1, – | –, –, – | Saving an unchanged Memory line changes nothing |
 | 35 | 3, 2, – | 0, 0, – | One-use exceptions end with the next action (decision 38); board list wording |
 | 36 | 3, 0, – | –, –, – | Message boxes take several lines (decision 39); an open Memory edit survives a remove; the log shows each resume |
-| 37 | 0, 0, 0 | 1, 0, @N37@ | Codex tapped an answer in the first 40 milliseconds after a page change, before the page returned to its top, and the tap missed. A page now opens at its top at once |
-| 38 | –, –, – | @C38@, –, – | @R38@ |
+| 37 | 0, 0, 0 | 1, 0, – | Codex tapped an answer in the first 40 milliseconds after a page change, before the page returned to its top, and the tap missed. A page now opens at its top at once |
+| 38 | –, –, – | 1, –, – | Send stays beside the message box when a message wraps |
+| 39 | 3, 0, – | 0, 0, 0 | "Do not save this as a rule" saves nothing; the account of messages to Maya names the ones the volunteer asked for; an unsaved Memory edit is kept when another edit opens |
+| 40 | 3, 0, 0 | –, –, – | Quiet hours written as "7 pm" hold like "19:00"; the reply to "stop all" says where paused threads are listed. The third Codex finding (an unsent message lost) did not reproduce: its session log shows that the tap missed the message box, so no text was typed |
+| 41 | 1, –, – | –, –, – | An accepted idea names the hour at which its build items reach the dev board, so a merge before that hour does not look like a missed check |
 
 ## Completion
 
