@@ -137,6 +137,17 @@ Four findings. Three hold and are fixed, and one is a limit of the preview:
 | A move back does not name the project in its result | It names the project and the donated credit after the move; AT-007.49 covers it |
 | Tab leaves the page after the last button | Limit of the preview: the app's dialog keeps the focus, and AT-007.53 covers it |
 
+### Gemini lane, commit 6fa1b9a4
+
+Four findings, all proven by a rerun here, and all fixed:
+
+| Finding | Fix |
+| --- | --- |
+| "0,005" is read as $5.00 | A number with a comma cannot start with a zero; AT-007.50 covers it |
+| The end of a move takes the focus from the project row when the admin is already back in Settings | Focus moves only on the credit page; AT-007.51 covers it |
+| No test describes the quick amounts of Move back | AT-007.49 |
+| No test covers the note on what credit pays for, or the message of an empty Add form when only this project holds credit | AT-007.47 and AT-007.52 |
+
 ### Round 4, Codex lane
 
 Codex finished every task and ended with ALL WORKS.
