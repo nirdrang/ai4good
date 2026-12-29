@@ -289,7 +289,9 @@ atTest(
 
         const started = await board("in_progress");
         expect(started.item).toEqual({ state: "working", party: null, rows: 2 });
-        expect(started.lastMove).toBe(started.changedAt);
+        expect(started.lastMove, "a start is dated by the board, not by the delivery").toBe(
+          filedAt + 2000,
+        );
         expect(started.lastMove).toBeGreaterThan(filed.changedAt);
 
         const review = await board("in_review");

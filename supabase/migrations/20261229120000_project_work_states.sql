@@ -147,16 +147,21 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_key text := 'board:' || new.id::text;
   v_first public.board_items := case when tg_op = 'INSERT' then new else old end;
+  v_now timestamptz := clock_timestamp();
+  v_last timestamptz;
 begin
-  if tg_op = 'INSERT' or not exists (
-    select 1 from public.work_state_changes c
-     where c.project_id = new.project_id and c.item_key = 'board:' || new.id::text
-  ) then
-    perform public.record_work_state(new.project_id, 'board:' || new.id::text, public.board_work_state(v_first.state), null,
-      least(v_first.linear_updated_at, clock_timestamp()));
+  select max(c.changed_at) into v_last from public.work_state_changes c
+   where c.project_id = new.project_id and c.item_key = v_key;
+  if v_last is null then
+    v_last := least(v_first.linear_updated_at, v_now);
+    perform public.record_work_state(new.project_id, v_key, public.board_work_state(v_first.state), null, v_last);
   end if;
-  perform public.record_work_state(new.project_id, 'board:' || new.id::text, public.board_work_state(new.state), null);
+  perform public.record_work_state(new.project_id, v_key, public.board_work_state(new.state), null,
+    case when new.linear_updated_at is distinct from v_first.linear_updated_at
+         then greatest(v_last, least(new.linear_updated_at, v_now))
+         else v_now end);
   return null;
 end;
 $$;
