@@ -1,7 +1,7 @@
 # NGO credit in Settings: review record
 
 Requirement: REQ-006 as amended by d117 (pilot credit). Screen: the credit section of the NGO's Settings page and the credit page of one project, on a phone (390 by 844) and on desktop (1280 by 900).
-Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798493888-7bc6`
+Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798505810-d877`
 Options page: https://claude.ai/artifact/2iCFaK1dtjQKLSJkmZYBnE
 
 Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated credit. Volunteer scheduling holds $5.00, Weekly meal counts report holds $0.00, and Food donation log is a draft.
@@ -177,6 +177,16 @@ Both finished every task and ended with ALL WORKS.
 | Keep space for the result message | Claude | Declined: the message is about the move just made and must stand near the amounts |
 | "Left to give after this"; "Take back"; a contact link; how much a project needs before an invitation | Claude | Declined: the present words tested well in every round, and the last two belong to other screens |
 | Show a total; remind the user to finish the second move; link to the draft; what $5 buys; past moves | Claude, Codex | Declined, as in earlier rounds; the list of past moves is under Not done here |
+
+### Round 6, Gemini lane
+
+Every task worked. One interaction did not, and it is fixed: a tap on the "$" or on the right edge of the amount box did not put the cursor in the box. A scripted run now taps both places, on a phone and on desktop.
+
+| Hint | Decision |
+| --- | --- |
+| After the amounts changed, an amount that is now too big turns red only on the second press | Applied: it turns red at once |
+| Back after the "Move back from" button returns to Settings, not to the first project | Declined: Back on a credit page always returns to Settings |
+| How many replies are free, and what $5 buys; one total; US dollars near the top | Declined, as in earlier rounds; the page already says that amounts are in US dollars |
 
 After round 6 the board's code lost what was left of options B and C. The scripted run over every board gave the same results before and after.
 
