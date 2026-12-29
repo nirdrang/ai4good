@@ -6,14 +6,22 @@ import { Progress } from "@/components/ui/progress";
 import { NAME, SCREEN, TEXT } from "./a11y";
 import { fileRows, type FileRowView } from "./model";
 
-function FileRow({ row, onOpen }: { row: FileRowView; onOpen(fileId: string): void }) {
+function FileRow({
+  row,
+  onPage,
+  onOpen,
+}: {
+  row: FileRowView;
+  onPage: boolean;
+  onOpen(fileId: string): void;
+}) {
   const nameId = useId();
   return (
     <li aria-labelledby={nameId} className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 items-start gap-2">
         {row.canOpen ? (
           <Button
-            id={`discovery-file-${row.id}`}
+            id={`${onPage ? "files-page" : "discovery"}-file-${row.id}`}
             type="button"
             variant="ghost"
             aria-label={NAME.openFile(row.name)}
@@ -42,6 +50,76 @@ function FileRow({ row, onOpen }: { row: FileRowView; onOpen(fileId: string): vo
   );
 }
 
+function FileList({
+  rows,
+  onPage = false,
+  onOpen,
+}: {
+  rows: FileRowView[];
+  onPage?: boolean;
+  onOpen(fileId: string): void;
+}) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <FileRow key={row.id} row={row} onPage={onPage} onOpen={onOpen} />
+      ))}
+    </ul>
+  );
+}
+
+function filesView(files: readonly DiscoveryFile[], funded: boolean, finished: boolean) {
+  const view = fileRows(files, funded);
+  return {
+    rows: view.rows,
+    countText: `${view.discoveryCount}${view.limitText !== null ? " of 3" : ""} added`,
+    canAdd: view.canAdd && !finished,
+    limitText: view.limitText,
+  };
+}
+
+export type FilesPageProps = {
+  files: readonly DiscoveryFile[];
+  funded: boolean;
+  finished: boolean;
+  addRef: Ref<HTMLButtonElement>;
+  onOpen(fileId: string): void;
+};
+
+export function FilesPage({
+  files,
+  funded,
+  finished,
+  addRef,
+  notice,
+  onAdd,
+  onOpen,
+}: FilesPageProps & { notice: string | null; onAdd(): void }) {
+  const { rows, countText, canAdd, limitText } = filesView(files, funded, finished);
+  const limit = finished ? TEXT.filesFinished : limitText;
+  return (
+    <>
+      <p className="m-0 text-sm text-muted-foreground">{countText}</p>
+      <FileList rows={rows} onPage onOpen={onOpen} />
+      {limit ? <p className="m-0 text-sm text-muted-foreground">{limit}</p> : null}
+      <p className="m-0 text-sm">{TEXT.sampleData}</p>
+      <Button
+        ref={addRef}
+        type="button"
+        className={`h-auto min-h-11 shrink-0 whitespace-normal ${canAdd ? "" : "opacity-50"}`}
+        aria-disabled={canAdd ? undefined : true}
+        onClick={() => {
+          if (canAdd) onAdd();
+        }}
+      >
+        {SCREEN.addFile.name}
+      </Button>
+      <p className="m-0 text-sm">{TEXT.acceptedTypes}</p>
+      {notice ? <p className="m-0 text-sm text-destructive">{notice}</p> : null}
+    </>
+  );
+}
+
 export function FilesCard({
   files,
   funded,
@@ -59,9 +137,7 @@ export function FilesCard({
   onAdd(): void;
   onOpen(fileId: string): void;
 }) {
-  const view = fileRows(files, funded);
-  const countText = view.limitText !== null ? `${view.discoveryCount} of 3 added` : `${view.discoveryCount} added`;
-  const canAdd = view.canAdd && !finished;
+  const { rows, countText, canAdd, limitText } = filesView(files, funded, finished);
   return (
     <section
       role={SCREEN.files.role}
@@ -90,16 +166,12 @@ export function FilesCard({
           </div>
           {finished ? (
             <p className="text-sm text-muted-foreground">{TEXT.filesFinished}</p>
-          ) : view.limitText && !dense ? (
-            <p className="text-sm text-muted-foreground">{view.limitText}</p>
+          ) : limitText && !dense ? (
+            <p className="text-sm text-muted-foreground">{limitText}</p>
           ) : null}
         </CardHeader>
         <CardContent className={dense ? "flex flex-col gap-1 p-2 pt-0" : "flex flex-col gap-2 p-3 pt-0"}>
-          <ul className="flex flex-col gap-2">
-            {view.rows.map((row) => (
-              <FileRow key={row.id} row={row} onOpen={onOpen} />
-            ))}
-          </ul>
+          <FileList rows={rows} onOpen={onOpen} />
         </CardContent>
       </Card>
     </section>

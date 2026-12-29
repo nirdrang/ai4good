@@ -33,6 +33,7 @@ export const SCREEN = {
   backToChat: { role: "button", name: "Back to chat" },
   backToReview: { role: "button", name: "Back to review" },
   files: { role: "region", name: "Your files" },
+  filesFull: { role: "dialog", name: "Your files" },
   addFile: { role: "button", name: "Add a file" },
   chooser: { role: "dialog", name: "Add a file" },
   chooseFile: { role: "button", name: "Choose a file" },
