@@ -1,5 +1,5 @@
 import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
-import { latestAsks, notSureNote, quotedList, stateText, topicSettled } from "../../../src/components/discovery/model";
+import { isReply, latestAsks, notSureNote, quotedList, stateText, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -11,7 +11,7 @@ import type {
   DiscoveryUsage,
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
-import { nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
+import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
@@ -128,20 +128,41 @@ function replyText(certain: string[], kept: string[]): string {
 function roundsSoFar(snapshot: DiscoveryState): number {
   const brief = snapshot.brief;
   return Math.max(
-    snapshot.transcript.filter((message) => message.role === "assistant").length,
+    snapshot.transcript.filter(isReply).length,
     ...brief.questions.map((question) => question.askedInRound),
     ...brief.topics.map((topic) => (topic.state.kind === "agreed" && topic.state.source.kind === "chat" ? topic.state.source.round : 0)),
     brief.successMeasure?.source.kind === "chat" ? brief.successMeasure.source.round : 0,
   );
 }
 
-function userLineFrom(request: DiscoveryRequestBody, messages: DiscoveryUIMessage[]): DiscoveryUIMessage {
+function reportId(fileId: string): string {
+  return `file-report:${fileId}`;
+}
+
+function nextReplyId(transcript: readonly DiscoveryUIMessage[]): string {
+  let n = transcript.length + 1;
+  while (transcript.some((message) => message.id === `reply-${n}`)) n += 1;
+  return `reply-${n}`;
+}
+
+function userLineFrom(
+  request: DiscoveryRequestBody,
+  messages: DiscoveryUIMessage[],
+  about: DiscoveryFile | undefined,
+): DiscoveryUIMessage {
   const text = [...request.answers.map((answer) => answer.text), request.message]
     .filter((item) => item.length > 0)
     .join("\n\n");
   const last = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const id = last?.role === "user" ? last.id : `you-${messages.length}`;
-  return { id, role: "user", parts: [{ type: "text", text }] };
+  return {
+    id,
+    role: "user",
+    parts: [
+      ...(about ? [{ type: "data-about-file" as const, data: { fileId: about.id, fileName: about.name } }] : []),
+      { type: "text", text },
+    ],
+  };
 }
 
 function charge(usage: DiscoveryUsage): { usage: DiscoveryUsage; charge: DiscoveryUIMessage["parts"][number] } | null {
@@ -299,7 +320,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
-      if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
+      const about = state.files.find((file) => file.id === request.aboutFileId && file.status.kind === "ready");
+      if (request.aboutFileId !== undefined && !about) return refusal("no-such-file", "The file is not in this project.");
+      if (!about && allRequiredAgreed(state.brief) && request.answers.length === 0) {
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       rollDay();
@@ -311,7 +334,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("mode-changed", TEXT.modeChanged);
       }
       const charged = keptOpenOnly(request)
-        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "free" as const } } }
+        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "none" as const } } }
         : charge(state.usage);
       if (!charged) {
         return refusal(
@@ -319,13 +342,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
           "Today's free replies are used and the project has no credit for the planning chat.",
         );
       }
-      const userLine = userLineFrom(request, messages);
+      const userLine = userLineFrom(request, messages, about);
       const round = roundsSoFar(state) + 1;
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
       const kept: { id: string; title: string }[] = [];
-      let changed = false;
+      const facts = about ? correctFacts(about, request.message) : [];
+      let changed = about !== undefined;
       const topics = brief.topics.map((topic) => {
         const answer = request.answers.find((item) => {
           const question = brief.questions.find((entry) => entry.id === item.questionId);
@@ -364,7 +388,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       });
       if (changed) brief = { ...brief, revision: brief.revision + 1, topics };
       for (const id of changedIds) markDependents(brief, id);
-      const added = nextOpenQuestions(brief, round);
+      const added = about ? [] : nextOpenQuestions(brief, round);
       if (added.length > 0) {
         brief = {
           ...brief,
@@ -377,6 +401,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         certain.map((item) => item.text),
         kept.map((item) => item.title),
       );
+      if (about) replyBody = "Thanks.";
       if (added.length > 0) {
         replyBody = `${replyBody} ${added.map((question) => question.text).join(" ")}`;
       }
@@ -386,13 +411,26 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         replyBody = `${replyBody} Nothing is left to ask. Open the review to finish.`;
       }
       const askedBefore = latestAsks(state.transcript);
-      const report = pendingReports(state.transcript);
-      const reply = report.length > 0 ? `${report}\n\n${replyBody}` : replyBody;
-      const assistantId = `reply-${state.transcript.length + 1}`;
+      const before = about ? fileFacts(about) : [];
+      const assistantId = nextReplyId(state.transcript);
       const parts: DiscoveryUIMessage["parts"] = [
-        { type: "text", text: reply },
+        { type: "text", text: replyBody },
         ...(certain.length > 0
           ? [{ type: "data-filed" as const, data: { topics: certain.map((item) => ({ id: item.id, title: item.title })) } }]
+          : []),
+        ...(about
+          ? [
+              {
+                type: "data-file-corrected" as const,
+                data: {
+                  fileId: about.id,
+                  fileName: about.name,
+                  changed: facts.filter((fact) => !before.includes(fact)),
+                  removed: before.filter((fact) => !facts.includes(fact)),
+                  kept: facts.filter((fact) => before.includes(fact)).length,
+                },
+              },
+            ]
           : []),
         charged.charge,
         ...brief.questions
@@ -408,6 +446,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const next: DiscoveryState = {
         ...state,
         brief,
+        files: state.files.map((file) =>
+          file === about ? { ...file, status: { kind: "ready", facts: facts.length }, tookFromIt: facts.join(" ") } : file,
+        ),
         usage: charged.usage,
         transcript: [...state.transcript, userLine, assistant],
       };
@@ -416,7 +457,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         ok: true,
         value: {
           assistantId,
-          reply,
+          reply: replyBody,
           parts,
           brief: structuredClone(next.brief),
           usage: structuredClone(next.usage),
@@ -613,6 +654,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!file) return refusal("no-such-file", "The file is not in this project.");
       const next = structuredClone(state);
       next.files = next.files.filter((item) => item.id !== fileId);
+      next.transcript = next.transcript.filter((message) => message.id !== reportId(fileId));
       if (file.tookFromIt) next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(file) };
@@ -671,8 +713,13 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     if (!next.confirmation) {
       file.tookFromIt = script.facts.join(" ");
       next.brief.revision += 1;
+      next.transcript.push({
+        id: reportId(fileId),
+        role: "assistant",
+        parts: [{ type: "data-file-report", data: { fileId, fileName: file.name, facts: script.facts } }],
+      });
     }
-    commit(next);
+    commit(next, true);
   }
 
   function scheduleRead(fileId: string, from: number) {
@@ -696,20 +743,6 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     later(fileId, delay.ready, () => {
       finishRead(fileId);
     });
-  }
-
-  function pendingReports(messages: DiscoveryUIMessage[]): string {
-    const shown = messages
-      .flatMap((message) => message.parts.filter((part) => part.type === "text").map((part) => part.text))
-      .join("\n");
-    const lines: string[] = [];
-    for (const file of state.files) {
-      if (file.status.kind !== "ready" || file.tookFromIt === null) continue;
-      const report = scriptForName(file.name).report;
-      if (shown.includes(report)) continue;
-      lines.push(report);
-    }
-    return lines.join("\n\n");
   }
 
   function fileRefusal(file: File, agreed: boolean): { kind: string; reason: string } | null {

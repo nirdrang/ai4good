@@ -1,0 +1,697 @@
+[
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "finish",
+      "revision": 5,
+      "acks": {
+        "reviewed": true,
+        "openGaps": true,
+        "data": true
+      }
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "key-topics-open",
+      "reason": "Finish needs an agreed answer for: Information handled, Maintenance owner."
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "publish",
+      "revision": 5
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "not-confirmed",
+      "reason": "Finish the planning chat before you publish the brief."
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "undo",
+      "topicId": "info",
+      "revision": 5
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "no-suggestion",
+      "reason": "There is no used suggestion to undo."
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "undo",
+      "topicId": "info",
+      "revision": 5
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "stale-revision",
+      "reason": "The brief changed. Review the latest revision.",
+      "brief": {
+        "revision": 6,
+        "need": {
+          "text": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "source": {
+            "kind": "intake"
+          }
+        },
+        "usersToday": {
+          "text": "The kitchen has 52 volunteers. Coordinators schedule Sunday shifts by phone.",
+          "source": {
+            "kind": "file",
+            "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+            "fileName": "sample-rota.pdf"
+          }
+        },
+        "successMeasure": {
+          "text": "Last month 38 volunteers booked a shift.",
+          "source": {
+            "kind": "file",
+            "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+            "fileName": "sample-rota.pdf"
+          }
+        },
+        "topics": [
+          {
+            "id": "priority",
+            "title": "Main priority",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "A clear priority keeps the first version small and useful.",
+            "suggestion": "Reduce time assigning shifts",
+            "plannedQuestion": "Which scheduling task should improve first?",
+            "state": {
+              "kind": "agreed",
+              "answer": "Reduce time assigning shifts",
+              "source": {
+                "kind": "chat",
+                "round": 2
+              },
+              "answerMessageId": "F2ezV2wpa3mVbx1I"
+            }
+          },
+          {
+            "id": "sharing",
+            "title": "Shared access",
+            "required": true,
+            "key": false,
+            "importance": "needed",
+            "why": "A shared rota only reduces coordination if volunteers and kitchen coordinators can access the schedule they need.",
+            "suggestion": "Coordinator edits; volunteers view",
+            "plannedQuestion": "Who needs to view or edit shifts?",
+            "state": {
+              "kind": "open"
+            }
+          },
+          {
+            "id": "info",
+            "title": "Information handled",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "Less personal information means less risk and simpler rules.",
+            "suggestion": "Volunteer, kitchen, and shift time",
+            "plannedQuestion": "What information should each shift show?",
+            "state": {
+              "kind": "agreed",
+              "answer": "Volunteer, kitchen, and shift time",
+              "source": {
+                "kind": "accepted-suggestion"
+              },
+              "answerMessageId": "you-6"
+            }
+          },
+          {
+            "id": "owner",
+            "title": "Maintenance owner",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "Someone must manage access and small changes after handoff.",
+            "suggestion": "One scheduling coordinator",
+            "plannedQuestion": "Who will look after the rota?",
+            "state": {
+              "kind": "open"
+            }
+          }
+        ],
+        "questions": [
+          {
+            "text": "Which scheduling task should improve first?",
+            "reason": "A clear priority keeps the first version small and useful.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Reduce time assigning shifts",
+                "answer": "Reduce time assigning shifts"
+              },
+              {
+                "id": "o2",
+                "label": "Reduce schedule changes",
+                "answer": "Reduce schedule changes"
+              },
+              {
+                "id": "o3",
+                "label": "Improve shift coverage",
+                "answer": "Improve shift coverage"
+              },
+              {
+                "id": "o4",
+                "label": "Make rota easier to share",
+                "answer": "Make rota easier to share"
+              }
+            ],
+            "topicId": "priority",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 1,
+            "recommendation": "Suggested: Reduce time assigning shifts.",
+            "uncertaintyHelp": "To find out: Ask which weekly scheduling task takes the most effort.",
+            "id": "priority",
+            "files": []
+          },
+          {
+            "text": "What information should each shift show?",
+            "reason": "Less personal information means less risk and simpler rules.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Volunteer and shift time",
+                "answer": "Volunteer and shift time"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen and volunteer",
+                "answer": "Kitchen and volunteer"
+              },
+              {
+                "id": "o3",
+                "label": "Shift time and kitchen",
+                "answer": "Shift time and kitchen"
+              },
+              {
+                "id": "o4",
+                "label": "Volunteer, kitchen, and shift time",
+                "answer": "Volunteer, kitchen, and shift time"
+              }
+            ],
+            "topicId": "info",
+            "importance": "needed",
+            "suggestedId": "o4",
+            "askedInRound": 2,
+            "recommendation": "Suggested: Volunteer, kitchen, and shift time.",
+            "uncertaintyHelp": "To find out: Ask what people need to see to coordinate and attend shifts.",
+            "id": "info",
+            "files": [
+              {
+                "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+                "fileName": "sample-rota.pdf"
+              }
+            ]
+          },
+          {
+            "text": "Who needs to view or edit shifts?",
+            "reason": "It is not yet clear who needs to edit shifts and who only needs to view them.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Coordinator edits; volunteers view",
+                "answer": "Coordinator edits; volunteers view"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen leads edit; volunteers view",
+                "answer": "Kitchen leads edit; volunteers view"
+              },
+              {
+                "id": "o3",
+                "label": "All volunteers can edit",
+                "answer": "All volunteers can edit"
+              },
+              {
+                "id": "o4",
+                "label": "Coordinator only",
+                "answer": "Coordinator only"
+              }
+            ],
+            "topicId": "sharing",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 3,
+            "recommendation": "Suggested: Coordinator edits; volunteers view.",
+            "uncertaintyHelp": "To find out: Ask who must update shifts and who only needs to check them.",
+            "id": "sharing",
+            "files": []
+          },
+          {
+            "text": "Who will look after the rota?",
+            "reason": "Someone must manage access and small changes after handoff.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "One scheduling coordinator",
+                "answer": "One scheduling coordinator"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen leads together",
+                "answer": "Kitchen leads together"
+              },
+              {
+                "id": "o3",
+                "label": "Volunteer team member",
+                "answer": "Volunteer team member"
+              },
+              {
+                "id": "o4",
+                "label": "Not decided yet",
+                "answer": "Not decided yet"
+              }
+            ],
+            "topicId": "owner",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 4,
+            "recommendation": "Suggested: Have one scheduling coordinator maintain the rota after handoff.",
+            "uncertaintyHelp": "To find out: Confirm who can take responsibility for rota updates and access.",
+            "id": "owner",
+            "files": []
+          }
+        ],
+        "dataTier": {
+          "tier": 2,
+          "kinds": [
+            "unsure"
+          ],
+          "reason": "The NGO is not sure what data the tool will handle.",
+          "responsibility": "ngo"
+        },
+        "fit": null,
+        "causeLabels": [
+          "food security"
+        ]
+      }
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "publish",
+      "revision": 9
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "not-vetted",
+      "reason": "ai4good vets your organisation before you can publish the brief."
+    }
+  },
+  {
+    "caller": "admin",
+    "name": "set-organization-vetting",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "action": "vet",
+      "organizationName": "Discovery drive 1798494340179",
+      "publicReferenceUrl": "https://example.test/registry/discovery-screen-drive",
+      "contactName": "Discovery verifier",
+      "contactTitle": "Coordinator",
+      "authorityAttestation": "I attest that I have the authority to make this acknowledgment for my organisation — to bind it, to fund non-refundable AI credit purchases, and to accept services that carry no SLA.",
+      "evidenceType": "public_registry",
+      "note": "Vetted during the Discovery screen drive so Publish can run."
+    },
+    "status": 200,
+    "response": {
+      "ok": true,
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "vetted": true,
+      "changed": true,
+      "notificationEventId": "5b9d45d9-f874-4785-8a11-d0a58168ce68"
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-message",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "mode": "answer",
+      "userMessageId": "044b6fea-3a0c-44dc-9c17-95efda79bbe1",
+      "expectedCharge": "free",
+      "answers": [],
+      "message": "Continue"
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "finished",
+      "reason": "Discovery is finished. No further reply is charged."
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "undo",
+      "topicId": "info",
+      "revision": 9
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "finished",
+      "reason": "Discovery is finished. No further reply is charged."
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "edit",
+      "sectionId": "need",
+      "text": "Changed",
+      "baseRevision": 8
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "stale-revision",
+      "reason": "The brief changed. Review the latest revision.",
+      "brief": {
+        "revision": 9,
+        "need": {
+          "text": "We coordinate 45 volunteers across three kitchens. Scheduling takes four hours each week. We need a shared shift rota to reduce coordination time.",
+          "source": {
+            "kind": "intake"
+          }
+        },
+        "usersToday": {
+          "text": "The kitchen has 52 volunteers. Coordinators schedule Sunday shifts by phone.",
+          "source": {
+            "kind": "file",
+            "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+            "fileName": "sample-rota.pdf"
+          }
+        },
+        "successMeasure": {
+          "text": "Last month 38 volunteers booked a shift.",
+          "source": {
+            "kind": "file",
+            "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+            "fileName": "sample-rota.pdf"
+          }
+        },
+        "topics": [
+          {
+            "id": "priority",
+            "title": "Main priority",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "A clear priority keeps the first version small and useful.",
+            "suggestion": "Reduce time assigning shifts",
+            "plannedQuestion": "Which scheduling task should improve first?",
+            "state": {
+              "kind": "agreed",
+              "answer": "Reduce time assigning shifts",
+              "source": {
+                "kind": "chat",
+                "round": 2
+              },
+              "answerMessageId": "F2ezV2wpa3mVbx1I"
+            }
+          },
+          {
+            "id": "sharing",
+            "title": "Shared access",
+            "required": true,
+            "key": false,
+            "importance": "needed",
+            "why": "A shared rota only reduces coordination if volunteers and kitchen coordinators can access the schedule they need.",
+            "suggestion": "Coordinator edits; volunteers view",
+            "plannedQuestion": "Who needs to view or edit shifts?",
+            "state": {
+              "kind": "open"
+            }
+          },
+          {
+            "id": "info",
+            "title": "Information handled",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "Less personal information means less risk and simpler rules.",
+            "suggestion": "Volunteer, kitchen, and shift time",
+            "plannedQuestion": "What information should each shift show?",
+            "state": {
+              "kind": "agreed",
+              "answer": "Volunteer, kitchen, and shift time",
+              "source": {
+                "kind": "accepted-suggestion"
+              },
+              "answerMessageId": "you-8"
+            }
+          },
+          {
+            "id": "owner",
+            "title": "Maintenance owner",
+            "required": true,
+            "key": true,
+            "importance": "needed",
+            "why": "Someone must manage access and small changes after handoff.",
+            "suggestion": "One scheduling coordinator",
+            "plannedQuestion": "Who will look after the rota?",
+            "state": {
+              "kind": "agreed",
+              "answer": "One scheduling coordinator",
+              "source": {
+                "kind": "accepted-suggestion"
+              },
+              "answerMessageId": "you-9"
+            }
+          }
+        ],
+        "questions": [
+          {
+            "text": "Which scheduling task should improve first?",
+            "reason": "A clear priority keeps the first version small and useful.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Reduce time assigning shifts",
+                "answer": "Reduce time assigning shifts"
+              },
+              {
+                "id": "o2",
+                "label": "Reduce schedule changes",
+                "answer": "Reduce schedule changes"
+              },
+              {
+                "id": "o3",
+                "label": "Improve shift coverage",
+                "answer": "Improve shift coverage"
+              },
+              {
+                "id": "o4",
+                "label": "Make rota easier to share",
+                "answer": "Make rota easier to share"
+              }
+            ],
+            "topicId": "priority",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 1,
+            "recommendation": "Suggested: Reduce time assigning shifts.",
+            "uncertaintyHelp": "To find out: Ask which weekly scheduling task takes the most effort.",
+            "id": "priority",
+            "files": []
+          },
+          {
+            "text": "What information should each shift show?",
+            "reason": "Less personal information means less risk and simpler rules.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Volunteer and shift time",
+                "answer": "Volunteer and shift time"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen and volunteer",
+                "answer": "Kitchen and volunteer"
+              },
+              {
+                "id": "o3",
+                "label": "Shift time and kitchen",
+                "answer": "Shift time and kitchen"
+              },
+              {
+                "id": "o4",
+                "label": "Volunteer, kitchen, and shift time",
+                "answer": "Volunteer, kitchen, and shift time"
+              }
+            ],
+            "topicId": "info",
+            "importance": "needed",
+            "suggestedId": "o4",
+            "askedInRound": 2,
+            "recommendation": "Suggested: Volunteer, kitchen, and shift time.",
+            "uncertaintyHelp": "To find out: Ask what people need to see to coordinate and attend shifts.",
+            "id": "info",
+            "files": [
+              {
+                "fileId": "3dcfb3f3-79bc-4ff5-82a1-2ae93e419971",
+                "fileName": "sample-rota.pdf"
+              }
+            ]
+          },
+          {
+            "text": "Who needs to view or edit shifts?",
+            "reason": "It is not yet clear who needs to edit shifts and who only needs to view them.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "Coordinator edits; volunteers view",
+                "answer": "Coordinator edits; volunteers view"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen leads edit; volunteers view",
+                "answer": "Kitchen leads edit; volunteers view"
+              },
+              {
+                "id": "o3",
+                "label": "All volunteers can edit",
+                "answer": "All volunteers can edit"
+              },
+              {
+                "id": "o4",
+                "label": "Coordinator only",
+                "answer": "Coordinator only"
+              }
+            ],
+            "topicId": "sharing",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 3,
+            "recommendation": "Suggested: Coordinator edits; volunteers view.",
+            "uncertaintyHelp": "To find out: Ask who must update shifts and who only needs to check them.",
+            "id": "sharing",
+            "files": []
+          },
+          {
+            "text": "Who will look after the rota?",
+            "reason": "Someone must manage access and small changes after handoff.",
+            "options": [
+              {
+                "id": "o1",
+                "label": "One scheduling coordinator",
+                "answer": "One scheduling coordinator"
+              },
+              {
+                "id": "o2",
+                "label": "Kitchen leads together",
+                "answer": "Kitchen leads together"
+              },
+              {
+                "id": "o3",
+                "label": "Volunteer team member",
+                "answer": "Volunteer team member"
+              },
+              {
+                "id": "o4",
+                "label": "Not decided yet",
+                "answer": "Not decided yet"
+              }
+            ],
+            "topicId": "owner",
+            "importance": "needed",
+            "suggestedId": "o1",
+            "askedInRound": 4,
+            "recommendation": "Suggested: Have one scheduling coordinator maintain the rota after handoff.",
+            "uncertaintyHelp": "To find out: Confirm who can take responsibility for rota updates and access.",
+            "id": "owner",
+            "files": []
+          }
+        ],
+        "dataTier": {
+          "tier": 2,
+          "kinds": [
+            "unsure"
+          ],
+          "reason": "The NGO is not sure what data the tool will handle.",
+          "responsibility": "ngo"
+        },
+        "fit": null,
+        "causeLabels": [
+          "food security"
+        ]
+      }
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-brief",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "11ca284c-087e-48b2-b8b0-9f3152971ffc",
+      "action": "finish",
+      "revision": 9,
+      "acks": {}
+    },
+    "status": 400,
+    "response": {
+      "ok": false,
+      "kind": "invalid-request",
+      "reason": "finish must name the revision and the review, gap and data acknowledgements"
+    }
+  },
+  {
+    "caller": "ngo",
+    "name": "discovery-message",
+    "request": {
+      "organizationId": "9a72faaa-265c-4322-820b-02ccfa598aa5",
+      "projectId": "cbefbb35-25da-4723-beb5-def3e58d6322",
+      "mode": "answer",
+      "userMessageId": "2d247ea4-68d5-4357-bfd1-15a108d38364",
+      "expectedCharge": "free",
+      "answers": [],
+      "message": "Continue"
+    },
+    "status": 409,
+    "response": {
+      "ok": false,
+      "kind": "no-such-project",
+      "reason": "no such thing is visible to this caller"
+    }
+  }
+]
