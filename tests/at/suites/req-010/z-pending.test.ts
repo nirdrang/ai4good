@@ -25,4 +25,3 @@ atTest('AT-010.20', 'popularity metrics never appear', pagePending('AT-010.20'))
 atTest('AT-010.21', 'fuel and Lovable credit are two distinct displays', pagePending('AT-010.21'));
 atTest('AT-010.22', 'the Lovable credit is read via the monitoring account', pagePending('AT-010.22'));
 atTest('AT-010.23', 'the Lovable slot moves from setup to status, access and top-up', pagePending('AT-010.23'));
-atTest('AT-010.35', 'each project step has its own progress bar counted from its own work', pagePending('AT-010.35'));

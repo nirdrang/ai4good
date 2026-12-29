@@ -68,10 +68,32 @@ export type ReferenceFile = {
   readonly description: string;
 };
 
+export type StepCount = {
+  readonly done: number;
+  readonly total: number;
+  readonly lastMoveAt: string | null;
+};
+
+export type ScreenStep = "not-drafted" | "drafted" | "looks-right" | "signed-off";
+
+export type DesignScreen = {
+  readonly title: string;
+  readonly step: ScreenStep;
+  readonly remaking: boolean;
+  readonly lastEventAt: string | null;
+};
+
+export type StepProgress = {
+  readonly requirements: StepCount | null;
+  readonly screens: readonly DesignScreen[] | null;
+  readonly buildLastMoveAt: string | null;
+};
+
 export type ProjectPageView = {
   readonly project: ProjectIdentity;
   readonly stage: Stage;
   readonly requirements: readonly Requirement[] | null;
+  readonly progress: StepProgress;
   readonly files: readonly ReferenceFile[];
   readonly canOpenFiles: boolean;
   readonly workspaces: Workspaces | null;
@@ -127,16 +149,101 @@ export const STATUS_LABEL: Readonly<Record<Stage, string>> = {
 
 export type StepState = "done" | "now" | "not-yet";
 
+export type StepBar =
+  | { readonly kind: "done" }
+  | {
+      readonly kind: "counted";
+      readonly percent: number;
+      readonly goal: string;
+      readonly lastMove: string;
+      readonly notices: readonly string[];
+    }
+  | { readonly kind: "uncounted"; readonly goal: string };
+
 export type StageStep = {
-  readonly key: "posted" | "discovery" | "matched" | "prd" | "design" | "build";
+  readonly key: "posted" | "discovery" | "matched" | "prd" | "design" | "build" | "handoff";
   readonly label: string;
   readonly note: string;
   readonly state: StepState;
+  readonly bar: StepBar;
 };
+
+const GOAL_AFTER_CLOSE = "The goal is set when the requirements are closed.";
+
+const SCREEN_STEPS_DONE: Readonly<Record<ScreenStep, number>> = {
+  "not-drafted": 0,
+  drafted: 1,
+  "looks-right": 2,
+  "signed-off": 3,
+};
+const STEPS_PER_SCREEN = 3;
+
+const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
+
+function lastMoveWords(iso: string | null, asOf: string): string {
+  if (iso === null) return "Nothing has moved yet.";
+  return `Last move ${dayMonth(iso)}, ${ageWords(utcDay(iso), utcDay(asOf))}.`;
+}
+
+function countedBar(
+  count: StepCount,
+  goal: string,
+  asOf: string,
+  notices: readonly string[] = [],
+): StepBar {
+  return {
+    kind: "counted",
+    percent: Math.round((count.done / count.total) * 100),
+    goal,
+    lastMove: lastMoveWords(count.lastMoveAt, asOf),
+    notices,
+  };
+}
+
+function requirementsBar(count: StepCount | null, asOf: string): StepBar {
+  if (count === null || count.total === 0)
+    return { kind: "uncounted", goal: "The goal is set when the topics are listed." };
+  return countedBar(count, `${count.done} of ${count.total} topics agreed`, asOf);
+}
+
+function newestEvent(screens: readonly DesignScreen[]): string | null {
+  return screens.reduce<string | null>((newest, { lastEventAt }) => {
+    if (lastEventAt === null) return newest;
+    return newest === null || Date.parse(lastEventAt) > Date.parse(newest) ? lastEventAt : newest;
+  }, null);
+}
+
+function designBar(view: ProjectPageView, asOf: string): StepBar {
+  if (view.requirements === null) return { kind: "uncounted", goal: GOAL_AFTER_CLOSE };
+  const screens = view.progress.screens ?? [];
+  if (screens.length === 0)
+    return { kind: "uncounted", goal: "The goal is set when the screens are listed." };
+  const done = screens.reduce((sum, screen) => sum + SCREEN_STEPS_DONE[screen.step], 0);
+  const total = screens.length * STEPS_PER_SCREEN;
+  return countedBar(
+    { done, total, lastMoveAt: newestEvent(screens) },
+    `${done} of ${total} steps: ${plural(screens.length, "screen", "screens")}, each drafted, marked Looks right, then signed off`,
+    asOf,
+    screens
+      .filter((screen) => screen.remaking)
+      .map((screen) => `${screen.title} is back to Drafted. A new version is being made.`),
+  );
+}
+
+function buildBar(view: ProjectPageView, asOf: string): StepBar {
+  if (view.requirements === null) return { kind: "uncounted", goal: GOAL_AFTER_CLOSE };
+  const { done, total } = mustHaveCount(view.requirements);
+  if (total === 0) return { kind: "uncounted", goal: "The requirements list no must-haves." };
+  return countedBar(
+    { done, total, lastMoveAt: view.progress.buildLastMoveAt },
+    `${done} of ${total} must-haves built and checked`,
+    asOf,
+  );
+}
 
 const NOW_STEP: Readonly<Record<Stage, number>> = { looking: 2, prd: 3, design: 4 };
 
-export function stageSteps(view: ProjectPageView): StageStep[] {
+export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
   const { project } = view;
   const volunteer = project.volunteer;
   const builder = volunteer ? firstName(volunteer.name) : "The volunteer";
@@ -145,40 +252,58 @@ export function stageSteps(view: ProjectPageView): StageStep[] {
       key: "posted",
       label: "Request posted",
       note: `The public card went up on ${dayMonth(project.need.postedAt)}.`,
+      bar: { kind: "done" },
     },
     {
       key: "discovery",
       label: "Planning chat",
       note: `${project.ngo.name} and the AI wrote the brief.`,
+      bar: { kind: "done" },
     },
     volunteer
       ? {
           key: "matched",
           label: "Volunteer matched",
           note: `${volunteer.name} accepted on ${dayMonth(volunteer.acceptedAt)}.`,
+          bar: { kind: "done" },
         }
       : {
           key: "matched",
           label: "Looking for a volunteer",
           note: "ai4good matches a volunteer by hand.",
+          bar: { kind: "uncounted", goal: "This bar fills when a volunteer accepts." },
         },
     {
       key: "prd",
       label: "Requirements",
       note: `The volunteer and ${project.ngo.name} agree what the tool must do.`,
+      bar: requirementsBar(view.progress.requirements, asOf),
     },
-    { key: "design", label: "UI Design", note: "Each screen is shown and signed off." },
+    {
+      key: "design",
+      label: "UI Design",
+      note: "Each screen is shown and signed off.",
+      bar: designBar(view, asOf),
+    },
     {
       key: "build",
       label: "Building",
       note: `${builder} can start building any screen once it is signed off.`,
+      bar: buildBar(view, asOf),
+    },
+    {
+      key: "handoff",
+      label: "Ready to hand off",
+      note: `${project.ngo.name} owns the code and can change it without us.`,
+      bar: { kind: "uncounted", goal: "We will list the checks here later." },
     },
   ];
   const now = NOW_STEP[view.stage];
-  return steps.map((step, index) => ({
-    ...step,
-    state: index < now ? "done" : index === now ? "now" : "not-yet",
-  }));
+  return steps.map((step, index) =>
+    index < now
+      ? { ...step, state: "done", bar: { kind: "done" } }
+      : { ...step, state: index === now ? "now" : "not-yet" },
+  );
 }
 
 export type Tone = "you" | "now" | "done" | "wait";
@@ -405,10 +530,14 @@ export const REQUIREMENT_STATUS_LABEL: Readonly<Record<RequirementStatus, string
   done: "Done",
 };
 
-export function mustHaveProgress(requirements: readonly Requirement[]): string {
+function mustHaveCount(requirements: readonly Requirement[]): { done: number; total: number } {
   const must = requirements.filter((item) => item.priority === "must");
-  const done = must.filter((item) => item.status === "done").length;
-  return `${done} of ${must.length} must-haves done`;
+  return { done: must.filter((item) => item.status === "done").length, total: must.length };
+}
+
+export function mustHaveProgress(requirements: readonly Requirement[]): string {
+  const { done, total } = mustHaveCount(requirements);
+  return `${done} of ${total} must-haves done`;
 }
 
 export function fileMeta(file: ReferenceFile, ngoName: string): string {
