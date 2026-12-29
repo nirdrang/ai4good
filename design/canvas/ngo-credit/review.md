@@ -22,6 +22,12 @@ Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated
 - The ledger counts millionths of a dollar. Every amount shown, and every amount that can move, is rounded down to the cent.
 - Each move carries an id, so a repeated request after a lost answer moves the credit once.
 
+A judge, a separate Claude agent, reviewed the finished screens on 2026-12-29 and approved them with three more rules:
+
+- When a move back is refused, the message says how much can move back now, and names any held credit. A reply that starts after the page opened can hold credit too.
+- Say "Your amounts are unchanged" only when that is known. After a lost answer, read the amounts first.
+- Refuse a move only when the amount is too big. The PhoneChanged board also refuses an amount that still fits, only to show the message. Do not copy that.
+
 ## Persona reviews
 
 Persona: Maya, volunteer coordinator and only admin of a small community kitchen, not technical, on a phone. Prompt and reports: `loop/items/AI4DEV-323/codex-review/`.
@@ -205,6 +211,6 @@ After round 6 the board's code lost what was left of options B and C. The script
 
 ## Completion
 
-The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the three rules above. Buying credit is a later piece of work.
+The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the rules for screen build above. Buying credit is a later piece of work.
 
 Decisions that changed the requirement text (d122, REQ-006 "Pilot credit in Settings"): the account page for credit is Settings; a credit page for each posted project; Add and Move back with no minimum amount and no second confirmation; held credit is named; a draft cannot take credit.
