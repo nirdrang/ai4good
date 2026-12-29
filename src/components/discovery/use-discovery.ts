@@ -728,7 +728,7 @@ export function useDiscovery(
     setPinned((current) => current.filter((id) => id !== questionId));
   }
 
-  async function deliver(
+  async function sendTurn(
     parts: DiscoveryUIMessage["parts"],
     body: Omit<DiscoveryRequestBody, "organizationId" | "projectId" | "mode" | "expectedCharge">,
     restoreDraft: () => void,
@@ -759,7 +759,7 @@ export function useDiscovery(
     setAbout(null);
     setWaiting("brief");
     try {
-      const sent = await deliver(
+      const sent = await sendTurn(
         [{ type: "data-about-file", data: { fileId, fileName } }, { type: "text", text }],
         { message: text, answers: [], aboutFileId: fileId },
         () => setAbout((current) => (current?.text.trim() ? current : { fileId, text: target.text })),
@@ -838,7 +838,7 @@ export function useDiscovery(
     };
     setWaiting(lastTopic ? "brief" : "next");
     try {
-      if (!(await deliver([{ type: "text", text }], { message: note, answers }, unsend))) return;
+      if (!(await sendTurn([{ type: "text", text }], { message: note, answers }, unsend))) return;
       const keptIds = new Set(
         answers
           .filter((answer) => {
