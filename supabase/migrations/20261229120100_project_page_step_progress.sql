@@ -90,4 +90,7 @@ as $$
   where p.id = p_project_id and p.deleted_at is null;
 $$;
 
+revoke execute on function public.project_page(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.project_page(uuid, uuid) to service_role;
+
 notify pgrst, 'reload schema';
