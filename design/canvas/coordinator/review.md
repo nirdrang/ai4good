@@ -74,6 +74,8 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 35 | The NGO's coordinator pages add no third consumer of the PM projection. Progress shows the status panel's data, and the chat answers as the project assistant does. | REQ-026 allows exactly two consumers. | interrogate-agy finding 9. | AT-026.03. PRD. |
 | 36 | When the coordinator saves a rule about starting work or spending credits and cannot tell whether the rule holds back current work, it says so and offers to pause the push. | Rounds 27, 28, 31 and 32 each found a rule in new words that was saved and then not followed. The shared cause was a promise to follow every rule. | round-27, 28, 31 and 32 claude-vol. | Boards, AT-026.37. |
 | 37 | A typed limit on spending changes nothing and says that no limit can be set from the chat. | "Do not spend too much" paused everything. The founder ruled a bar only, with no amounts. | round-30-claude-vol. | Boards, AT-026.42. |
+| 38 | A one-use exception to a rule ends when the volunteer does anything else. | An exception left open let a later press break the rule. | round-35-codex-vol. | Boards, AT-026.36. |
+| 39 | Message boxes take several lines: Shift+Enter adds a line and Enter sends. | A one-line box dropped the line break. | round-36-codex-vol. | Boards. |
 
 ### Hints and findings declined
 
@@ -93,6 +95,8 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Decisions and checks nearer the top on a phone, one count for all that needs the volunteer, names of running threads on Credits | Codex, Claude (rounds 18 to 25) | Order and copy polish. Screen build can move these without a contract change. |
 | Request changes button beside Approve and merge; a disabled Start with its reason; names of the kinds of badge | Gemini, Claude, Codex (rounds 25 to 27) | Typing the change in the thread does it, the card says what blocks it, and the rest is copy polish for screen build. |
 | Back from a discussion returns to the page it was opened from; the discussion opens at the newest message | Gemini, Claude, Codex (NGO) | Routes in screen build give both without a contract change. |
+| Threads, credits rows, open asks and dev item links that open or highlight their target; an open search field; a shorter paused label | Gemini, Claude (round 37) | Links and layout polish for screen build. |
+| Sample replies that miss a question, such as "pause for the evening" or "forget the rule" | Gemini, Claude (round 37) | The reply says that nothing changed. The coded screen uses a real model, tested under AT-026.42. |
 | Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Edit or Remove changes it back. |
 
 ## Persona reviews
@@ -125,8 +129,20 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 22 | 1, 2, – | –, –, – | Replies about Maya's answer and reminder follow a withdrawn question |
 | 23 | –, 2, – | –, –, – | A merge request for a thread without a pull request says so; "stop" in any wording opens the confirm step; "What is blocked?" names paused threads |
 | 24 | 0, 2, – | 0, 0, – | A note typed in a working thread is confirmed first, and a paid service is never added from a thread; the paused pill counts the threads that still run |
-| 25 | –, 0, – | –, –, – | No change |
-GEMINIROUND
+| 25 | –, 0, 0 | –, –, 0 | No change |
+| 26 | 1, 2, – | 0, 0, – | The Gemini findings of the adversarial review (decisions 30 to 35); an hour in a rule can also say when messages may go |
+| 27 | 2, 1, – | –, –, – | Rules about starting work also hold the push; a conditional command asks first |
+| 28 | 4, 2, – | –, –, – | A reminder about another question names that question; replies after a merge say that it is merged |
+| 29 | 0, 2, – | 0, –, – | A restarted thread keeps its paused state |
+| 30 | –, 1, – | –, 3, – | A typed curly apostrophe reads as a straight one (one cause for the three NGO findings); a spending limit changes nothing |
+| 31 | –, 1, – | –, 0, – | The coordinator says when it cannot apply a rule (decision 36) |
+| 32 | 0, 2, – | –, –, – | A long link wraps; a rule on accepting work differs from a rule on starting it |
+| 33 | –, 1, – | –, –, – | A held reminder says that it is held |
+| 34 | –, 1, – | –, –, – | Saving an unchanged Memory line changes nothing |
+| 35 | 3, 2, – | 0, 0, – | One-use exceptions end with the next action (decision 38); board list wording |
+| 36 | 3, 0, – | –, –, – | Message boxes take several lines (decision 39); an open Memory edit survives a remove; the log shows each resume |
+| 37 | 0, 0, 0 | 1, 0, @N37@ | Codex tapped an answer in the first 40 milliseconds after a page change, before the page returned to its top, and the tap missed. A page now opens at its top at once |
+| 38 | –, –, – | @C38@, –, – | @R38@ |
 
 ## Completion
 
@@ -136,4 +152,10 @@ The chat replies on the boards are written samples. Screen build and screen wiri
 
 ## PRD and contract changes
 
-Decision d121 (`loop/state/decisions.jsonl`), for design decisions 4, 5, 6, 10, 17 and 18. REQ-026 changes in `loop/out/pure-s5-req-021-026.md`, assembled into `.taskmaster/docs/prd-mvp.md` and `requirements/req-026.md`. Row 29 of `design/ui-ux-instructions.md` names the design. Acceptance tests AT-026.31 to AT-026.42 are new and pending in `tests/at/suites/req-026/`; AT-026.02 and AT-026.29 are amended. The manifest gains D7 Coordinator screens, and its screen wiring leaf lists the new ids. Two lines that existed only in the assembled PRD were copied back into their pure sections, so the assembly no longer reverts them.
+Decision d121 (`loop/state/decisions.jsonl`), for design decisions 4, 5, 6, 10, 17, 18, 30 and 35. REQ-026 changes in `loop/out/pure-s5-req-021-026.md`, assembled into `.taskmaster/docs/prd-mvp.md` and `requirements/req-026.md`. Row 29 of `design/ui-ux-instructions.md` names the design. Acceptance tests AT-026.31 to AT-026.42 are new and pending in `tests/at/suites/req-026/`; AT-026.02, AT-026.03 and AT-026.29 are amended. The manifest gains D7 Coordinator screens, and its screen wiring leaf lists the new ids. Two lines that existed only in the assembled PRD were copied back into their pure sections, so the assembly no longer reverts them.
+
+## Known gaps
+
+- AT-034.13 bars any figure tied to a dev item, and the volunteer's credits page shows use per piece of work. Screen wiring needs that requirement to allow it for the volunteer, or the page groups by requirement as the NGO's does.
+- The NGO's credits sample has no line for exploration, onboarding or unattributed use, which REQ-034 also lists.
+- The boards use sample replies. Pull request and preview links show a notice.
