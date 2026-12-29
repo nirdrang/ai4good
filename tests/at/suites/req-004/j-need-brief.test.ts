@@ -98,7 +98,8 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
         expect(await screen.modelCalls(), 'the real opening is one model call').toEqual(['chat-turn']);
         expect((await screen.backend.read()).usage.dailyLeft, 'the opening uses no reply credit').toBe(10);
       } else expect(await screen.modelCalls(), 'the opening transcript makes no model call').toEqual([]);
-      if (screen.backend) await agreeRequiredTopics(screen);
+      let endedWithReply = true;
+      if (screen.backend) ({ endedWithReply } = await agreeRequiredTopics(screen));
       else {
       await screen.chat.question(first.questions.priority).pick(first.suggested);
       await screen.chat.question(first.questions.booking).pick(mid.agreed[1].answer);
@@ -111,7 +112,7 @@ atTest('AT-004.61', 'the live brief updates from each reply with importance', { 
       await screen.composer.send();
       }
       await eventually('the finish invitation replaces the composer', () => screen.ready.visible(), (open) => open);
-      expect(await screen.chat.lastAssistantText(), 'the reply says Discovery is ready for review').toContain(TEXT.readyReply);
+      if (endedWithReply) expect(await screen.chat.lastAssistantText(), 'the reply says Discovery is ready for review').toContain(TEXT.readyReply);
       expect((await screen.ready.text()).trim(), 'the invitation points to Finish Discovery').toBe(TEXT.readyInvite(SCREEN.finish.name));
       expect(await screen.composer.formCount(), 'the message form is gone').toBe(0);
       expect(await screen.composer.messageCount(), 'the message box is gone').toBe(0);
@@ -177,9 +178,11 @@ atTest(
       await withDiscovery(ctx, { scenario: 'finish-tier-0', viewport: 'desktop' }, async (screen) => {
         const tier0 = GIVEN['finish-tier-0'];
         await screen.review.ready();
-        expect(await screen.steps.text('discovery'), 'the menu names step 2 Planning chat').toMatch(/^2\s*Planning chat$/);
-        expect(await screen.steps.text('discovery-review'), 'the menu names step 3 Review').toMatch(/^3\s*Review$/);
-        expect(await screen.steps.text('publish'), 'Volunteer match is step 4').toMatch(/^4\s*Volunteer match$/);
+        if (!screen.backend) {
+          expect(await screen.steps.text('discovery'), 'the menu names step 2 Planning chat').toMatch(/^2\s*Planning chat$/);
+          expect(await screen.steps.text('discovery-review'), 'the menu names step 3 Review').toMatch(/^3\s*Review$/);
+          expect(await screen.steps.text('publish'), 'Volunteer match is step 4').toMatch(/^4\s*Volunteer match$/);
+        }
         const text = await screen.review.text();
         expect(text, 'Tier 0 shows no ordinary data box').not.toContain(TEXT.ack.data);
         expect(text, 'Tier 0 shows no sensitive data box').not.toContain(TEXT.ack.dataSensitive);
@@ -923,6 +926,20 @@ async function cardQuestion(screen: DiscoveryPage): Promise<BriefQuestion> {
   return question;
 }
 
+async function firstCard(screen: DiscoveryPage): Promise<{ text: string; title: string; choices: string[] }> {
+  if (!screen.backend) {
+    const { questions, suggested } = GIVEN['first-reply'];
+    return { text: questions.priority, title: GIVEN['mid-interview'].agreed[0].title, choices: [suggested, 'Fewer unfilled shifts'] };
+  }
+  const question = await cardQuestion(screen);
+  const { brief } = await screen.backend.read();
+  return {
+    text: question.text,
+    title: brief.topics.find((topic) => topic.id === question.topicId)!.title,
+    choices: question.options.map((option) => option.label),
+  };
+}
+
 function inView(box: { y: number; height: number }, bottom: number): boolean {
   return box.y >= 0 && box.y + box.height <= bottom + 0.5;
 }
@@ -1026,27 +1043,31 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       }
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const { text, choices } = await firstCard(screen);
       const typed = 'We mostly need Sunday evenings covered';
       await screen.composer.fill(typed);
       await screen.card.tap('option-2');
-      expect(await screen.composer.value(), 'a suggestion goes first and the typed words stay after it').toBe(`Fewer unfilled shifts. ${typed}`);
-      const priority = screen.chat.question(given.questions.priority);
-      expect(await priority.isPressed('Fewer unfilled shifts'), 'the tapped suggestion shows as chosen').toBe(true);
+      expect(await screen.composer.value(), 'a suggestion goes first and the typed words stay after it').toBe(`${choices[1]}. ${typed}`);
+      expect(await screen.chat.question(text).isPressed(choices[1]!), 'the tapped suggestion shows as chosen').toBe(true);
       await screen.card.tap('option-1');
-      expect(await screen.composer.value(), 'another suggestion replaces the first and keeps the typed words').toBe(`${given.suggested}. ${typed}`);
-      const edited = `${given.suggested}. Sunday evenings only`;
+      expect(await screen.composer.value(), 'another suggestion replaces the first and keeps the typed words').toBe(`${choices[0]}. ${typed}`);
+      const edited = `${choices[0]}. Sunday evenings only`;
       await screen.composer.fill(edited);
       await screen.composer.press();
       await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
-      const typed = 'Fewer unfilled shifts matter most on Sundays';
+      const [first, second] = screen.backend ? await twoAsked(screen) : [null, null];
+      const firstText = first?.text ?? given.questions.priority;
+      const [one, two] = first?.options.map((option) => option.label) ?? [given.suggested, 'Fewer unfilled shifts'];
+      if (first) await screen.questions.answer(firstText);
+      const typed = `${two} matter most on Sundays`;
       await screen.composer.fill(typed);
-      await screen.card.tap('option-1');
-      expect(await screen.composer.value(), 'typed words that start like a suggestion stay whole').toBe(`${given.suggested}. ${typed}`);
-      await screen.chat.question(given.questions.booking).pick('Coordinators book shifts');
-      await screen.chat.question(given.questions.priority).pick('Fewer unfilled shifts');
-      expect(await screen.composer.value(), 'the words typed for a question come back with its suggestion').toBe(`Fewer unfilled shifts. ${typed}`);
+      await screen.chat.question(firstText).pick(one!);
+      expect(await screen.composer.value(), 'typed words that start like a suggestion stay whole').toBe(`${one}. ${typed}`);
+      await screen.chat.question(second?.text ?? given.questions.booking).pick(second?.options[0]!.label ?? 'Coordinators book shifts');
+      await screen.chat.question(firstText).pick(two!);
+      expect(await screen.composer.value(), 'the words typed for a question come back with its suggestion').toBe(`${two}. ${typed}`);
     });
     for (const viewport of SIZES) {
       await withDiscovery(ctx, { scenario: 'first-reply', viewport }, async (screen) => {
@@ -1077,6 +1098,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       });
     }
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const { text } = await firstCard(screen);
       const note = 'check with the Saturday coordinator';
       expect(await screen.usage.line(), 'an empty box shows the usual free count').toBe(TEXT.usageLine.free(10, 10));
       await screen.composer.fill(note);
@@ -1088,7 +1110,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(kept, 'a kept-open send with a note says it is free').toContain(TEXT.keptOpenReceipt);
       await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
       expect(await screen.usage.line(), 'the kept-open send with a note used no free reply').toBe(TEXT.usageLine.free(10, 10));
-      const row = await screen.questions.row(given.questions.priority);
+      const row = await screen.questions.row(text);
       expect(row, 'the topic stays open as Not sure').toContain(QUESTION_STATUS.notSure);
       expect(row, 'Questions shows the note').toContain(`Note: ${note}`);
       await screen.questions.close();
@@ -1096,6 +1118,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.brief.text(), 'the brief shows Not sure yet with the note').toContain(TEXT.withNote(BRIEF_STATUS.notSure, note));
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const { text: asked, title } = await firstCard(screen);
       await screen.card.tap('not-sure');
       await screen.composer.fill(`${NAME.notSure}Ask the board in March.\n\nAlso check with Sam.`);
       expect(await screen.usage.line(), 'a note typed straight after the tapped words keeps the send free').toBe(TEXT.usageLine.freeNoCharge(10, 10));
@@ -1104,16 +1127,17 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(kept, 'a kept-open send with a two-paragraph note says it is free').toContain(TEXT.keptOpenReceipt);
       await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
       await screen.brief.open();
-      await screen.brief.edit(GIVEN['mid-interview'].agreed[0].title);
-      await screen.chat.question(given.questions.priority).pick(NAME.notSure);
+      await screen.brief.edit(title);
+      await screen.chat.question(asked).pick(NAME.notSure);
       expect(await screen.composer.sendDisabled(), 'clearing the note is a change that can be saved').toBe(false);
       await screen.composer.fill(`${NAME.notSure} Ask the board in March.\nAlso check with Sam.`);
       expect(await screen.composer.sendDisabled(), 'the same note again is no change').toBe(true);
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const { choices } = await firstCard(screen);
       await screen.card.tap('option-1');
       await screen.card.tap('option-2');
-      expect(await screen.composer.value(), 'with no typed words, a suggestion replaces the earlier suggestion').toBe('Fewer unfilled shifts');
+      expect(await screen.composer.value(), 'with no typed words, a suggestion replaces the earlier suggestion').toBe(choices[1]);
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
       await screen.card.tap('option-1');

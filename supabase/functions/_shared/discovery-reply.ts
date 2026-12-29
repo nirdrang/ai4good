@@ -216,8 +216,8 @@ function parseWording(value: unknown, keys: readonly string[]): TopicWording | n
   const options = value.options.map((item) => planText(item, PLAN_TEXT_MAX_CHARS));
   if (options.some((item) => item === null) || new Set(options).size !== options.length) return null;
   if (question === null || suggested === null || recommendation === null || uncertaintyHelp === null) return null;
-  if (!options.includes(suggested)) return null;
-  return { question, options: options as string[], suggested, recommendation, uncertaintyHelp };
+  const offered = options.includes(suggested) ? options : [suggested, ...options].slice(0, PLAN_OPTIONS_MAX);
+  return { question, options: offered as string[], suggested, recommendation, uncertaintyHelp };
 }
 
 export function parseTopicPlan(value: Record<string, unknown>): TopicPlan | null {
@@ -355,7 +355,8 @@ export function parseReplyInput(input: unknown, topicIds: readonly string[]): Re
       || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label) !== '' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
     causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))];
   }
-  const data = input.data === undefined ? undefined : parseDataReport(input.data);
+  const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
+  const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);
   if (data === null) return null;
   const fit = input.fit === undefined ? undefined : parseFit(input.fit);
   if (fit === null) return null;
@@ -374,7 +375,7 @@ export function replySystemPrompt(
     {
       text: `You are a scoping partner for an NGO with no developer on staff.
 Your goal is a complete brief of the software need, grounded in what the NGO says.
-Call the reply tool on every turn. Its input has text, questions, agreed, openQuestions, and optionally data and fit. Always include causeLabels: zero to three short domain labels. Classify the cause domain from the recorded need and conversation, not the software feature. When the domain is clear, include its label now; do not wait for all Discovery answers. Reuse a matching existing vocabulary label. If no vocabulary label matches that clear domain, add a short new label. If the cause domain is still unknown, return []. Labels are suggestions in the live brief; finish publishes them.
+Call the reply tool on every turn. Its input has text, questions, agreed, openQuestions, and optionally data and fit. Always include causeLabels: zero to three short domain labels. Classify the cause domain from the recorded need and conversation, not the software feature. When the domain is clear, include its label now; do not wait for all Discovery answers. Reuse an existing vocabulary label only when it names the NGO's own field of work. When the closest label belongs to a different field, do not use it; add a short new label for the NGO's field. If the cause domain is still unknown, return []. Labels are suggestions in the live brief; finish publishes them.
 text is the reply the NGO reads. Do not list the questions in the text.
 questions is an array of {topicId, suggestion, suggested, importance, reason}. importance is needed, suggested, or later. suggested is the wording of the option you recommend, at most six words. suggestion and suggested are concrete answers the NGO could agree to as written, never an instruction, a question, or a deferral such as deciding later or leaving it blank. reason names the specific decision that is still missing. When reason names a missing owner or approver, suggestion and suggested name that owner or approver; moving the decision elsewhere, such as outside the tool or to a later meeting, is a deferral. When the open decision changes, write suggested for the new decision; it replaces the old options.
 Every question must include both suggestion and suggested. They are separate required fields. Never omit either field.
@@ -428,6 +429,7 @@ export function planReplyTurn(input: {
   current: BriefVersion | null;
   need: string;
   answers: readonly DiscoveryAnswer[];
+  typed?: string;
   userMessageId: string;
   round: number;
   toolInput: unknown;
@@ -445,6 +447,7 @@ export function planReplyTurn(input: {
     userMessageId: input.userMessageId,
     round: input.round,
     update,
+    typed: input.typed,
   });
   const brief = applied.kind === 'refused'
     ? base
