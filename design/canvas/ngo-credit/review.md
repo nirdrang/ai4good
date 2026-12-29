@@ -1,7 +1,7 @@
 # NGO credit in Settings: review record
 
 Requirement: REQ-006 as amended by d117 (pilot credit). Screen: the credit section of the NGO's Settings page and the credit page of one project, on a phone (390 by 844) and on desktop (1280 by 900).
-Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798505810-d877`
+Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798506698-9718`
 Options page: https://claude.ai/artifact/2iCFaK1dtjQKLSJkmZYBnE
 
 Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated credit. Volunteer scheduling holds $5.00, Weekly meal counts report holds $0.00, and Food donation log is a draft.
@@ -187,6 +187,19 @@ Every task worked. One interaction did not, and it is fixed: a tap on the "$" or
 | After the amounts changed, an amount that is now too big turns red only on the second press | Applied: it turns red at once |
 | Back after the "Move back from" button returns to Settings, not to the first project | Declined: Back on a credit page always returns to Settings |
 | How many replies are free, and what $5 buys; one total; US dollars near the top | Declined, as in earlier rounds; the page already says that amounts are in US dollars |
+
+### Round 7, Gemini lane
+
+Every task worked, and the run ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| Move back on the board where the amounts changed names the project's amount, which had not changed | Applied to the sample data: the project now drops from $5.00 to $3.00, because only a change of that amount can stop a move back |
+| Show the donated credit on Move back before an amount is typed | Declined: it shows as soon as an amount is typed, and the result message names it |
+| Soften the button until the amount is valid | Declined: a press on it says what is wrong |
+| A total; a link to the draft; US dollars near the top | Declined, as in earlier rounds |
+
+The sample data change came after this run. A scripted run checked it over every board.
 
 After round 6 the board's code lost what was left of options B and C. The scripted run over every board gave the same results before and after.
 
