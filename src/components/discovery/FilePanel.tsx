@@ -168,7 +168,7 @@ function PanelBody({
     body = (
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         {picker}
-        <FilesPage {...filesPage} notice={notice} onAdd={() => inputRef.current?.click()} />
+        <FilesPage {...filesPage} notice={notice} sending={sending} onAdd={() => inputRef.current?.click()} />
       </div>
     );
   } else if (view) {
@@ -189,8 +189,9 @@ function PanelBody({
         {onRemove && confirming ? (
           <div role="group" aria-label={NAME.removeFile(view.name)} className="flex flex-col gap-2 rounded-lg border border-border p-3">
             <p className="m-0 text-sm">{TEXT.removeConfirm}</p>
+            {sending ? <p role="status" className="m-0 text-sm">{TEXT.removeWaits}</p> : null}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="destructive" className="h-auto min-h-11 whitespace-normal" onClick={onRemove}>
+              <Button type="button" variant="destructive" className="h-auto min-h-11 whitespace-normal" disabled={sending} onClick={onRemove}>
                 {TEXT.removeYes}
               </Button>
               <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => setConfirming(false)}>
@@ -220,7 +221,7 @@ function PanelBody({
         ) : null}
         <div className="min-w-0 flex-1">
           {phone ? (
-            <DialogTitle className="truncate whitespace-nowrap text-base">{title}</DialogTitle>
+            <DialogTitle className={mode === "files" ? "text-base" : "truncate whitespace-nowrap text-base"}>{title}</DialogTitle>
           ) : (
             <h2 className="m-0 whitespace-normal text-base font-semibold">{title}</h2>
           )}

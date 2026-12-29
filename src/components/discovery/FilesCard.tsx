@@ -92,10 +92,12 @@ export function FilesPage({
   finished,
   addRef,
   notice,
+  sending,
   onAdd,
   onOpen,
-}: FilesPageProps & { notice: string | null; onAdd(): void }) {
-  const { rows, countText, canAdd, limitText } = filesView(files, funded, finished);
+}: FilesPageProps & { notice: string | null; sending: boolean; onAdd(): void }) {
+  const { rows, countText, canAdd: hasRoom, limitText } = filesView(files, funded, finished);
+  const canAdd = hasRoom && !sending;
   const limit = finished ? TEXT.filesFinished : limitText;
   return (
     <>
@@ -115,6 +117,9 @@ export function FilesPage({
         {SCREEN.addFile.name}
       </Button>
       <p className="m-0 text-sm">{TEXT.acceptedTypes}</p>
+      <p aria-live="polite" className="m-0 text-sm">
+        {sending ? TEXT.sendingFile : null}
+      </p>
       {notice ? <p className="m-0 text-sm text-destructive">{notice}</p> : null}
     </>
   );

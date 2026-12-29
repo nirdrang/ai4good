@@ -518,6 +518,16 @@ export function useDiscovery(
     if (current !== null && boundSettled) settle(current);
     else if (current === null && composerRef.current.length > 0) type(composerRef.current);
   }, [oneBox, waiting, boundSettled]);
+  useEffect(() => {
+    if (oneBox) return;
+    if (panel?.kind === "files") {
+      remember("add");
+      setPanel(heldFile ? { kind: "chooser" } : null);
+    } else if (panel?.kind === "file" && panel.onFiles) {
+      remember({ kind: "file", fileId: panel.key });
+      setPanel({ ...panel, onFiles: false });
+    }
+  }, [oneBox, panel]);
 
   function askNow(): AskState {
     return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };

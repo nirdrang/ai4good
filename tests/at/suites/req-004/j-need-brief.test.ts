@@ -1189,6 +1189,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       for (const testId of ['option-1', 'option-2', 'option-3'].slice(0, choices)) {
         expect(inView(await screen.card.choiceBox(testId), reply.y), `${testId} is above the message box without scrolling`).toBe(true);
       }
+      if (!asked) expect(inView(await screen.card.choiceBox('option-2'), log.y + log.height), 'the first two choices are fully inside the chat area').toBe(true);
       const firstChoice = asked?.options[0]!.label ?? given.suggested;
       await screen.card.tap('option-1');
       expect(await screen.composer.value(), 'a choice fills the message box').toBe(firstChoice);

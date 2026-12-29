@@ -163,6 +163,7 @@ export const TEXT = {
   fileLimitFull: "Free projects can add 3 files in the planning chat. Open a file to remove it and free a place.",
   removeFile: "Remove this file",
   removeConfirm: "Remove this file from your planning chat files? A place opens for another file.",
+  removeWaits: "Another file is being sent. You can remove this one when it is done.",
   removeYes: "Remove",
   removeNo: "Keep the file",
   fileDuplicate: "This file is already in your files.",
