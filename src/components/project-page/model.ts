@@ -294,7 +294,7 @@ export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
     {
       key: "handoff",
       label: "Ready to hand off",
-      note: `${project.ngo.name} owns the code and can change it without us.`,
+      note: `${project.ngo.name} takes over the code and can change it without us.`,
       bar: { kind: "uncounted", goal: "We will list the checks here later." },
     },
   ];
