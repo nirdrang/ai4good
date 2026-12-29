@@ -4,7 +4,10 @@ A signed-in NGO admin opens `/projects/:organizationId`. The route mounts `Intak
 `intakePort` (`src/lib/intake-port.ts`), which calls edge functions only: `project-intake`,
 `project-need`, `public-projects`, `discovery-message` and `discovery-conversation`. The screen
 holds no key and reads no table. A visitor without a session sees the public list, and Sign in
-opens the real sign-in screen with the list as the return address.
+opens the real sign-in screen with the list as the return address. A signed-in person who is not a
+member of the organisation (`project-intake` answers 404) also sees the public list. The port reads
+`account-status` for their header: a volunteer gets Your work, another organisation's admin gets
+Your projects, and both leave for their own page.
 
 ## Prepare and reach the screen
 

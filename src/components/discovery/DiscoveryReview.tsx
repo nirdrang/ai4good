@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check } from "lucide-react";
 import type { DiscoveryState, Importance } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORTANCE, NAME, SCREEN, TEXT } from "./a11y";
+import { Ack } from "./Ack";
 import { DiscoveryDocument } from "./DiscoveryDocument";
 import { FrozenDiscovery } from "./FrozenDiscovery";
 import {
@@ -811,34 +810,6 @@ function ConfirmCard({ review }: { review: DiscoveryReviewController }) {
         </p>
       ) : null}
     </section>
-  );
-}
-
-function Ack({
-  sentence,
-  checked,
-  onChange,
-}: {
-  sentence: string;
-  checked: boolean;
-  onChange(checked: boolean): void;
-}) {
-  return (
-    <CheckboxPrimitive.Root
-      checked={checked}
-      onCheckedChange={(value) => onChange(value === true)}
-      className="group flex min-h-11 w-full min-w-0 cursor-pointer items-start gap-2 rounded-md py-1 text-left text-sm leading-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid size-4 shrink-0 place-content-center rounded-sm border border-primary shadow group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"
-      >
-        <CheckboxPrimitive.Indicator>
-          <Check className="size-4" />
-        </CheckboxPrimitive.Indicator>
-      </span>
-      <span className="min-w-0 flex-1">{sentence}</span>
-    </CheckboxPrimitive.Root>
   );
 }
 

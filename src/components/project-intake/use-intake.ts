@@ -121,7 +121,12 @@ function reduce(state: IntakeState, event: Event): IntakeState {
   switch (event.type) {
     case "loaded": {
       const { viewer, draft, projects } = event.snapshot;
-      const view: View = event.start === "list" ? "list" : !viewer ? "signed-out" : event.start;
+      const view: View =
+        event.start === "list" || (viewer !== null && viewer.kind !== "member")
+          ? "list"
+          : !viewer
+            ? "signed-out"
+            : event.start;
       return {
         ...state,
         phase: "ready",
@@ -298,7 +303,8 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         ...state,
         viewer: null,
         accountOpen: false,
-        view: "signed-out",
+        view: state.viewer?.kind === "member" ? "signed-out" : "list",
+        focus: focus(state, "heading"),
         listFrom: null,
         confirmingDiscard: false,
       };
