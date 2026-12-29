@@ -102,7 +102,7 @@ export function scriptForName(name: string): FileScript {
 }
 
 export function fileFacts(file: DiscoveryFile): string[] {
-  return file.tookFromIt?.split(/(?<=\.) /) ?? [];
+  return file.tookFromIt ? file.tookFromIt.split(/(?<=\.) /) : [];
 }
 
 export function correctFacts(file: DiscoveryFile, message: string): string[] {

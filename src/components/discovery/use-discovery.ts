@@ -620,6 +620,7 @@ export function useDiscovery(
         setFileNotice(result.refusal.reason);
         return;
       }
+      setAbout((current) => (current?.fileId === fileId ? null : current));
       setPanel(null);
       setRestore({ nonce: Date.now(), opener: "add" });
     } finally {

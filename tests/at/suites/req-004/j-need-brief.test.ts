@@ -617,6 +617,8 @@ atTest('AT-004.82', 'a reply about a file corrects what the AI took from it', { 
         await screen.files.reopen(name);
         await screen.filePanel(name).remove();
         await eventually('removing the file ends its correction', () => screen.composer.about(), (text) => text === '');
+        await addRota(screen);
+        expect(await screen.composer.about(), 'adding the file again does not bring the correction back').toBe('');
       });
       await withDiscovery(ctx, { scenario: 'daily-empty', viewport }, async (screen) => {
         await addRota(screen);
