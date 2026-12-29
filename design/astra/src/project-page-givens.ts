@@ -3,12 +3,14 @@ export const PROJECT_PAGE_SCENARIOS = [
   "ngo-prd-caught-up",
   "ngo-design",
   "ngo-design-caught-up",
+  "ngo-design-changed",
   "ngo-looking",
   "volunteer-prd",
   "volunteer-design",
   "public-looking",
   "public-prd",
   "public-design",
+  "public-design-changed",
   "no-role-design",
   "other-ngo-design",
   "unassigned-volunteer-design",
@@ -29,6 +31,7 @@ export type ProjectPageGiven = Readonly<{
   who: ProjectPageWho;
   stage: "looking" | "prd" | "design";
   waiting: boolean;
+  changeAsked?: true;
 }>;
 
 export const PROJECT_PAGE_GIVEN = {
@@ -36,12 +39,14 @@ export const PROJECT_PAGE_GIVEN = {
   "ngo-prd-caught-up": { who: "ngo-admin", stage: "prd", waiting: false },
   "ngo-design": { who: "ngo-admin", stage: "design", waiting: true },
   "ngo-design-caught-up": { who: "ngo-admin", stage: "design", waiting: false },
+  "ngo-design-changed": { who: "ngo-admin", stage: "design", waiting: true, changeAsked: true },
   "ngo-looking": { who: "ngo-admin", stage: "looking", waiting: false },
   "volunteer-prd": { who: "volunteer", stage: "prd", waiting: true },
   "volunteer-design": { who: "volunteer", stage: "design", waiting: true },
   "public-looking": { who: "public", stage: "looking", waiting: false },
   "public-prd": { who: "public", stage: "prd", waiting: true },
   "public-design": { who: "public", stage: "design", waiting: true },
+  "public-design-changed": { who: "public", stage: "design", waiting: true, changeAsked: true },
   "no-role-design": { who: "no-role", stage: "design", waiting: true },
   "other-ngo-design": { who: "other-ngo-admin", stage: "design", waiting: true },
   "unassigned-volunteer-design": { who: "unassigned-volunteer", stage: "design", waiting: true },
