@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { SCREEN, TEXT } from "./a11y";
@@ -198,6 +199,8 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
+  const { about } = discovery;
+  const declined = discovery.brief.fit?.verdict === "declined";
   const line = usageLine(discovery.usage, discovery.charged, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
@@ -275,6 +278,18 @@ function Loaded({
       intro={intro}
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
+      boxEmpty={discovery.composerText.trim().length === 0}
+      correction={
+        finished || declined
+          ? null
+          : {
+              cost: TEXT.fileReport.cost[discovery.fuelGate === "wait" ? "unavailable" : discovery.usage.nextReply],
+              onStart(fileId) {
+                flushSync(() => discovery.startAbout(fileId));
+                replyRef.current?.focus();
+              },
+            }
+      }
       requestChanged={discovery.brief.need.source.kind === "edit"}
       onOpenBrief={() => discovery.openPanel("brief")}
       onPick={discovery.pick}
@@ -305,9 +320,9 @@ function Loaded({
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
       {discovery.published ? <p className="m-0 text-sm font-semibold">{TEXT.review.statusPublishedChip}</p> : null}
     </div>
-  ) : discovery.brief.fit?.verdict === "declined" ? (
+  ) : declined ? (
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
-  ) : readyToFinish ? (
+  ) : readyToFinish && !about ? (
     <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
       <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
     </div>
@@ -336,7 +351,18 @@ function Loaded({
                 : null
         }
         answering={discovery.answering?.text ?? null}
-        placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
+        about={
+          about
+            ? {
+                fileName: about.fileName,
+                onCancel() {
+                  flushSync(discovery.cancelAbout);
+                  document.getElementById(`discovery-correct-${about.fileId}`)?.focus({ preventScroll: true });
+                },
+              }
+            : null
+        }
+        placeholder={about ? TEXT.aboutFile.placeholder : phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
         onText={discovery.setComposerText}
         onSend={() => void discovery.send()}
         onAttach={phone && !finished ? discovery.openChooser : undefined}

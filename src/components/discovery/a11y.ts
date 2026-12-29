@@ -70,6 +70,9 @@ export const NAME = {
   notSure: "I'm not sure yet. Keep it open.",
   attach: "Attach a file",
   aiReply: "AI reply",
+  fileReport: (fileName: string) => `What the AI took from ${fileName}`,
+  addOrCorrect: (fileName: string) => `Add or correct what the AI took from ${fileName}`,
+  cancelAbout: (fileName: string) => `Cancel your message about ${fileName}`,
   yourTurn: "You",
 } as const;
 
@@ -101,7 +104,8 @@ export const TEXT = {
   added: "Added to brief",
   carried: "Still open from last round",
   changing: "Changing your earlier answer",
-  freeReceipt: "Free reply · no charge",
+  freeReceipt: "Used 1 free reply",
+  noChargeReceipt: "No charge",
   keptOpenReceipt: "Kept open · no charge",
   intro: (topics: number) =>
     `Answer ${topics} short questions. Your answers become a brief a volunteer can build from.`,
@@ -177,6 +181,26 @@ export const TEXT = {
     accepted: "Suggestion you accepted",
     edit: "Your edit",
     file: (fileName: string) => `From ${fileName}`,
+  },
+  fileReport: {
+    lead: (fileName: string) => `I finished reading ${fileName}. Here is what I took from it:`,
+    nothing: (fileName: string) => `I finished reading ${fileName}. I found nothing in it about your need.`,
+    invite: "Anything to add or correct?",
+    cost: { free: "It uses 1 free reply.", paid: "It uses credit.", unavailable: null },
+    orAnswer: "Or just answer the next question.",
+    button: "Add or correct",
+  },
+  aboutFile: {
+    heading: (fileName: string) => `About ${fileName}`,
+    line: (fileName: string) => `About: ${fileName}`,
+    placeholder: "What should change?",
+    cancel: "Cancel",
+  },
+  fileCorrected: {
+    changed: (fileName: string) => `I corrected what I took from ${fileName}:`,
+    removed: (fileName: string) => `I removed this from what I took from ${fileName}:`,
+    dropped: "I no longer use:",
+    kept: "The other facts stay as they were.",
   },
   requestChanged: "You changed this in your brief. Volunteers see the brief.",
   openYourBrief: "Open your brief",

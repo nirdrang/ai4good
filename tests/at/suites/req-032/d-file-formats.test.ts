@@ -4,7 +4,7 @@ import { atTest, AtPending } from './_bind.ts';
 import { functionPost, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
-import { fileReport, type FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
+import type { FileRow } from '../../../../supabase/functions/_shared/discovery-files.ts';
 import type { NeedsSut } from '../req-003/_contract.ts';
 import { seedFileProject, uploadFile, waitForFile } from './_files.ts';
 import { FILE_FORMATS, fixtureUrl, type FormatFixture } from './fixtures/file-formats.ts';
@@ -40,7 +40,7 @@ async function ask(seed: Seeded, message: string): Promise<string> {
     organizationId: seed.organizationId, projectId: seed.projectId, message,
   }, await seed.bearer());
   expect(answer.json.ok, `the turn "${message}" was refused: ${JSON.stringify(answer.json)}`).toBe(true);
-  return seed.files.reduce((text, file) => text.replace(fileReport(file.row), ''), String(answer.json.reply));
+  return String(answer.json.reply);
 }
 
 const derives = (fixture: FormatFixture, text: string) =>

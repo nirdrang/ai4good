@@ -194,7 +194,7 @@ The rules below stay inside the sections above. They say how the screen presents
 ### Conversation and brief
 
 - Each AI reply that saves answers lists the brief topics it added.
-- A free reply receipt says "Free reply · no charge".
+- A free reply receipt says "Used 1 free reply". The opening message and a reply to a kept-open answer say "No charge", because they use no free reply (d123).
 - Each answered topic in the brief has a labeled Edit button. The brief says that edits are free.
 
 ### Usage and money
@@ -271,7 +271,11 @@ Files:
 - Selecting the file opens a read-only panel in the same place. It shows the file name, the size, the read progress, and the facts when the read is ready. It has no answer box. Closing the panel does not stop the read. Focus returns to the control that opened the panel.
 - A read uses no reply, no free turn, and no credit. The usage card does not change.
 - When the read finishes, its facts enter the brief. The brief marks them as coming from that file. A file fact does not agree a topic. The NGO agrees topics in the chat.
-- The next main-chat reply says, in one sentence, what the file showed. It asks nothing about the file.
+- When the read ends, the chat shows a message at once: "I finished reading (file). Here is what I took from it:", the facts as a list, "Anything to add or correct?", and "It uses 1 free reply." or "It uses credit.", never a price. While a question is open it adds "Or just answer the next question." A file with no facts gets the same invitation. The next reply does not repeat the facts (d123).
+- The message moves into view only while the message box is empty. It never moves the screen while the NGO is typing.
+- Add or correct points the message box at the file. A line above the box says "About: (file)", with Cancel. Cancel gives back what the box held before. Answers picked for questions stay as drafts.
+- A reply about a file is an ordinary reply. The sent message is headed "About (file)". The AI reply lists the changed facts and the facts that went away, and says that the other facts stay as they were. The facts in Your files and in the brief follow.
+- The button shows while the chat is open, also when every topic is agreed. It is gone after confirmation. A removed file takes its message with it.
 - Finish Discovery on the review page stays unavailable while a file is still being read. After confirmation, Add a file stays disabled.
 - There is no "AI can read" switch. Every uploaded file is read. At most three Discovery files while the project is not funded. Intake takes no files (d101), so every file in the panel was added during Discovery.
 

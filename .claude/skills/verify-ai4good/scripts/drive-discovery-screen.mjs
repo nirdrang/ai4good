@@ -133,6 +133,27 @@ try {
   assert.ok(withFile.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt);
   pass('file reached read with facts and unchanged usage');
 
+  const report = log.getByRole('article', { name: 'What the AI took from sample-rota.pdf', exact: true });
+  await report.getByText('I finished reading sample-rota.pdf. Here is what I took from it:', { exact: true }).waitFor();
+  await report.getByText('Anything to add or correct?', { exact: false }).waitFor();
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(input.outDir, `${viewport}-file-message.png`) });
+  pass('the chat says what the AI took from the file and invites a correction');
+  await report.getByRole('button', { name: 'Add or correct what the AI took from sample-rota.pdf', exact: true }).click();
+  await page.getByText('About: sample-rota.pdf', { exact: true }).waitFor();
+  await page.getByRole('textbox', { name: 'Your message', exact: true }).fill('The number of volunteers is wrong. The right number is 52, not 45.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const corrected = await until('corrected digest', async () => {
+    const state = await read();
+    const took = state.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt;
+    return /\b52\b/.test(JSON.stringify(took)) ? state : null;
+  });
+  assert.doesNotMatch(JSON.stringify(corrected.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt), /\b45\b/);
+  assert.equal(corrected.usage.dailyLeft, withFile.usage.dailyLeft - 1);
+  await log.getByText('I corrected what I took from sample-rota.pdf:', { exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(input.outDir, `${viewport}-file-corrected.png`) });
+  pass('the correction changed the file facts, the reply lists it, and it used one free reply');
+
   await page.reload();
   await openReview();
   pass('review page opened');
@@ -193,7 +214,7 @@ try {
   }
   assert.equal(missingKey(state).length, 0, 'the key topics did not all reach agreed');
   assert.ok(undone, 'no suggestion was used, so Undo was not proved');
-  assert.equal(state.usage.dailyLeft, withFile.usage.dailyLeft - chatAnswers);
+  assert.equal(state.usage.dailyLeft, corrected.usage.dailyLeft - chatAnswers);
   pass('every key topic is agreed');
 
   await review.getByText(`Revision ${state.brief.revision}`, { exact: true }).first().waitFor();

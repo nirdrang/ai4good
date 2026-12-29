@@ -7,7 +7,7 @@ import { SCREEN, TEXT } from "./a11y";
 import { ChatMessage } from "./Conversation";
 import { DiscoveryDocument } from "./DiscoveryDocument";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
-import { presentMessages } from "./model";
+import { presentMessages, shownMessages } from "./model";
 import { useBackCloses } from "./use-back-closes";
 import { useIsPhone } from "./use-is-phone";
 
@@ -80,7 +80,7 @@ export function FrozenDiscovery({
               {TEXT.closed.history}
             </summary>
             <div className="flex min-w-0 flex-col gap-3 pt-2">
-              {presentMessages(state.transcript).map((message) => (
+              {presentMessages(shownMessages(state.transcript, state.files)).map((message) => (
                 <ChatMessage key={message.id} message={message} compact />
               ))}
             </div>
