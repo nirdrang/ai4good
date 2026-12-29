@@ -100,6 +100,14 @@
           "kind": "pending",
           "phase": "sut-missing"
         },
+        "AT-010.33": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-010.34": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
         "AT-010.35": {
           "kind": "pending",
           "phase": "sut-missing"
@@ -116,7 +124,9 @@
         "AT-010.28",
         "AT-010.29",
         "AT-010.31",
-        "AT-010.32"
+        "AT-010.32",
+        "AT-010.33",
+        "AT-010.34"
       ],
       "red": {
         "AT-010.01": {
