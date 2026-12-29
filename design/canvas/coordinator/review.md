@@ -96,6 +96,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Request changes button beside Approve and merge; a disabled Start with its reason; names of the kinds of badge | Gemini, Claude, Codex (rounds 25 to 27) | Typing the change in the thread does it, the card says what blocks it, and the rest is copy polish for screen build. |
 | Back from a discussion returns to the page it was opened from; the discussion opens at the newest message | Gemini, Claude, Codex (NGO) | Routes in screen build give both without a contract change. |
 | Threads, credits rows, open asks and dev item links that open or highlight their target; an open search field; a shorter paused label | Gemini, Claude (round 37) | Links and layout polish for screen build. |
+| Pause all work beside the push pill, the cost on the decision buttons, one "Needs me" list for decisions and reviews | Codex, Claude (rounds 39 to 42) | The board offers a full pause one press later, and typing "stop all" does it at once. Screen build can place the button beside the pill without a contract change. |
 | Sample replies that miss a question, such as "pause for the evening" or "forget the rule" | Gemini, Claude (round 37) | The reply says that nothing changed. The coded screen uses a real model, tested under AT-026.42. |
 | Preview what a rule changes before it is saved | Codex | The reply and the Memory page say at once what the rule changed, and Edit or Remove changes it back. |
 
@@ -146,6 +147,7 @@ Each lane drove the boards in headless Chromium at the board sizes. The same pro
 | 39 | 3, 0, – | 0, 0, 0 | "Do not save this as a rule" saves nothing; the account of messages to Maya names the ones the volunteer asked for; an unsaved Memory edit is kept when another edit opens |
 | 40 | 3, 0, 0 | –, –, – | Quiet hours written as "7 pm" hold like "19:00"; the reply to "stop all" says where paused threads are listed. The third Codex finding (an unsent message lost) did not reproduce: its session log shows that the tap missed the message box, so no text was typed |
 | 41 | 1, –, – | –, –, – | An accepted idea names the hour at which its build items reach the dev board, so a merge before that hour does not look like a missed check |
+| 42 | 0, –, – | –, –, – | No change. Every lane has now ended with all works |
 
 ## Completion
 
