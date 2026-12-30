@@ -44,8 +44,8 @@ Acceptance tests: tests/at/suites/req-016/. These must stay green at the integra
 > - **AT-016.11 (P0)** — Given the provider rejects or fails to accept a critical send (sentinel failure), When delivery runs, Then the event is NOT marked sent, a retry occurs, and the notification is never silently dropped (the unconfirmed send is observable as pending/retrying); on provider acceptance, it is marked sent; and Given the ambiguous outcome — the provider ACCEPTED but its acknowledgment is lost before the durable sent mark commits (injected fault), Then the retry path preserves exactly ONE logical notification with no duplicate recipient-channel delivery — the retry/no-duplicate collision is resolved, not ignored. [cx: the lost-acknowledgment case is where retries mint duplicates]
 > - **AT-016.12 (P0)** — Given an escalation-tier event (Lovable credits blocked — fixture), When it delivers, Then BOTH the NGO and the platform admin are notified.
 
-No test id names the running app's own delivery pass. The proof has no acceptance id, so it lives
-under tests/at/harness/ or in the integration drive, and no id is invented for it.
+No test id names the running app's own delivery pass, so the next free one, AT-016.13, is registered
+through `atTest` for it, as AT-001.50 and AT-001.51 were for theirs.
 
 ## Read on main at 7c612bc, before the build
 - `match.created` is registered and has copy, but `public.match_volunteer` never queues it.
