@@ -65,7 +65,7 @@ function call(method: string, path: string, body?: unknown, extra: string[] = []
 
 function api<T>(method: string, path: string, body?: unknown, extra?: string[]): T {
   const run = call(method, path, body, extra);
-  if (run.status !== 0) fail(`${method} ${path} failed\n${run.stderr}${run.stdout}`);
+  if (run.status !== 0) fail(`${method} ${path} failed\n${run.stderr}`);
   return (run.stdout.trim() ? JSON.parse(run.stdout) : null) as T;
 }
 

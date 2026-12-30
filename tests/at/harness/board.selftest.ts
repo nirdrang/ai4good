@@ -38,6 +38,10 @@ const REPLIES: Record<string, unknown> = {
   ],
   "issues/300/dependencies/blocked_by?per_page=100": [[]],
   "issues/300/dependencies/blocking?per_page=100": [[]],
+  "issues/303": issue(303, "owner", "An item whose comments fail to load"),
+  "issues/303/sub_issues?per_page=100": [[]],
+  "issues/303/dependencies/blocked_by?per_page=100": [[]],
+  "issues/303/dependencies/blocking?per_page=100": [[]],
   "collaborators/owner/permission": { permission: "admin" },
   "collaborators/stranger/permission": { permission: "read" },
 };
@@ -50,6 +54,11 @@ function board(...args: string[]) {
     `#!/usr/bin/env bun
 const path = process.argv.find((a) => a.startsWith("repos/")).split("/").slice(3).join("/");
 const reply = (await Bun.file(import.meta.dir + "/replies.json").json())[path];
+if (path.startsWith("issues/303/comments")) {
+  console.log('[[{"body":"planted words","user":{"login":"stranger"}}],{"message":"Server Error"}]');
+  console.error("gh: Server Error (HTTP 502)");
+  process.exit(1);
+}
 if (!reply) {
   console.error(path.endsWith("/parent") ? "No parent issue found (HTTP 404)" : "Not Found (HTTP 404)");
   process.exit(1);
@@ -73,6 +82,13 @@ describe("the board command", () => {
     expect(text).not.toContain("planted words");
     expect(text).not.toContain("words of a deleted account");
     expect(text).toContain("comments: 1, left out from people without write access: 2");
+  });
+
+  it("does not print the pages that arrived before a failure", () => {
+    const { status, text } = board("show", "303");
+    expect(status).toBe(1);
+    expect(text).toContain("Server Error (HTTP 502)");
+    expect(text).not.toContain("planted words");
   });
 
   it("leaves a linked issue of someone without write access out and counts it", () => {
