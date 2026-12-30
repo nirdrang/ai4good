@@ -38,7 +38,8 @@ to "a session works where it was launched", and it exists only for this hand-off
 The board is the public GitHub issues of this repository. One issue is one item. In a command
 an item is `57`, in a branch or a folder it is `item-57`, and to a person it is
 `item 57 (short label)`. An item that came from Linear keeps its old number at the end of its
-title, and the command also takes that number. Read and change the board only with
+title, and the command also takes that number. If it was started before the move, its branch and its
+`loop/items/` folder keep the old number too: use those, not the `branch:` line. Read and change the board only with
 `bun loop/work/board.ts`; with no arguments it prints its verbs.
 
 - **Status.** Closed is Done or Cancelled. An open item is In Progress or Todo by its label,
