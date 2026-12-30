@@ -57,6 +57,11 @@ export type TestId = (typeof testIds)[keyof typeof testIds];
 
 export const stepTestId = (key: string) => `step-${key}`;
 export const stepMarkTestId = (key: string) => `step-${key}-mark`;
+export const stepBarTestId = (key: string) => `step-${key}-bar`;
+export const stepPercentTestId = (key: string) => `step-${key}-percent`;
+export const stepGoalTestId = (key: string) => `step-${key}-goal`;
+export const stepMoveTestId = (key: string) => `step-${key}-move`;
+export const stepNoticeTestId = (key: string) => `step-${key}-notice`;
 export const requirementTestId = (index: number) => `requirement-r${index + 1}`;
 export const fileTestId = (id: string) => `file-${id}`;
 export const fileOpenTestId = (id: string) => `file-open-${id}`;

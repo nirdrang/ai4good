@@ -161,6 +161,15 @@
       "status": "ready-for-founder-review",
       "reviewRevision": 1,
       "reviewDocument": "design/canvas/ngo-credit/review.md"
+    },
+    {
+      "id": "coordinator",
+      "title": "Coordinator",
+      "canvas": "https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4",
+      "canvasCopy": "design/canvas/coordinator/project/",
+      "audience": "ngo, volunteer",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/coordinator/review.md"
     }
   ]
 }

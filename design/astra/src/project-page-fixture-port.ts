@@ -1,6 +1,7 @@
 import type {
   ProjectPageView,
   ReferenceFile,
+  StepProgress,
   Viewer,
   Workspaces,
 } from "../../../src/components/project-page/model";
@@ -11,6 +12,7 @@ import type {
 import { saveBlob } from "../../../src/lib/save-blob";
 import {
   PROJECT_PAGE_AS_OF,
+  PROJECT_PAGE_BUILD_LAST_MOVE,
   PROJECT_PAGE_DESIGN,
   PROJECT_PAGE_FILES,
   PROJECT_PAGE_IDENTITY,
@@ -18,6 +20,8 @@ import {
   PROJECT_PAGE_PRD,
   PROJECT_PAGE_REPO,
   PROJECT_PAGE_REQUIREMENTS,
+  PROJECT_PAGE_SCREENS,
+  PROJECT_PAGE_SCREENS_CHANGED,
   PROJECT_PAGE_VOLUNTEER,
 } from "./project-page-fixture-data";
 import {
@@ -33,9 +37,33 @@ export function projectPageSelection(search = location.search): ProjectPageScena
   return PROJECT_PAGE_SCENARIOS.find((item) => item === requested) ?? "ngo-prd";
 }
 
+const screensOf = (given: ProjectPageGiven) =>
+  given.changeAsked ? PROJECT_PAGE_SCREENS_CHANGED : PROJECT_PAGE_SCREENS;
+
+function progress(given: ProjectPageGiven): StepProgress {
+  const { topicsAgreed, topicsTotal, lastMoveAt, closedAt } = PROJECT_PAGE_PRD;
+  switch (given.stage) {
+    case "looking":
+      return { requirements: null, screens: null, buildLastMoveAt: null };
+    case "prd":
+      return {
+        requirements: { done: topicsAgreed, total: topicsTotal, lastMoveAt },
+        screens: null,
+        buildLastMoveAt: null,
+      };
+    case "design":
+      return {
+        requirements: { done: topicsTotal, total: topicsTotal, lastMoveAt: closedAt },
+        screens: screensOf(given),
+        buildLastMoveAt: PROJECT_PAGE_BUILD_LAST_MOVE,
+      };
+  }
+}
+
 function workspaces(role: Workspaces["role"], given: ProjectPageGiven): Workspaces {
   const prd = PROJECT_PAGE_PRD;
   const design = PROJECT_PAGE_DESIGN;
+  const screens = screensOf(given);
   return {
     role,
     adminName: "Dana",
@@ -54,8 +82,8 @@ function workspaces(role: Workspaces["role"], given: ProjectPageGiven): Workspac
       given.stage === "design"
         ? {
             state: "open",
-            screensSignedOff: design.screensSignedOff,
-            screensTotal: design.screensTotal,
+            screensSignedOff: screens.filter((screen) => screen.step === "signed-off").length,
+            screensTotal: screens.length,
             waiting: given.waiting ? design.waiting : null,
           }
         : { state: "locked" },
@@ -77,6 +105,7 @@ export function projectPageView(given: ProjectPageGiven, who: ProjectPageWho): P
     },
     stage: given.stage,
     requirements: given.stage === "design" ? PROJECT_PAGE_REQUIREMENTS : null,
+    progress: progress(given),
     files: PROJECT_PAGE_FILES,
     canOpenFiles:
       who === "ngo-admin" || (who === "volunteer" && matched) || who === "platform-admin",

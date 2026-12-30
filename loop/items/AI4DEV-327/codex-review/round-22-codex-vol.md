@@ -1,0 +1,26 @@
+## 1. Works
+
+- **My evening check-in.** Project chat showed that the coordinator filed and started Hours export, paused Shift sign-up form for my decision, and had pull request #12 ready for me. I could open the work from the board history, tonight’s list, chat updates, and sidebar. Showing and hiding earlier messages worked too.
+- **Boards and navigation.** I followed PM requirements to their dev items and opened the linked threads. I could see that Shift swap was blocked by the sign-up form. The desktop sidebar, phone menu, Project chat and Threads tabs, and in-app Back links worked. I tested all 15 supplied screens at the requested sizes. My script also accidentally requested an unlisted address, `Phonem.dc.html`. That was my 404. The supplied desktop PM board loaded.
+- **Answering the sign-up question.** I chose “Warn, then let the volunteer choose.” The thread recorded my decision, resumed, and moved the question to Settled. On fresh runs I tried the other two choices and typed an answer. I could confirm or decline the coordinator’s interpretation before work resumed.
+- **Asking Maya.** I opened the draft, edited it, cancelled, then tried again and posted it. The thread switched to Waiting on Maya. I saw my wording in Questions and could see that her answer would appear there and in the thread. Inviting Maya to a discussion, sending a reminder, and preventing a duplicate reminder also worked.
+- **Reviewing #12.** I checked the progress, four green checks, pull request, and preview notices. I’d hold the real merge until I could see the page. In the sample, I tried cancelling and confirming the merge. Confirmation closed the thread, moved the dev item to Done, and left the PM requirement awaiting acceptance checks. I could also request a change, decline it, or explicitly approve more work using credits.
+- **Controlling spending.** I paused the push, saw that Reminder emails and Hours export were still using credits, and selected “Pause running threads too.” Resuming the push left those threads paused until I sent `resume all`. Individual Pause, Resume, Stop, Cancel, Confirm stop, and restarting from the dev board worked. An answer I gave while a thread was paused stayed recorded until I resumed it.
+- **Credits.** Both screens showed plenty left, roughly three weeks at this pace. Discovery and PRD chats used the most overall. Who is coming page used the most among build threads.
+- **Memory.** I corrected the source of the sample shifts, added a rule, edited and removed entries, and used Undo. A rule requiring approval before starting threads paused the push. A rule against messaging Maya prevented a reminder, and an earlier cutoff held messages until morning.
+- **Questions and new work.** I opened the related threads, discussed each question with the coordinator, cleared the discussion context, reminded Maya, and added WhatsApp as a PM suggestion. I tested accepting and dismissing it. The coordinator explained the separate paid service and said it would bring me the price for approval.
+- **Finding threads.** Search by name and pull request number, clearing the search, collapsing and reopening groups, and opening results worked. I could see that Shift sign-up form needed my answer, #12 needed my review, and Shift roles was waiting on Maya. The progress buttons took me to the relevant parts of a thread.
+
+## 2. Does not work
+
+- **Project chat on laptop and phone gives me a false status after I pause work.** I selected Pause the push → Pause running threads too → Resume the push, then asked “What is blocked?” The coordinator said “Nothing unblocked is idle.” Overview showed **zero working** and **two paused**. I reproduced it by pausing just Reminder emails, and again by pausing Shift sign-up form and answering its question. The coordinator had my answer and still needed me to resume the work. I’d want that reply to name what I’ve paused, especially before I leave for the evening.
+
+## 3. Usability hints
+
+- I want **Pause everything** beside **Pause the push** on the first tap. I had to pause new starts before I saw the button that stops current spending. On my phone, the header just said “Paused” while two threads were still using credits.
+- When I turn the push back on, give me a **Resume paused threads** button with their names. I had to type `resume all`. In an individual thread, typing `resume` got logged as a reply and I still had to press Resume.
+- Put **Ready for review** and **Waiting on you** together under “Needs Priya.” The sidebar showed one decision, Overview showed two items, and Questions included WhatsApp. I had to visit all three to work out what needed me tonight.
+- When I asked “What did you start?” I got a list of blockers. The board history had the answer. I’d like the reply to lead with Hours export, why it started, and whether it’s still spending credits.
+- On my phone, the project name and several step labels were cut off. I’d like the full project name in the menu and the full step name when I tap it, especially before I approve work for the kitchen.
+
+1 interaction does not work.

@@ -11,12 +11,18 @@ import {
   stageSteps,
   type Destination,
   type ProjectPageView,
+  type StageStep,
 } from "./model";
 import {
   fileOpenTestId,
   fileTestId,
   requirementTestId,
+  stepBarTestId,
+  stepGoalTestId,
   stepMarkTestId,
+  stepMoveTestId,
+  stepNoticeTestId,
+  stepPercentTestId,
   stepTestId,
   testIds,
 } from "./testids";
@@ -28,7 +34,71 @@ function cardClass(phone: boolean) {
   return cn(CARD, "flex min-w-0 flex-col gap-3", phone ? "p-4" : "p-5");
 }
 
-export function StepsSection({ view, phone }: { view: ProjectPageView; phone: boolean }) {
+function StepBarLines({ step }: { step: StageStep }) {
+  const bar = step.bar;
+  const percent = bar.kind === "done" ? 100 : bar.kind === "counted" ? bar.percent : null;
+  return (
+    <>
+      <div className="mt-1.5 flex items-center gap-2">
+        <div
+          data-testid={stepBarTestId(step.key)}
+          className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+          {...(percent === null
+            ? {}
+            : {
+                role: "progressbar",
+                "aria-label": `${step.label} progress`,
+                "aria-valuemin": 0,
+                "aria-valuemax": 100,
+                "aria-valuenow": percent,
+              })}
+        >
+          {percent === null ? null : (
+            <div
+              className={cn("h-full", step.state === "done" ? "bg-funds-ok" : "bg-actor-dev")}
+              style={{ width: `${percent}%` }}
+            />
+          )}
+        </div>
+        <span
+          data-testid={stepPercentTestId(step.key)}
+          aria-hidden={percent === null ? "true" : undefined}
+          className={cn(
+            SMALL,
+            "min-w-10 text-right font-semibold",
+            step.state === "done" ? "text-funds-ok" : "text-foreground/85",
+          )}
+        >
+          {percent === null ? "–" : `${percent}%`}
+        </span>
+      </div>
+      {bar.kind === "done" ? null : (
+        <span data-testid={stepGoalTestId(step.key)} className={SMALL}>
+          {bar.goal}
+        </span>
+      )}
+      {bar.kind === "counted" ? (
+        <>
+          <span data-testid={stepMoveTestId(step.key)} className={SMALL}>
+            {bar.lastMove}
+          </span>
+          {bar.notices.map((notice) => (
+            <span
+              key={notice}
+              data-testid={stepNoticeTestId(step.key)}
+              className={cn(SMALL, "text-actor-dev")}
+            >
+              {notice}
+            </span>
+          ))}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export function StepsSection(props: { view: ProjectPageView; phone: boolean; asOf: string }) {
+  const { view, phone, asOf } = props;
   return (
     <section
       aria-labelledby="pp-steps"
@@ -39,7 +109,7 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
         Where the project is
       </h2>
       <ol className="flex flex-col gap-2.5">
-        {stageSteps(view).map((step, index) => (
+        {stageSteps(view, asOf).map((step, index) => (
           <li
             key={step.key}
             data-testid={stepTestId(step.key)}
@@ -60,7 +130,7 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
             >
               {step.state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
             </span>
-            <div className="flex min-w-0 flex-col gap-px">
+            <div className="flex min-w-0 flex-1 flex-col gap-px">
               <span
                 className={cn(
                   "text-sm leading-5",
@@ -71,10 +141,12 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
                 <span className="sr-only">{STEP_WORDS[step.state]}</span>
               </span>
               <span className={SMALL}>{step.note}</span>
+              <StepBarLines step={step} />
             </div>
           </li>
         ))}
       </ol>
+      <p className={SMALL}>Each bar counts that step's own work.</p>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-# Change order 023: The NGO moves donated credit in Settings
+# Change order 025: The NGO moves donated credit in Settings
 
 Date: 2026-12-28. Decision d122. Builds on d117 and change order 020.
 

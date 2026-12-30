@@ -1,6 +1,8 @@
 import { expect } from "vitest";
 import type { LocatorStep, Viewport } from "../../harness/screen.ts";
+import { TIER } from "../../harness/registry.ts";
 import {
+  PROJECT_PAGE_AS_OF,
   PROJECT_PAGE_FILES,
   PROJECT_PAGE_IDENTITY,
   PROJECT_PAGE_REQUIREMENTS,
@@ -8,6 +10,7 @@ import {
 import {
   PROJECT_PAGE_GIVEN,
   PROJECT_PAGE_SCENARIOS,
+  type ProjectPageGiven,
   type ProjectPageScenario,
 } from "../../../../design/astra/src/project-page-givens.ts";
 import { atTest } from "./_bind.ts";
@@ -46,7 +49,12 @@ const PUBLIC_OF = {
   looking: "public-looking",
   prd: "public-prd",
   design: "public-design",
+  "design-changed": "public-design-changed",
 } as const satisfies Record<string, ProjectPageScenario>;
+const publicOf = (scenario: ProjectPageScenario) => {
+  const given: ProjectPageGiven = PROJECT_PAGE_GIVEN[scenario];
+  return PUBLIC_OF[given.changeAsked ? "design-changed" : given.stage];
+};
 const FILE_OPEN = PROJECT_PAGE_FILES.map((file) => `file-open-${file.id}`);
 const MAIN: LocatorStep[] = [{ role: "main" }];
 
@@ -137,7 +145,7 @@ atTest(
         await privatePartsAbsent(screen, scenario);
         expect(await screen.count(testIds.publicPreviewOpen), `${scenario}: no preview`).toBe(0);
         expect(await mainText(screen), `${scenario}: the public page, word for word`).toBe(
-          publicBody[PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]],
+          publicBody[publicOf(scenario)],
         );
       });
     }
@@ -159,7 +167,7 @@ atTest(
         expect(
           await bodyWithoutPrivateParts(screen, scenario),
           `${scenario}: every other section reads the same as for a visitor`,
-        ).toBe(reference[PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]]);
+        ).toBe(reference[publicOf(scenario)]);
       });
     }
   },
@@ -347,7 +355,7 @@ atTest(
 );
 
 const NOW_STEP = { looking: "matched", prd: "prd", design: "design" } as const;
-const STEPS = ["posted", "discovery", "matched", "prd", "design", "build"] as const;
+const STEPS = ["posted", "discovery", "matched", "prd", "design", "build", "handoff"] as const;
 const STATUS = {
   looking: "Looking for a volunteer",
   prd: "Writing the requirements",
@@ -373,8 +381,8 @@ atTest(
         const now = STEPS.indexOf(NOW_STEP[stage]);
         expect(
           await screen.page.count([{ testId: testIds.projectSteps }, { role: "listitem" }]),
-          `${scenario}: six steps`,
-        ).toBe(6);
+          `${scenario}: seven steps`,
+        ).toBe(7);
         let current = 0;
         const marks: Record<string, Set<string>> = {};
         for (const [index, step] of STEPS.entries()) {
@@ -422,6 +430,151 @@ atTest(
   },
 );
 
+type Step = (typeof STEPS)[number];
+type Counted = { percent: number; goal: string; move: string; notice?: string };
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+const AFTER_CLOSE = "The goal is set when the requirements are closed.";
+
+function prdLastMove(): string {
+  const asOf = TIER === "integration" ? Date.now() : Date.parse(PROJECT_PAGE_AS_OF);
+  const moved = asOf - 25 * HOUR_MS;
+  const days = Math.floor(asOf / DAY_MS) - Math.floor(moved / DAY_MS);
+  const date = new Date(moved).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  return `Last move ${date}, ${days} ${days === 1 ? "day" : "days"} ago.`;
+}
+
+async function barIs(
+  screen: ProjectPage,
+  step: Step,
+  want: "done" | { uncounted: string } | Counted,
+  what: string,
+): Promise<void> {
+  const part = (name: string) => `step-${step}-${name}`;
+  const bar = id(part("bar"));
+  const percent = want === "done" ? 100 : "percent" in want ? want.percent : null;
+  expect(await screen.text(part("percent")), `${what}: ${step} percent`).toBe(
+    percent === null ? "–" : `${percent}%`,
+  );
+  expect(await screen.page.attribute(bar, "role"), `${what}: ${step} bar role`).toBe(
+    percent === null ? null : "progressbar",
+  );
+  expect(await screen.page.attribute(bar, "aria-valuenow"), `${what}: ${step} bar value`).toBe(
+    percent === null ? null : String(percent),
+  );
+  const lines = {
+    goal: want === "done" ? null : "uncounted" in want ? want.uncounted : want.goal,
+    move: want !== "done" && "move" in want ? want.move : null,
+    notice: want !== "done" && "notice" in want ? (want.notice ?? null) : null,
+  };
+  for (const [name, text] of Object.entries(lines)) {
+    const count = await screen.count(part(name));
+    expect(count, `${what}: ${step} ${name} line`).toBe(text === null ? 0 : 1);
+    if (text !== null) expect(await screen.text(part(name)), `${what}: ${step} ${name}`).toBe(text);
+  }
+}
+
+async function barsAre(
+  screen: ProjectPage,
+  want: Record<Exclude<Step, "posted" | "discovery" | "handoff">, Parameters<typeof barIs>[2]>,
+  what: string,
+): Promise<void> {
+  const all = {
+    posted: "done",
+    discovery: "done",
+    ...want,
+    handoff: { uncounted: "We will list the checks here later." },
+  } as const;
+  for (const step of STEPS) await barIs(screen, step, all[step], what);
+  const section = flat(await screen.text(testIds.projectSteps));
+  expect(section, `${what}: what a bar counts`).toContain("Each bar counts that step's own work.");
+  expect(section, `${what}: never the word PRD`).not.toMatch(/\bPRD\b/);
+  expect(section, `${what}: no pace and no time left`).not.toMatch(
+    /\b(pace|per day|per week|on track|behind|ahead|remaining|left|to go|estimated?|expected|due)\b/i,
+  );
+}
+
+atTest(
+  "AT-010.35",
+  "each project step has its own progress bar counted from its own work",
+  UI,
+  async (ctx) => {
+    for (const scenario of ["ngo-prd", "volunteer-prd", "public-prd"] as const)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        await barsAre(
+          screen,
+          {
+            matched: "done",
+            prd: { percent: 44, goal: "4 of 9 topics agreed", move: prdLastMove() },
+            design: { uncounted: AFTER_CLOSE },
+            build: { uncounted: AFTER_CLOSE },
+          },
+          scenario,
+        );
+      });
+    for (const scenario of ["ngo-looking", "public-looking"] as const)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        await barsAre(
+          screen,
+          {
+            matched: { uncounted: "This bar fills when a volunteer accepts." },
+            prd: { uncounted: "The goal is set when the topics are listed." },
+            design: { uncounted: AFTER_CLOSE },
+            build: { uncounted: AFTER_CLOSE },
+          },
+          scenario,
+        );
+      });
+
+    const build = {
+      percent: 20,
+      goal: "1 of 5 must-haves built and checked",
+      move: "Last move 11 December, earlier today.",
+    };
+    const screens = "6 screens, each drafted, marked Looks right, then signed off";
+    for (const scenario of ["ngo-design", "volunteer-design", "public-design"] as const)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        await barsAre(
+          screen,
+          {
+            matched: "done",
+            prd: "done",
+            design: {
+              percent: 61,
+              goal: `11 of 18 steps: ${screens}`,
+              move: "Last move 10 December, 1 day ago.",
+            },
+            build,
+          },
+          scenario,
+        );
+      });
+    for (const scenario of ["ngo-design-changed", "public-design-changed"] as const)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        await barsAre(
+          screen,
+          {
+            matched: "done",
+            prd: "done",
+            design: {
+              percent: 56,
+              goal: `10 of 18 steps: ${screens}`,
+              move: "Last move 11 December, earlier today.",
+              notice: "Swap a shift is back to Drafted. A new version is being made.",
+            },
+            build,
+          },
+          scenario,
+        );
+      });
+  },
+);
+
 atTest(
   "AT-010.29",
   "a participant previews the page body anyone sees and returns",
@@ -441,7 +594,7 @@ atTest(
           await screen.shows(id(testIds.publicPreviewNotice), `${what}: the notice shows`);
           await privatePartsAbsent(screen, what);
           expect(await mainText(screen), `${what}: exactly what a visitor sees`).toBe(
-            publicMain.get(`${PUBLIC_OF[PROJECT_PAGE_GIVEN[scenario].stage]} ${viewport}`),
+            publicMain.get(`${publicOf(scenario)} ${viewport}`),
           );
         });
       }

@@ -1,0 +1,26 @@
+## Works
+
+- **Catching up on my laptop and phone.** Project chat showed me why the coordinator filed and started Hours export while I was away. I’d accepted the requirement, nothing blocked it, and my push was on. I could open the board entries and threads from the recap, show and hide earlier messages, and work through tonight’s decisions in order.
+- **Finding what needs me.** I could switch between chat and Threads, use the desktop sidebar or phone menu, open items from Overview, and collapse and reopen status groups. Searching by name, `D-4`, or `#12` narrowed the list. Clearing the search or pressing Escape brought it back. The sign-up form needed my answer, and pull request #12 needed my review.
+- **Answering the overlap question.** I chose the recommended warning so a volunteer can still take two roles. The thread moved to Working and Questions showed my decision. I also tried blocking the second sign-up and allowing it without a warning. When I typed an answer, I could confirm or decline it. When I paused the thread myself first, it recorded my answer and waited for me to resume.
+- **Asking Maya.** I could edit the question, cancel, or post it. An empty question disabled posting. My wording appeared in the thread and under **Waiting on Maya** in Questions. The thread said her answer would appear in both places and waiting costs nothing. I could also invite her into a discussion and send a reminder about the older roles question.
+- **Reviewing #12.** I found the checks, pull request and preview links. I tried requesting a change and declining one. Approval gave me a second chance to cancel. I confirmed the sample merge after seeing four green checks. The dev item moved to Done, the PM board showed acceptance checks still running, and Memory recorded my approval.
+- **Controlling work and credits.** I paused and resumed the push from the header, chat and Memory. I also paused and resumed individual threads, cancelled a stop, confirmed a stop and restarted the stopped item from the dev board. Credits and Back worked on both screens. The kitchen had **about three weeks left** at the sample pace. Discovery and PRD chats used the most, followed by the attendance page and sign-up form.
+- **Checking the boards and Questions.** I followed PM requirements to the dev board and opened their threads. I used Decide, opened the linked discussions, discussed questions with the coordinator and cleared the discussion topic. I could put Maya’s WhatsApp idea on the PM board, accept or dismiss it, and see the outcome in Questions.
+- **Correcting Memory.** I edited the sample-shift source, added a rule in my own words, edited and cancelled changes, removed entries and used Undo. Enter and the on-screen buttons worked. A rule requiring permission before new threads paused the push.
+
+## Does not work
+
+1. **Memory → Questions, desktop and phone.** I changed Maya’s rule to “Never message Maya after 7 pm,” saved it and pressed **Send reminder**. Memory showed both my new rule and **reminded 19:10**. I repeated it with `19:00` and the reminder waited until 08:00. I need the kitchen’s quiet hours to hold either way I write the time.
+2. **Project chat → Threads, desktop and phone.** I chose **Pause the push**, then **Pause running threads too**. The coordinator said it paused four threads, including the two waiting for answers. Threads showed **Paused · 2**. On my phone the other two were under Waiting on you and Waiting on Maya, each saying it was paused. I couldn’t get a reliable count of everything I’d put on hold.
+3. **Phone Project chat → Threads → Project chat.** I typed “Hold this for Maya,” switched to Threads and came straight back. My unsent message was gone. I stayed in the same sample session throughout.
+
+## Usability hints
+
+- **I want one obvious way to stop spending for the night.** Pausing the push left two threads using credits. The header showed the count, but I had to find the second pause button in chat. Put **Pause all spending** beside the push control and show which threads will restart before I resume them.
+- **Show me the decision as soon as I open the thread.** On my phone I had to scroll past the progress list, brief and history to get to the overlap question. I’d put a **Jump to question** button beside **Waiting on you**.
+- **Let me check what Maya will see.** Invite added her immediately. I’d like a preview of the discussion she’ll see and a final confirmation. When my `19:00` rule delayed a question, Project chat said I’d posted it and Questions showed delivery at 08:00. Show the delivery time in both places.
+- **Keep the item I followed in view.** On my phone, tapping D-8 on the PM board opened the dev board at the top, starting with D-7. Scroll to the linked card and highlight it.
+- **Make the cost decision visible before I tap.** The overlap choices explained the credit trade-off, but one tap also restarted work. I’d like the same confirmation I got when I typed my answer. On Credits, mark the biggest user and show which threads are spending right now.
+
+3 interactions that do not work

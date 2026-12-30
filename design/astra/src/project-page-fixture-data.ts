@@ -1,4 +1,5 @@
 import type {
+  DesignScreen,
   ProjectIdentity,
   ReferenceFile,
   Requirement,
@@ -75,12 +76,54 @@ export const PROJECT_PAGE_PRD = {
   topicsAgreed: 4,
   topicsTotal: 9,
   waiting: { count: 2, oldestAskedAt: "2026-12-09T08:30:00Z" },
+  lastMoveAt: "2026-12-10T09:00:00Z",
   closedAt: "2026-12-09T16:00:00Z",
 } as const;
 
+export const PROJECT_PAGE_SCREENS: readonly DesignScreen[] = [
+  {
+    title: "Open shifts",
+    step: "signed-off",
+    remaking: false,
+    lastEventAt: "2026-12-09T17:10:00Z",
+  },
+  {
+    title: "Sign up for a shift",
+    step: "signed-off",
+    remaking: false,
+    lastEventAt: "2026-12-09T18:05:00Z",
+  },
+  {
+    title: "Swap a shift",
+    step: "looks-right",
+    remaking: false,
+    lastEventAt: "2026-12-09T20:20:00Z",
+  },
+  {
+    title: "My shifts",
+    step: "looks-right",
+    remaking: false,
+    lastEventAt: "2026-12-10T15:20:00Z",
+  },
+  { title: "Set up a shift", step: "not-drafted", remaking: false, lastEventAt: null },
+  {
+    title: "Message a shift",
+    step: "drafted",
+    remaking: false,
+    lastEventAt: "2026-12-09T20:45:00Z",
+  },
+];
+
+export const PROJECT_PAGE_SCREENS_CHANGED: readonly DesignScreen[] = PROJECT_PAGE_SCREENS.map(
+  (screen) =>
+    screen.title === "Swap a shift"
+      ? { ...screen, step: "drafted", remaking: true, lastEventAt: "2026-12-11T09:30:00Z" }
+      : screen,
+);
+
+export const PROJECT_PAGE_BUILD_LAST_MOVE = "2026-12-11T08:15:00Z";
+
 export const PROJECT_PAGE_DESIGN = {
-  screensSignedOff: 2,
-  screensTotal: 6,
   waiting: { count: 1, oldestAskedAt: "2026-12-10T14:00:00Z" },
 } as const;
 

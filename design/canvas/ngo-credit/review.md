@@ -130,7 +130,7 @@ Seven findings, all proven by a run against the boards or the ledger migration, 
 | After a lost answer, "Try again" can move the credit twice | A rule for screen wiring, and AT-007.51 |
 | The amount field does not look off while a move runs | It looks off |
 | Tests 47 to 53 and the boards disagree in four details | Tests 48, 49 and 53 say what the boards do; the draft note now also shows when no project is posted |
-| Change order 023 names one of three REQ-006 sentences that disagree | It names all three |
+| Change order 025 names one of three REQ-006 sentences that disagree | It names all three |
 
 ### Codex lane, commit 26cb4fea
 

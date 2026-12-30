@@ -39,6 +39,12 @@ function requestOf(body: unknown): DiscoveryRequestBody {
       throw refusalError("invalid-request", "The reply needs a project.");
     }
   }
+  if (
+    value.aboutFileId !== undefined &&
+    (typeof value.aboutFileId !== "string" || value.message.trim().length === 0 || value.answers.length > 0)
+  ) {
+    throw refusalError("invalid-request", "The reply needs a project.");
+  }
   return {
     organizationId: value.organizationId,
     projectId: value.projectId,
@@ -46,6 +52,7 @@ function requestOf(body: unknown): DiscoveryRequestBody {
     mode: value.mode,
     expectedCharge: value.expectedCharge,
     answers: value.answers,
+    ...(value.aboutFileId !== undefined ? { aboutFileId: value.aboutFileId } : {}),
   };
 }
 
@@ -98,6 +105,7 @@ function streamTurn(
         if (
           part.type === "data-question" ||
           part.type === "data-filed" ||
+          part.type === "data-file-corrected" ||
           part.type === "data-charge" ||
           part.type === "data-ready"
         ) {

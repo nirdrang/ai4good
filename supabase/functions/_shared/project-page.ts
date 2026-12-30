@@ -27,6 +27,12 @@ export type PageFile = {
 
 export type PageRequirement = { title: string; priority: 'must' | 'could'; status: 'not-started' };
 
+export type PageProgress = {
+  requirements: { done: number; total: number; lastMoveAt: string | null } | null;
+  screens: null;
+  buildLastMoveAt: string | null;
+};
+
 export type ProjectPageView = {
   project: {
     title: string;
@@ -39,6 +45,7 @@ export type ProjectPageView = {
   };
   stage: PageStage;
   requirements: PageRequirement[] | null;
+  progress: PageProgress;
   files: PageFile[];
   canOpenFiles: boolean;
   workspaces: PageWorkspaces | null;
@@ -73,7 +80,9 @@ export type ProjectPageFacts = {
     waitingCount: number;
     oldestAskedAt: string | null;
     closedAt: string | null;
+    lastMoveAt: string | null;
   } | null;
+  buildLastMoveAt: string | null;
   requirements: { title: string; required: boolean }[];
   files: { id: string; name: string; mediaType: string; sizeBytes: number; addedAt: string; description: string }[];
 };
@@ -189,6 +198,15 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
           status: 'not-started',
         }))
         : null,
+      progress: {
+        requirements: facts.prd === null ? null : {
+          done: facts.prd.topicsAgreed,
+          total: facts.prd.topicsTotal,
+          lastMoveAt: facts.prd.lastMoveAt,
+        },
+        screens: null,
+        buildLastMoveAt: facts.buildLastMoveAt,
+      },
       files: facts.files.map((file) => ({
         id: file.id,
         name: file.name,

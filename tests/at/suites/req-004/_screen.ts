@@ -120,6 +120,11 @@ export class DiscoveryPage {
     question: (text: string): QuestionGroupObject => questionGroup(this.page, text),
     lastAssistantText: (): Promise<string> => this.messageText(NAME.aiReply),
     yourText: (): Promise<string> => this.messageText(NAME.yourTurn),
+    fileReport: (name: string): Promise<string> => readText(this.page, this.fileReportRoot(name)),
+    fileReportShown: (name: string): Promise<boolean> => this.page.visible(this.fileReportRoot(name)),
+    addOrCorrect: (name: string): Promise<void> => this.page.click([...this.fileReportRoot(name), landmark('button', NAME.addOrCorrect(name))]),
+    fileReportSmallControls: (name: string): Promise<string[]> => this.smallControls(this.fileReportRoot(name)),
+    fileReportBox: (name: string): Promise<Box> => waitBox(this.page, this.fileReportRoot(name), NAME.fileReport(name)),
     logText: (): Promise<string> => this.page.text([landmark(SCREEN.conversation.role, SCREEN.conversation.name)]),
     requestChanged: (): Promise<string> => readText(this.page, [{ testId: 'request-changed' }]),
     requestChangedCount: (): Promise<number> => this.page.count([{ testId: 'request-changed' }]),
@@ -214,6 +219,8 @@ export class DiscoveryPage {
     sendText: (): Promise<string> => this.page.text([{ testId: 'send' }]),
     sendNote: (): Promise<string> => readText(this.page, [{ testId: 'send-note' }]),
     answering: (): Promise<string> => readText(this.page, [{ testId: 'answering' }]),
+    about: (): Promise<string> => readText(this.page, [{ testId: 'about-file' }]),
+    cancelAbout: (name: string): Promise<void> => this.page.click([landmark('button', NAME.cancelAbout(name))]),
     focused: (): Promise<boolean> =>
       this.page.focused([
         landmark(SCREEN.composer.role, SCREEN.composer.name),
@@ -267,6 +274,34 @@ export class DiscoveryPage {
     reopen: (name: string): Promise<void> =>
       this.page.click([this.filesRoot(), landmark('button', NAME.openFile(name))]),
   };
+
+  readonly filesPage = {
+    open: async (): Promise<void> => {
+      await this.page.click([{ testId: 'open-files' }]);
+      await eventually('Your files opens', () => this.page.visible([this.filesPageRoot()]), (open) => open);
+    },
+    visible: (): Promise<boolean> => this.page.visible([this.filesPageRoot()]),
+    text: (): Promise<string> => this.page.text([this.filesPageRoot()]),
+    row: (name: string): Promise<string> => readText(this.page, [this.filesPageRoot(), landmark('listitem', name)]),
+    choose: (file: ScreenFile): Promise<void> => this.page.setFiles([this.filesPageRoot()], [file]),
+    openFile: (name: string): Promise<void> => this.page.click([this.filesPageRoot(), landmark('button', NAME.openFile(name))]),
+    fileFocused: (name: string): Promise<boolean> =>
+      this.page.focused([this.filesPageRoot(), landmark('button', NAME.openFile(name))]),
+    addDisabled: (): Promise<string | null> =>
+      this.page.attribute([this.filesPageRoot(), landmark('button', SCREEN.addFile.name)], 'aria-disabled'),
+    addBox: (): Promise<Box> => waitBox(this.page, [this.filesPageRoot(), landmark('button', SCREEN.addFile.name)], SCREEN.addFile.name),
+    warningBox: (): Promise<Box> => waitBox(this.page, [this.filesPageRoot(), { text: TEXT.sampleData }], 'the sample-data warning'),
+    warningColor: (): Promise<string> => this.page.style([this.filesPageRoot(), { text: TEXT.sampleData }], 'color'),
+    normalColor: (): Promise<string> => this.page.style([this.filesPageRoot()], 'color'),
+    back: (): Promise<void> => this.leaveFilesPage(SCREEN.backToChat.name),
+    close: (): Promise<void> => this.leaveFilesPage(TEXT.closeFile),
+    openerFocused: (): Promise<boolean> => this.page.focused([{ testId: 'open-files' }]),
+  };
+
+  private async leaveFilesPage(button: string): Promise<void> {
+    await this.page.click([this.filesPageRoot(), landmark('button', button)]);
+    await eventually(`${button} closes Your files`, () => this.page.visible([this.filesPageRoot()]), (open) => open === false);
+  }
 
   readonly chooser = {
     visible: (): Promise<boolean> => this.page.visible([this.chooserRoot()]),
@@ -676,6 +711,11 @@ export class DiscoveryPage {
       text: (): Promise<string> => this.page.text([root]),
       answerCount: (): Promise<number> => this.page.count([root, { role: 'textbox' as const }]),
       sendCount: (): Promise<number> => this.page.count(button(TEXT.send)),
+      remove: async (): Promise<void> => {
+        await this.page.click(button(TEXT.removeFile));
+        await this.page.click(button(TEXT.removeYes));
+        await eventually('removing the file closes its panel', () => this.page.visible([root]), (open) => open === false, 15_000);
+      },
       closeBox: (): Promise<Box> => waitBox(this.page, button(TEXT.closeFile), TEXT.closeFile),
       textBox: (phrase: string, exact = true): Promise<Box> =>
         waitBox(this.page, [root, { text: phrase, exact }], phrase),
@@ -728,6 +768,10 @@ export class DiscoveryPage {
     }
   }
 
+  private fileReportRoot(name: string): LocatorStep[] {
+    return [landmark(SCREEN.conversation.role, SCREEN.conversation.name), landmark('article', NAME.fileReport(name))];
+  }
+
   private firstCard(): LocatorStep {
     return { testId: 'answer-card', position: 0 };
   }
@@ -756,6 +800,10 @@ export class DiscoveryPage {
 
   private filesRoot(): LocatorStep {
     return landmark(SCREEN.files.role, SCREEN.files.name);
+  }
+
+  private filesPageRoot(): LocatorStep {
+    return landmark(SCREEN.filesFull.role, SCREEN.filesFull.name);
   }
 
   private chooserRoot(): LocatorStep {
