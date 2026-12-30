@@ -17,7 +17,7 @@ import {
   type ThreadCommentGuard,
 } from '../../../../supabase/functions/_shared/notifications.ts';
 import type { AdapterFaultSeam } from '../../harness/faults.ts';
-import { mailIdentification, setNotificationSweep, sqlClient, type Stack } from '../../harness/live-stack.ts';
+import { mailIdentification, sqlClient, type Stack } from '../../harness/live-stack.ts';
 import { CapabilityPending } from '../../harness/pending.ts';
 import type { AdapterSentinelSeam } from '../../harness/sentinels.ts';
 import type { EmitResult, NotificationsSut, World } from './_contract.ts';
@@ -181,7 +181,6 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
   const api = stack.apiUrl.replace(/\/$/, '');
   await mailIdentification(stack);
   const sql = acquireSql(stack);
-  await setNotificationSweep(sql, false);
 
   const rows = async <T>(query: Promise<unknown>): Promise<T[]> => (await query) as T[];
 
