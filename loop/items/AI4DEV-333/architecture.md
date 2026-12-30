@@ -27,6 +27,10 @@ send, a lost answer or a dead worker all leave the row unsent, and it comes due 
 
 The claim takes the due deliveries of one event. A worker that dies loses at most the results of that event.
 
+A worker that stalls past its claim must not send, because another worker may have the delivery by then.
+It stops starting sends 100 seconds after it asked for the claim. The first claim lasts 120 seconds and one
+send takes at most 10.
+
 ## Known limit
 SMTP has no idempotency key. If the mail server accepts a message and the answer is lost, the retry
 sends it again with the same `Message-ID`. The acceptance suite covers this by asking the mail

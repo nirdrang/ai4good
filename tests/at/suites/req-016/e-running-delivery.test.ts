@@ -15,7 +15,7 @@ type StoredDelivery = {
   channel: 'email' | 'inapp';
   state: string;
   tries: number;
-  waiting: boolean;
+  dueIn: number;
   process: string | null;
   key: string;
   subject: string;
@@ -25,7 +25,7 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
   atTest(
     'AT-016.13',
     "the running backend's own pass delivers a queued email once, and a refused send waits without holding up others",
-    { timeoutMs: { integration: 300_000 } },
+    { timeoutMs: { integration: 420_000 } },
     {
       integration: async ({ open }) => {
         await open();
@@ -33,7 +33,7 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
         const organizations = await createOrganizationsAdapter({ stack });
         const sql = sqlClient(stack);
         const deliveriesOf = async (eventId: string) =>
-          [...await sql`select id, channel, state, tries, available_at > clock_timestamp() as waiting,
+          [...await sql`select id, channel, state, tries, extract(epoch from available_at - clock_timestamp())::float8 as "dueIn",
                            delivered_by_process as process, idempotency_key as key, subject
                       from public.notification_deliveries where event_id = ${eventId}::uuid order by channel` as StoredDelivery[]];
         const eventOf = async (eventId: string) =>
@@ -85,8 +85,17 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           const email = delivered[0]!;
 
           const [stuck] = await deliveriesOf(refused!.id);
-          expect(stuck, 'the refused send was not left to be tried again later').toMatchObject({ channel: 'email', state: 'retrying', waiting: true, process: null });
+          expect(stuck, 'the refused send was not left to be tried again later').toMatchObject({ channel: 'email', state: 'retrying', process: null });
           expect(stuck!.tries).toBeGreaterThanOrEqual(1);
+          expect(stuck!.dueIn, 'the refused send is due at once').toBeGreaterThan(0);
+          expect(stuck!.dueIn, 'the refused send waits longer than the retry delay').toBeLessThanOrEqual(120 * 2 ** (stuck!.tries - 1));
+
+          await sql`update public.notification_deliveries set available_at = clock_timestamp() where id = ${stuck!.id}::uuid`;
+          const retryDeadline = Date.now() + SWEEP_WAIT_MS;
+          while (Date.now() < retryDeadline && (await deliveriesOf(refused!.id))[0]!.tries === stuck!.tries) {
+            await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+          }
+          expect((await deliveriesOf(refused!.id))[0], 'the running backend never tried the refused send again').toMatchObject({ tries: stuck!.tries + 1, process: null });
 
           const eventBefore = await eventOf(eventId);
           expect(eventBefore[0]?.state).toBe('sent');

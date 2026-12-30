@@ -7,6 +7,9 @@
   main was invalid (gateway 502). Run 004 again on the final head.
 - After a reset the gateway can answer 502: `docker restart supabase_kong_poancmeitlmxejofwzuu`.
 - The functions server dies when the lead's run ends. Start it again before an integration run.
-- Next: comment audit, Claude interrogate lane, pull request, then `REQUEST review` for Codex and Gemini.
+- Pull request 449 is open. Claude lane: no findings. Codex lane: a stalled worker sent a second copy, AT-016.13
+  accepted a retry that never comes, and an older race left an event `retrying`. All three are fixed and its
+  repro scripts were rerun. Its lease.ts still prints two copies because it waits outside the worker.
+- Next: Gemini's result, then all six integration suites on the final head, then merge.
 - Worktrees made here and kept: .claude/worktrees/AI4DEV-333-interrogate-opus, AI4DEV-333-main-control.
 - The coordinator was told that the match and PRD question emails have no producer; no answer yet.

@@ -21,6 +21,7 @@ Deno.serve((request) => {
   const pass = createDeliveryPass({
     outbox: worker,
     provider: createSmtpProvider({ ...mailSettings(), timeoutMs: SMTP_TIMEOUT_MS }),
+    clock: { now: () => Date.now() },
     process: { epoch: () => epoch },
   });
   EdgeRuntime.waitUntil(pass.drain({ passes: MAX_PASSES }).catch((error) => {

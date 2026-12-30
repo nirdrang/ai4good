@@ -80,6 +80,7 @@ begin
     end if;
   end loop;
 
+  perform 1 from public.notification_events e where e.id = any(v_touched) order by e.id for update;
   update public.notification_events e
      set attempts = e.attempts + 1,
          state = case
