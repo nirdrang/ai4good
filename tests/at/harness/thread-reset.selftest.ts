@@ -12,7 +12,16 @@ const BRANCH = "claude/old-thread";
 const STUBS = {
   gh: '[ -f "$STUBS/pulls.json" ] || exit 1\nwhile [ "$1" != --jq ]; do shift; done\njq -r "$2" "$STUBS/pulls.json"',
   bun: '[ "$*" != "run db:start" ] || [ ! -f "$STUBS/db-fails" ]',
-  bunx: "exit 0",
+  bunx: 'echo "$*" >> "$STUBS/bunx.log"',
+  claude: `[ "$*" != "$(cat "$STUBS/claude-fails" 2> /dev/null)" ] || exit 1
+case "$*" in
+  "plugin marketplace update open-pstack") cp "$STUBS/newest" "$STUBS/catalog" ;;
+  "plugin update pstack@open-pstack --scope user")
+    installed="$HOME/.claude/plugins/installed_plugins.json"
+    updated="$(jq --arg v "$(cat "$STUBS/catalog")" '(.plugins[][] | select(.scope == "user")).version = $v' "$installed")"
+    echo "$updated" > "$installed" ;;
+  *) exit 2 ;;
+esac`,
   docker: '[ "$1" != exec ] || echo 20260101000000',
   curl: "printf 400",
   pkill: "exit 1",
@@ -49,6 +58,30 @@ function pulls(
   write(join(base, "stubs", "pulls.json"), JSON.stringify(list));
 }
 
+function publishPstack(version: string): void {
+  write(join(base, "stubs", "newest"), version);
+}
+
+function installPstack(...entries: { scope: string; version: string }[]): void {
+  write(
+    join(base, "home", ".claude", "plugins", "installed_plugins.json"),
+    JSON.stringify({ plugins: { "pstack@open-pstack": entries } }),
+  );
+}
+
+function markLoaded(version: string, procStart?: string): void {
+  const stat = readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const started = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  write(
+    join(pstackVersions(), version, ".in_use", String(process.pid)),
+    JSON.stringify({ pid: process.pid, procStart: procStart ?? started }),
+  );
+}
+
+function pstackVersions(): string {
+  return join(base, "home", ".claude", "plugins", "cache", "open-pstack", "pstack");
+}
+
 function reset() {
   const run = spawnSync("bash", [SCRIPT], { cwd: work, env, encoding: "utf8" });
   return { status: run.status, stdout: run.stdout, output: `${run.stdout}\n${run.stderr}` };
@@ -79,6 +112,19 @@ function squashMergedBranch(): { old: string; main: string } {
   return { old, main };
 }
 
+function ignoredWorkThatMainTracks(mainFile: string, localFile: string): void {
+  write(join(work, ".gitignore"), "supabase/functions/.env\nout\n");
+  commit("other.txt", "ignore out");
+  git("push", "-q", "origin", `${BRANCH}:main`);
+  git("checkout", "-q", "--detach");
+  write(join(work, mainFile), "from main");
+  git("add", "-f", mainFile);
+  git("commit", "-qm", "track one ignored path");
+  git("push", "-q", "origin", "HEAD:main");
+  git("checkout", "-q", BRANCH);
+  write(join(work, localFile), "my draft");
+}
+
 describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
   beforeEach(() => {
     base = mkdtempSync(join(tmpdir(), "thread-reset-"));
@@ -100,6 +146,9 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
       write(join(stubs, name), `#!/usr/bin/env bash\n${body}\n`, 0o755);
     }
     pulls();
+    publishPstack("1.22.0");
+    installPstack({ scope: "user", version: "1.22.0" });
+    markLoaded("1.22.0");
 
     const origin = join(base, "acme", "widgets.git");
     git("init", "-q", "--bare", "-b", "main", origin);
@@ -158,6 +207,53 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     expectStop("could not read the pull requests");
   });
 
+  it.each([
+    "plugin marketplace update open-pstack",
+    "plugin update pstack@open-pstack --scope user",
+  ])("stops when claude %s fails", (command) => {
+    write(join(base, "stubs", "claude-fails"), command);
+    expectStop("STOP: could not");
+  });
+
+  it("asks for a restart before any database work while the session runs an older pstack", () => {
+    const { old, main } = squashMergedBranch();
+    publishPstack("1.23.0");
+    const run = reset();
+    expect(run.status, run.output).toBe(3);
+    expect(run.stdout).toMatch(/^RESTART NEEDED: .*1\.23\.0.*1\.22\.0/m);
+    expect(git("symbolic-ref", "--short", "HEAD")).toBe(BRANCH);
+    expect(git("rev-parse", "HEAD")).toBe(main);
+    expect(existsSync(join(base, "stubs", "bunx.log"))).toBe(false);
+
+    rmSync(pstackVersions(), { recursive: true });
+    markLoaded("1.23.0");
+    const rerun = reset();
+    expect(rerun.status, rerun.output).toBe(0);
+    expect(rerun.stdout).toContain("pstack: 1.23.0");
+    expect(rerun.stdout).toContain(`kept/claude-old-thread-${git("rev-parse", "--short", old)}`);
+    expect(rerun.stdout).toContain("--force-with-lease");
+    expect(rerun.stdout.trimEnd()).toMatch(/CLEAN SLATE READY$/);
+  });
+
+  it("reads the user's pstack when a project entry is listed first", () => {
+    installPstack({ scope: "project", version: "1.21.0" }, { scope: "user", version: "1.22.0" });
+    const run = reset();
+    expect(run.status, run.output).toBe(0);
+    expect(run.stdout).toContain("pstack: 1.22.0");
+  });
+
+  it("stops when pstack is installed only for a project", () => {
+    installPstack({ scope: "project", version: "1.22.0" });
+    expectStop("could not read the installed pstack version");
+  });
+
+  it("does not trust a marker that an earlier process with the same pid left", () => {
+    markLoaded("1.22.0", "1");
+    const run = reset();
+    expect(run.status, run.output).toBe(3);
+    expect(run.stdout).toMatch(/^RESTART NEEDED: .*1\.22\.0.*unknown/m);
+  });
+
   it("moves a squash-merged branch to main and keeps its old commits", () => {
     const { old, main } = squashMergedBranch();
     const run = reset();
@@ -176,18 +272,15 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     { shape: "a file over a folder", mainFile: "out", localFile: "out/plan.md" },
     { shape: "a folder over a file", mainFile: "out/plan.md", localFile: "out" },
   ])("stops when main puts $shape on ignored local work", ({ mainFile, localFile }) => {
-    write(join(work, ".gitignore"), "supabase/functions/.env\nout\n");
-    commit("other.txt", "ignore out");
-    git("push", "-q", "origin", `${BRANCH}:main`);
-    git("checkout", "-q", "--detach");
-    write(join(work, mainFile), "from main");
-    git("add", "-f", mainFile);
-    git("commit", "-qm", "track one ignored path");
-    git("push", "-q", "origin", "HEAD:main");
-    git("checkout", "-q", BRANCH);
-    write(join(work, localFile), "my draft");
+    ignoredWorkThatMainTracks(mainFile, localFile);
     expectStop("out");
     expect(readFileSync(join(work, localFile), "utf8")).toBe("my draft");
+  });
+
+  it("stops on ignored local work before it asks for a restart", () => {
+    ignoredWorkThatMainTracks("out/plan.md", "out/plan.md");
+    publishPstack("1.23.0");
+    expectStop("out/plan.md");
   });
 
   it("keeps merged commits that only origin's branch has", () => {
