@@ -1,0 +1,115 @@
+import { describe, expect } from 'vitest';
+
+import { taxonomyRow } from '../../../../supabase/functions/_shared/notification-taxonomy.ts';
+import { prepareWriteSet } from '../../../../supabase/functions/_shared/notifications.ts';
+import { setNotificationSweep, sqlClient, stackFromEnv } from '../../harness/live-stack.ts';
+import { createLiveAdapter as createOrganizationsAdapter } from '../req-002/_live.ts';
+import { atTest, AtPending } from './_bind.ts';
+import { messagesAddressedTo } from './_mail-witness.ts';
+
+const SWEEP_WAIT_MS = 150_000;
+const POLL_MS = 1_000;
+
+type StoredDelivery = {
+  id: string;
+  channel: 'email' | 'inapp';
+  state: string;
+  tries: number;
+  waiting: boolean;
+  process: string | null;
+  key: string;
+  subject: string;
+};
+
+describe('AT-REQ-016 E — the running backend delivers', () => {
+  atTest(
+    'AT-016.13',
+    "the running backend's own pass delivers a queued email once, and a refused send waits without holding up others",
+    { timeoutMs: { integration: 300_000 } },
+    {
+      integration: async ({ open }) => {
+        await open();
+        const stack = stackFromEnv();
+        const organizations = await createOrganizationsAdapter({ stack });
+        const sql = sqlClient(stack);
+        const deliveriesOf = async (eventId: string) =>
+          [...await sql`select id, channel, state, tries, available_at > clock_timestamp() as waiting,
+                           delivered_by_process as process, idempotency_key as key, subject
+                      from public.notification_deliveries where event_id = ${eventId}::uuid order by channel` as StoredDelivery[]];
+        const eventOf = async (eventId: string) =>
+          [...await sql`select state, attempts from public.notification_events where id = ${eventId}::uuid` as { state: string; attempts: number }[]];
+        try {
+          const { organizations: sut } = organizations.sut;
+          const world = await organizations.fixtures.world('AT-016.13');
+          const ngo = await sut.provisionNgo(world.email('ngo'), { emailVerified: true });
+          const admin = await sut.provisionPlatformAdmin(world.email('admin'));
+          await setNotificationSweep(sql, true);
+
+          const row = taxonomyRow('vetting.outcome');
+          if (!row) throw new Error('vetting.outcome is missing from the notification taxonomy');
+          const refusedWrite = prepareWriteSet(
+            row,
+            { event: row.event, actor: null, params: { outcome: 'vetted' } },
+            { ngo: { recipientId: crypto.randomUUID(), address: 'refused<at>example.test' } },
+          );
+          const [refused] = await sql`select public.emit_notification(${JSON.stringify(refusedWrite)}::text::jsonb) as id` as { id: string }[];
+
+          const vetted = await sut.setVetting(admin, {
+            organizationId: ngo.organizationId,
+            action: 'vet',
+            organizationName: 'Riverside Shelter',
+            publicReferenceUrl: 'https://example.org/riverside-shelter',
+            contactName: 'Dana Okonkwo',
+            contactTitle: 'Executive Director',
+            authorityAttestation: 'The named contact attests they have authority to bind the organisation.',
+            evidenceType: 'organization_website',
+            note: 'Public website matches the registry listing and the named contact.',
+          });
+          if (!vetted.ok || vetted.notificationEventId === null) throw new Error(`the vet queued no notification: ${JSON.stringify(vetted)}`);
+          const eventId = vetted.notificationEventId;
+
+          const notificationMail = async () => (await messagesAddressedTo([ngo.email], stack)).filter((message) => message.key !== null);
+          const deadline = Date.now() + SWEEP_WAIT_MS;
+          while (Date.now() < deadline) {
+            const sent = (await deliveriesOf(eventId)).every((delivery) => delivery.state === 'sent');
+            if (sent && (await notificationMail()).length > 0) break;
+            await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+          }
+
+          const delivered = await deliveriesOf(eventId);
+          expect(delivered.map(({ channel, state }) => ({ channel, state })), 'the running backend left a delivery unsent').toEqual([
+            { channel: 'email', state: 'sent' },
+            { channel: 'inapp', state: 'sent' },
+          ]);
+          for (const delivery of delivered) expect(delivery.process, `${delivery.channel} was not sent by the deployed pass`).toMatch(/^notification-pass:/);
+          const email = delivered[0]!;
+
+          const [stuck] = await deliveriesOf(refused!.id);
+          expect(stuck, 'the refused send was not left to be tried again later').toMatchObject({ channel: 'email', state: 'retrying', waiting: true, process: null });
+          expect(stuck!.tries).toBeGreaterThanOrEqual(1);
+
+          const eventBefore = await eventOf(eventId);
+          expect(eventBefore[0]?.state).toBe('sent');
+          await sql`select public.apply_delivery_results(${JSON.stringify([{ id: email.id, outcome: 'rejected', receipt: null }])}::text::jsonb, 'late-worker')`;
+          expect(await deliveriesOf(eventId), 'a late refusal reopened a sent delivery').toMatchObject(
+            delivered.map(({ id, state, process }) => ({ id, state, process })),
+          );
+          expect(await eventOf(eventId), 'a late refusal reopened a sent event').toEqual(eventBefore);
+
+          expect(
+            (await notificationMail()).map(({ to, subject, key }) => ({ to, subject, key })),
+            'the recipient did not receive exactly the one queued email',
+          ).toEqual([{ to: [ngo.email], subject: email.subject, key: email.key }]);
+          expect(email.subject).toBe('Your organisation is vetted by ai4good');
+        } finally {
+          await setNotificationSweep(sql, false);
+          await sql.close();
+          await organizations.teardown();
+        }
+      },
+      default: async () => {
+        throw new AtPending('AT-016.13', 'sut-missing', 'Only the integration tier runs the deployed notification pass.');
+      },
+    },
+  );
+});

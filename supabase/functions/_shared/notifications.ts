@@ -29,6 +29,7 @@ export const NOTIFICATION_COMPONENTS: Readonly<Record<string, readonly string[]>
     'supabase/functions/_shared/notifications.ts',
     'supabase/functions/_shared/notification-taxonomy.ts',
     'supabase/functions/_shared/notification-copy.ts',
+    'supabase/functions/notification-pass/',
   ],
   'blockers.service': ['supabase/functions/_shared/blockers.ts', 'supabase/functions/blockers/'],
   'scope.service': ['supabase/functions/_shared/scope.ts', 'supabase/functions/scope/'],
@@ -258,9 +259,13 @@ export type Notifications = {
   threadCommentGuard(config: GuardConfig): ThreadCommentGuard;
 };
 
-export function createNotifications(deps: NotificationDeps): Notifications {
-  const { taxonomy, outbox, provider, directory, clock, process: proc } = deps;
+export type DeliveryPass = Pick<Notifications, 'runPass' | 'drain'>;
 
+export type DeliveryPassDeps = Pick<NotificationDeps, 'provider' | 'process'> & {
+  outbox: Pick<OutboxPort, 'pending' | 'applyPassResults'>;
+};
+
+export function createDeliveryPass({ outbox, provider, process: proc }: DeliveryPassDeps): DeliveryPass {
   const runPassOver = async (pending: PendingDelivery[]): Promise<{ attempted: number }> => {
     const results: PassResult[] = [];
     for (const delivery of pending) {
@@ -282,6 +287,32 @@ export function createNotifications(deps: NotificationDeps): Notifications {
     await outbox.applyPassResults(results, proc.epoch());
     return { attempted: results.length };
   };
+
+  return {
+    runPass: async () => runPassOver(await outbox.pending()),
+
+    drain: async (opts) => {
+      const limit = opts?.passes;
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+        throw new Error(
+          `drainDeliveries refuses passes=${String(limit)}. A pass budget must be a whole number of worker passes, ` +
+            `at least 1; anything else bounds the drain by something other than what the test asked for.`,
+        );
+      }
+      let pass = 0;
+      for (;;) {
+        if (limit !== undefined && pass >= limit) return;
+        const pending = await outbox.pending();
+        if (pending.length === 0) return;
+        pass += 1;
+        await runPassOver(pending);
+      }
+    },
+  };
+}
+
+export function createNotifications(deps: NotificationDeps): Notifications {
+  const { taxonomy, outbox, provider, directory, clock, process: proc } = deps;
 
   return {
     senders: () => SENDER_DECLARATIONS.map((declaration) => ({ ...declaration })),
@@ -307,25 +338,7 @@ export function createNotifications(deps: NotificationDeps): Notifications {
       return { accepted: true, eventId };
     },
 
-    runPass: async () => runPassOver(await outbox.pending()),
-
-    drain: async (opts) => {
-      const limit = opts?.passes;
-      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
-        throw new Error(
-          `drainDeliveries refuses passes=${String(limit)}. A pass budget must be a whole number of worker passes, ` +
-            `at least 1; anything else bounds the drain by something other than what the test asked for.`,
-        );
-      }
-      let pass = 0;
-      for (;;) {
-        if (limit !== undefined && pass >= limit) return;
-        const pending = await outbox.pending();
-        if (pending.length === 0) return;
-        pass += 1;
-        await runPassOver(pending);
-      }
-    },
+    ...createDeliveryPass({ outbox, provider, process: proc }),
 
     events: (filter) => outbox.events(filter),
     deliveries: (filter) => outbox.deliveries(filter),

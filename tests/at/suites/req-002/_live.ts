@@ -18,6 +18,7 @@ import {
   functionPost,
   functionPostRaw,
   mailIdentification,
+  setNotificationSweep,
   sqlClient,
   verifyLinksFor,
   type Stack,
@@ -168,6 +169,7 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
   const api = stack.apiUrl.replace(/\/$/, '');
   await mailIdentification(stack);
   const sql = sqlClient(stack);
+  await setNotificationSweep(sql, false);
   const sessions = new Map<string, LiveSession>();
 
   const rows = async <T>(query: Promise<unknown>): Promise<T[]> => (await query) as T[];

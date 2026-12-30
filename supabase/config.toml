@@ -480,8 +480,10 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+[edge_runtime.secrets]
+NOTIFICATION_SMTP_HOST = "inbucket"
+NOTIFICATION_SMTP_PORT = "1025"
+NOTIFICATION_SENDER = "notifications@ai4good.local"
 
 # REQ-001's edge functions. `verify_jwt` is STATED rather than inherited. The six write
 # functions and the two authenticated reads operate on behalf of an already-authenticated
@@ -676,4 +678,7 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.coordinator-turn]
+verify_jwt = false
+
+[functions.notification-pass]
 verify_jwt = false

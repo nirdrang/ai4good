@@ -23,6 +23,7 @@ import { requireEnv } from './env.ts';
 import { githubApp, githubConfig, type GithubApp } from './github/app.ts';
 import { readPublicGithubStats, type PublicGithubStatsResult } from './github/public-stats.ts';
 import { githubRepo } from './github/repo.ts';
+import type { PassResult, PendingDelivery } from './notifications.ts';
 import { publishCloseTag, syncRepo } from './prd/git.ts';
 import { prdRelayDeps, type PrdRelayDeps } from './prd/relay.ts';
 export { requireEnv } from './env.ts';
@@ -335,15 +336,38 @@ export function discoveryFileWorker() {
   };
 }
 
-export function coordinatorWorker() {
+function serviceWorker() {
   const key = requireEnv('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
   const authorization = `Bearer ${key}`;
   return {
+    headers: { apikey: key, authorization },
+    admits: (request: Request) => request.headers.get('authorization') === authorization,
+  };
+}
+
+export function coordinatorWorker() {
+  const { headers, admits } = serviceWorker();
+  return {
     call: (name: CoordinatorFunction, args: Record<string, unknown>) => callDatabaseFunction(name, args),
     kick: (projectId: string) => fetch(`${requireEnv('SUPABASE_URL')}/functions/v1/coordinator-turn`, {
-      method: 'POST', headers: { apikey: key, authorization, 'content-type': 'application/json' }, body: JSON.stringify({ projectId }),
+      method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ projectId }),
     }).then((response) => response.body?.cancel()),
-    admits: (request: Request) => request.headers.get('authorization') === authorization,
+    admits,
+  };
+}
+
+export function notificationWorker() {
+  const call = async (name: 'claim_notification_deliveries' | 'apply_delivery_results', args: Record<string, unknown>) => {
+    const outcome = await callDatabaseFunction(name, args);
+    if (!outcome.ok) throw new Error(`${name} answered ${outcome.status}: ${outcome.message}`);
+    return outcome.value;
+  };
+  return {
+    admits: serviceWorker().admits,
+    pending: async () => await call('claim_notification_deliveries', {}) as PendingDelivery[],
+    applyPassResults: async (results: PassResult[], processEpoch: string) => {
+      await call('apply_delivery_results', { p_results: results, p_epoch: processEpoch });
+    },
   };
 }
 
