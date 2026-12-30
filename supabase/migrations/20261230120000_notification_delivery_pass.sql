@@ -15,34 +15,37 @@ declare
   v_event_id uuid;
   v_claimed jsonb;
 begin
-  select d.event_id into v_event_id
-    from public.notification_deliveries d
-    join public.notification_events e on e.id = d.event_id
-   where d.state <> 'sent' and d.available_at <= clock_timestamp()
-   order by d.available_at
-   limit 1
-     for update of e skip locked;
+  loop
+    select d.event_id into v_event_id
+      from public.notification_deliveries d
+      join public.notification_events e on e.id = d.event_id
+     where d.state <> 'sent' and d.available_at <= clock_timestamp()
+     order by d.available_at
+     limit 1
+       for update of e skip locked;
+    if v_event_id is null then return '[]'::jsonb; end if;
 
-  with claimed as (
-    update public.notification_deliveries d
-       set available_at = clock_timestamp() + least(interval '2 minutes' * power(2, least(d.tries, 5)), interval '1 hour'),
-           tries = d.tries + 1
-     where d.event_id = v_event_id and d.state <> 'sent' and d.available_at <= clock_timestamp()
-    returning d.*
-  )
-  select coalesce(jsonb_agg(jsonb_build_object(
-           'id', c.id,
-           'eventId', c.event_id,
-           'recipientId', c.recipient_id,
-           'address', c.recipient_address,
-           'channel', c.channel,
-           'subject', c.subject,
-           'body', c.body,
-           'idempotencyKey', c.idempotency_key
-         ) order by c.created_at, c.id), '[]'::jsonb)
-    into v_claimed
-    from claimed c;
-  return v_claimed;
+    with claimed as (
+      update public.notification_deliveries d
+         set available_at = clock_timestamp() + least(interval '2 minutes' * power(2, least(d.tries, 5)), interval '1 hour'),
+             tries = d.tries + 1
+       where d.event_id = v_event_id and d.state <> 'sent' and d.available_at <= clock_timestamp()
+      returning d.*
+    )
+    select jsonb_agg(jsonb_build_object(
+             'id', c.id,
+             'eventId', c.event_id,
+             'recipientId', c.recipient_id,
+             'address', c.recipient_address,
+             'channel', c.channel,
+             'subject', c.subject,
+             'body', c.body,
+             'idempotencyKey', c.idempotency_key
+           ) order by c.created_at, c.id)
+      into v_claimed
+      from claimed c;
+    if v_claimed is not null then return v_claimed; end if;
+  end loop;
 end;
 $$;
 revoke execute on function public.claim_notification_deliveries() from public, anon, authenticated;
@@ -59,6 +62,14 @@ declare
   v_event_id uuid;
   v_touched uuid[] := '{}'::uuid[];
 begin
+  perform 1 from public.notification_events e
+   where e.id in (
+     select d.event_id from public.notification_deliveries d
+      where d.id in (select (r->>'id')::uuid from jsonb_array_elements(coalesce(p_results, '[]'::jsonb)) r)
+   )
+   order by e.id
+     for update;
+
   for v_result in select value from jsonb_array_elements(coalesce(p_results, '[]'::jsonb)) loop
     v_event_id := null;
     if v_result->>'outcome' = 'accepted' then
@@ -80,7 +91,6 @@ begin
     end if;
   end loop;
 
-  perform 1 from public.notification_events e where e.id = any(v_touched) order by e.id for update;
   update public.notification_events e
      set attempts = e.attempts + 1,
          state = case

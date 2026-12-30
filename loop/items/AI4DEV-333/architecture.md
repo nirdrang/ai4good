@@ -25,7 +25,8 @@ One write does the lease and the backoff. The claim moves `available_at` forward
 four, and so on up to one hour. An accepted send becomes `sent` and is never due again. A rejected
 send, a lost answer or a dead worker all leave the row unsent, and it comes due again. No delivery is dropped.
 
-The claim takes the due deliveries of one event. A worker that dies loses at most the results of that event.
+The claim takes the due deliveries of one event. The claim and the recording step both lock the event row
+first, so they cannot deadlock. A claim that loses a race looks again, so an empty answer means nothing is due. A worker that dies loses at most the results of that event.
 
 A worker that stalls past its claim must not send, because another worker may have the delivery by then.
 It stops starting sends 100 seconds after it asked for the claim. The first claim lasts 120 seconds and one
