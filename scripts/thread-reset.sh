@@ -55,6 +55,24 @@ for old in "${tips[@]}"; do
 done
 refused="$(git checkout --quiet --no-overwrite-ignore -B "$branch" "$main" 2>&1)" ||
   stop "git could not move $branch to main; move away any local files it names:"$'\n'"$refused"
+
+echo "reset: updating pstack"
+claude plugin marketplace update open-pstack || stop "could not refresh the open-pstack marketplace; see claude's message above"
+claude plugin update pstack@open-pstack --scope user || stop "could not update pstack; see claude's message above"
+plugins="$HOME/.claude/plugins"
+installed="$(jq -er '.plugins["pstack@open-pstack"][] | select(.scope == "user").version' "$plugins/installed_plugins.json")" || stop "could not read the installed pstack version from $plugins/installed_plugins.json"
+loaded=""
+pid=$$
+while [ -z "$loaded" ] && [ "${pid:-0}" -gt 0 ]; do
+  read -ra stat <<< "$(sed 's/^.*) //' "/proc/$pid/stat")"
+  loaded="$(grep -ls "\"procStart\":\"${stat[19]}\"" "$plugins"/cache/open-pstack/pstack/*/.in_use/"$pid" | sed -E 's#^.*/([^/]+)/\.in_use/[0-9]+$#\1#')"
+  pid="${stat[1]}"
+done
+if [ "$loaded" != "$installed" ]; then
+  echo "RESTART NEEDED: pstack $installed is installed, but this session loaded ${loaded:-unknown}"
+  exit 3
+fi
+
 bun install --frozen-lockfile || stop "bun install failed; see its message above"
 
 docker info > /dev/null 2>&1 || setsid -f nohup sudo -n dockerd > /tmp/dockerd.log 2>&1 < /dev/null
@@ -119,6 +137,7 @@ git for-each-ref --format='Old commits kept on: %(refname:short)' "refs/heads/$k
 if [ -n "$remote_tip" ] && ! git merge-base --is-ancestor "$remote_tip" "$main"; then
   echo "First push: needs git push --force-with-lease, because origin still has the old commits"
 fi
+echo "pstack: $installed"
 echo "Database: $(wc -l <<< "$expected") migrations applied, edge functions answer"
 [ ! -f "$previous_env" ] || echo "Previous functions settings: $previous_env"
 [ ! -f "$previous_local" ] || echo "Previous .env.local: $previous_local"

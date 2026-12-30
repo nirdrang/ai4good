@@ -1,0 +1,216 @@
+# NGO credit in Settings: review record
+
+Requirement: REQ-006 as amended by d117 (pilot credit). Screen: the credit section of the NGO's Settings page and the credit page of one project, on a phone (390 by 844) and on desktop (1280 by 900).
+Canvas: https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY, version `1798506698-9718`
+Options page: https://claude.ai/artifact/2iCFaK1dtjQKLSJkmZYBnE
+
+Sample: Dana Okonkwo, admin of Harbor Community Kitchen, with $180.00 of donated credit. Volunteer scheduling holds $5.00, Weekly meal counts report holds $0.00, and Food donation log is a draft.
+
+## Decisions
+
+| Decision | Why | Evidence | Result |
+| --- | --- | --- | --- |
+| The form opens on a page for each project (option A) | One project's amounts stay in one place, and there is no From or To to set wrongly | Three working prototypes, options page | Built. A vote of eight personas, run by the project coordinator on 2026-12-28, chose it 7 to 1; the founder did not pick it directly |
+| No confirmation step | Unused credit can move back, and the amounts after the move show before the button is pressed | `allocate_project_credit` accepts a negative amount | Built |
+| A draft is named under the list and cannot be opened | The server refuses credit for a draft | Error detail `project-not-posted` | Built |
+| Held credit is named, and lowers the amount that can move back | The server refuses to move back what an open reply holds | Error detail `insufficient-project-credit` | Built; the held amount is not in any answer yet, so screen wiring adds it |
+| "Credit you bought" stays the read-only line of the Settings page | Request of 2026-12-28: "leave Buy credit for later" | Brief | Built |
+
+## Rules for screen build
+
+- The phone's or browser's own Back button on a project's credit page returns to Settings, not out of the app. The preview cannot do this.
+- The ledger counts millionths of a dollar. Every amount shown, and every amount that can move, is rounded down to the cent.
+- Each move carries an id, so a repeated request after a lost answer moves the credit once.
+
+A judge, a separate Claude agent, reviewed the finished screens on 2026-12-29 and approved them with three more rules:
+
+- When a move back is refused, the message says how much can move back now, and names any held credit. A reply that starts after the page opened can hold credit too.
+- Say "Your amounts are unchanged" only when that is known. After a lost answer, read the amounts first.
+- Refuse a move only when the amount is too big. The PhoneChanged board also refuses an amount that still fits, only to show the message. Do not copy that.
+
+## Persona reviews
+
+Persona: Maya, volunteer coordinator and only admin of a small community kitchen, not technical, on a phone. Prompt and reports: `loop/items/AI4DEV-323/codex-review/`.
+
+### Round 1, Claude lane only (Codex and Gemini wait for a sign-in)
+
+All eight tasks completed. Four interactions did not work, and all four are fixed:
+
+| Finding | Fix |
+| --- | --- |
+| Back did nothing while credit was moving | Back works; the list says the move is running, then shows its result |
+| The switch did nothing while credit was moving, and did not look off | It looks off until the move ends |
+| Pressing the side of the switch already chosen cleared the amount | The amount stays |
+| Focus left the amount field after a move, so Enter did not try again | Focus stays in the field |
+
+| Hint | Decision |
+| --- | --- |
+| "Add credit" appears twice | Applied: the switch says Add and Move back, the button says Add credit or Move credit back |
+| The reassurance is far from the amount | Applied: "Unused credit can move back later" stands beside the amount |
+| An empty form shows with nothing to move | Applied: one sentence replaces the form |
+| The held amount and "no credit to move back" disagree | Applied: the sentence names the held amount |
+| No warning while typing an amount that is too big | Applied |
+| Move credit straight from one project to another | Declined: two moves do it, and the page says how |
+| Keep the amount when the direction changes | Declined: a kept amount could be moved the wrong way |
+| Say what $5 buys | Declined: the founder ruled no price per reply |
+| Link the draft to its page | Declined: the founder ruled that Settings holds no links to other screens |
+| A list of past moves | Declined for the pilot; listed under Not done here |
+
+### Round 2, Claude, Codex and Gemini lanes
+
+Every lane completed all eight tasks. Codex and Gemini ended with ALL WORKS. The Claude lane found two interactions that did not work, and a Gemini hint uncovered a third.
+
+| Finding | Fix |
+| --- | --- |
+| Project rows did nothing while credit was moving, and did not look off | They look off until the move ends |
+| The phone's own Back button left Settings | A rule for screen build, above |
+| The amount could be typed over while credit was moving | The field is locked until the move ends |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Credit is below the fold on a phone | Codex, Gemini | Applied: the two credit sections stand first in Settings |
+| Moving credit between projects takes many taps when no donated credit is left | all three | Applied in part: the empty Add form has a button for each project with credit to move back. One direct move between projects stays declined, as in round 1 |
+| The list does not say that credit is held | Claude, Gemini | Applied |
+| A failure shown in the list names no project or amount | Claude | Applied: it names both |
+| Quick amounts are off without a reason, and Add has no "All" | Claude, Gemini | Applied: an amount that is too big is left out, and "All" shows when $25.00 or less is left. Move back has the same quick amounts plus "All" |
+| The project name is small and grey | Claude | Applied |
+| "Tap a project" on a computer; no word in Settings that credit can move back | Gemini | Applied: "Choose a project to add credit or move unused credit back." |
+| "Request" and "project" are not connected when nothing is posted | Gemini | Applied |
+| The currency is not named | Gemini | Applied: "Amounts are in US dollars." |
+| Show a total of all credit | Gemini | Declined: a third figure to reconcile; the amounts after the move already show both sides |
+| Say what credit pays for in Settings too | Claude | Declined: the project page says it beside the form |
+| Say "Return to kitchen" in place of "Move back" | Codex | Declined: the line under it says the credit goes back to the donated credit |
+| Enter must not submit the form | Codex | Declined: the amounts after the move show first, and a move can be reversed |
+| Change the button to "Try again" after a failure | Codex | Declined: the message now names the amount, and the button already does |
+| Draft as a row in the list; link to the draft; link to post a request | Claude, Gemini | Declined: a row that cannot open looks broken, and the founder ruled that Settings holds no links to other screens |
+
+### Round 3, Claude, Codex and Gemini lanes
+
+Every lane finished the tasks. Codex ended with ALL WORKS. The Claude and Gemini lanes each found one interaction that did not work.
+
+| Finding | Lane | Fix |
+| --- | --- | --- |
+| The result of a move was lost when the admin left Settings before the move ended | Claude | It shows when Settings opens again |
+| The keyboard focus outline was cut off on the project rows | Gemini | The outline stands inside the row |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| After credit moves back from another project, there is no way back to the first project | all three | Applied: a button opens the first project's credit page |
+| Settings does not say what credit pays for, that it is not cash, or the currency | all three | Applied, in one line. This replaces the round 2 decision |
+| Name the amount that can move back beside the held amount | Claude | Applied |
+| Link the draft to its page | Claude, Gemini | Declined, as before |
+| Keep the amount, or offer a button to try again, in Settings after a failure | Claude | Declined: the message names the project and the amount |
+| Remind the user that Enter confirms the move | Codex | Declined, as in round 2 |
+| Sign out and Organisation profile are lower on a phone | Codex, Gemini | Accepted: credit first was the stronger hint of round 2 |
+| A line under the page header; space kept free for the result message; a question before Sign out | Claude, Gemini | Declined: the header and Sign out belong to the Settings page that is already in the app, and the message must stand near the amount |
+| A list of past moves | Claude | Listed under Not done here |
+
+### Round 4
+
+The Claude lane finished every task and ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| After all credit went to one project, the message sounds as if it is lost | Applied: it says that unused credit can move back from this project |
+| "$0.60 left · $0.60 held" reads as two amounts | Applied: "$0.60 left, $0.60 of it held for a reply" |
+| Settings does not say that a project needs credit before a volunteer is invited | Applied |
+| Say what $5 buys; link the draft; a button to try again in Settings; a question before Sign out | Declined, as in earlier rounds |
+
+## Interrogate
+
+### Claude lane, commit 26cb4fea
+
+Seven findings, all proven by a run against the boards or the ledger migration, and all fixed:
+
+| Finding | Fix |
+| --- | --- |
+| After a paid reply leaves part of a cent, "All" asks for more than the project holds and the ledger refuses it | Amounts round down to the cent; AT-007.49 covers it |
+| An NGO that has no credit yet is told that all of it is with its projects | Its own text, a new board, and AT-007.52 |
+| "Your amounts are unchanged" is false when the ledger refuses because they changed | Its own message, a new board, and AT-007.51 |
+| After a lost answer, "Try again" can move the credit twice | A rule for screen wiring, and AT-007.51 |
+| The amount field does not look off while a move runs | It looks off |
+| Tests 47 to 53 and the boards disagree in four details | Tests 48, 49 and 53 say what the boards do; the draft note now also shows when no project is posted |
+| Change order 025 names one of three REQ-006 sentences that disagree | It names all three |
+
+### Codex lane, commit 26cb4fea
+
+Four findings. Three hold and are fixed, and one is a limit of the preview:
+
+| Finding | Fix |
+| --- | --- |
+| ",005" is read as $5.00 and moves | A comma counts only between groups of three digits; AT-007.50 covers it |
+| "All" asks for part of a cent too much or leaves it behind | The Claude lane found it too. Amounts round down; less than a cent stays in the project |
+| A move back does not name the project in its result | It names the project and the donated credit after the move; AT-007.49 covers it |
+| Tab leaves the page after the last button | Limit of the preview: the app's dialog keeps the focus, and AT-007.53 covers it |
+
+### Gemini lane, commit 6fa1b9a4
+
+Four findings, all proven by a rerun here, and all fixed:
+
+| Finding | Fix |
+| --- | --- |
+| "0,005" is read as $5.00 | A number with a comma cannot start with a zero; AT-007.50 covers it |
+| The end of a move takes the focus from the project row when the admin is already back in Settings | Focus moves only on the credit page; AT-007.51 covers it |
+| No test describes the quick amounts of Move back | AT-007.49 |
+| No test covers the note on what credit pays for, or the message of an empty Add form when only this project holds credit | AT-007.47 and AT-007.52 |
+
+### Round 4, Codex lane
+
+Codex finished every task and ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| The button moves down when the two amounts appear | Applied: the two lines always show, with a dash until there is a valid amount |
+| Show the donated credit in the result of a move back | Applied |
+| Enter must not move credit; "Try again" button; link to the draft | Declined, as in earlier rounds |
+
+### Round 5, Codex lane
+
+Codex finished every task and found one interaction that did not work: the message for an amount that is too big pushed the buttons down, so a tap on Add credit picked $10. Fixed: the message stands in the place of the line above the field, and nothing moves.
+
+| Hint | Decision |
+| --- | --- |
+| Explain the free daily replies in Settings too | Applied |
+| Enter must not move credit; "Return to the kitchen"; link to the draft | Declined, as in earlier rounds |
+
+### Round 6, Claude and Codex lanes
+
+Both finished every task and ended with ALL WORKS.
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| When the amounts changed meanwhile, the message does not say what they are now | Claude, Codex | Applied: it names the current amount |
+| Keep space for the result message | Claude | Declined: the message is about the move just made and must stand near the amounts |
+| "Left to give after this"; "Take back"; a contact link; how much a project needs before an invitation | Claude | Declined: the present words tested well in every round, and the last two belong to other screens |
+| Show a total; remind the user to finish the second move; link to the draft; what $5 buys; past moves | Claude, Codex | Declined, as in earlier rounds; the list of past moves is under Not done here |
+
+### Round 6, Gemini lane
+
+Every task worked. One interaction did not, and it is fixed: a tap on the "$" or on the right edge of the amount box did not put the cursor in the box. A scripted run now taps both places, on a phone and on desktop.
+
+| Hint | Decision |
+| --- | --- |
+| After the amounts changed, an amount that is now too big turns red only on the second press | Applied: it turns red at once |
+| Back after the "Move back from" button returns to Settings, not to the first project | Declined: Back on a credit page always returns to Settings |
+| How many replies are free, and what $5 buys; one total; US dollars near the top | Declined, as in earlier rounds; the page already says that amounts are in US dollars |
+
+### Round 7, Gemini lane
+
+Every task worked, and the run ended with ALL WORKS.
+
+| Hint | Decision |
+| --- | --- |
+| Move back on the board where the amounts changed names the project's amount, which had not changed | Applied to the sample data: the project now drops from $5.00 to $3.00, because only a change of that amount can stop a move back |
+| Show the donated credit on Move back before an amount is typed | Declined: it shows as soon as an amount is typed, and the result message names it |
+| Soften the button until the amount is valid | Declined: a press on it says what is wrong |
+| A total; a link to the draft; US dollars near the top | Declined, as in earlier rounds |
+
+The sample data change came after this run. A scripted run checked it over every board.
+
+After round 6 the board's code lost what was left of options B and C. The scripted run over every board gave the same results before and after.
+
+## Completion
+
+The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the rules for screen build above. Buying credit is a later piece of work.
+
+Decisions that changed the requirement text (d122, REQ-006 "Pilot credit in Settings"): the account page for credit is Settings; a credit page for each posted project; Add and Move back with no minimum amount and no second confirmation; held credit is named; a draft cannot take credit.

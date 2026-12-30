@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGO credit in Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0f172a}a:hover{color:#334155}
+button,input,select{font-family:inherit}
+button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
+button:focus-visible,select:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+div:has(>input:focus){outline:3px solid #2563eb;outline-offset:1px}
+[data-testid=credit-project]:focus-visible{outline-offset:-3px;border-radius:14px}
+h1:focus{outline:none}h1:focus-visible{outline:3px solid #2563eb;outline-offset:4px;border-radius:4px}
+button,input,select{scroll-margin:72px 16px 16px}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+<sc-if value="{{atHome}}" hint-placeholder-val="{{ false }}">
+  <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center">
+    <h1 tabindex="-1" ref="{{setHeading}}" style="margin:0;font-size:22px;line-height:28px">{{homeTitle}}</h1>
+    <p style="margin:0;font-size:15px;line-height:22px;color:#475569">{{homeText}}</p>
+    <button type="button" data-testid="account-button" onClick="{{openSettings}}" style="height:46px;padding:0 20px;border:none;border-radius:12px;background:#0f172a;color:#fff;font-size:15px;font-weight:600">{{homeButton}}</button>
+  </div>
+</sc-if>
+<sc-if value="{{inSettings}}" hint-placeholder-val="{{ true }}">
+<div data-testid="account-dialog" role="dialog" aria-modal="true" aria-label="Settings" ref="{{setScroll}}" style="height:100%;overflow-y:auto;background:#fff;overflow-wrap:anywhere">
+<div style="max-width:560px;margin:0 auto;padding-bottom:32px">
+  <div style="position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;min-height:56px;padding:0 8px;background:#fff">
+    <button type="button" data-testid="{{backId}}" onClick="{{back}}" style="display:flex;align-items:center;gap:2px;height:44px;padding:0 8px;border:none;background:none;border-radius:10px;color:#0f172a;font-size:15px;font-weight:600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Back</button>
+    <h1 ref="{{setHeading}}" tabindex="-1" style="margin:0;font-size:18px;line-height:24px;font-weight:700">{{title}}</h1>
+  </div>
+
+  <sc-if value="{{onList}}" hint-placeholder-val="{{ true }}">
+  <div style="display:flex;align-items:center;gap:12px;padding:8px 16px 20px">
+    <span aria-hidden="true" style="width:52px;height:52px;flex:none;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700">DO</span>
+    <span style="display:flex;flex-direction:column"><span style="font-size:17px;font-weight:600">Dana Okonkwo</span><span style="font-size:14px;color:#475569">Harbor Community Kitchen · Admin</span></span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:20px;padding:0 16px">
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;padding:0 4px;font-size:13px;line-height:20px;font-weight:600;color:#475569">Organisation credit</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:4px;font-size:15px;line-height:22px">
+        <div data-testid="credit-donated"><div style="font-size:13px;color:#475569">Donated by ai4good</div>{{donatedText}}</div>
+        <div data-testid="credit-bought"><div style="font-size:13px;color:#475569">Credit you bought</div>$0.00 · you can buy credit here once payments open</div>
+      </div>
+      <p style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">Credit pays for planning chat replies after the free ones each day. A project also needs credit before ai4good can invite a volunteer. It cannot be paid out as money. Amounts are in US dollars.</p>
+      <sc-if value="{{noDonated}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-donated-empty" style="margin:0;padding:0 4px;font-size:14px;line-height:20px;color:#475569">{{donatedEmptyText}}</p></sc-if>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;padding:0 4px;font-size:13px;line-height:20px;font-weight:600;color:#475569">Project credit</h2>
+      <sc-if value="{{hasProjects}}" hint-placeholder-val="{{ true }}"><p style="margin:0;padding:0 4px 4px;font-size:14px;line-height:20px;color:#475569">Choose a project to add credit or move unused credit back.</p></sc-if>
+      <sc-if value="{{listBusy}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-moving" role="status" style="margin:0 0 4px;padding:10px 14px;border-radius:12px;background:#f1f5f9;font-size:15px;line-height:22px">{{listBusyText}}</p></sc-if>
+      <sc-if value="{{listFailure}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-move-failed" role="alert" style="margin:0 0 4px;padding:10px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;font-size:15px;line-height:22px;font-weight:600">{{failure}}</p></sc-if>
+      <sc-if value="{{listNotice}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-moved" role="status" style="margin:0 0 4px;padding:10px 14px;border-radius:12px;background:#dcfce7;color:#14532d;font-size:15px;line-height:22px;font-weight:600">{{notice}}</p></sc-if>
+      <sc-if value="{{hasProjects}}" hint-placeholder-val="{{ true }}">
+      <div data-testid="credit-project-list" style="display:flex;flex-direction:column;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden">
+        <sc-for list="{{projects}}" as="p" hint-placeholder-count="2">
+          <div style="{{p.wrap}}">
+          <button type="button" data-testid="credit-project" data-testkey="{{p.id}}" onClick="{{p.open}}" aria-disabled="{{rowsLocked}}" style="opacity:{{rowOpacity}};display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border:none;background:#fff;color:#0f172a;text-align:left;font-size:15px;line-height:22px"><span style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-weight:600">{{p.title}}</span><span style="font-size:14px;color:#475569">{{p.leftText}}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+          </div>
+        </sc-for>
+      </div>
+      </sc-if>
+      <sc-if value="{{noProjects}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-projects-empty" style="margin:0;padding:4px;font-size:15px;line-height:22px">No project can hold credit yet. When you post a request, it becomes a project here and you can give it credit.</p></sc-if>
+      <p data-testid="credit-draft-note" style="margin:0;padding:4px 4px 0;font-size:14px;line-height:20px;color:#475569">Food donation log is a draft. You can give it credit after you post it.</p>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;padding:0 4px;font-size:13px;line-height:20px;font-weight:600;color:#475569">Account</h2>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:4px;font-size:15px;line-height:22px">
+        <div><div style="font-size:13px;color:#475569">Email</div>dana@harborkitchen.org.uk</div>
+        <div><div style="font-size:13px;color:#475569">Privacy</div>Your name and email are not shown to volunteers</div>
+      </div>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;padding:0 4px;font-size:13px;line-height:20px;font-weight:600;color:#475569">Organisation</h2>
+      <button type="button" data-testid="account-org-profile" onClick="{{openProfile}}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#0f172a;text-align:left;font-size:15px"><span style="flex:1">Organisation profile</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+    </section>
+    <button type="button" data-testid="account-sign-out" onClick="{{signOut}}" style="width:100%;min-height:52px;padding:10px 16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#b91c1c;text-align:left;font-size:15px;font-weight:600">Sign out</button>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{onMove}}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:18px;padding:8px 16px 0">
+    <div style="display:flex;flex-direction:column;gap:2px"><h2 style="margin:0;font-size:18px;line-height:26px;font-weight:600">{{projectTitle}}</h2><span data-testid="credit-project-left" style="font-size:34px;line-height:42px;font-weight:700">{{projectLeft}}</span><span style="font-size:14px;line-height:20px;color:#475569">left in this project</span><sc-if value="{{hasHeld}}" hint-placeholder-val="{{ false }}"><span data-testid="credit-held" style="font-size:14px;line-height:20px;color:#475569">{{heldText}}</span></sc-if></div>
+    <sc-if value="{{notice}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-moved" role="status" style="margin:0;padding:10px 14px;border-radius:12px;background:#dcfce7;color:#14532d;font-size:15px;line-height:22px;font-weight:600">{{notice}}</p></sc-if>
+    <sc-if value="{{hasNext}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="credit-next-project" onClick="{{openNext}}" style="min-height:48px;padding:10px 14px;border:1px solid #64748b;border-radius:12px;background:#fff;color:#0f172a;text-align:left;font-size:15px;line-height:22px;font-weight:600">{{nextText}}</button></sc-if>
+    <sc-if value="{{failure}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-move-failed" role="alert" style="margin:0;padding:10px 14px;border-radius:12px;background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;font-size:15px;line-height:22px;font-weight:600">{{failure}}</p></sc-if>
+    <form data-testid="credit-move-form" onSubmit="{{submit}}" novalidate="novalidate" style="display:flex;flex-direction:column;gap:14px">
+  <div role="group" aria-label="What to do" style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#e2e8f0"><button type="button" data-testid="credit-add-tab" aria-pressed="{{isAdd}}" onClick="{{setAdd}}" aria-disabled="{{locked}}" style="{{addStyle}}">Add</button><button type="button" data-testid="credit-back-tab" aria-pressed="{{isBack}}" onClick="{{setBack}}" aria-disabled="{{locked}}" style="{{backStyle}}">Move back</button></div>
+  <sc-if value="{{cannotMove}}" hint-placeholder-val="{{ false }}"><p data-testid="credit-nothing-to-move" style="margin:0;font-size:15px;line-height:22px">{{availableText}}</p></sc-if>
+  <sc-if value="{{hasSources}}" hint-placeholder-val="{{ false }}">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <sc-for list="{{sources}}" as="q" hint-placeholder-count="1">
+      <button type="button" data-testid="credit-source-project" data-testkey="{{q.id}}" onClick="{{q.pick}}" style="min-height:48px;padding:10px 14px;border:1px solid #64748b;border-radius:12px;background:#fff;color:#0f172a;text-align:left;font-size:15px;line-height:22px;font-weight:600">{{q.label}}</button>
+    </sc-for>
+  </div>
+  </sc-if>
+  <sc-if value="{{canMove}}" hint-placeholder-val="{{ true }}">
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <label for="credit-amount" style="font-size:15px;line-height:22px;font-weight:600">{{amountLabel}}</label>
+    <div style="min-height:44px">
+  <sc-if value="{{noError}}" hint-placeholder-val="{{ true }}"><span id="credit-amount-hint" data-testid="credit-available" style="font-size:14px;line-height:20px;color:#475569">{{availableText}}</span></sc-if>
+  <sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}"><span id="credit-amount-error" data-testid="credit-amount-error" role="alert" style="font-size:14px;line-height:20px;font-weight:600;color:#b91c1c">{{error}}</span></sc-if>
+    </div>
+    <div style="{{amountBox}}" onClick="{{focusAmount}}">
+      <span aria-hidden="true" style="font-size:20px;font-weight:600;color:#475569">$</span>
+      <input id="credit-amount" data-testid="credit-amount" ref="{{setAmount}}" value="{{amount}}" onChange="{{onAmount}}" readOnly="{{locked}}" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-invalid="{{invalid}}" aria-describedby="credit-amount-hint credit-amount-error" style="flex:1;min-width:0;height:50px;border:none;outline:none;background:transparent;font-size:20px;font-weight:600;color:#0f172a">
+    </div>
+  </div>
+  <div role="group" aria-label="Quick amounts" style="display:flex;gap:8px">
+    <sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+      <button type="button" data-testid="credit-quick-amount" data-testkey="{{q.key}}" onClick="{{q.pick}}" disabled="{{q.off}}" aria-pressed="{{q.on}}" style="{{q.style}}">{{q.label}}</button>
+    </sc-for>
+  </div>
+    <dl data-testid="credit-after" style="margin:0;padding:12px 14px;border-radius:12px;background:#f1f5f9;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:22px">
+      <div style="display:flex;justify-content:space-between;gap:12px"><dt>{{afterProjectLabel}}</dt><dd data-testid="credit-after-project" style="margin:0;font-weight:600;white-space:nowrap">{{afterProject}}</dd></div>
+      <div style="display:flex;justify-content:space-between;gap:12px"><dt>Donated credit after</dt><dd data-testid="credit-after-donated" style="margin:0;font-weight:600;white-space:nowrap">{{afterDonated}}</dd></div>
+    </dl>
+  <button type="submit" data-testid="credit-move-submit" aria-disabled="{{locked}}" style="{{submitStyle}}">{{submitText}}</button>
+  </sc-if>
+</form>
+
+    <p style="margin:0;font-size:14px;line-height:20px;color:#475569">Credit pays for planning chat replies after the free ones each day. A project also needs credit before ai4good can invite a volunteer. It cannot be paid out as money. Amounts are in US dollars.</p>
+  </div>
+  </sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["phone","desktop"],"default":"phone"},"start":{"editor":"enum","options":["settings","project"],"default":"settings"},"state":{"editor":"enum","options":["normal","none-donated","held","fails","changed","no-projects","no-credit"],"default":"normal"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const s = props.state ?? 'normal';
+    this.state = {
+      view: props.start === 'project' ? 'move' : 'list', home: null, id: 'volunteer-scheduling', dir: 'add', amount: '', error: '', notice: '', failure: '', busy: false,
+      failed: s !== 'fails' && s !== 'changed', donated: s === 'none-donated' || s === 'no-credit' ? 0 : 18000,
+      projects: s === 'no-projects' ? [] : [
+        { id: 'volunteer-scheduling', title: 'Volunteer scheduling', left: s === 'none-donated' ? 16500 : s === 'no-credit' ? 0 : 500, held: s === 'held' ? 60 : 0 },
+        { id: 'weekly-meal-counts', title: 'Weekly meal counts report', left: s === 'none-donated' ? 2000 : 0, held: 0 },
+      ],
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); clearTimeout(this.move); }
+  money(c) { return (c <= -1 ? '-$' : '$') + (Math.floor(Math.abs(c)) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  cents(t) { const v = t.trim().replace(/^\$/, ''); return /^((\d+|[1-9]\d{0,2}(,\d{3})+)(\.\d{0,2})?|\.\d{1,2})$/.test(v) ? Math.round(Number(v.replace(/,/g, '')) * 100) : null; }
+  later(fn) { clearTimeout(this.timer); this.timer = setTimeout(fn, 0); }
+  toHeading() { this.later(() => { if (this.scroll) this.scroll.scrollTop = 0; if (this.heading) this.heading.focus({ preventScroll: true }); }); }
+  renderVals() {
+    const s = this.state, desktop = this.props.device === 'desktop';
+    const p = s.projects.find((x) => x.id === s.id) ?? { title: '', left: 0, held: 0 };
+    const free = (x) => Math.floor(x.left - x.held), max = s.dir === 'add' ? Math.floor(s.donated) : free(p);
+    const c = this.cents(s.amount), ok = c !== null && c > 0 && c <= max;
+    const verb = s.dir === 'add' ? 'Add' : 'Move back';
+    const clear = { amount: '', error: '', notice: '', failure: '' };
+    const open = (id) => { if (s.busy) return; this.setState({ ...clear, view: 'move', id, dir: 'add', forId: '' }); this.toHeading(); };
+    const setDir = (dir) => () => { if (!s.busy && dir !== s.dir) this.setState({ ...clear, dir }); };
+    const seg = (on) => ({ opacity: s.busy ? 0.55 : 1, cursor: s.busy ? 'not-allowed' : 'pointer', flex: 1, minHeight: 44, border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 600, background: on ? '#fff' : 'transparent', color: on ? '#0f172a' : '#475569', boxShadow: on ? '0 1px 3px rgba(15,23,42,.2)' : 'none' });
+    const presets = [500, 1000, 2500].filter((v) => v < max).map((v) => ({ v, label: '$' + v / 100 }));
+    if (s.dir === 'back' || max <= 2500) presets.push({ v: max, label: 'All ' + this.money(max) });
+    const sources = s.dir === 'add' && max <= 0 ? s.projects.filter((x) => x.id !== s.id && free(x) > 0) : [];
+    const tooMuch = s.dir === 'add' ? `You have ${this.money(max)} of donated credit. Enter that or less.` : `You can move back up to ${this.money(max)}.`;
+    const submit = (e) => {
+      e.preventDefault();
+      if (s.busy) return;
+      let error = '';
+      if (!s.amount.trim()) error = 'Enter an amount.';
+      else if (c === null) error = 'Enter an amount in dollars and cents, for example 12.50.';
+      else if (c === 0) error = 'Enter an amount more than $0.00.';
+      else if (c > max) error = tooMuch;
+      if (error) { this.setState({ error, notice: '', failure: '' }); this.later(() => this.input && this.input.focus()); return; }
+      this.setState({ busy: true, error: '', notice: '', failure: '' });
+      this.move = setTimeout(() => {
+        const changed = this.props.state === 'changed', now = s.dir === 'add' ? 800 : 300;
+        if (!s.failed) { this.setState({ busy: false, failed: true, error: changed && c > now ? (s.dir === 'add' ? `You have ${this.money(now)} of donated credit. Enter that or less.` : `You can move back up to ${this.money(now)}.`) : '', ...(changed ? (s.dir === 'add' ? { donated: 800, projects: s.projects.map((x) => (x.id === 'weekly-meal-counts' ? { ...x, left: 17200 } : x)) } : { donated: s.donated + 200, projects: s.projects.map((x) => (x.id === s.id ? { ...x, left: now } : x)) }) : {}), failure: (s.dir === 'add' ? `${this.money(c)} was not added to ${p.title}.` : `${this.money(c)} was not moved back from ${p.title}.`) + (changed ? ` Your amounts changed after you opened this page. ${s.dir === 'add' ? `You now have ${this.money(now)} of donated credit.` : `This project now has ${this.money(now)}.`} Check the amount and try again.` : ' Your amounts are unchanged. Try again.') }); return; }
+        const d = s.dir === 'add' ? c : -c;
+        this.setState({
+          busy: false, amount: '', donated: s.donated - d,
+          projects: s.projects.map((x) => (x.id === s.id ? { ...x, left: x.left + d } : x)),
+          notice: s.dir === 'add' ? `${this.money(c)} added to ${p.title}.` : `${this.money(c)} moved back from ${p.title}. You now have ${this.money(s.donated + c)} of donated credit.`,
+        });
+        if (this.state.view === 'move' && (s.dir === 'add' ? s.donated === c : p.left - p.held === c)) this.toHeading();
+      }, 700);
+    };
+    const leave = (home) => () => { this.setState({ ...clear, view: 'home', home }); this.toHeading(); };
+    const empty = max <= 0;
+    return {
+      rootStyle: { position: 'relative', width: desktop ? 1280 : 390, height: desktop ? 900 : 844, background: '#fff', color: '#0f172a', fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', overflow: 'hidden' },
+      atHome: s.view === 'home', inSettings: s.view !== 'home', onList: s.view === 'list', onMove: s.view === 'move',
+      homeTitle: s.home === 'out' ? 'You are signed out' : s.home === 'profile' ? 'Organisation profile' : 'Your projects',
+      homeText: s.home === 'out' ? 'This is the sign-in screen in the real app.' : s.home === 'profile' ? 'The profile form opens here in the real app.' : 'Your projects open here in the real app.',
+      homeButton: s.home === 'out' ? 'Sign in again' : 'Open Settings',
+      openSettings: () => { this.setState({ view: 'list' }); this.toHeading(); },
+      openProfile: leave('profile'), signOut: leave('out'),
+      setHeading: (el) => { this.heading = el; }, setScroll: (el) => { this.scroll = el; }, setAmount: (el) => { this.input = el; }, focusAmount: () => { if (this.input) this.input.focus(); },
+      title: s.view === 'move' ? 'Project credit' : 'Settings',
+      backId: s.view === 'move' ? 'credit-back' : 'account-close',
+      back: () => {
+        if (s.view !== 'move') { leave('projects')(); return; }
+        this.setState({ ...clear, view: 'list' });
+        this.later(() => { const el = this.scroll && this.scroll.querySelector(`[data-testkey="${s.id}"]`); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center' }); } });
+      },
+      donatedText: `${this.money(s.donated)} not yet given to a project`, noDonated: s.donated < 1, donatedEmptyText: s.projects.some((x) => free(x) > 0) ? 'All donated credit is with your projects. Only ai4good adds more. You can move unused credit from one project back here, then add it to another.' : 'You have no donated credit to give now. Only ai4good adds it.',
+      hasProjects: s.projects.length > 0, noProjects: s.projects.length === 0,
+      listNotice: s.view === 'list' && !!s.notice, listFailure: s.view === 'list' && !!s.failure, listBusy: s.view === 'list' && s.busy, listBusyText: s.dir === 'add' ? `Adding credit to ${p.title}…` : `Moving credit back from ${p.title}…`, notice: s.notice, failure: s.failure,
+      projects: s.projects.map((x, i) => ({
+        ...x, leftText: `${this.money(x.left)} left` + (x.held ? `, ${this.money(x.held)} of it held for a reply` : ''), open: () => open(x.id),
+        wrap: { borderTop: i ? '1px solid #e2e8f0' : 'none' },
+      })),
+      hasNext: !!s.notice && s.dir === 'back' && !!s.forId, nextText: `Add credit to ${s.projects.find((x) => x.id === s.forId)?.title}`, openNext: () => open(s.forId),
+      rowsLocked: s.busy, rowOpacity: s.busy ? 0.55 : 1,
+      hasSources: sources.length > 0, sources: sources.map((x) => ({ id: x.id, label: `Move back from ${x.title} · up to ${this.money(free(x))}`, pick: () => { open(x.id); this.setState({ dir: 'back', forId: s.id }); } })),
+      projectTitle: p.title, projectLeft: this.money(p.left),
+      hasHeld: p.held > 0, heldText: `${this.money(p.held)} is held for a reply that is being written now. ${this.money(p.left - p.held)} can move back.`,
+      setAdd: setDir('add'), setBack: setDir('back'), isAdd: s.dir === 'add', isBack: s.dir === 'back', addStyle: seg(s.dir === 'add'), backStyle: seg(s.dir === 'back'),
+      submit, amount: s.amount, locked: s.busy, canMove: !empty, cannotMove: empty,
+      onAmount: (e) => { const v = this.cents(e.target.value); this.setState({ amount: e.target.value, error: v !== null && v > max ? tooMuch : '', notice: '', failure: '' }); },
+      amountLabel: s.dir === 'add' ? 'Amount to add' : 'Amount to move back',
+      availableText: s.dir === 'add' ? (empty ? 'You have no donated credit left to add. ' + (sources.length ? 'Move unused credit back from another project first, or wait until ai4good adds more.' : (free(p) > 0 ? 'You can move unused credit back from this project. ' : '') + 'Only ai4good adds more.') : `You have ${this.money(max)} of donated credit. Unused credit can move back later.`) : (empty ? p.held > 0 ? `Nothing can move back now. The ${this.money(p.held)} left is held until the reply is finished.` : 'This project has no credit to move back.' : `Up to ${this.money(max)} can go back to your donated credit`),
+      amountBox: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', border: `1px solid ${s.error ? '#b91c1c' : '#64748b'}`, borderRadius: 12, background: '#fff', cursor: 'text', opacity: s.busy ? 0.55 : 1 },
+      invalid: s.error ? 'true' : 'false', hasError: !!s.error, noError: !s.error, error: s.error,
+      quick: empty ? [] : presets.map((q) => ({ key: String(q.v), label: q.label, off: q.v > max || s.busy, on: c === q.v ? 'true' : 'false', pick: () => this.setState({ amount: (q.v / 100).toFixed(2), error: '', notice: '', failure: '' }),
+        style: { flex: '1 0 auto', padding: '0 10px', whiteSpace: 'nowrap', minHeight: 44, borderRadius: 12, border: c === q.v ? '2px solid #0f172a' : '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontSize: 15, fontWeight: 600 } })),
+      afterProjectLabel: `${p.title} after`,
+      afterProject: ok ? this.money(p.left + (s.dir === 'add' ? c : -c)) : '–', afterDonated: ok ? this.money(s.donated - (s.dir === 'add' ? c : -c)) : '–',
+      submitText: s.busy ? (s.dir === 'add' ? 'Adding…' : 'Moving back…') : ok ? `${verb} ${this.money(c)}` : (s.dir === 'add' ? 'Add credit' : 'Move credit back'),
+      submitStyle: { minHeight: 50, border: 'none', borderRadius: 12, background: '#0f172a', color: '#fff', fontSize: 16, fontWeight: 600, opacity: s.busy ? 0.6 : 1 },
+    };
+  }
+}
+
+</script>
+</body>
+</html>
