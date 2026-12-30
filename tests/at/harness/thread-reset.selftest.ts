@@ -12,7 +12,15 @@ const BRANCH = "claude/old-thread";
 const STUBS = {
   gh: '[ -f "$STUBS/pulls.json" ] || exit 1\nwhile [ "$1" != --jq ]; do shift; done\njq -r "$2" "$STUBS/pulls.json"',
   bun: '[ "$*" != "run db:start" ] || [ ! -f "$STUBS/db-fails" ]',
-  bunx: "exit 0",
+  bunx: 'echo "$*" >> "$STUBS/bunx.log"',
+  claude: `[ "$*" != "$(cat "$STUBS/claude-fails" 2> /dev/null)" ] || exit 1
+case "$*" in
+  "plugin marketplace update open-pstack") cp "$STUBS/newest" "$STUBS/catalog" ;;
+  "plugin update pstack@open-pstack")
+    jq -nc --arg v "$(cat "$STUBS/catalog")" '{plugins: {"pstack@open-pstack": [{version: $v}]}}' \
+      > "$HOME/.claude/plugins/installed_plugins.json" ;;
+  *) exit 2 ;;
+esac`,
   docker: '[ "$1" != exec ] || echo 20260101000000',
   curl: "printf 400",
   pkill: "exit 1",
@@ -47,6 +55,23 @@ function pulls(
   ...list: { number: number; state: string; merged_at: string | null; base?: { ref: string } }[]
 ): void {
   write(join(base, "stubs", "pulls.json"), JSON.stringify(list));
+}
+
+function publishPstack(version: string): void {
+  write(join(base, "stubs", "newest"), version);
+}
+
+function markLoaded(version: string, procStart?: string): void {
+  const stat = readFileSync(`/proc/${process.pid}/stat`, "utf8");
+  const started = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+  write(
+    join(pstackVersions(), version, ".in_use", String(process.pid)),
+    JSON.stringify({ pid: process.pid, procStart: procStart ?? started }),
+  );
+}
+
+function pstackVersions(): string {
+  return join(base, "home", ".claude", "plugins", "cache", "open-pstack", "pstack");
 }
 
 function reset() {
@@ -100,6 +125,8 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
       write(join(stubs, name), `#!/usr/bin/env bash\n${body}\n`, 0o755);
     }
     pulls();
+    publishPstack("1.22.0");
+    markLoaded("1.22.0");
 
     const origin = join(base, "acme", "widgets.git");
     git("init", "-q", "--bare", "-b", "main", origin);
@@ -156,6 +183,39 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
   it("stops when the pull requests cannot be read", () => {
     rmSync(join(base, "stubs", "pulls.json"));
     expectStop("could not read the pull requests");
+  });
+
+  it.each(["plugin marketplace update open-pstack", "plugin update pstack@open-pstack"])(
+    "stops when claude %s fails",
+    (command) => {
+      write(join(base, "stubs", "claude-fails"), command);
+      expectStop("STOP: could not");
+    },
+  );
+
+  it("asks for a restart and moves nothing while the session runs an older pstack", () => {
+    squashMergedBranch();
+    publishPstack("1.23.0");
+    const before = git("for-each-ref", "refs/heads");
+    const run = reset();
+    expect(run.status, run.output).toBe(3);
+    expect(run.stdout).toMatch(/^RESTART NEEDED: .*1\.23\.0.*1\.22\.0/m);
+    expect(git("for-each-ref", "refs/heads")).toBe(before);
+    expect(existsSync(join(base, "stubs", "bunx.log"))).toBe(false);
+
+    rmSync(pstackVersions(), { recursive: true });
+    markLoaded("1.23.0");
+    const rerun = reset();
+    expect(rerun.status, rerun.output).toBe(0);
+    expect(rerun.stdout).toContain("pstack: 1.23.0");
+    expect(rerun.stdout.trimEnd()).toMatch(/CLEAN SLATE READY$/);
+  });
+
+  it("does not trust a marker that an earlier process with the same pid left", () => {
+    markLoaded("1.22.0", "1");
+    const run = reset();
+    expect(run.status, run.output).toBe(3);
+    expect(run.stdout).toMatch(/^RESTART NEEDED: .*1\.22\.0.*unknown/m);
   });
 
   it("moves a squash-merged branch to main and keeps its old commits", () => {

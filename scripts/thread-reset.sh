@@ -46,6 +46,23 @@ done <<< "$pulls"
 unlanded="$(git log --oneline "${tips[@]}" --not "${landed[@]}")" || stop "could not compare $branch with main; see git's message above"
 [ -z "$unlanded" ] || stop "these commits of $branch are not in main or in a merged pull request:"$'\n'"$unlanded"
 
+echo "reset: updating pstack"
+claude plugin marketplace update open-pstack || stop "could not refresh the open-pstack marketplace; see claude's message above"
+claude plugin update pstack@open-pstack || stop "could not update pstack; see claude's message above"
+plugins="$HOME/.claude/plugins"
+installed="$(jq -er '.plugins["pstack@open-pstack"][0].version' "$plugins/installed_plugins.json")" || stop "could not read the installed pstack version from $plugins/installed_plugins.json"
+loaded=""
+pid=$$
+while [ -z "$loaded" ] && [ "${pid:-0}" -gt 1 ]; do
+  read -ra stat <<< "$(sed 's/^.*) //' "/proc/$pid/stat")"
+  loaded="$(grep -ls "\"procStart\":\"${stat[19]}\"" "$plugins"/cache/open-pstack/pstack/*/.in_use/"$pid" | sed -E 's#^.*/([^/]+)/\.in_use/[0-9]+$#\1#')"
+  pid="${stat[1]}"
+done
+if [ "$loaded" != "$installed" ]; then
+  echo "RESTART NEEDED: pstack $installed is installed, but this session loaded ${loaded:-unknown}"
+  exit 3
+fi
+
 echo "reset: moving $branch to main"
 kept_prefix="kept/${branch//\//-}-"
 for old in "${tips[@]}"; do
@@ -119,6 +136,7 @@ git for-each-ref --format='Old commits kept on: %(refname:short)' "refs/heads/$k
 if [ -n "$remote_tip" ] && ! git merge-base --is-ancestor "$remote_tip" "$main"; then
   echo "First push: needs git push --force-with-lease, because origin still has the old commits"
 fi
+echo "pstack: $installed"
 echo "Database: $(wc -l <<< "$expected") migrations applied, edge functions answer"
 [ ! -f "$previous_env" ] || echo "Previous functions settings: $previous_env"
 [ ! -f "$previous_local" ] || echo "Previous .env.local: $previous_local"
