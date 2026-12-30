@@ -1,16 +1,17 @@
 ---
 name: doc-sync
-description: The ai4good documentation-change ritual and git→Linear forward sync. Use /doc-sync after any commit touching pure sections, AT suites, or decomp manifests; /doc-sync check for drift detection only; /doc-sync fold to be walked through a full change bundle (decision → edit → assembly → AT → manifest → commit → artifact → sync).
+description: The ai4good documentation-change ritual and git→board forward sync. Use /doc-sync after any commit touching pure sections, AT suites, or decomp manifests; /doc-sync check for drift detection only; /doc-sync fold to be walked through a full change bundle (decision → edit → assembly → AT → manifest → commit → artifact → sync).
 ---
 
-# doc-sync — the change ritual + git→Linear sync (WoW §8a)
+# doc-sync — the change ritual + git→board sync (WoW §8a)
 
-**The one rule this skill enforces: changes flow git → Linear, never backward.** Linear
-holds pointers and a sync-stamp per PM item; the repo is the only place meaning changes.
+**The one rule this skill enforces: changes flow git → board, never backward.** The board,
+this repository's GitHub issues through `bun loop/work/board.ts`, holds
+pointers and a sync-stamp per PM item; the repo is the only place meaning changes.
 
 ## Invocation modes
 
-- `/doc-sync` — forward-sync now: push the repo's current state to the affected Linear
+- `/doc-sync` — forward-sync now: push the repo's current state to the affected
   PM items (use after a change bundle has been committed).
 - `/doc-sync check` — drift detection only: report which PM items are behind, touch
   nothing.
@@ -64,28 +65,28 @@ holds pointers and a sync-stamp per PM item; the repo is the only place meaning 
 ## The forward sync (core procedure)
 
 Inputs: the decomp manifests (`loop/decomp/req-0NN.md`, which record each PM item's
-Linear ID) and git history.
+number) and git history.
 
-1. **Compute the delta**: for each manifest, read its recorded PM item over the Linear
-   MCP and extract the `sync-stamp:` line from the item description. `git diff
+1. **Compute the delta**: for each manifest, read its recorded PM item with `show`
+   and extract the `sync-stamp:` line from the item description. `git diff
    <stamp-commit>..HEAD -- <manifest> <isolate> <at-file>` decides whether the item is
    affected. (Before manifests exist, fall back to: items named by the change commit.)
-2. For each affected PM item, over the Linear MCP:
-   - `save_issue`: rewrite the cover-sheet description — pointers (isolate, AT file,
+2. For each affected PM item:
+   - `edit --body-file`: rewrite the cover-sheet description — pointers (isolate, AT file,
      manifest, architecture anchor), done contract with current P0 count, dependencies —
-     and bump `sync-stamp: <commit> · <dNN> · <date>`. Update blocking relations if the
-     dependency graph moved.
-   - `save_comment`: ONE change comment — `[SYNC dNN <commit>] <one-sentence what
+     and bump `sync-stamp: <commit> · <dNN> · <date>`. Update blocking relations
+     with `block` and `unblock` if the dependency graph moved.
+   - `comment`: ONE change comment — `[SYNC dNN <commit>] <one-sentence what
      changed>`.
 3. **Per requirement state**:
    - **Unpulled**: cover sheet + stamp only. (No dev tree exists — nothing else to do.)
    - **Pulled (In Progress)**: additionally post a **RE-PIN** comment on the PM item
-     (`[RE-PIN] manifest revision → <commit>`) — `/pm-done` verifies against the newest pin —
+     (`[RE-PIN] manifest revision → <commit>`) — the requirement evidence gate verifies against the newest pin —
      and reconcile the live dev tree against the new manifest: create missing dev items,
      cancel removed ones (with a comment), never duplicate.
    - **Done**: NEVER edit. Flag to the founder: reopen (→ Todo via the audited path, fresh
      pull) or spawn a follow-up PM item. Record the choice as a comment on the item.
-4. **Failure handling**: Linear MCP unreachable → touch nothing, list the pending item
+4. **Failure handling**: GitHub unreachable → touch nothing, list the pending item
    syncs in the session banner, retry on the next `/doc-sync`. Partial sync (some items
    written, then failure) is safe: stamps make the remainder detectable — just rerun.
 
@@ -93,14 +94,14 @@ Linear ID) and git history.
 
 For every manifest-recorded PM item: read its stamp; compare against HEAD for its files.
 Report three lists, touch nothing: **behind** (stamp older than last relevant commit),
-**unknown** (item missing its stamp or missing in Linear), **orphan** (Linear item no
-manifest claims). Anything non-empty goes in the session banner until resolved.
+**unknown** (item missing its stamp or missing on the board), **orphan** (item labelled
+`requirement` that no manifest claims). Anything non-empty goes in the session banner until resolved.
 
 ## Boundaries
 
 - This skill NEVER changes requirement meaning, closes items, or moves work-item status —
-  it mirrors the repo and annotates. The work verbs are `/pm-next`, `/pm-done`, `/dev-start`,
-  `/dev-end`, plus `/bind`, `/blocked`, `/override`.
+  it mirrors the repo and annotates. The work verbs are `/controller`,
+  `/controller done`, and `/blocked`.
 - Backward direction is a proposal only: findings during work get a label + comment on
   the item and enter this skill at step 1 as a classified change.
 - Buildout-scoped. (The product's one-shot scope-doc → PM-tree seeding at kickoff may

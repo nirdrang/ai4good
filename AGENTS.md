@@ -169,7 +169,10 @@ their own. Rules:
   (founder instruction 2026-08-01: *"always have in wrapped in () a very short
   text title for an item so no more AIPM-12 or AIDEV-14 without a quick text recall for me"*).**
   Write `AI4DEV-19 (H3 sentinels)`, never `AI4DEV-19` alone.
-  - **Very short means a RECALL HINT, not the real title:** two to five words. Linear titles
+  - The board is this repository's GitHub issues (founder 2026-12-30: "Move all to GitHub"). An
+    item is written `item 57 (very short title)`. The `AI4DEV-` and `AI4PM-` ids below are old
+    Linear numbers, and an old number in a record stays as it was written.
+  - **Very short means a RECALL HINT, not the real title:** two to five words. Board titles
     are often a whole sentence; shorten them, never paste them. `AI4DEV-35 (short titles in
     parens)`, not `AI4DEV-35 (Every item id printed to the founder carries a very short title
     in parentheses)`.
@@ -186,12 +189,14 @@ their own. Rules:
   - Applies everywhere an id reaches the founder: replies, status reports, board listings,
     suggestions of what to work on next, prose in commit and PR bodies, and the WORKING-ON
     disclaimer — where the stamp hook formats `id (label)` from a cached short label, because
-    the hook runs before every prompt and must never call Linear.
+    the hook runs before every prompt and must never call the board.
   - If the label is genuinely unknown, look it up; a bare id is acceptable only when the lookup
     itself failed, and then say so.
 - **NEVER NAME ANOTHER ITEM'S ID IN A PULL REQUEST TITLE OR BODY (MUST-FOLLOW).** The id itself
-  is the trigger, not the verb beside it. Linear links a pull request to every id in its text,
-  and **the link alone moves that item** — a finished item was dragged back to In Progress
+  is the trigger, not the verb beside it. GitHub links a pull request to every `#57` in its text,
+  and a closing word beside one closes that item on merge. It does the same for a closing word in a
+  commit message, because a squash merge carries the messages to main. On Linear **the link alone
+  moved the item** — a finished item was dragged back to In Progress
   twenty-four minutes after its own merge had correctly closed it, by a body that said
   *"ref AI4DEV-43"*. A closing verb (**close / fix / resolve / complete / implement** and their
   inflections) additionally *closes* the item — louder, but the same defect. A careful
@@ -200,15 +205,16 @@ their own. Rules:
   thorough the explanation, the more items it cites, and the item most likely to be cited is the
   one someone is actively working.
   - **There is NO safe reference word.** `ref`, `references`, `part of`, `related to`,
-    `contributes to` and `towards` all link the item and all move it.
+    `contributes to` and `towards` all link the item.
   - Name other items **in words**: *"the item that landed the relay"*, *"the requirement above
-    this one"*. TWO exceptions only: the branch's own item — that link is what closes it — and,
+    this one"*. TWO exceptions only: the branch's own item, which its line `Closes #nn` closes, and,
     since the batching mode (founder 2026-08-11), **a batch partner's closes-line**: one line of
-    the exact shape `Closes AI4DEV-nn`, alone on its line, at most one per pull request,
-    declared in the merge ruling. That line closes the partner on merge deliberately; it is the
-    integration used on purpose, once, and the guard verifies its shape.
+    the exact shape `Closes #nn`, alone on its line, at most one per pull request,
+    declared in the merge ruling. That line closes the partner on merge deliberately, once, and the
+    guard verifies its shape.
   - CI enforces this on every pull request: **any** id the branch does not own fails the build,
-    except the one sanctioned closes-line above.
+    except the one sanctioned closes-line above. A thread branch that carries no item number has
+    that one line for its own item. An old Linear id fails too.
     The rule is written here because the guard should never be the first place you learn it.
 - A status update should read like an explanation to a smart teammate who has NOT been
   following the internal naming — because that is exactly the situation.

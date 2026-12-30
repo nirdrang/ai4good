@@ -224,6 +224,9 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
+          # GitHub closes an issue on merge when a closing word stands beside its number, in the body
+          # or in a commit message that a squash merge copies to main. The history below is Linear's.
+          #
           # THE ID ITSELF IS THE TRIGGER. Linear links a pull request to every item id in its
           # title or body, and the link alone is enough to drag an item's status — a finished
           # item was pulled back to In Progress twenty-four minutes after its own merge had
@@ -257,10 +260,19 @@ jobs:
           # reaches across the branch's own id, so "Closes AI4DEV-46, towards AI4DEV-22" reported
           # AI4DEV-22 as a closure. Both outcomes fail identically, so the wrong-but-confident
           # label bought nothing and was deleted rather than patched.
-          ID='AI4(DEV|PM)-[0-9]+'
+          OLD='AI4(DEV|PM)-[0-9]+'
+          NEW='(#|\bGH-|\b(item|issue)s?[ -]#?|/issues/)[0-9]{3,5}\b'
+          CLOSES='^[[:space:]]*Closes[[:space:]]+#[0-9]+[[:space:]]*$'
+          VERB='\b(close[sd]?|fix(es|ed)?|resolve[sd]?):?[[:space:]]+([[:alnum:]_./:-]*(#|/issues/)|GH-)[0-9]+'
+          numbers() { grep -oE '[0-9]+$' | sed 's/^/ITEM-/' | sort -u; }
 
-          mentioned=$(printf '%s' "$pr" | grep -oiE "$ID" | tr '[:lower:]' '[:upper:]' | sort -u || true)
-          owned=$(printf '%s' "$HEAD_REF" | grep -oiE "$ID" | tr '[:lower:]' '[:upper:]' | sort -u || true)
+          if ! commits=$(gh api --paginate "repos/${REPOSITORY}/pulls/${PR_NUMBER}/commits" --jq '.[].commit.message'); then
+            echo "::error::the pull request's commit messages could not be read from the GitHub API"
+            exit 1
+          fi
+
+          mentioned=$({ printf '%s' "$pr" | grep -oiE "$OLD" | tr '[:lower:]' '[:upper:]'; printf '%s' "$pr" | grep -oiE "$NEW|$VERB" | numbers; printf '%s' "$commits" | grep -oiE "$VERB" | numbers; } | sort -u || true)
+          owned=$({ printf '%s' "$HEAD_REF" | grep -oiE "$OLD" | tr '[:lower:]' '[:upper:]'; printf '%s' "$HEAD_REF" | grep -oE '^item-[0-9]+' | numbers; } | sort -u || true)
 
           if [ -z "$mentioned" ]; then
             echo "reference guard OK — the title and body name no item at all"
@@ -276,13 +288,15 @@ jobs:
           # Batching mode lands at most one extra item in the same pull request. Its closure is
           # deliberate and uses the integration on purpose: a line of EXACTLY this shape, alone
           # on its line, nothing else on it:
-          #     Closes AI4DEV-nn
-          # At most ONE such line may exist, it must be declared in the merge ruling, and the id
+          #     Closes #nn
+          # At most ONE such line may name an item the branch does not own (on a thread branch, its
+          # own item), it must be declared in the merge ruling, and the id
           # it names is the only foreign id this guard permits. Everything else about the rule
           # stands: any other foreign id, in any wording, still fails — including a second
           # closes-line, because the founder's cap is one partner, ever.
-          batch=$(printf '%s' "$pr" | grep -oiE "^[[:space:]]*Closes[[:space:]]+${ID}[[:space:]]*$" | grep -oiE "$ID" | tr '[:lower:]' '[:upper:]' | sort -u || true)
-          batch_lines=$(printf '%s' "$pr" | grep -ciE "^[[:space:]]*Closes[[:space:]]+${ID}[[:space:]]*$" || true)
+          foreign=$(printf '%s' "$pr" | tr -d '\r' | grep -oiE "$CLOSES" | grep -oE '[0-9]+' | sed 's/^/ITEM-/' | grep -vxF "${owned:-none}" || true)
+          batch=$(printf '%s\n' "$foreign" | grep . | sort -u || true)
+          batch_lines=$(printf '%s\n' "$foreign" | grep -c . || true)
           if [ "${batch_lines:-0}" -gt 1 ]; then
             echo "::error::more than one batch closes-line — the batching rule is AT MOST ONE partner per pull request"
             exit 1
@@ -294,10 +308,10 @@ jobs:
           fi
 
           if [ -n "$stray" ]; then
-            echo "::error::this pull request names an item its branch does not own — the link alone moves that item"
-            printf '%s\n' "$stray" | sed 's/^/  would move: /'
-            echo "The branch names $(printf '%s' "${owned:-no item}" | tr '\n' ' '), so any other id here moves an item by prose, not by the work."
-            echo "Fix the wording: name other items IN WORDS, never by id — 'the item that landed the relay'. The one exception is a batch partner's own closes-line, declared in the merge ruling."
+            echo "::error::this pull request names an item its branch does not own — the number alone links that item, and a closing word closes it"
+            printf '%s\n' "$stray" | sed 's/^/  names: /'
+            echo "The branch names $(printf '%s' "${owned:-no item}" | tr '\n' ' '), so any other id here points at an item by prose, not by the work."
+            echo "Fix the wording: name other items IN WORDS, never by id — 'the item that landed the relay', and a pull request as 'pull request 162', without the hash. The one exception is a batch partner's own closes-line, declared in the merge ruling."
             exit 1
           fi
 

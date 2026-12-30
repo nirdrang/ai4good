@@ -119,6 +119,7 @@ try {
             $id = 'AI4' + $m.Groups[1].Value.ToUpperInvariant() + '-' + [string][int]$m.Groups[2].Value
             if ($ids -notcontains $id) { $ids += $id }
         }
+        if ($branch -cmatch '^item-([0-9]{1,7})(?![0-9])') { $ids = @('item-' + $Matches[1]) }
         $item = if ($ids.Count -eq 1) { $ids[0] } else { '' }
 
         $held = $null
