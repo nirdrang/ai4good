@@ -1,6 +1,8 @@
 # UI Design: plan
 
-Status: the founder answered D1 to D9 on 2026-12-19 (09:36 Israel time); D3 waits for a plain explanation. Nothing here is filed on the board yet.
+Status: the founder answered D1 to D9 on 2026-12-19 (09:36 Israel time) and marked D3 "Not clear", so D3 is confirmed before unit 3. Nothing here is filed on the board yet.
+
+In the examples, Priya is the volunteer and Maya is the NGO's person. The real screens show the real names.
 Written 2026-12-19 from the founder's direction in the project chat that day.
 
 ## Goal
@@ -40,14 +42,14 @@ The founder's standing rule (2026-12-19): a request for the founder's decision a
 From the founder's review of the walkthrough videos:
 
 - **Point at an element** ("I want to see option for dev to ask a change or question the AI on specific ui element"). Above each preview, Point at lets a person tap one part of the screen. The part is outlined, a chip "Pointing at: Week filter" sits above the composer, and the message carries the element, the screen and the revision. The volunteer's AI can answer or change that element. The NGO uses the same tool, and the NGO's AI still only turns it into a request. This settles the contract's open "general element selection" follow-up for the pilot: elements are picked from handles the screen code carries, not from free regions.
-- **More usable NGO discussion** ("want mor ui usability for the ngo discussion"). The AI offers reply chips (Walk me through it, Something is missing, Looks good so far), walks the NGO through a screen by outlining each part in turn, asks follow-ups with chip answers, and shows the request it wrote for the NGO to Send or Edit. The Questions tab lists the NGO's requests with their state (waiting, accepted in revision N, declined with the reason) and the volunteer's questions to answer. A revision switch compares the last revision the NGO saw with the new one.
+- **More usable NGO discussion** ("want mor ui usability for the ngo discussion"). The AI offers reply chips (Walk me through it, Something is missing, Explore on my own), walks the NGO through a screen by outlining each part in turn, asks follow-ups with chip answers, and shows the request it wrote for the NGO to Send or Edit. The Questions tab lists the NGO's requests with their state (waiting, accepted in revision N, declined with the reason) and the volunteer's questions to answer. A revision switch compares the last revision the NGO saw with the new one.
 - **A persona run per screen** ("I want to have for each screen a persona run that will try to come up with usability enhancements for the ui design"). Reading: this is part of the product. After each new revision, AI personas built from the PRD's users and roles (for example an older volunteer on a phone, a shift lead, a first-time volunteer) tap through the mock flow and post usability suggestions to the volunteer, each drawn as a draft beside the current screen (D4), with how many personas hit the problem. The volunteer accepts or declines; a decline keeps its reason. A suggestion that would change a PRD criterion, money, consent or privacy goes to the NGO as a question first, following the founder's 2026-12-18 rule for usability hints. Runs cost money per revision; the spike measures it.
 
 ## Persona review of the mocks, 2026-12-19
 
 Four persona runs reviewed the decision screens and both flow videos. Codex and Gemini each played the NGO coordinator and the volunteer. Each run said it could do the job only with help. Their reports are in the project files, under `ui-design-decisions/persona-review/`. The screens adopt these changes:
 
-1. **"Looks right" says what it does.** The text beside it reads "Priya can now approve this screen for building". After the tap the NGO sees "You said this looks right", and can take it back until sign-off.
+1. **"Looks right" says what it does** (item 29 has the final words). After the tap the NGO sees "You said this looks right", and can take it back until sign-off.
 2. **The NGO side uses plain words.** It never shows PRD, revision, wireframe, sign off, criterion ids, commits or file paths. A compare view reads "Before" and "Latest".
 3. **Pointing has a visible mode.** "Tap the part you mean" and Cancel show while a person picks. The tag sits beside the element, not over it.
 4. **A sent request locks.** Its Send and Edit buttons turn into "Sent to Priya, waiting for her reply".
@@ -72,7 +74,7 @@ A second round on the re-recorded videos found 1 blocker where the first found 7
 20. **One status bar is pinned above the chat** and updates in place. The NGO's counter reads "checked 1 of 4" as soon as the NGO taps.
 21. **The sign-off button names the screen and version,** for example "Sign off Shift details v2 and start build".
 22. **A persona suggestion that needs the NGO opens as an editable question,** and it can be declined.
-23. **Messages say "ai4good's build agent", not "the coordinator".** An NGO's own staff often have the title coordinator.
+23. **The volunteer's messages say "ai4good's build agent", not "the coordinator".** An NGO's own staff often have the title coordinator.
 24. **The answer to a volunteer question goes in one "Reply to Priya" box.** The chips fill that box, "Back to questions" sits at the top, and the unread count clears on send.
 
 A third round, with items 14 to 24 built into the videos, found no blockers. It added these changes:
@@ -84,7 +86,7 @@ A third round, with items 14 to 24 built into the videos, found no blockers. It 
 29. **"Looks right" says what follows.** Beside it: "This tells Priya she can approve and start building this screen. You can take it back until she approves." Before the NGO sends a request, its picture is labelled "Example of the change you are asking for · not sent yet".
 30. **The selected tile in the status bar always matches the screen in view.** An incoming request adds a badge to its tile and never switches the selection.
 31. **A signed-off preview stays usable for practice and pointing.** A change needs an explicit "Start v3 draft" action, which says that it resets the NGO's OK.
-32. **The journey check blocks only on gaps that touch the screen being signed off.** Other gaps show as notes and stay linked from the signed-off screen.
+32. **The journey check warns only about gaps that touch the screen being signed off.** It never blocks (D1). Other gaps show as notes and stay linked from the signed-off screen.
 33. **A sent reply shows as a message with "Send a correction".**
 34. **The NGO side stays plain.** The NGO's own bubbles read "You", and an approved screen reads "Priya's team is building it". Places read "1 place left", and a whole shift row can be tapped.
 
@@ -92,10 +94,10 @@ Not adopted yet, for the founder: voice notes for the NGO, batching several pers
 
 ## Progress rules shared with the project page
 
-The project page shows a progress bar for each step, and the UI Design bar counts this review. A persona vote settled the rules on 2026-12-28; the founder did not pick them. The counting rules belong to REQ-010 (change order 023, on its own branch, not on main yet). The REQ-036 rewrite in unit 3 must carry these:
+The project page shows a progress bar for each step, and the UI Design bar counts this review. A persona vote settled the rules on 2026-12-28; the founder did not pick them. The counting rules are in REQ-010 (change order 023). The REQ-036 rewrite in unit 3 must carry these:
 
 - **Three equal steps per screen:** drafted, the NGO says "Looks right", the volunteer signs off.
-- **A change request returns the screen to step 1.** It clears a "Looks right" already given, and the percent drops. The line that explains the drop names the screen and the new version, not the person who asked.
+- **A change request returns the screen to step 1.** It clears a "Looks right" already given, and the percent drops. The line that explains the drop names the screen and says that a new version is being made. It does not blame the person who asked.
 - **An open volunteer question blocks "Looks right",** not only sign-off. There is no per-question choice.
 - **The NGO can answer "Not sure".** That hands the question back to the volunteer, who settles it, so an NGO without the answer is never stuck.
 
@@ -110,7 +112,7 @@ The project page shows a progress bar for each step, and the UI Design bar count
 - **Volunteer question.** The volunteer can ask the NGO a question about a screen, either from an AI suggestion or directly with "Ask Maya about this screen", optionally pointing at one element (founder, 2026-12-19: "there should be an option for dev to send ngo question on a screen"). It reuses the PRD question and side chat flow. While it is open, the NGO cannot mark the screen "Looks right". "Not sure" is a valid answer and hands the question back to the volunteer to settle.
 - **Sign-off.** The volunteer, the revision, the time, and the requests that were open or settled at that moment.
 
-Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. These are review states, not project lifecycle states. This is five states where REQ-036 has four (its design acceptance criterion "all four review states"): In progress becomes In review, and Changes requested is new. The doc-sync in unit 3 changes that criterion.
+Review status of a screen: Not started, In review, Changes requested (an NGO request is open), Waiting for NGO (a volunteer question is open), Signed off. In review shows as "Waiting for Maya's OK", or as "Ready to sign off" once the NGO marks the current revision "Looks right". When a request and a question are both open, the status is Changes requested, and the sign-off button lists both. These are review states, not project lifecycle states. This is five states where REQ-036 has four (its design acceptance criterion "all four review states"): In progress becomes In review, and Changes requested is new. The doc-sync in unit 3 changes that criterion.
 
 ## Decisions for the founder
 
@@ -141,7 +143,7 @@ Recommendation (not taken, see the answer): no explicit OK. Sign-off is off whil
 **Answer: b, the NGO must OK it.** Sign-off stays off until the NGO marks the current revision "Looks right". A new revision clears the mark. Open NGO requests and unresolved volunteer questions still block as well. Risk: an NGO that is away holds the screen; the volunteer can remind the NGO, and other screens are not blocked.
 
 **D6. How sign-off hands work to the proactive coordinator.**
-Recommendation: sign-off records the sign-off and two outbox events in one database transaction. One event creates or updates the screen's one UI development item on the project's board (REQ-036 already says this). The other is a "screen signed off" wake event for the coordinator's inbox. The board write runs from the outbox and retries until Linear accepts it, so a Linear failure never leaves a sign-off without its item or its wake. Two prerequisites do not exist yet: no Supabase code writes to Linear (the REQ-026 task-management writer), and no inbox table exists (its owner is the coordinator tree). The coordinator proposal (AI4PM-49 (proactive dev coordinator), docs in `../proactive-dev-coordinator/`) plans the inbox and wake loop as its first step. In push mode it starts the build item when nothing blocks it. UI Design does not wait for the coordinator: until the coordinator exists, the event has no reader and the item sits on the board.
+Recommendation: sign-off records the sign-off and two outbox events in one database transaction. One event creates or updates the screen's one UI development item on the project's board (REQ-036 already says this). The other is a "screen signed off" wake event for the coordinator's inbox. The board write runs from the outbox and retries until Linear accepts it, so a Linear failure never leaves a sign-off without its item or its wake. One prerequisite does not exist yet: no Supabase code writes to Linear (the REQ-026 task-management writer). The coordinator's wake loop is on main: `coordinator-linear-hook` receives a project's Linear changes and wakes the coordinator. In push mode (change order 022) it starts the build item when nothing blocks it.
 
 **Answer: a, with the comment "A signed off screen should change the linear item which cordinator rely on".** So the Linear item is what the coordinator reads. Sign-off changes the screen's Linear item (its Design dependency is met and it carries the accepted revision), and the coordinator wakes on that change, not on a separate event of ours. The outbox stays only to make the Linear write retry until it lands.
 
@@ -183,7 +185,7 @@ The planning package itself stays as REQ-036 describes it. Only its owning item 
 
 ## Proposed board changes
 
-Nothing is filed until the founder agrees.
+The boards are moving from Linear to GitHub Issues. The items below are filed there once the new board works. The project boards that the product creates for each NGO stay on Linear.
 
 - Update AI4DEV-250 (UI Design screen design): add the decisions and this plan's link to its description.
 - Update AI4DEV-161 (UI Design backend parent): remove the "earlier scope" it keeps from 2026-09-21, which describes turn ownership.
@@ -196,6 +198,5 @@ Nothing is filed until the founder agrees.
 
 - **The handoff target is still open.** If the NGO's app goes to Lovable, which cannot import a repository, screen code in the repository may be rebuilt. D9 depends on this.
 - **Preview hosting is unproven.** The spike settles it. If a static preview does not work, each project needs a running preview, which costs money per project.
-- **Who pays for screen turns.** REQ-036 charges PRD authoring to the project's USD. The founder said on 2026-11-27 that the platform pays for AI in the pilot; that is in project notes, not yet in the decision log. Screen turns are agent sessions and cost more than chat turns. The spike measures this, and the founder decides who pays.
-- **The coordinator rule conflict.** REQ-026 says the coordinator never pushes. The coordinator proposal changes that through doc-sync. D6 needs that change before the coordinator acts on the wake event.
+- **Who pays for screen turns.** REQ-036 charges PRD authoring to the project's USD. In the pilot that money is a credit the platform grants to the NGO (d117). Screen turns are agent sessions and cost more than chat turns. The spike measures how much of a project's credit they use.
 - **Two chats per screen can drift.** The NGO sees revision N while the volunteer makes revision N+1. Requests stay anchored to the revision the NGO saw, and the NGO chat shows when a newer revision exists.
