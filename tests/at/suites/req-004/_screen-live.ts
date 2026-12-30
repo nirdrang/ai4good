@@ -47,6 +47,8 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
     }
   }
   if (storedOpening) {
+    const { definition } = doc.topics.priority!;
+    definition.options = [...definition.options, { ...definition.options[0]!, id: 'easier-shift-swaps', label: 'Easier shift swaps', answer: 'Easier shift swaps' }];
     for (const id of ['priority', 'booking']) {
       doc.questions[id] = storedQuestion(id, 1);
       doc.questionOrder.push(id);

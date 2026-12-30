@@ -1244,6 +1244,13 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
       }
     });
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone' }, async (screen) => {
+      const { choices } = await firstCard(screen);
+      const typed = 'We mostly need Sunday evenings covered';
+      await screen.composer.fill(typed);
+      await screen.card.tap('option-1');
+      expect(await screen.composer.value(), 'after a live first reply a suggestion keeps the typed words').toBe(`${choices[0]}. ${typed}`);
+    });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', storedOpening: true }, async (screen) => {
       const { text, choices } = await firstCard(screen);
       const typed = 'We mostly need Sunday evenings covered';
