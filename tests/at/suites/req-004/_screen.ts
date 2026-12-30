@@ -656,6 +656,10 @@ export class DiscoveryPage {
     return this.page.reload();
   }
 
+  reloadSettled(): Promise<void> {
+    return this.page.reload('networkidle');
+  }
+
   browserBack(): Promise<void> {
     return this.page.back();
   }

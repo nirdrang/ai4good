@@ -208,8 +208,8 @@ const ops = {
   async modelCalls({ page }) {
     return entry(page).calls.slice();
   },
-  async reload({ page }) {
-    await entry(page).page.reload({ waitUntil: 'load' });
+  async reload({ page, until }) {
+    await entry(page).page.reload({ waitUntil: until });
     return null;
   },
   async back({ page }) {

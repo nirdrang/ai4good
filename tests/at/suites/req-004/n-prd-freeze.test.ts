@@ -237,7 +237,7 @@ atTest(
         await screen.review.save(TEXT.review.need);
         await eventually('the edit reopens the brief', () => backend.read(), (state) => state.confirmation === null);
         await screen.review.back();
-        await screen.reload();
+        await screen.reloadSettled();
         await eventually('the chat takes messages again', () => screen.composer.formCount(), (count) => count === 1, 20_000);
         await screen.composer.fill('One more thing.');
         await match.openPlan();
