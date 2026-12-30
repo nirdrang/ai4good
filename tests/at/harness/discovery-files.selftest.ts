@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { evolveBrief, snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { testOpening } from './discovery-topic-plan.ts';
-import { fileDigestContext, fileLimitReached, fileReport, parseFileDigest, screenFile, type FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { fileCorrection, fileDigestContext, fileLimitReached, parseFileDigest, screenFile, type FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
 import { decideDiscoveryFile } from '../../../supabase/functions/_shared/discovery-file-write.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
@@ -63,20 +63,29 @@ it('projects progress, completion and failure to the screen contract', () => {
   expect(screenFile({ ...row, status: 'failed', failure_reason: 'Unreadable' }).status).toEqual({ kind: 'failed', reason: 'Unreadable' });
 });
 
-it('passes only completed live digests to later turns and composes the report', () => {
+it('passes only completed live digests to later turns', () => {
   const row = { id: 'file', name: 'rota.pdf', status: 'read', removed_at: null,
     digest: { facts: [{ sectionId: 'usersToday', text: '45 volunteers' }], questions: ['Which days?'] } } as FileRow;
   const context = fileDigestContext([row, { ...row, id: 'removed', removed_at: '2026-10-03' }, { ...row, id: 'reading', status: 'reading' }]);
   expect(context).toHaveLength(1);
   expect(context[0]!.content).toContain('45 volunteers');
   expect(context[0]!.content).toContain('Which days?');
-  expect(fileReport(row)).toBe('I finished reading rota.pdf: 45 volunteers.');
-  const two = { ...row, digest: { facts: [{ sectionId: 'usersToday', text: 'Three kitchens.' }, { sectionId: 'measure', text: 'Two hours' }], questions: [] } } as FileRow;
-  expect(fileReport(two)).toBe('I finished reading rota.pdf: Three kitchens (1 more fact in Your files).');
+});
+
+it('says which facts a correction changed, removed and kept, and nothing when no fact changed', () => {
+  const file = { fileId: 'file', fileName: 'rota.pdf' };
+  const fact = (text: string, sectionId = 'usersToday') => ({ sectionId, text });
+  const before = [fact('45 volunteers'), fact('Three kitchens')];
+  expect(fileCorrection(file, before, [fact('50 volunteers'), fact('Three kitchens')]))
+    .toEqual({ ...file, changed: ['50 volunteers'], removed: ['45 volunteers'], kept: 1 });
+  expect(fileCorrection(file, before, [fact('Three kitchens')])).toEqual({ ...file, changed: [], removed: ['45 volunteers'], kept: 1 });
+  expect(fileCorrection(file, before, [fact('Three kitchens'), fact('45 volunteers')])).toBeNull();
+  expect(fileCorrection(file, before, [fact('Three kitchens', 'priority'), fact('45 volunteers')]))
+    .toEqual({ ...file, changed: ['Three kitchens'], removed: [], kept: 1 });
 });
 
 it('refuses unsupported, oversized and non-admin uploads before storage', () => {
-  const input = { caller: { id: 'ngo', emailVerified: true, githubHandle: null }, target: 'org', subject: null, ip: null,
+  const input = { caller: { id: 'ngo', emailVerified: true, githubHandle: null, githubUserId: null }, target: 'org', subject: null, ip: null,
     standing: { kind: 'account', accountType: 'ngo', lifecycle: 'active', orgExists: true, orgRole: 'admin', orgSeatAccountId: 'ngo', subject: null },
     body: { projectId: '00000000-0000-4000-8000-000000000001', action: 'add', file: {
       id: '00000000-0000-4000-8000-000000000002', name: 'rota.pdf', sizeBytes: 42, mediaType: 'application/pdf', contentHash: 'a'.repeat(64),

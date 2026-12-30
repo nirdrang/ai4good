@@ -56,7 +56,7 @@ import {
   type OrganizationDiscoveryArgs,
 } from '../../../../supabase/functions/_shared/discovery-switch.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
-import { stubGithubStatsFor } from '../../../../supabase/functions/_shared/github.ts';
+import { fixtureGithubStatsFor } from '../../harness/github-fixture.ts';
 import {
   discoveryMessageAllowed,
   emailVerifiedFromUser,
@@ -463,7 +463,7 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
 
     let volunteerProfile: VolunteerProfileRow | null = null;
     if (githubHandle !== null) {
-      const stats = stubGithubStatsFor(githubHandle);
+      const stats = fixtureGithubStatsFor(githubHandle);
       volunteerProfile = {
         accountId: caller.id,
         githubHandle,

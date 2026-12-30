@@ -5,6 +5,7 @@ import {
   briefViewFromRead,
   decideFinish,
   evolveBrief,
+  frozenFromRead,
   revisionNumber,
   type AcceptedGap,
   type BriefCommand,
@@ -163,6 +164,7 @@ export async function prepareDiscoveryBrief(
 ): Promise<WriteRouteDecision<DiscoveryBriefCommitArgs>> {
   const read = await reads.discoveryBriefOf(args.p_project_id);
   if (!read.ok) throw new Error(read.detail);
+  if (frozenFromRead(read.value) !== null) return ruleRefusal('discovery-frozen', BRIEF_REASONS.frozen);
   const version = isRecord(read.value) ? briefVersionFrom(read.value.revision, read.value.document) : null;
   if (version === null) return refuseWrite('invalid-request', 409, 'Discovery has no brief yet.');
   const stored = briefViewFromRead(read.value);

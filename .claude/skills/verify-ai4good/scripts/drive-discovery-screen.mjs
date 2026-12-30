@@ -80,9 +80,11 @@ try {
   }
 
   await page.goto(`${input.baseUrl}/discovery/${organizationId}/${projectId}`);
-  await page.getByLabel('Email', { exact: true }).fill(input.email);
-  await page.getByLabel('Password', { exact: true }).fill(input.password);
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('signin-email').fill(input.email);
+  await page.getByTestId('signin-password').fill(input.password);
+  await page.getByTestId('signin-submit').click();
+  await page.waitForURL(`${input.baseUrl}/discovery/${organizationId}/${projectId}`);
+  pass('the signed-out chat opened the real sign-in screen and sign-in returned to the chat');
   await replies.first().waitFor({ timeout: 180_000 });
   const first = await until('opening brief', async () => { const state = await read(); return state.brief ? state : null; });
   assert.equal(first.usage.dailyLeft, first.usage.dailyGrant);
@@ -119,8 +121,22 @@ try {
   await log.getByText('Kept open · no charge', { exact: true }).first().waitFor();
   pass(`kept "${topicOf(keptOpen, kept.topicId).title}" open: daily replies unchanged at ${keptOpen.usage.dailyLeft}, topic not sure, receipt shown`);
 
-  await page.getByRole('button', { name: 'Add a file', exact: true }).click();
+  const phone = viewport === 'phone';
+  const filesPage = page.getByRole('dialog', { name: 'Your files', exact: true });
+  if (phone) {
+    await page.getByRole('button', { name: 'Your files', exact: true }).click();
+    await filesPage.getByText('Use sample or redacted data, not real records. ai4good and your volunteer will see it.', { exact: true }).waitFor();
+  } else {
+    await page.getByRole('button', { name: 'Add a file', exact: true }).click();
+  }
   await page.locator('input[type=file]').setInputFiles({ name: 'sample-rota.pdf', mimeType: 'application/pdf', buffer: Buffer.from(input.rotaPdf, 'base64') });
+  const agree = page.getByRole('checkbox', { name: 'I understand and agree for our NGO.', exact: true });
+  await agree.or(page.getByRole('listitem', { name: 'sample-rota.pdf', exact: true })).first().waitFor();
+  if (await agree.count() > 0) {
+    await agree.click();
+    await page.getByRole('button', { name: 'Add this file', exact: true }).click();
+    pass('the brief holds sensitive data, so the file waited for the sample-data agreement');
+  }
   const withFile = await until('file read', async () => {
     const state = await read();
     const file = state.files.find((file) => file.name === 'sample-rota.pdf');
@@ -130,6 +146,34 @@ try {
   assert.deepEqual(withFile.usage, keptOpen.usage);
   assert.ok(withFile.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt);
   pass('file reached read with facts and unchanged usage');
+  if (phone) {
+    await filesPage.getByRole('listitem', { name: 'sample-rota.pdf', exact: true }).getByText(/^Ready · /).waitFor();
+    await page.screenshot({ path: join(input.outDir, `${viewport}-your-files.png`) });
+    await filesPage.getByRole('button', { name: 'Back to chat', exact: true }).click();
+    await filesPage.waitFor({ state: 'hidden' });
+    pass('the Your files page stayed open, showed the file as Ready, and went back to the chat');
+  }
+
+  const report = log.getByRole('article', { name: 'What the AI took from sample-rota.pdf', exact: true });
+  await report.getByText('I finished reading sample-rota.pdf. Here is what I took from it:', { exact: true }).waitFor();
+  await report.getByText('Anything to add or correct?', { exact: false }).waitFor();
+  await report.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(input.outDir, `${viewport}-file-message.png`) });
+  pass('the chat says what the AI took from the file and invites a correction');
+  await report.getByRole('button', { name: 'Add or correct what the AI took from sample-rota.pdf', exact: true }).click();
+  await page.getByText('About: sample-rota.pdf', { exact: true }).waitFor();
+  await page.getByRole('textbox', { name: 'Your message', exact: true }).fill('The number of volunteers is wrong. The right number is 52, not 45.');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const corrected = await until('corrected digest', async () => {
+    const state = await read();
+    const took = state.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt;
+    return /\b52\b/.test(JSON.stringify(took)) ? state : null;
+  });
+  assert.doesNotMatch(JSON.stringify(corrected.files.find((file) => file.name === 'sample-rota.pdf').tookFromIt), /\b45\b/);
+  assert.equal(corrected.usage.dailyLeft, withFile.usage.dailyLeft - 1);
+  await log.getByText('I corrected what I took from sample-rota.pdf:', { exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(input.outDir, `${viewport}-file-corrected.png`) });
+  pass('the correction changed the file facts, the reply lists it, and it used one free reply');
 
   await page.reload();
   await openReview();
@@ -191,7 +235,7 @@ try {
   }
   assert.equal(missingKey(state).length, 0, 'the key topics did not all reach agreed');
   assert.ok(undone, 'no suggestion was used, so Undo was not proved');
-  assert.equal(state.usage.dailyLeft, withFile.usage.dailyLeft - chatAnswers);
+  assert.equal(state.usage.dailyLeft, corrected.usage.dailyLeft - chatAnswers);
   pass('every key topic is agreed');
 
   await review.getByText(`Revision ${state.brief.revision}`, { exact: true }).first().waitFor();

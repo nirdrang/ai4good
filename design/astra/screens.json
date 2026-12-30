@@ -127,7 +127,7 @@
     },
     {
       "id": "funding",
-      "title": "Project fuel",
+      "title": "Project credit",
       "source": "funding.html",
       "status": "draft"
     },
@@ -151,6 +151,15 @@
       "status": "ready-for-founder-review",
       "reviewRevision": 13,
       "reviewDocument": "design/canvas/volunteer-home/review.md"
+    },
+    {
+      "id": "coordinator",
+      "title": "Coordinator",
+      "canvas": "https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4",
+      "canvasCopy": "design/canvas/coordinator/project/",
+      "audience": "ngo, volunteer",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/coordinator/review.md"
     }
   ]
 }

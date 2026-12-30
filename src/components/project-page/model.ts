@@ -38,7 +38,6 @@ export type ProjectIdentity = {
   readonly title: string;
   readonly ngo: {
     readonly name: string;
-    readonly shortName: string;
     readonly initials: string;
     readonly country: string;
     readonly vetted: boolean;
@@ -69,10 +68,32 @@ export type ReferenceFile = {
   readonly description: string;
 };
 
+export type StepCount = {
+  readonly done: number;
+  readonly total: number;
+  readonly lastMoveAt: string | null;
+};
+
+export type ScreenStep = "not-drafted" | "drafted" | "looks-right" | "signed-off";
+
+export type DesignScreen = {
+  readonly title: string;
+  readonly step: ScreenStep;
+  readonly remaking: boolean;
+  readonly lastEventAt: string | null;
+};
+
+export type StepProgress = {
+  readonly requirements: StepCount | null;
+  readonly screens: readonly DesignScreen[] | null;
+  readonly buildLastMoveAt: string | null;
+};
+
 export type ProjectPageView = {
   readonly project: ProjectIdentity;
   readonly stage: Stage;
   readonly requirements: readonly Requirement[] | null;
+  readonly progress: StepProgress;
   readonly files: readonly ReferenceFile[];
   readonly canOpenFiles: boolean;
   readonly workspaces: Workspaces | null;
@@ -122,22 +143,107 @@ function plural(count: number, one: string, many: string): string {
 
 export const STATUS_LABEL: Readonly<Record<Stage, string>> = {
   looking: "Looking for a volunteer",
-  prd: "Writing the requirements (PRD)",
+  prd: "Writing the requirements",
   design: "Designing the screens",
 };
 
 export type StepState = "done" | "now" | "not-yet";
 
+export type StepBar =
+  | { readonly kind: "done" }
+  | {
+      readonly kind: "counted";
+      readonly percent: number;
+      readonly goal: string;
+      readonly lastMove: string;
+      readonly notices: readonly string[];
+    }
+  | { readonly kind: "uncounted"; readonly goal: string };
+
 export type StageStep = {
-  readonly key: "posted" | "discovery" | "matched" | "prd" | "design" | "build";
+  readonly key: "posted" | "discovery" | "matched" | "prd" | "design" | "build" | "handoff";
   readonly label: string;
   readonly note: string;
   readonly state: StepState;
+  readonly bar: StepBar;
 };
+
+const GOAL_AFTER_CLOSE = "The goal is set when the requirements are closed.";
+
+const SCREEN_STEPS_DONE: Readonly<Record<ScreenStep, number>> = {
+  "not-drafted": 0,
+  drafted: 1,
+  "looks-right": 2,
+  "signed-off": 3,
+};
+const STEPS_PER_SCREEN = 3;
+
+const utcDay = (iso: string) => new Date(iso).toISOString().slice(0, 10);
+
+function lastMoveWords(iso: string | null, asOf: string): string {
+  if (iso === null) return "No move is recorded yet.";
+  return `Last move ${dayMonth(iso)}, ${ageWords(utcDay(iso), utcDay(asOf))}.`;
+}
+
+function countedBar(
+  count: StepCount,
+  goal: string,
+  asOf: string,
+  notices: readonly string[] = [],
+): StepBar {
+  return {
+    kind: "counted",
+    percent: Math.round((count.done / count.total) * 100),
+    goal,
+    lastMove: lastMoveWords(count.lastMoveAt, asOf),
+    notices,
+  };
+}
+
+function requirementsBar(count: StepCount | null, asOf: string): StepBar {
+  if (count === null || count.total === 0)
+    return { kind: "uncounted", goal: "The goal is set when the topics are listed." };
+  return countedBar(count, `${count.done} of ${count.total} topics agreed`, asOf);
+}
+
+function newestEvent(screens: readonly DesignScreen[]): string | null {
+  return screens.reduce<string | null>((newest, { lastEventAt }) => {
+    if (lastEventAt === null) return newest;
+    return newest === null || Date.parse(lastEventAt) > Date.parse(newest) ? lastEventAt : newest;
+  }, null);
+}
+
+function designBar(view: ProjectPageView, asOf: string): StepBar {
+  if (view.requirements === null) return { kind: "uncounted", goal: GOAL_AFTER_CLOSE };
+  const screens = view.progress.screens ?? [];
+  if (screens.length === 0)
+    return { kind: "uncounted", goal: "The goal is set when the screens are listed." };
+  const done = screens.reduce((sum, screen) => sum + SCREEN_STEPS_DONE[screen.step], 0);
+  const total = screens.length * STEPS_PER_SCREEN;
+  return countedBar(
+    { done, total, lastMoveAt: newestEvent(screens) },
+    `${done} of ${total} steps: ${plural(screens.length, "screen", "screens")}, each drafted, marked Looks right, then signed off`,
+    asOf,
+    screens
+      .filter((screen) => screen.remaking)
+      .map((screen) => `${screen.title} is back to Drafted. A new version is being made.`),
+  );
+}
+
+function buildBar(view: ProjectPageView, asOf: string): StepBar {
+  if (view.requirements === null) return { kind: "uncounted", goal: GOAL_AFTER_CLOSE };
+  const { done, total } = mustHaveCount(view.requirements);
+  if (total === 0) return { kind: "uncounted", goal: "The requirements list no must-haves." };
+  return countedBar(
+    { done, total, lastMoveAt: view.progress.buildLastMoveAt },
+    `${done} of ${total} must-haves built and checked`,
+    asOf,
+  );
+}
 
 const NOW_STEP: Readonly<Record<Stage, number>> = { looking: 2, prd: 3, design: 4 };
 
-export function stageSteps(view: ProjectPageView): StageStep[] {
+export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
   const { project } = view;
   const volunteer = project.volunteer;
   const builder = volunteer ? firstName(volunteer.name) : "The volunteer";
@@ -146,40 +252,58 @@ export function stageSteps(view: ProjectPageView): StageStep[] {
       key: "posted",
       label: "Request posted",
       note: `The public card went up on ${dayMonth(project.need.postedAt)}.`,
+      bar: { kind: "done" },
     },
     {
       key: "discovery",
       label: "Planning chat",
-      note: `The ${project.ngo.shortName} and the AI wrote the brief.`,
+      note: `${project.ngo.name} and the AI wrote the brief.`,
+      bar: { kind: "done" },
     },
     volunteer
       ? {
           key: "matched",
           label: "Volunteer matched",
           note: `${volunteer.name} accepted on ${dayMonth(volunteer.acceptedAt)}.`,
+          bar: { kind: "done" },
         }
       : {
           key: "matched",
           label: "Looking for a volunteer",
           note: "ai4good matches a volunteer by hand.",
+          bar: { kind: "uncounted", goal: "This bar fills when a volunteer accepts." },
         },
     {
       key: "prd",
-      label: "Requirements (PRD)",
-      note: `The volunteer and the ${project.ngo.shortName} agree what the tool must do.`,
+      label: "Requirements",
+      note: `The volunteer and ${project.ngo.name} agree what the tool must do.`,
+      bar: requirementsBar(view.progress.requirements, asOf),
     },
-    { key: "design", label: "UI Design", note: "Each screen is shown and signed off." },
+    {
+      key: "design",
+      label: "UI Design",
+      note: "Each screen is shown and signed off.",
+      bar: designBar(view, asOf),
+    },
     {
       key: "build",
       label: "Building",
       note: `${builder} can start building any screen once it is signed off.`,
+      bar: buildBar(view, asOf),
+    },
+    {
+      key: "handoff",
+      label: "Ready to hand off",
+      note: `${project.ngo.name} takes over the code and can change it without us.`,
+      bar: { kind: "uncounted", goal: "We will list the checks here later." },
     },
   ];
   const now = NOW_STEP[view.stage];
-  return steps.map((step, index) => ({
-    ...step,
-    state: index < now ? "done" : index === now ? "now" : "not-yet",
-  }));
+  return steps.map((step, index) =>
+    index < now
+      ? { ...step, state: "done", bar: { kind: "done" } }
+      : { ...step, state: index === now ? "now" : "not-yet" },
+  );
 }
 
 export type Tone = "you" | "now" | "done" | "wait";
@@ -213,11 +337,13 @@ export type Destination =
   | "your-work"
   | "public-list"
   | "sign-in"
+  | "org-profile"
+  | "volunteer-profile"
   | { readonly file: string };
 
 function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEntry {
   const ngo = ws.role === "ngo-admin";
-  const base = { key: "prd", title: "Requirements (PRD)" } as const;
+  const base = { key: "prd", title: "Requirements" } as const;
   const prd = ws.prd;
   switch (prd.state) {
     case "not-started":
@@ -232,7 +358,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
       const agreed = `${prd.topicsAgreed} of ${prd.topicsTotal} topics are agreed.`;
       const waits = prd.waiting;
       const line = ngo
-        ? `The PRD is the list of what the tool must do. ${agreed} ${
+        ? `The requirements are the list of what the tool must do. ${agreed} ${
             waits
               ? `${volunteer} asked you ${plural(waits.count, "question", "questions")} that wait for your answer, the first one ${ageWords(waits.oldestAskedAt, asOf)}.`
               : "No question waits for your answer now."
@@ -241,7 +367,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
             waits
               ? `${waits.count} of your questions ${waits.count === 1 ? "waits" : "wait"} for ${ws.adminName}, the first one ${ageWords(waits.oldestAskedAt, asOf)}.`
               : `No question waits for ${ws.adminName} now.`
-          } Only you can close the PRD, when you think it is complete.`;
+          } Only you can close the requirements, when you think they are complete.`;
       const forYou = ngo && waits !== null;
       return {
         ...base,
@@ -252,7 +378,7 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
           kind: "open",
           label: forYou
             ? `Answer ${volunteer}'s ${plural(waits.count, "question", "questions")}`
-            : "Open the PRD workspace",
+            : "Open the requirements workspace",
           testId: "prd-workspace-open",
           opens: "prd",
           primary: true,
@@ -264,10 +390,10 @@ function prdEntry(ws: Workspaces, volunteer: string, asOf: string): WorkspaceEnt
         ...base,
         stateWord: "Closed",
         tone: "done",
-        line: `${ngo ? volunteer : "You"} closed the PRD on ${dayMonth(prd.closedAt)}. It cannot change now.`,
+        line: `${ngo ? volunteer : "You"} closed the requirements on ${dayMonth(prd.closedAt)}. They cannot change now.`,
         action: {
           kind: "open",
-          label: "Read the PRD",
+          label: "Read the requirements",
           testId: "prd-read-open",
           opens: "prd-read",
           primary: false,
@@ -286,7 +412,7 @@ function designEntry(ws: Workspaces, volunteer: string | null): WorkspaceEntry {
         ...base,
         stateWord: "Locked",
         tone: "wait",
-        line: "Opens when your volunteer closes the PRD.",
+        line: "Opens when your volunteer closes the requirements.",
         action: { kind: "none" },
       };
     const closer = ngo ? `${volunteer} closes` : "you close";
@@ -295,12 +421,12 @@ function designEntry(ws: Workspaces, volunteer: string | null): WorkspaceEntry {
       stateWord: "Locked",
       tone: "wait",
       line: ngo
-        ? `Opens when ${closer} the PRD. We email you when it opens.`
-        : `Opens when ${closer} the PRD.`,
+        ? `Opens when ${closer} the requirements. We email you when it opens.`
+        : `Opens when ${closer} the requirements.`,
       action: {
         kind: "locked",
         label: "Open UI Design",
-        reason: `UI Design is not open yet. It opens when ${closer} the PRD.`,
+        reason: `UI Design is not open yet. It opens when ${closer} the requirements.`,
       },
     };
   }
@@ -343,10 +469,7 @@ export function workspaceEntries(view: ProjectPageView, asOf: string): Workspace
   return ws.prd.state === "closed" ? [design, prd] : [prd, design];
 }
 
-export type WaitingJump = {
-  readonly text: string;
-  readonly target: "prd-workspace-open" | "design-workspace-open";
-};
+export type WaitingJump = { readonly text: string; readonly opens: "prd" | "design" };
 
 export function waitingJump(view: ProjectPageView): WaitingJump | null {
   const ws = view.workspaces;
@@ -355,28 +478,44 @@ export function waitingJump(view: ProjectPageView): WaitingJump | null {
   if (ws.design.state === "open" && ws.design.waiting)
     return {
       text: `${volunteer} is waiting for your answer about ${plural(ws.design.waiting.count, "screen", "screens")}. Answer now`,
-      target: "design-workspace-open",
+      opens: "design",
     };
   if (ws.prd.state === "open" && ws.prd.waiting)
     return {
       text: `${volunteer} is waiting for ${plural(ws.prd.waiting.count, "answer", "answers")} from you. Answer now`,
-      target: "prd-workspace-open",
+      opens: "prd",
     };
   return null;
 }
 
-export function publicScopeNote(view: ProjectPageView): string {
-  if (!view.workspaces) return "Public page";
-  return waitingJump(view)
-    ? "Everything here is public except Your workspaces, the reminder to answer, and opening the files."
-    : "Everything here is public except Your workspaces and opening the files.";
+export function publicScopeNote(view: ProjectPageView): string | null {
+  if (!view.workspaces) return null;
+  const parts = [
+    "Your workspaces",
+    ...(waitingJump(view) ? ["the reminder to answer"] : []),
+    ...(nothingToDo(view) ? ["the note that there is nothing to do now"] : []),
+    ...(view.files.length > 0 ? ["opening the files"] : []),
+  ];
+  const listed =
+    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")}${parts.length > 2 ? "," : ""} and ${parts.at(-1)}`;
+  return `Anyone can see it, except ${listed}.`;
+}
+
+export function volunteerConsent(volunteer: { name: string; github: string }): string {
+  return volunteer.name === volunteer.github
+    ? `${volunteer.github} agreed to show this GitHub name here.`
+    : `${firstName(volunteer.name)} agreed to show this name and GitHub name here.`;
+}
+
+export function nothingToDo(view: ProjectPageView): boolean {
+  return view.workspaces?.role === "ngo-admin" && view.project.volunteer === null;
 }
 
 export function privateNote(view: ProjectPageView): string {
   const ws = view.workspaces;
   const volunteer = view.project.volunteer;
   if (!ws || !volunteer) return "Private. Only you see this part until a volunteer is matched.";
-  return `Private. Only ${ws.adminName} at the ${view.project.ngo.shortName} and ${firstName(volunteer.name)} the volunteer see this part.`;
+  return `Private. Only ${ws.adminName} at ${view.project.ngo.name} and ${firstName(volunteer.name)} the volunteer see this part.`;
 }
 
 export const PRIORITY_LABEL: Readonly<Record<Priority, string>> = {
@@ -391,12 +530,16 @@ export const REQUIREMENT_STATUS_LABEL: Readonly<Record<RequirementStatus, string
   done: "Done",
 };
 
-export function mustHaveProgress(requirements: readonly Requirement[]): string {
+function mustHaveCount(requirements: readonly Requirement[]): { done: number; total: number } {
   const must = requirements.filter((item) => item.priority === "must");
-  const done = must.filter((item) => item.status === "done").length;
-  return `${done} of ${must.length} must-haves done`;
+  return { done: must.filter((item) => item.status === "done").length, total: must.length };
 }
 
-export function fileMeta(file: ReferenceFile, shortName: string): string {
-  return `${file.type} · ${sizeWords(file.sizeBytes)} · added by the ${shortName} on ${dayMonth(file.addedAt)}`;
+export function mustHaveProgress(requirements: readonly Requirement[]): string {
+  const { done, total } = mustHaveCount(requirements);
+  return `${done} of ${total} must-haves done`;
+}
+
+export function fileMeta(file: ReferenceFile, ngoName: string): string {
+  return `${file.type} · ${sizeWords(file.sizeBytes)} · added by ${ngoName} on ${dayMonth(file.addedAt)}`;
 }

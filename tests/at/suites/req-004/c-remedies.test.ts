@@ -33,7 +33,7 @@ async function proveBlocked(sut: DiscoverySut, ngo: NgoActor, projectId: string,
   const blocked = await drive(sut, ngo, projectId);
   expect(blocked).toMatchObject({ ok: false, kind: 'daily-limit', status: 409 });
   if (blocked.ok) return before;
-  expect(remediesOf(blocked.reason)).toEqual(['fund project fuel to continue now', 'wait for the next UTC day']);
+  expect(remediesOf(blocked.reason)).toEqual(['add project credit to continue now', 'wait for the next UTC day']);
   expect(blocked.reason).not.toMatch(/get vetted/i);
   expect(await sut.turnRows(projectId)).toEqual([]);
   expect(await sut.readAllowance(ngo.session, ngo.organizationId)).toEqual(before);

@@ -1,0 +1,53 @@
+$ bun tests/at/harness/runner.ts "req-007" --tier integration --expect
+at:verify — identity proven before the readiness wait: project poancmeitlmxejofwzuu, api 44321, db 44322, containers supabase_imgproxy_poancmeitlmxejofwzuu, supabase_analytics_poancmeitlmxejofwzuu, supabase_vector_poancmeitlmxejofwzuu, supabase_pooler_poancmeitlmxejofwzuu
+at:verify — identity proven immediately before the reset: project poancmeitlmxejofwzuu, api 44321, db 44322, containers supabase_imgproxy_poancmeitlmxejofwzuu, supabase_analytics_poancmeitlmxejofwzuu, supabase_vector_poancmeitlmxejofwzuu, supabase_pooler_poancmeitlmxejofwzuu
+at:verify — 77 migrations expected, 77 applied — the rebuilt schema matches supabase/migrations exactly
+at:verify — stack poancmeitlmxejofwzuu (api 44321) — reset OK — migrations: 77 expected, 77 applied — lock /tmp/ai4good-build/at-locks/at-verify-poancmeitlmxejofwzuu-44321.lock — head 0bee8b4, dirty
+JSON report written to /tmp/at-verify-nVQHUQ/vitest-report.json
+
+at:verify req-007 --tier integration
+  AT-007.01    green    GitHub profile import is public only
+  AT-007.02    green    profile saves skills, causes, availability and an optional bio
+  AT-007.03    red      AtPending: AT-007.03 PENDING [sut-missing] — The volunteer dashboard has not landed.
+  AT-007.31    green    causes come only from existing cause labels
+  AT-007.04    red      AtPending: AT-007.04 PENDING [sut-missing] — Volunteer candidacy has not landed.
+  AT-007.05    red      AtPending: AT-007.05 PENDING [sut-missing] — Volunteer candidacy has not landed.
+  AT-007.08    red      AtPending: AT-007.08 PENDING [sut-missing] — The open project state is parked with the lifecycle engine.
+  AT-007.32    red      AtPending: AT-007.32 PENDING [sut-missing] — The open project state is parked with the lifecycle engine.
+  AT-007.09    green    the founder makes a binding invited match the NGO cannot approve or decline
+  AT-007.10    green    non-admins, unlinked volunteers and unconfirmed briefs are refused
+  AT-007.11    green    nothing is granted before consent
+  AT-007.12    green    first consent fires the first-project disclaimer
+  AT-007.13    green    the disclaimer re-fires only on a material text change
+  AT-007.14    red      AtPending: AT-007.14 PENDING [sut-missing] — Funding and kickoff are parked with the lifecycle engine.
+  AT-007.15    red      AtPending: AT-007.15 PENDING [sut-missing] — Funding and kickoff are parked with the lifecycle engine.
+  AT-007.16    green    a decline is recorded with time and reason
+  AT-007.17    green    the admin reads every match event in the log
+  AT-007.18    green    the match log is denied to everyone but the admin
+  AT-007.19    red      AtPending: AT-007.19 PENDING [sut-missing] — GitHub org membership has not landed.
+  AT-007.20    red      AtPending: AT-007.20 PENDING [sut-missing] — GitHub org membership has not landed.
+  AT-007.21    red      AtPending: AT-007.21 PENDING [sut-missing] — GitHub org removal has not landed.
+  AT-007.22    red      AtPending: AT-007.22 PENDING [sut-missing] — GitHub org removal has not landed.
+  AT-007.23    red      AtPending: AT-007.23 PENDING [sut-missing] — GitHub org removal has not landed.
+  AT-007.24    red      AtPending: AT-007.24 PENDING [sut-missing] — GitHub org removal has not landed.
+  AT-007.25    red      AtPending: AT-007.25 PENDING [sut-missing] — The public project listing for volunteers has not landed.
+  AT-007.26    red      AtPending: AT-007.26 PENDING [sut-missing] — The public project listing for volunteers has not landed.
+  AT-007.27    red      AtPending: AT-007.27 PENDING [sut-missing] — The public project listing for volunteers has not landed.
+  AT-007.28    red      AtPending: AT-007.28 PENDING [sut-missing] — The organic apply flow absence proof has not landed.
+  AT-007.29    red      AtPending: AT-007.29 PENDING [sut-missing] — The public project listing for volunteers has not landed.
+  AT-007.30    red      AtPending: AT-007.30 PENDING [sut-missing] — The public project listing for volunteers has not landed.
+  AT-007.33    green    the invitation shows the brief and keeps files locked
+  AT-007.34    green    the first accept asks for the volunteer terms
+  AT-007.35    green    leaving the terms stores nothing
+  AT-007.36    green    accepting after agreeing earlier takes one step
+  AT-007.37    green    changed terms are agreed again before accepting
+  AT-007.38    green    a decline needs a reason and stays with ai4good
+  AT-007.39    green    leaving the decline records nothing
+  AT-007.40    green    the accepted view opens files and the PRD workspace
+  AT-007.41    green    an unanswered invitation expires
+  AT-007.42    green    the terms can be read before accepting
+  AT-007.43    green    dialogs keep focus and block double answers
+  41 P0: 22 green, 19 red, 0 missing
+  EXPECTED: the run matches /home/user/ai4good/.claude/worktrees/AI4DEV-307-writer/tests/at/expected/req-007.json exactly (22 declared green, 19 declared red)
+exit 0
+2026-12-19T17:02:49Z

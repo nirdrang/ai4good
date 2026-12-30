@@ -3,7 +3,7 @@ export const DISCOVERY_REQUEST_SETTINGS = {
 } as const;
 export const DISCOVERY_TURN_DEADLINE_SECONDS = 150;
 export const DISCOVERY_MESSAGE_MAX_CHARS = 4000;
-export type ModelUsage = { inputTokens: number; outputTokens: number };
+export type ModelUsage = { inputTokens: number; outputTokens: number; cachedInputTokens?: number };
 export type DiscoveryReserveSettings = Omit<ReturnType<typeof reserveSettings>, 'model'> & {
   model: string;
 };

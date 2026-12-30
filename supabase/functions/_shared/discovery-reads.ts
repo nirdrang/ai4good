@@ -1,7 +1,7 @@
 import type { NeedReads } from './need-intake.ts';
 import type { ScopeSqlRow } from './scope.ts';
 import type { ReadResult, TenantReads } from './tenant-reads.ts';
-import type { FileRow } from './discovery-files.ts';
+import type { AboutFile, FileRow } from './discovery-files.ts';
 
 export type DiscoveryTurnSqlRow = {
   id: string; project_id: string; org_id: string; seq: number; status: 'open' | 'settled' | 'failed' | 'abandoned';
@@ -12,7 +12,7 @@ export type DiscoveryTurnSqlRow = {
     userStories: { story: string; acceptanceCriteria: string[] }[]; openQuestions: string[];
   } | null;
   request_settings: {
-    model: string; max_tokens: number; effort: 'low'; assistant_message_id?: string;
+    model: string; max_tokens: number; effort: 'low'; assistant_message_id?: string; about_file?: AboutFile;
   };
   max_output_tokens: number; reserved_micros: number; reserved_credits: number;
   input_tokens: number | null; output_tokens: number | null; stop_reason: string | null; served_model: string | null;
@@ -24,6 +24,7 @@ export type ProjectFile = { id: string; project_id: string; name: string; media_
 
 export type DiscoveryReads = {
   discoveryFilesOf?(projectId: string): Promise<ReadResult<FileRow>>;
+  sampleDataAgreementNeeded?(projectId: string): Promise<{ ok: true; value: boolean } | { ok: false; detail: string }>;
   projectFile?(fileId: string): Promise<{ ok: true; value: ProjectFile | null } | { ok: false; detail: string }>;
   discoveryTurnsOf(projectId: string): Promise<ReadResult<DiscoveryTurnSqlRow>>;
   discoveryScopesOf(projectId: string): Promise<ReadResult<ScopeSqlRow>>;

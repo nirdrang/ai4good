@@ -9,10 +9,10 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 **Don't assume. Don't hide confusion. Surface tradeoffs.**
 
 Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
+- State your assumptions explicitly.
 - If multiple interpretations exist, present them - don't pick silently.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+- If something is unclear and the choice is reversible, pick the sensible option, say so, and continue. Ask only when a wrong guess would be costly or hard to undo.
 
 ## 2. Simplicity First
 
@@ -103,8 +103,13 @@ Three rules bind every session in this folder, before any skill is invoked:
   close only through the evidence gate. Commits cite the item they belong to. **The lead
   (poteto-mode) does git and the pull request only. It never touches the board.** Board
   steering is `/controller done` (founder 2026-08-29: "Lead closes but linear steering is
-  the controller work"). **The lead merges only when BOTH hold: CI is green on the exact
-  head, and the founder said "merge". Never on one alone** (founder 2026-08-31).
+  the controller work"). **The lead merges without asking the founder when ALL hold: CI
+  is green on the exact head, the reviews are finished and every finding is fixed or
+  answered, no question to the founder is open, and no usability hint to the founder is
+  unanswered. If one fails, the lead waits** (founder 2026-12-26: "From now on, merge every
+  PR that is green, reviewed and has no open question, without asking me. This replaces the
+  rule that each merge needs my word."). This rule replaces the closing step of any brief
+  written before it.
 - **Every unit boundary in a parent run is a gate the founder answers through the
   `AskUserQuestion` tool, never through prose** (founder 2026-09-13: "I want you to update
   this gate to use the askuserquestion tool"). The brief template in the controller skill
@@ -213,4 +218,4 @@ Change it with `/setup-pstack-project`, never with the plugin's `/setup-pstack` 
 - **Code carries almost no comments** (founder 2026-10-03: "Stacks almost none is the thing"). New code has a comment only of a kind pstack's comment audit keeps: a license header, a constraint forced by something we cannot change (a vendor, platform, or protocol), a doc comment on a public API, or a link to an issue that explains a constraint. Do not match the comment density of the file you work in. An old comment beside your change stays until a comment sweep removes it.
 - **UI never touches the DB directly, and never holds a secret** (founder 2026-10-03). UI code reads and writes the database only through an edge function. UI code may call our own edge functions, and outside APIs that need no key. An outside service that needs a key (Anthropic, Stripe, GitHub, opencode, any token or secret) is called only from an edge function, with the key in that function's environment. A `VITE_` value ships to the browser, so it never holds a secret.
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+**These guidelines are working if:** fewer unnecessary changes in diffs and fewer rewrites due to overcomplication.

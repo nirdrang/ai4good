@@ -1,4 +1,5 @@
 import type {
+  DesignScreen,
   ProjectIdentity,
   ReferenceFile,
   Requirement,
@@ -12,19 +13,37 @@ export const PROJECT_PAGE_PEOPLE = {
     name: "Dana Okonkwo",
     email: "dana@harborkitchen.org.uk",
     role: "Admin, Harbor Community Kitchen",
+    account: { kind: "ngo", organisation: "Harbor Community Kitchen" },
   },
-  volunteer: { name: "Maya Chen", email: "maya.chen@example.org", role: "Volunteer developer" },
-  "platform-admin": { name: "Sam Reid", email: "sam@ai4good.example", role: "ai4good team" },
-  "no-role": { name: "Lee Park", email: "lee.park@example.org", role: "Volunteer developer" },
+  volunteer: {
+    name: "Maya Chen",
+    email: "maya.chen@example.org",
+    role: "Volunteer developer",
+    account: { kind: "volunteer" },
+  },
+  "platform-admin": {
+    name: "Sam Reid",
+    email: "sam@ai4good.example",
+    role: "ai4good team",
+    account: { kind: "other" },
+  },
+  "no-role": {
+    name: "Lee Park",
+    email: "lee.park@example.org",
+    role: "Volunteer developer",
+    account: { kind: "volunteer" },
+  },
   "other-ngo-admin": {
     name: "Ruth Adeyemi",
     email: "ruth@riversidefoodbank.org.uk",
     role: "Admin, Riverside Food Bank",
+    account: { kind: "ngo", organisation: "Riverside Food Bank" },
   },
   "unassigned-volunteer": {
     name: "Tom Becker",
     email: "tom.becker@example.org",
     role: "Volunteer developer",
+    account: { kind: "volunteer" },
   },
 } as const satisfies Record<string, Person>;
 
@@ -32,7 +51,6 @@ export const PROJECT_PAGE_IDENTITY: Omit<ProjectIdentity, "volunteer" | "repoUrl
   title: "Volunteer shift scheduling",
   ngo: {
     name: "Harbor Community Kitchen",
-    shortName: "kitchen",
     initials: "HC",
     country: "United Kingdom",
     vetted: true,
@@ -58,12 +76,54 @@ export const PROJECT_PAGE_PRD = {
   topicsAgreed: 4,
   topicsTotal: 9,
   waiting: { count: 2, oldestAskedAt: "2026-12-09T08:30:00Z" },
+  lastMoveAt: "2026-12-10T09:00:00Z",
   closedAt: "2026-12-09T16:00:00Z",
 } as const;
 
+export const PROJECT_PAGE_SCREENS: readonly DesignScreen[] = [
+  {
+    title: "Open shifts",
+    step: "signed-off",
+    remaking: false,
+    lastEventAt: "2026-12-09T17:10:00Z",
+  },
+  {
+    title: "Sign up for a shift",
+    step: "signed-off",
+    remaking: false,
+    lastEventAt: "2026-12-09T18:05:00Z",
+  },
+  {
+    title: "Swap a shift",
+    step: "looks-right",
+    remaking: false,
+    lastEventAt: "2026-12-09T20:20:00Z",
+  },
+  {
+    title: "My shifts",
+    step: "looks-right",
+    remaking: false,
+    lastEventAt: "2026-12-10T15:20:00Z",
+  },
+  { title: "Set up a shift", step: "not-drafted", remaking: false, lastEventAt: null },
+  {
+    title: "Message a shift",
+    step: "drafted",
+    remaking: false,
+    lastEventAt: "2026-12-09T20:45:00Z",
+  },
+];
+
+export const PROJECT_PAGE_SCREENS_CHANGED: readonly DesignScreen[] = PROJECT_PAGE_SCREENS.map(
+  (screen) =>
+    screen.title === "Swap a shift"
+      ? { ...screen, step: "drafted", remaking: true, lastEventAt: "2026-12-11T09:30:00Z" }
+      : screen,
+);
+
+export const PROJECT_PAGE_BUILD_LAST_MOVE = "2026-12-11T08:15:00Z";
+
 export const PROJECT_PAGE_DESIGN = {
-  screensSignedOff: 2,
-  screensTotal: 6,
   waiting: { count: 1, oldestAskedAt: "2026-12-10T14:00:00Z" },
 } as const;
 
@@ -102,7 +162,7 @@ export const PROJECT_PAGE_REQUIREMENTS: readonly Requirement[] = [
 
 export const PROJECT_PAGE_FILES: readonly ReferenceFile[] = [
   {
-    id: "rota",
+    id: "4c0d2a7e-5b1f-4e3a-9c6d-2f8b1e7a0001",
     name: "Current shift rota (sample).pdf",
     type: "PDF",
     sizeBytes: 240 * 1024,
@@ -111,7 +171,7 @@ export const PROJECT_PAGE_FILES: readonly ReferenceFile[] = [
       "One month of the paper rota, names replaced with sample names. Shows the three evening shifts and how many people each had.",
   },
   {
-    id: "signup-photo",
+    id: "4c0d2a7e-5b1f-4e3a-9c6d-2f8b1e7a0002",
     name: "Sign-up sheet photo.jpg",
     type: "Picture",
     sizeBytes: Math.round(1.1 * 1024 * 1024),

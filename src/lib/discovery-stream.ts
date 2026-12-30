@@ -17,7 +17,6 @@ export type DiscoveryUsage = {
   /** The next UTC daily reset as an ISO instant, or null when the reset is unknown. */
   nextResetAt: string | null;
   nextReply: "free" | "paid" | "unavailable";
-  /** Fuel spent on replies today, when the source reports it. */
   spentTodayMicros?: number;
 };
 
@@ -98,6 +97,8 @@ export type Confirmation = {
   acceptedGaps: { topicId: string; title: string; importance: Importance; reason: string }[];
 };
 
+export type AboutFile = { fileId: string; fileName: string };
+
 export type DiscoveryDataTypes = {
   /** A question the AI asks next, with its reason and suggested answers. One part per question. */
   question: {
@@ -117,7 +118,12 @@ export type DiscoveryDataTypes = {
   /** The brief topics this reply saved from the NGO's answers. */
   filed: { topics: { id: string; title: string }[] };
   /** What this reply cost. */
-  charge: { kind: "free" } | { kind: "paid"; usageMicros: number; feeMicros: number };
+  charge: { kind: "none" } | { kind: "free" } | { kind: "paid"; usageMicros: number; feeMicros: number };
+  /** What the AI took from a file when its read ended. The only part of its message. */
+  "file-report": AboutFile & { facts: string[] };
+  "about-file": AboutFile;
+  /** How this reply changed what the AI took from the file. `kept` counts the facts that did not change. */
+  "file-corrected": AboutFile & { changed: string[]; removed: string[]; kept: number };
   /** Every required topic is agreed; the AI has stopped asking. */
   ready: { agreed: number; total: number };
   /** Usage after this reply. Sent transient: it updates the usage card, not the transcript. */
@@ -133,10 +139,12 @@ export type DiscoveryState = {
   transcript: DiscoveryUIMessage[];
   brief: BriefSnapshot;
   files: DiscoveryFile[];
+  sampleDataAgreementNeeded: boolean;
   usage: DiscoveryUsage;
   confirmation: Confirmation | null;
   published?: boolean;
   publishedBrief?: BriefSnapshot;
+  frozen?: { laterChanges: boolean; planReady: boolean } | null;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */
@@ -155,6 +163,8 @@ export type DiscoveryRequestBody = {
   mode: "answer";
   expectedCharge: "free" | "paid";
   answers: DiscoveryAnswer[];
+  /** Set when the message adds to or corrects what the AI took from this file. `answers` is then empty. */
+  aboutFileId?: string;
 };
 
 /** A refusal arrives as an error whose message is this JSON, as the send route answers today. */

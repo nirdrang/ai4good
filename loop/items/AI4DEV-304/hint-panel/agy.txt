@@ -1,0 +1,6 @@
+153.1: A: Putting "Your profile" in the header takes no extra vertical space and lets me update my hours or skills on my phone without scrolling past a long project card or hunting under Account.
+153.2: B: The blue unread badge and the link right above already flag the 2 new answers, so keeping the main button as "Open the PRD workspace" avoids repeating the same link and keeps my main action consistent.
+153.3: A: Raising the tappable "2 unread answers" badge to 44 px makes it much easier to hit with my thumb on my phone and clearly signals it is a button, not just a status tag.
+153.4: A: Seeing the 23:59 UK cutoff and that the offer goes to another volunteer right on the home card tells me at a glance how urgent it is so I do not miss an invitation.
+153.5: B: If React is already in my skills, I want my other edits saved in one tap with a quick note back on the home screen rather than blocking Save and making me press it twice.
+153.6: A: Returning focus and scroll to the button I started from keeps my place on the page instead of throwing me back to the top every time I cancel or return.

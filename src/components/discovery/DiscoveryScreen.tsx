@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { BriefQuestion, DiscoveryState } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { SCREEN, TEXT } from "./a11y";
@@ -7,6 +8,7 @@ import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { FileOverlay } from "./FilePanel";
 import { FilesCard } from "./FilesCard";
+import { FrozenDiscovery } from "./FrozenDiscovery";
 import {
   changeSavable,
   confirmationCurrent,
@@ -25,12 +27,13 @@ import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
-import { AccountLimits, FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
+import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useBackCloses } from "./use-back-closes";
 import { useDiscovery } from "./use-discovery";
 import { useIsPhone } from "./use-is-phone";
+import { useLoadedDiscovery } from "./use-loaded-discovery";
 
-export type DiscoveryAccount = { name: string; email: string; onSignOut(): void };
+export type DiscoveryAccount = { name: string; email: string; onSignOut(): void; onOrgProfile(): void };
 
 export function DiscoveryScreen(props: ComponentProps<typeof ProjectScreen>) {
   return <ProjectScreen key={props.draftKey ?? ""} {...props} />;
@@ -40,7 +43,7 @@ function ProjectScreen({
   port,
   account,
   onOpenReview,
-  onBuyFuel,
+  onOpenPlan,
   active = true,
   returnFocus = null,
   showLimits = null,
@@ -49,40 +52,22 @@ function ProjectScreen({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
+  onOpenPlan(): void;
   active?: boolean;
   returnFocus?: { questionId: string; nonce: number } | null;
   showLimits?: number | null;
   draftKey?: string | null;
 }) {
-  const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    port.load().then(
-      (result) => {
-        if (!live) return;
-        if (result.ok) setLoaded(result.value);
-        else setFailure(result.refusal.reason);
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setFailure(error instanceof Error ? error.message : "The planning chat did not load.");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [port]);
-  if (failure) return <Refused />;
-  if (!loaded) return <p>Loading the planning chat.</p>;
+  const { state, failed } = useLoadedDiscovery(port);
+  if (failed) return <Refused />;
+  if (!state) return <p>Loading the planning chat.</p>;
+  if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
     <Loaded
       port={port}
       account={account}
-      initial={loaded}
+      initial={state}
       onOpenReview={onOpenReview}
-      onBuyFuel={onBuyFuel}
       active={active}
       returnFocus={returnFocus}
       showLimits={showLimits}
@@ -107,7 +92,6 @@ function Loaded({
   account,
   initial,
   onOpenReview,
-  onBuyFuel,
   active,
   returnFocus,
   showLimits,
@@ -117,7 +101,6 @@ function Loaded({
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onOpenReview(): void;
-  onBuyFuel?: () => void;
   active: boolean;
   returnFocus: { questionId: string; nonce: number } | null;
   showLimits: number | null;
@@ -127,7 +110,9 @@ function Loaded({
   const discovery = useDiscovery(port, initial, active, returnFocus, draftKey, phone);
   const briefOpenerRef = useRef<HTMLButtonElement>(null);
   const questionsOpenerRef = useRef<HTMLButtonElement>(null);
+  const filesOpenerRef = useRef<HTMLButtonElement>(null);
   const addOpenerRef = useRef<HTMLButtonElement>(null);
+  const pageAddRef = useRef<HTMLButtonElement>(null);
   const replyRef = useRef<HTMLTextAreaElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [reviewAfterReply, setReviewAfterReply] = useState(false);
@@ -135,6 +120,10 @@ function Loaded({
     setAccountOpen(false);
     discovery.closePanel();
   });
+  useBackCloses(
+    phone && discovery.panel?.kind === "file" && discovery.panel.onFiles,
+    discovery.closeFile,
+  );
   useEffect(() => {
     const token = discovery.restore;
     if (!token) return;
@@ -143,8 +132,12 @@ function Loaded({
       if (opener === "brief") briefOpenerRef.current?.focus();
       else if (opener === "questions") questionsOpenerRef.current?.focus();
       else if (opener === "limits") return;
-      else if (opener === "add") addOpenerRef.current?.focus();
-      else document.getElementById(`discovery-file-${opener.fileId}`)?.focus();
+      else if (opener === "files") filesOpenerRef.current?.focus();
+      else if (opener === "add") (token.onFiles ? pageAddRef : addOpenerRef).current?.focus();
+      else {
+        const list = token.onFiles ? "files-page" : "discovery";
+        document.getElementById(`${list}-file-${opener.fileId}`)?.focus();
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [discovery.restore]);
@@ -216,6 +209,8 @@ function Loaded({
       : null;
   const untouched = discovery.brief.topics.every((topic) => topic.state.kind === "open");
   const intro = phone && untouched && !thinking ? TEXT.intro(discovery.brief.topics.length) : null;
+  const { about } = discovery;
+  const declined = discovery.brief.fit?.verdict === "declined";
   const line = usageLine(discovery.usage, discovery.charged, discovery.fuelGate === "wait");
   const reset = discovery.usage.nextResetAt ? resetClock(discovery.usage.nextResetAt) : "";
   const openLimits = () => {
@@ -229,9 +224,8 @@ function Loaded({
       disabled={false}
       onOpenChange={setAccountOpen}
       onSignOut={account.onSignOut}
-    >
-      <AccountLimits left={discovery.usage.dailyLeft} onOpen={openLimits} />
-    </AccountDialog>
+      onOrgProfile={account.onOrgProfile}
+    />
   );
   const messageIds = new Set(discovery.messages.map((message) => message.id));
   const rows = questionRows(
@@ -241,7 +235,10 @@ function Loaded({
     (questionId) => phone && !finished && discovery.bound !== questionId,
   );
   const fileLimit = fileRows(discovery.files, discovery.project.funded);
-  const showFile = discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
+  const onFilesPage = phone && discovery.panel?.kind === "files";
+  const showFile =
+    onFilesPage || discovery.panel?.kind === "chooser" || discovery.panel?.kind === "file";
+  const choosing = onFilesPage && !discovery.heldFile ? "files" : "chooser";
   const openFileId = discovery.panel?.kind === "file" ? discovery.panel.key : null;
   const files = (
     <FilesCard
@@ -257,12 +254,24 @@ function Loaded({
   const fileOverlay = showFile ? (
     <FileOverlay
       phone={phone}
-      mode={discovery.panel?.kind === "file" ? "file" : "chooser"}
+      mode={discovery.panel?.kind === "file" ? "file" : choosing}
+      filesPage={{
+        files: discovery.files,
+        funded: discovery.project.funded,
+        finished,
+        addRef: pageAddRef,
+        onOpen: discovery.openFile,
+      }}
       view={discovery.fileView}
       notice={discovery.fileNotice}
+      held={discovery.heldFile}
+      sending={discovery.sendingFile}
       onChoose={(file) => void discovery.chooseFile(file)}
+      onAgree={discovery.agreeToHeldFile}
+      onAddHeld={() => void discovery.addHeldFile()}
+      onReleaseHeld={discovery.releaseHeldFile}
       onRemove={openFileId && !finished ? () => void discovery.removeFile(openFileId) : undefined}
-      onClose={discovery.closePanel}
+      onClose={discovery.closeFile}
     />
   ) : null;
   const conversation = (
@@ -289,6 +298,18 @@ function Loaded({
       intro={intro}
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
+      boxEmpty={discovery.composerText.trim().length === 0}
+      correction={
+        finished || declined
+          ? null
+          : {
+              cost: TEXT.fileReport.cost[discovery.fuelGate === "wait" ? "unavailable" : discovery.usage.nextReply],
+              onStart(fileId) {
+                flushSync(() => discovery.startAbout(fileId));
+                replyRef.current?.focus();
+              },
+            }
+      }
       requestChanged={discovery.brief.need.source.kind === "edit"}
       onOpenBrief={() => discovery.openPanel("brief")}
       onPick={discovery.pick}
@@ -319,9 +340,9 @@ function Loaded({
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
       {discovery.published ? <p className="m-0 text-sm font-semibold">{TEXT.review.statusPublishedChip}</p> : null}
     </div>
-  ) : discovery.brief.fit?.verdict === "declined" ? (
+  ) : declined ? (
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
-  ) : readyToFinish ? (
+  ) : readyToFinish && !about ? (
     <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
       <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
     </div>
@@ -350,7 +371,18 @@ function Loaded({
                 : null
         }
         answering={discovery.answering?.text ?? null}
-        placeholder={phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
+        about={
+          about
+            ? {
+                fileName: about.fileName,
+                onCancel() {
+                  flushSync(discovery.cancelAbout);
+                  document.getElementById(`discovery-correct-${about.fileId}`)?.focus({ preventScroll: true });
+                },
+              }
+            : null
+        }
+        placeholder={about ? TEXT.aboutFile.placeholder : phone ? TEXT.replyPlaceholder : TEXT.notePlaceholder}
         onText={discovery.setComposerText}
         onSend={() => void discovery.send()}
         onAttach={phone && !finished ? discovery.openChooser : undefined}
@@ -380,8 +412,10 @@ function Loaded({
         currentTopicId={visible[0]?.topicId ?? null}
         briefRef={briefOpenerRef}
         questionsRef={questionsOpenerRef}
+        filesRef={filesOpenerRef}
         onOpenBrief={() => discovery.openPanel("brief")}
         onOpenQuestions={() => discovery.openPanel("questions")}
+        onOpenFiles={discovery.openFiles}
         onOpenReview={replyDone ? onOpenReview : () => setReviewAfterReply(true)}
       />
       {phone ? (
@@ -396,7 +430,7 @@ function Loaded({
             {showFile ? (
               fileOverlay
             ) : discovery.panel?.kind === "limits" ? (
-              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+              <LimitsSide usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
             ) : (
               <>
                 {discovery.panel?.kind === "brief" ? (
@@ -434,7 +468,7 @@ function Loaded({
         />
       ) : null}
       {phone && discovery.panel?.kind === "limits" ? (
-        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onBuyFuel={onBuyFuel} onClose={discovery.closePanel} />
+        <LimitsDialog usage={discovery.usage} back={SCREEN.backToChat.name} onClose={discovery.closePanel} />
       ) : null}
       {phone && discovery.panel?.kind === "questions" ? (
         <QuestionsDialog

@@ -33,14 +33,17 @@ export async function seedFileProject(stack: Stack, needs: NeedsSut, email: stri
   return { ngo, projectId, bearer, freshBearer, sql, authSession: login.json };
 }
 
-export async function uploadFile(stack: Stack, bearer: string, organizationId: string, projectId: string, name: string, content: string | Uint8Array<ArrayBuffer>, mediaType = 'application/pdf') {
+export async function uploadFile(stack: Stack, bearer: string, organizationId: string, projectId: string, name: string, content: string | Uint8Array<ArrayBuffer>, mediaType = 'application/pdf',
+  agreement?: { version: string; ip: string }) {
   const form = new FormData();
   form.append('action', 'add');
   form.append('organizationId', organizationId);
   form.append('projectId', projectId);
   form.append('file', new Blob([content], { type: mediaType }), name);
+  form.append('fileName', encodeURIComponent(name));
+  if (agreement) form.append('agreementVersion', agreement.version);
   const response = await fetch(`${stack.apiUrl}/functions/v1/discovery-file`, {
-    method: 'POST', headers: { apikey: stack.anonKey, Authorization: `Bearer ${bearer}` }, body: form,
+    method: 'POST', headers: { apikey: stack.anonKey, Authorization: `Bearer ${bearer}`, ...(agreement ? { 'x-forwarded-for': agreement.ip } : {}) }, body: form,
   });
   const raw = await response.text();
   let body: Record<string, unknown>;

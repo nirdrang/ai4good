@@ -42,7 +42,8 @@ function answerFrom(message: Anthropic.Beta.Messages.BetaMessage): DiscoveryMode
   const tool = message.content.find((block) => block.type === 'tool_use');
   return { ok: true, text: message.content.filter((block) => block.type === 'text').map((block) => block.text).join(''),
     stopReason: message.stop_reason ?? 'end_turn', model: message.model,
-    usage: { inputTokens: foldedInputTokens(message.usage), outputTokens: message.usage.output_tokens },
+    usage: { inputTokens: foldedInputTokens(message.usage), outputTokens: message.usage.output_tokens,
+      cachedInputTokens: message.usage.cache_read_input_tokens ?? 0 },
     toolUse: tool ? { name: tool.name, input: tool.input } : null };
 }
 export function anthropicMessagesPort(): MessagesPort {

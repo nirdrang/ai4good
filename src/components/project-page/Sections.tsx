@@ -11,12 +11,18 @@ import {
   stageSteps,
   type Destination,
   type ProjectPageView,
+  type StageStep,
 } from "./model";
 import {
   fileOpenTestId,
   fileTestId,
   requirementTestId,
+  stepBarTestId,
+  stepGoalTestId,
   stepMarkTestId,
+  stepMoveTestId,
+  stepNoticeTestId,
+  stepPercentTestId,
   stepTestId,
   testIds,
 } from "./testids";
@@ -28,7 +34,71 @@ function cardClass(phone: boolean) {
   return cn(CARD, "flex min-w-0 flex-col gap-3", phone ? "p-4" : "p-5");
 }
 
-export function StepsSection({ view, phone }: { view: ProjectPageView; phone: boolean }) {
+function StepBarLines({ step }: { step: StageStep }) {
+  const bar = step.bar;
+  const percent = bar.kind === "done" ? 100 : bar.kind === "counted" ? bar.percent : null;
+  return (
+    <>
+      <div className="mt-1.5 flex items-center gap-2">
+        <div
+          data-testid={stepBarTestId(step.key)}
+          className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+          {...(percent === null
+            ? {}
+            : {
+                role: "progressbar",
+                "aria-label": `${step.label} progress`,
+                "aria-valuemin": 0,
+                "aria-valuemax": 100,
+                "aria-valuenow": percent,
+              })}
+        >
+          {percent === null ? null : (
+            <div
+              className={cn("h-full", step.state === "done" ? "bg-funds-ok" : "bg-actor-dev")}
+              style={{ width: `${percent}%` }}
+            />
+          )}
+        </div>
+        <span
+          data-testid={stepPercentTestId(step.key)}
+          aria-hidden={percent === null ? "true" : undefined}
+          className={cn(
+            SMALL,
+            "min-w-10 text-right font-semibold",
+            step.state === "done" ? "text-funds-ok" : "text-foreground/85",
+          )}
+        >
+          {percent === null ? "–" : `${percent}%`}
+        </span>
+      </div>
+      {bar.kind === "done" ? null : (
+        <span data-testid={stepGoalTestId(step.key)} className={SMALL}>
+          {bar.goal}
+        </span>
+      )}
+      {bar.kind === "counted" ? (
+        <>
+          <span data-testid={stepMoveTestId(step.key)} className={SMALL}>
+            {bar.lastMove}
+          </span>
+          {bar.notices.map((notice) => (
+            <span
+              key={notice}
+              data-testid={stepNoticeTestId(step.key)}
+              className={cn(SMALL, "text-actor-dev")}
+            >
+              {notice}
+            </span>
+          ))}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export function StepsSection(props: { view: ProjectPageView; phone: boolean; asOf: string }) {
+  const { view, phone, asOf } = props;
   return (
     <section
       aria-labelledby="pp-steps"
@@ -39,7 +109,7 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
         Where the project is
       </h2>
       <ol className="flex flex-col gap-2.5">
-        {stageSteps(view).map((step, index) => (
+        {stageSteps(view, asOf).map((step, index) => (
           <li
             key={step.key}
             data-testid={stepTestId(step.key)}
@@ -60,7 +130,7 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
             >
               {step.state === "done" ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
             </span>
-            <div className="flex min-w-0 flex-col gap-px">
+            <div className="flex min-w-0 flex-1 flex-col gap-px">
               <span
                 className={cn(
                   "text-sm leading-5",
@@ -71,10 +141,12 @@ export function StepsSection({ view, phone }: { view: ProjectPageView; phone: bo
                 <span className="sr-only">{STEP_WORDS[step.state]}</span>
               </span>
               <span className={SMALL}>{step.note}</span>
+              <StepBarLines step={step} />
             </div>
           </li>
         ))}
       </ol>
+      <p className={SMALL}>Each bar counts that step's own work.</p>
     </section>
   );
 }
@@ -85,7 +157,7 @@ export function NeedSection(props: {
   onOpen: (to: Destination, returnTo: string) => void;
 }) {
   const { project } = props.view;
-  const shortName = project.ngo.shortName;
+  const ngoName = project.ngo.name;
   return (
     <section
       aria-labelledby="pp-need"
@@ -93,14 +165,14 @@ export function NeedSection(props: {
       className={cardClass(props.phone)}
     >
       <h2 id="pp-need" className={SECTION_TITLE}>
-        What the {shortName} needs
+        What {ngoName} needs
       </h2>
       <p className="text-[15px] leading-[23px]">{project.need.text}</p>
       <p className="text-[13px] text-muted-foreground">
         Posted {fullDate(project.need.postedAt)} · Urgency: {project.need.urgency}
       </p>
       <p className={SMALL}>
-        The {shortName} wrote a fuller brief with ai4good's planning chat. The brief is public.
+        {ngoName} wrote a fuller brief with ai4good's planning chat. The brief is public.
       </p>
       <Button
         type="button"
@@ -140,7 +212,8 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
       {requirements ? (
         <>
           <p className={SMALL}>
-            From the closed PRD. {builder} can start building a screen once it is signed off.
+            From the closed requirements. {builder} can start building a screen once it is signed
+            off.
           </p>
           <ul data-testid={testIds.requirementsList} className="flex flex-col gap-2">
             {requirements.map((requirement, index) => (
@@ -172,8 +245,8 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
           data-testid={testIds.requirementsEmpty}
           className="text-sm leading-5 text-muted-foreground"
         >
-          The list of what the tool will do appears here when the volunteer closes the PRD. Each
-          item then shows whether it is done.
+          The list of what the tool will do appears here when the volunteer closes the requirements.
+          Each item then shows whether it is done.
         </p>
       )}
     </section>
@@ -183,11 +256,10 @@ export function RequirementsSection({ view, phone }: { view: ProjectPageView; ph
 export function FilesSection(props: {
   view: ProjectPageView;
   phone: boolean;
-  advice: boolean;
   onOpen: (to: Destination, returnTo: string) => void;
 }) {
   const { view } = props;
-  const shortName = view.project.ngo.shortName;
+  const ngoName = view.project.ngo.name;
   return (
     <section
       aria-labelledby="pp-files"
@@ -198,17 +270,9 @@ export function FilesSection(props: {
         Reference files
       </h2>
       <p data-testid={testIds.filesAccessNote} className={SMALL}>
-        Anyone can see the file names and descriptions. Only the {shortName}, its volunteer and
-        ai4good can open the files.
+        Anyone can see the file names and descriptions. Only {ngoName}, its volunteer and ai4good
+        can open the files.
       </p>
-      {props.advice ? (
-        <p
-          data-testid={testIds.filesNgoAdvice}
-          className="text-[13px] leading-[18px] text-actor-ngo"
-        >
-          Add only files without real names or private details.
-        </p>
-      ) : null}
       <ul className="flex flex-col gap-2">
         {view.files.map((file) => (
           <li
@@ -219,7 +283,7 @@ export function FilesSection(props: {
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-sm font-semibold [overflow-wrap:anywhere]">{file.name}</span>
-                <span className="text-xs text-muted-foreground">{fileMeta(file, shortName)}</span>
+                <span className="text-xs text-muted-foreground">{fileMeta(file, ngoName)}</span>
               </div>
               {view.canOpenFiles ? (
                 <Button

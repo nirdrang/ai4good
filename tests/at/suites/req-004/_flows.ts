@@ -1,10 +1,12 @@
 import { expect } from 'vitest';
 import { eventually } from '../../harness/screen.ts';
-import { SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
+import { NAME, SCREEN, TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import type { DiscoveryPage } from './_screen.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { SAMPLE_DATA_AGREEMENT } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { KEY_TOPICS } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import type { BriefQuestion } from '../../../../src/lib/discovery-stream.ts';
 
 export async function fileReady(screen: DiscoveryPage, name: string): Promise<void> {
   if (!screen.backend) throw new Error('A backend file check needs the real route.');
@@ -16,11 +18,12 @@ export async function fileReady(screen: DiscoveryPage, name: string): Promise<vo
   if (!await screen.review.readyVisible()) await eventually('the file row shows Ready', () => screen.files.row(name), (text) => text.includes('Ready'), 10_000);
 }
 
-export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<void> {
-  for (let round = 0; round < 6; round++) {
+export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<{ endedWithReply: boolean }> {
+  let endedWithReply = false;
+  for (let round = 0; round < 12; round++) {
     let state = await screen.backend!.read();
     const open = state.brief.topics.filter((topic) => topic.required && (topic.state.kind !== 'agreed' || topic.needsReview));
-    if (open.length === 0) return;
+    if (open.length === 0) return { endedWithReply };
     let questions = state.brief.questions.filter((question) => open.some((topic) => topic.id === question.topicId));
     if (questions.length === 0) {
       await screen.review.open();
@@ -28,14 +31,26 @@ export async function agreeRequiredTopics(screen: DiscoveryPage): Promise<void> 
       state = await screen.backend!.read();
       questions = state.brief.questions.filter((question) => open.some((topic) => topic.id === question.topicId));
     }
-    for (const question of questions) await answerWhenAsked(screen, question.text, question.options[0]!.label);
+    const keptAnswer = (question: BriefQuestion) => {
+      const topic = open.find((item) => item.id === question.topicId)!;
+      return question.options.find((option) => topic.state.kind === 'agreed' && option.label === topic.state.answer)?.label;
+    };
+    for (const question of questions) await answerWhenAsked(screen, question.text, keptAnswer(question) ?? question.options[0]!.label);
     const before = state.usage.dailyLeft;
-    await screen.composer.send();
+    endedWithReply = questions.some((question) => keptAnswer(question) === undefined);
+    if (endedWithReply) {
+      await screen.composer.send();
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+    } else {
+      await screen.composer.press();
+      await eventually('the answers kept unchanged leave review', () => screen.backend!.read(),
+        ({ brief }) => questions.every((question) => brief.topics.find((topic) => topic.id === question.topicId)?.needsReview !== true), 30_000);
+    }
     const after = await screen.backend!.read();
-    expect(after.usage.dailyLeft).toBe(before - 1);
+    expect(after.usage.dailyLeft, 'only an answer that is new or changed uses a reply').toBe(before - (endedWithReply ? 1 : 0));
     for (const question of questions) expect(after.brief.topics.find((topic) => topic.id === question.topicId)?.state.kind).toBe('agreed');
   }
-  expect((await screen.backend!.read()).brief.topics.filter((topic) => topic.required).every((topic) => topic.state.kind === 'agreed' && !topic.needsReview)).toBe(true);
+  throw new Error('the required topics did not settle');
 }
 
 export async function answerWhenAsked(screen: DiscoveryPage, question: string, label: string): Promise<void> {
@@ -44,7 +59,7 @@ export async function answerWhenAsked(screen: DiscoveryPage, question: string, l
   await group.pick(label);
 }
 
-function sampleFile(name: string, real = false): { name: string; mimeType: string; base64: string } {
+export function sampleFile(name: string, real = false): { name: string; mimeType: string; base64: string } {
   const text = real ? 'The kitchen has 45 volunteers. Last month 38 volunteers booked a shift. Shifts last four hours. Coordinators schedule Sunday shifts by phone.' : name;
   return { name, mimeType: 'application/pdf', base64: Buffer.from(pdfFromText(text)).toString('base64') };
 }
@@ -73,6 +88,90 @@ export async function expectChooser(screen: DiscoveryPage, finePointer: boolean)
   await screen.files.choose({ name: 'kitchen-rules.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', base64: Buffer.from('rules').toString('base64') });
   const other = await eventually('another refused type gets the PDF-or-picture message', () => screen.chooser.text(), (value) => value.includes(TEXT.fileType));
   expect(other, 'only a spreadsheet gets the spreadsheet help').not.toContain(TEXT.fileSpreadsheet);
+}
+
+export async function expectFilesButtonFits(screen: DiscoveryPage): Promise<void> {
+  const boxes = [];
+  for (const testId of ['open-questions', 'open-brief', 'open-files', 'header-review']) {
+    const box = await screen.header.box(testId);
+    await expectFullyVisible(screen, testId, box);
+    expect(box.height, `${testId} is at least 44 px high`).toBeGreaterThanOrEqual(43.5);
+    boxes.push(box);
+  }
+  const [, brief, files, review] = boxes;
+  const follows = (first: typeof brief, next: typeof brief) => next!.y >= first!.y + first!.height || (next!.y === first!.y && next!.x >= first!.x + first!.width);
+  expect(follows(brief, files), 'Your files comes after Your brief').toBe(true);
+  expect(follows(files, review), 'Review comes after Your files').toBe(true);
+  await screen.filesPage.open();
+  await screen.filesPage.close();
+}
+
+export async function expectFilesPage(screen: DiscoveryPage): Promise<void> {
+  const name = 'volunteer-rota.pdf';
+  const draft = 'Our operations';
+  await screen.composer.fill(draft);
+  const button = await screen.header.box('open-files');
+  await screen.chat.scrollToEnd();
+  expect(await screen.header.box('open-files'), 'the button stays in place at the end of the chat').toEqual(button);
+  await expectFullyVisible(screen, 'Your files', button);
+
+  await screen.filesPage.open();
+  const empty = await screen.filesPage.text();
+  expect(empty, 'the page counts the files').toContain('0 of 3 added');
+  expect(empty, 'the page lists the accepted types').toContain(TEXT.acceptedTypes);
+  const warning = await screen.filesPage.warningBox();
+  const add = await screen.filesPage.addBox();
+  expect(warning.y + warning.height, 'the warning is above Add a file').toBeLessThanOrEqual(add.y);
+  expect(await screen.filesPage.warningColor(), 'the warning has the normal text color').toBe(await screen.filesPage.normalColor());
+
+  await screen.filesPage.choose(sampleFile(name, !!screen.backend));
+  await eventually('the new file shows on the page', () => screen.filesPage.row(name), (text) => /Reading… \d+%|Ready/.test(text), 30_000);
+  expect(await screen.filesPage.visible(), 'the page stays open after a file is added').toBe(true);
+  expect(await screen.filesPage.text()).toContain('1 of 3 added');
+
+  const panel = screen.filePanel(name);
+  const openFile = async () => {
+    await screen.filesPage.openFile(name);
+    await eventually('the file opens', () => panel.visible(), (open) => open);
+  };
+  await openFile();
+  await panel.close();
+  await eventually('Close returns to the page', () => screen.filesPage.visible(), (open) => open);
+  await eventually('the focus returns to the file', () => screen.filesPage.fileFocused(name), (focused) => focused);
+  await openFile();
+  await screen.browserBack();
+  await eventually('Back returns to the page', () => screen.filesPage.visible(), (open) => open);
+  expect(await panel.visible(), 'Back closes only the file').toBe(false);
+  await screen.browserBack();
+  await eventually('a second Back returns to the chat', () => screen.filesPage.visible(), (open) => open === false);
+  await eventually('the focus returns to the button', () => screen.filesPage.openerFocused(), (focused) => focused);
+  expect(await screen.composer.value(), 'the typed draft is still in the box').toBe(draft);
+
+  await screen.filesPage.open();
+  if (screen.backend) await eventually('the stored file finishes reading', () => screen.filesPage.row(name), (text) => text.includes('Ready'), 240_000);
+  await openFile();
+  await panel.remove();
+  await eventually('Remove returns to the page', () => screen.filesPage.visible(), (open) => open);
+  expect(await screen.filesPage.text()).toContain('0 of 3 added');
+  await screen.filesPage.back();
+  expect(await screen.composer.value(), 'Back to chat keeps the draft').toBe(draft);
+}
+
+export async function expectAgreementOnFilesPage(screen: DiscoveryPage): Promise<void> {
+  const name = 'shift-notes.pdf';
+  await screen.review.back();
+  await screen.filesPage.open();
+  await screen.filesPage.choose(sampleFile(name));
+  const text = await eventually('the page asks for the agreement', () => screen.chooser.text(), (value) => value.includes(NAME.beforeAdding(name)));
+  for (const statement of SAMPLE_DATA_AGREEMENT.statements) expect(text).toContain(statement);
+  await screen.chooser.chooseAnother();
+  await eventually('Choose another file returns to the page', () => screen.filesPage.visible(), (open) => open);
+  await screen.filesPage.choose(sampleFile(name));
+  await eventually('the agreement is asked again', () => screen.chooser.visible(), (open) => open);
+  await screen.chooser.tick(SAMPLE_DATA_AGREEMENT.agree);
+  await eventually('agreeing turns Add this file on', () => screen.chooser.addHeldDisabled(), (disabled) => !disabled);
+  await screen.chooser.addHeld();
+  await eventually('Add this file returns to the page with the file', () => screen.filesPage.row(name), (row) => row.length > 0, 30_000);
 }
 
 export async function readRotaUntilReady(screen: DiscoveryPage): Promise<void> {
@@ -154,8 +253,8 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   const line = await screen.usage.line();
   const usage = await screen.usage.text();
   expect(usage, 'Reply limits names no per-reply price').not.toMatch(/per reply|hold/i);
-  if (usage.includes('Using fuel')) {
-    expect(line, 'in paid mode the usage line says fuel is in use and shows the fuel left').toMatch(/^Using fuel · \$\d+\.\d{2} left$/);
+  if (usage.includes('Using project credit')) {
+    expect(line, 'in paid mode the usage line says the project credit is in use and shows what is left').toMatch(/^Using project credit · \$\d+\.\d{2} left$/);
     expect(await screen.usage.fuelBarCount(), 'in paid mode the usage line has a small fuel bar').toBe(1);
   } else {
     expect(line, 'in free mode the usage line counts the free replies left').toMatch(/^Free reply · \d+ of \d+ left today$/);
@@ -163,11 +262,11 @@ export async function expectUsage(screen: DiscoveryPage): Promise<void> {
   expect(await screen.usage.barCount(), 'Reply limits has one bar').toBe(1);
   const label = (await screen.usage.barLabel()).toLowerCase();
   const freeAt = label.indexOf('free replies');
-  const paidAt = label.indexOf('paid fuel');
+  const creditAt = label.indexOf('project credit');
   expect(freeAt, 'the bar names free replies').toBeGreaterThanOrEqual(0);
-  expect(paidAt, 'the bar names paid fuel after free replies').toBeGreaterThan(freeAt);
+  expect(creditAt, 'the bar names the project credit after free replies').toBeGreaterThan(freeAt);
   expect(usage, 'the values line names Free today').toContain('Free today');
-  expect(usage, 'the values line names Fuel').toContain('Fuel');
+  expect(usage, 'the values line names the project credit').toContain('Project credit');
   const form = await screen.composer.formText();
   expect(form, 'no dollar amount sits beside Send').not.toContain('$');
   expect(form, 'no reply count sits beside Send').not.toContain('left today');
@@ -218,7 +317,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
   const link = await screen.usage.limitsLinkBox();
   await screen.limits.openFromLine();
   const free = await screen.usage.labelBox('Free today');
-  const fuel = await screen.usage.labelBox('Fuel');
+  const fuel = await screen.usage.labelBox('Project credit');
   for (const [what, box] of [
     ['Finish Discovery', finish],
     ['Send', send],
@@ -226,7 +325,7 @@ export async function expectInside(screen: DiscoveryPage): Promise<void> {
     ['the usage line', line],
     ['Reply limits', link],
     ['Free today', free],
-    ['Fuel', fuel],
+    ['Project credit', fuel],
   ] as const) {
     expect(box.width, `${what} has width`).toBeGreaterThan(0);
     expect(box.height, `${what} has height`).toBeGreaterThan(0);
@@ -304,7 +403,7 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   const row = await screen.questions.row(owner.question);
   expect(row, 'the question stays Open').toContain('Open');
   await screen.questions.close();
-  const usageBefore = await screen.usage.text();
+  const savedUsage = screen.backend ? (await screen.backend.read()).usage : null;
   const callsBefore = await screen.modelCalls();
   await screen.files.openAdd();
   await screen.files.choose(sampleFile('shift-notes.pdf', !!screen.backend));
@@ -348,7 +447,8 @@ export async function expectFinishFlow(screen: DiscoveryPage, given: (typeof GIV
   );
   expect(await screen.modelCalls(), 'Finish makes no model call').toEqual(callsAfter);
   await screen.review.back();
-  expect(await screen.usage.text(), 'Finish and the read consume no turn or fuel').toBe(usageBefore);
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
+  if (screen.backend) expect((await screen.backend.read()).usage, 'Finish and the read consume no turn or fuel').toEqual(savedUsage);
   expect(await screen.modelCalls(), 'returning to the chat makes no model call').toEqual(callsAfter);
   await screen.brief.open();
   expect(await screen.brief.hasEdit(rules.title), 'the accepted section has Edit after confirmation').toBe(true);
@@ -374,8 +474,7 @@ export async function expectChangeReopensDiscovery(
   const calls = await screen.modelCalls();
   await screen.review.back();
   await eventually('confirmation replaces the composer', () => screen.composer.formCount(), (count) => count === 0);
-  const usage = await screen.usage.text();
-  expect(usage, 'Free today stays 3 of 10 before the edit').toContain('3 of 10');
+  expect(await screen.chat.closedNoteVisible(), 'the finished chat says no further reply is charged').toBe(true);
   expect(await screen.files.addDisabled(), 'a confirmed Discovery disables Add a file').toBe('true');
   expect(await screen.files.text(), 'the files card says why').toContain(TEXT.filesFinished);
 
@@ -416,8 +515,7 @@ export async function expectChangeReopensDiscovery(
   expect(saved, 'the brief records your edit').toContain('Your edit');
   expect(saved, 'the dependent topic needs review').toContain('Needs review');
   const after = await screen.usage.text();
-  expect(after, 'Free today stays 3 of 10').toContain('3 of 10');
-  expect(after, 'Save change leaves the usage card unchanged').toBe(usage);
+  expect(after, 'Save change leaves Free today at 3 of 10').toContain('3 of 10');
   expect(await screen.modelCalls(), 'Save change makes no model call').toEqual(calls);
   await eventually('the finished composer leaves', () => screen.composer.formCount(), (count) => count === 1);
   expect(await screen.files.addDisabled(), 'a reopened Discovery enables Add a file again').toBeNull();
@@ -553,7 +651,7 @@ export async function expectExhaustedScreen(screen: DiscoveryPage, grant: number
   const usage = await screen.usage.text();
   expect(usage, 'no free reply is left today').toMatch(new RegExp(`(?:^|\\D)0 of ${grant ?? '\\d+'}(?!\\d)`));
   expect(usage, 'no fuel is available').toContain('$0.00');
-  expect(usage, 'Buy fuel offers the ordinary fuel checkout').toContain(TEXT.buyFuel);
+  expect(usage, 'no Add fuel button: top-ups happen in the account').not.toContain('Add fuel');
   expect(usage, 'the card names the next daily reset').toContain('Free replies return at');
   const backend = screen.backend;
   const turnCount = async (): Promise<number | null> => {

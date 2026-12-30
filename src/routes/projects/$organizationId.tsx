@@ -42,7 +42,15 @@ function ProjectsPage() {
       key={generation}
       port={port}
       start={start}
-      onSignIn={() => void navigate({ to: "/sign-in" })}
+      onSignIn={() =>
+        void navigate({
+          to: "/sign-in",
+          search: { return: `/projects/${organizationId}?view=list` },
+        })
+      }
+      onOwnHome={(home) => void navigate({ to: home === "your-work" ? "/volunteer" : "/home" })}
+      onVolunteerProfile={() => void navigate({ to: "/volunteer", search: { view: "profile" } })}
+      onOrgProfile={() => void navigate({ to: "/home", search: { view: "profile" } })}
       discoveryChat={(projectId) => (
         <Link
           to="/discovery/$organizationId/$projectId"

@@ -1,5 +1,5 @@
 import { NAME, SCREEN, TEXT } from "../../../src/components/discovery/a11y";
-import { latestAsks, notSureNote, quotedList, stateText, topicSettled } from "../../../src/components/discovery/model";
+import { isReply, latestAsks, notSureNote, quotedList, stateText, topicSettled } from "../../../src/components/discovery/model";
 import type {
   BriefSnapshot,
   BriefTopic,
@@ -11,7 +11,7 @@ import type {
   DiscoveryUsage,
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
-import { nextFileId, nextOpenQuestions, questionForTopic, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
+import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
@@ -40,8 +40,8 @@ export type FixtureWorld = {
   finish(input: { revision: number; acks: { reviewed: true; openGaps: boolean; data: boolean } }): Promise<Result<Confirmation>>;
   publish(input: { revision: number }): Promise<Result<{ revision: number }>>;
   buyFuel(amountMicros: number): DiscoveryUsage;
-  fileRefusal(file: File): { kind: string; reason: string } | null;
-  addFile(file: File): Result<DiscoveryFile>;
+  fileRefusal(file: File, agreed: boolean): { kind: string; reason: string } | null;
+  addFile(file: File, agreed: boolean): Result<DiscoveryFile>;
   removeFile(fileId: string): Promise<Result<DiscoveryFile>>;
 };
 
@@ -56,6 +56,7 @@ function isState(value: unknown): value is DiscoveryState {
     typeof state.brief?.revision === "number" &&
     Array.isArray(state.transcript) &&
     Array.isArray(state.files) &&
+    typeof state.sampleDataAgreementNeeded === "boolean" &&
     typeof state.usage?.allocationMicros === "number" &&
     typeof state.project?.title === "string"
   );
@@ -127,20 +128,41 @@ function replyText(certain: string[], kept: string[]): string {
 function roundsSoFar(snapshot: DiscoveryState): number {
   const brief = snapshot.brief;
   return Math.max(
-    snapshot.transcript.filter((message) => message.role === "assistant").length,
+    snapshot.transcript.filter(isReply).length,
     ...brief.questions.map((question) => question.askedInRound),
     ...brief.topics.map((topic) => (topic.state.kind === "agreed" && topic.state.source.kind === "chat" ? topic.state.source.round : 0)),
     brief.successMeasure?.source.kind === "chat" ? brief.successMeasure.source.round : 0,
   );
 }
 
-function userLineFrom(request: DiscoveryRequestBody, messages: DiscoveryUIMessage[]): DiscoveryUIMessage {
+function reportId(fileId: string): string {
+  return `file-report:${fileId}`;
+}
+
+function nextReplyId(transcript: readonly DiscoveryUIMessage[]): string {
+  let n = transcript.length + 1;
+  while (transcript.some((message) => message.id === `reply-${n}`)) n += 1;
+  return `reply-${n}`;
+}
+
+function userLineFrom(
+  request: DiscoveryRequestBody,
+  messages: DiscoveryUIMessage[],
+  about: DiscoveryFile | undefined,
+): DiscoveryUIMessage {
   const text = [...request.answers.map((answer) => answer.text), request.message]
     .filter((item) => item.length > 0)
     .join("\n\n");
   const last = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const id = last?.role === "user" ? last.id : `you-${messages.length}`;
-  return { id, role: "user", parts: [{ type: "text", text }] };
+  return {
+    id,
+    role: "user",
+    parts: [
+      ...(about ? [{ type: "data-about-file" as const, data: { fileId: about.id, fileName: about.name } }] : []),
+      { type: "text", text },
+    ],
+  };
 }
 
 function charge(usage: DiscoveryUsage): { usage: DiscoveryUsage; charge: DiscoveryUIMessage["parts"][number] } | null {
@@ -191,6 +213,14 @@ function utcDay(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function readSampleDataAgreed(scenario: ScreenScenario): boolean {
+  try {
+    return localStorage.getItem(`${storageKey(scenario)}.sample-data-agreed`) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function readSpentDay(scenario: ScreenScenario): string {
   try {
     return localStorage.getItem(`${storageKey(scenario)}.spent-day`) ?? "";
@@ -202,6 +232,7 @@ function readSpentDay(scenario: ScreenScenario): string {
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
   let spentDay = readSpentDay(scenario);
+  let sampleDataAgreed = readSampleDataAgreed(scenario);
   const listeners = new Set<(change: ServerChange) => void>();
   const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
@@ -220,15 +251,18 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
 
   function commit(next: DiscoveryState, transcript = false) {
     if (infoState(next.brief) !== infoState(state.brief)) next.brief.dataTier = dataTierFor(next.brief);
+    next.sampleDataAgreementNeeded = next.brief.dataTier?.tier === 2 && !sampleDataAgreed;
     state = next;
     try {
       localStorage.setItem(storageKey(scenario), JSON.stringify(state));
       localStorage.setItem(`${storageKey(scenario)}.spent-day`, spentDay);
+      localStorage.setItem(`${storageKey(scenario)}.sample-data-agreed`, String(sampleDataAgreed));
     } catch {
       // A private window can refuse storage. The in-memory world still answers.
     }
     notify({
       files: state.files,
+      sampleDataAgreementNeeded: state.sampleDataAgreementNeeded,
       brief: state.brief,
       usage: state.usage,
       confirmation: state.confirmation,
@@ -255,6 +289,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return refusal("stale-revision", STALE);
   }
 
+  function closed(): Result<never> | null {
+    if (scenario === "plan-starting" && !state.frozen) {
+      state = planStartedState();
+      notify(state);
+    }
+    return state.frozen ? refusal("discovery-frozen", TEXT.closed.title) : null;
+  }
+
   const world: FixtureWorld = {
     async load() {
       return { ok: true, value: structuredClone(state) };
@@ -274,9 +316,13 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return () => commit({ ...state, usage: held(state.usage, -1) });
     },
     applyTurn({ messages, request }) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (request.mode !== "answer") return refusal("invalid-request", "The reply needs a project.");
-      if (allRequiredAgreed(state.brief) && request.answers.length === 0) {
+      const about = state.files.find((file) => file.id === request.aboutFileId && file.status.kind === "ready");
+      if (request.aboutFileId !== undefined && !about) return refusal("no-such-file", "The file is not in this project.");
+      if (!about && allRequiredAgreed(state.brief) && request.answers.length === 0) {
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       rollDay();
@@ -288,21 +334,22 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("mode-changed", TEXT.modeChanged);
       }
       const charged = keptOpenOnly(request)
-        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "free" as const } } }
+        ? { usage: state.usage, charge: { type: "data-charge" as const, data: { kind: "none" as const } } }
         : charge(state.usage);
       if (!charged) {
         return refusal(
           "daily-limit",
-          "Today's free replies are used and the project has no fuel for the planning chat.",
+          "Today's free replies are used and the project has no credit for the planning chat.",
         );
       }
-      const userLine = userLineFrom(request, messages);
+      const userLine = userLineFrom(request, messages, about);
       const round = roundsSoFar(state) + 1;
       let brief = state.brief;
       const certain: { id: string; title: string; text: string }[] = [];
       const changedIds: string[] = [];
       const kept: { id: string; title: string }[] = [];
-      let changed = false;
+      const facts = about ? correctFacts(about, request.message) : [];
+      let changed = about !== undefined;
       const topics = brief.topics.map((topic) => {
         const answer = request.answers.find((item) => {
           const question = brief.questions.find((entry) => entry.id === item.questionId);
@@ -341,7 +388,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       });
       if (changed) brief = { ...brief, revision: brief.revision + 1, topics };
       for (const id of changedIds) markDependents(brief, id);
-      const added = nextOpenQuestions(brief, round);
+      const added = about ? [] : nextOpenQuestions(brief, round);
       if (added.length > 0) {
         brief = {
           ...brief,
@@ -354,6 +401,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         certain.map((item) => item.text),
         kept.map((item) => item.title),
       );
+      if (about) replyBody = "Thanks.";
       if (added.length > 0) {
         replyBody = `${replyBody} ${added.map((question) => question.text).join(" ")}`;
       }
@@ -363,13 +411,26 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         replyBody = `${replyBody} Nothing is left to ask. Open the review to finish.`;
       }
       const askedBefore = latestAsks(state.transcript);
-      const report = pendingReports(state.transcript);
-      const reply = report.length > 0 ? `${report}\n\n${replyBody}` : replyBody;
-      const assistantId = `reply-${state.transcript.length + 1}`;
+      const before = about ? fileFacts(about) : [];
+      const assistantId = nextReplyId(state.transcript);
       const parts: DiscoveryUIMessage["parts"] = [
-        { type: "text", text: reply },
+        { type: "text", text: replyBody },
         ...(certain.length > 0
           ? [{ type: "data-filed" as const, data: { topics: certain.map((item) => ({ id: item.id, title: item.title })) } }]
+          : []),
+        ...(about
+          ? [
+              {
+                type: "data-file-corrected" as const,
+                data: {
+                  fileId: about.id,
+                  fileName: about.name,
+                  changed: facts.filter((fact) => !before.includes(fact)),
+                  removed: before.filter((fact) => !facts.includes(fact)),
+                  kept: facts.filter((fact) => before.includes(fact)).length,
+                },
+              },
+            ]
           : []),
         charged.charge,
         ...brief.questions
@@ -385,6 +446,9 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       const next: DiscoveryState = {
         ...state,
         brief,
+        files: state.files.map((file) =>
+          file === about ? { ...file, status: { kind: "ready", facts: facts.length }, tookFromIt: facts.join(" ") } : file,
+        ),
         usage: charged.usage,
         transcript: [...state.transcript, userLine, assistant],
       };
@@ -393,7 +457,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         ok: true,
         value: {
           assistantId,
-          reply,
+          reply: replyBody,
           parts,
           brief: structuredClone(next.brief),
           usage: structuredClone(next.usage),
@@ -401,6 +465,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       };
     },
     async saveBriefEdit(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (input.text.trim().length === 0) return refusal("empty-edit", TEXT.review.emptyEdit);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
@@ -454,6 +520,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async askTopic(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const topic = state.brief.topics.find((item) => item.id === input.topicId);
       if (!topic) return refusal("unknown-topic", "That topic is not in the brief.");
@@ -467,6 +535,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async acceptSuggestion(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (input.baseRevision !== state.brief.revision) return stale();
       const next = structuredClone(state);
@@ -500,6 +570,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async undoSuggestion(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const before = accepted.get(input.revision);
       if (!before || before.topicId !== input.topicId) {
@@ -517,6 +589,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       return { ok: true, value: structuredClone(next.brief) };
     },
     async removeCauseLabel(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       if (input.baseRevision !== state.brief.revision) return stale();
       if (!state.brief.causeLabels.includes(input.label)) {
@@ -532,10 +606,15 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!state.confirmation || state.confirmation.revision !== input.revision || state.brief.revision !== input.revision) {
         return refusal("not-confirmed", "Finish the planning chat before you publish the brief.");
       }
+      if (scenario === "confirmed-unvetted") {
+        return refusal("not-vetted", "ai4good vets your organisation before you can publish the brief.");
+      }
       commit({ ...state, published: true, publishedBrief: structuredClone(state.brief) });
       return { ok: true, value: { revision: input.revision } };
     },
     async finish(input) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation && state.confirmation.revision === input.revision) {
         return { ok: true, value: structuredClone(state.confirmation) };
       }
@@ -568,11 +647,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     fileRefusal,
     addFile,
     async removeFile(fileId) {
+      const refused = closed();
+      if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
       const file = state.files.find((item) => item.id === fileId);
       if (!file) return refusal("no-such-file", "The file is not in this project.");
       const next = structuredClone(state);
       next.files = next.files.filter((item) => item.id !== fileId);
+      next.transcript = next.transcript.filter((message) => message.id !== reportId(fileId));
       if (file.tookFromIt) next.brief.revision += 1;
       commit(next);
       return { ok: true, value: structuredClone(file) };
@@ -631,8 +713,13 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     if (!next.confirmation) {
       file.tookFromIt = script.facts.join(" ");
       next.brief.revision += 1;
+      next.transcript.push({
+        id: reportId(fileId),
+        role: "assistant",
+        parts: [{ type: "data-file-report", data: { fileId, fileName: file.name, facts: script.facts } }],
+      });
     }
-    commit(next);
+    commit(next, true);
   }
 
   function scheduleRead(fileId: string, from: number) {
@@ -658,23 +745,14 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     });
   }
 
-  function pendingReports(messages: DiscoveryUIMessage[]): string {
-    const shown = messages
-      .flatMap((message) => message.parts.filter((part) => part.type === "text").map((part) => part.text))
-      .join("\n");
-    const lines: string[] = [];
-    for (const file of state.files) {
-      if (file.status.kind !== "ready" || file.tookFromIt === null) continue;
-      const report = scriptForName(file.name).report;
-      if (shown.includes(report)) continue;
-      lines.push(report);
-    }
-    return lines.join("\n\n");
-  }
-
-  function fileRefusal(file: File): { kind: string; reason: string } | null {
+  function fileRefusal(file: File, agreed: boolean): { kind: string; reason: string } | null {
+    const refused = closed();
+    if (refused && !refused.ok) return refused.refusal;
     if (state.confirmation) return { kind: "finished", reason: TEXT.filesFinished };
     if (!FILE_MEDIA_TYPES.includes(file.type)) return { kind: "unsupported-file-type", reason: TEXT.fileType };
+    if (state.sampleDataAgreementNeeded && !agreed) {
+      return { kind: "sample-data-agreement-needed", reason: "Agree to the sample data statements before you add a file." };
+    }
     const discoveryCount = state.files.length;
     if (!state.project.funded && discoveryCount >= 3) return { kind: "file-limit", reason: TEXT.fileLimit };
     if (state.files.some((item) => item.name === file.name)) {
@@ -683,8 +761,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return null;
   }
 
-  function addFile(file: File): Result<DiscoveryFile> {
-    const blocked = fileRefusal(file);
+  function addFile(file: File, agreed: boolean): Result<DiscoveryFile> {
+    const blocked = fileRefusal(file, agreed);
     if (blocked) return refusal(blocked.kind, blocked.reason);
     const next = structuredClone(state);
     const id = nextFileId(file.name, next.files.map((item) => item.id));
@@ -695,6 +773,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       status: { kind: "reading", percent: 5 },
       tookFromIt: null,
     };
+    if (state.sampleDataAgreementNeeded) sampleDataAgreed = true;
     next.files = [...next.files, created];
     commit(next);
     scheduleRead(id, 5);

@@ -15,7 +15,14 @@ import {
 } from "../../../../src/components/volunteer-invitation/model.ts";
 import { TIER } from "../../harness/registry.ts";
 import { atTest } from "./_bind.ts";
-import { id, invitationScreens, testIds, TOUCH, type InvitationPage } from "./_screen.ts";
+import {
+  checkAnswerBySetAtFirstRead,
+  id,
+  invitationScreens,
+  testIds,
+  TOUCH,
+  type InvitationPage,
+} from "./_screen.ts";
 
 const withInvitation = invitationScreens();
 const SIZES: readonly Viewport[] = ["phone", "desktop"];
@@ -122,6 +129,9 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
         const answerBy = formatDate(screen.answerBy);
         if (TIER === "loop") expect(answerBy).toBe("17 December 2026");
         expect(await page.text(id(testIds.invitationAnswerBy))).toBe(`by ${answerBy}`);
+        expect(await page.text(id(testIds.invitationCutoff)), "the cutoff and what follows").toBe(
+          `Answer by 23:59 your time on ${answerBy.replace(/ \d{4}$/, "")}. After that the invitation ends, and ai4good may match the project with another volunteer.`,
+        );
 
         const sections = INVITATION.brief.sections;
         expect(await page.count(id(testIds.briefSection))).toBe(sections.length);
@@ -156,6 +166,7 @@ atTest("AT-007.33", "the invitation shows the brief and keeps files locked", UI,
         expect(await page.count(id(testIds.projectPageLink)), "no project messages").toBe(0);
       });
     }
+    if (TIER === "integration") await checkAnswerBySetAtFirstRead(ctx);
   },
 });
 
@@ -545,11 +556,13 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
         await screen.shows(id(testIds.accountDialog), "the Account dialog opens");
         await screen.isFocused(id(testIds.accountClose), "focus moves into the Account dialog");
         await page.press(id(testIds.accountClose), "Tab");
-        await screen.isFocused(id(testIds.accountSignOut), "Tab wraps to Sign out");
-        await page.press(id(testIds.accountSignOut), "Shift+Tab");
-        await screen.isFocused(id(testIds.accountClose), "Shift+Tab wraps to Close");
-        await screen.tapOutside();
-        await closedTo(screen, testIds.accountDialog, testIds.accountButton, "A tap outside");
+        await screen.isFocused(id(testIds.accountProfile), "Tab moves to Your profile");
+        await page.press(id(testIds.accountClose), "Shift+Tab");
+        await screen.isFocused(id(testIds.accountSignOut), "Shift+Tab from Back wraps to Sign out");
+        await page.press(id(testIds.accountSignOut), "Tab");
+        await screen.isFocused(id(testIds.accountClose), "Tab from Sign out wraps to Back");
+        await page.click(id(testIds.accountClose));
+        await closedTo(screen, testIds.accountDialog, testIds.accountButton, "Back");
         await page.click(id(testIds.accountButton));
         await screen.shows(id(testIds.accountDialog), "the Account dialog opens again");
         await page.press(id(testIds.accountClose), "Escape");

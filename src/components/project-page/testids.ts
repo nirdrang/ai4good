@@ -5,13 +5,14 @@ export const testIds = {
   accountSignOut: "account-sign-out",
   designWorkspaceOpen: "design-workspace-open",
   discoveryBriefOpen: "discovery-brief-open",
+  fileDownload: "file-download",
   filesAccessNote: "files-access-note",
-  filesNgoAdvice: "files-ngo-advice",
   headerBack: "header-back",
   headerSignIn: "header-sign-in",
   navProjects: "nav-projects",
   navPublicList: "nav-public-list",
   navWork: "nav-work",
+  ngoNothingToDo: "ngo-nothing-to-do",
   ngoVetting: "ngo-vetting",
   ngoWaitingJump: "ngo-waiting-jump",
   placeholderBack: "placeholder-back",
@@ -30,6 +31,7 @@ export const testIds = {
   projectTier: "project-tier",
   projectTitle: "project-title",
   projectVolunteer: "project-volunteer",
+  projectVolunteerConsent: "project-volunteer-consent",
   publicPreviewExit: "public-preview-exit",
   publicPreviewNotice: "public-preview-notice",
   publicPreviewOpen: "public-preview-open",
@@ -55,6 +57,11 @@ export type TestId = (typeof testIds)[keyof typeof testIds];
 
 export const stepTestId = (key: string) => `step-${key}`;
 export const stepMarkTestId = (key: string) => `step-${key}-mark`;
+export const stepBarTestId = (key: string) => `step-${key}-bar`;
+export const stepPercentTestId = (key: string) => `step-${key}-percent`;
+export const stepGoalTestId = (key: string) => `step-${key}-goal`;
+export const stepMoveTestId = (key: string) => `step-${key}-move`;
+export const stepNoticeTestId = (key: string) => `step-${key}-notice`;
 export const requirementTestId = (index: number) => `requirement-r${index + 1}`;
 export const fileTestId = (id: string) => `file-${id}`;
 export const fileOpenTestId = (id: string) => `file-open-${id}`;

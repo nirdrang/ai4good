@@ -1,4 +1,5 @@
 import type {
+  AboutFile,
   BriefQuestion,
   BriefSnapshot,
   BriefSource,
@@ -135,8 +136,40 @@ export function answerText(question: BriefQuestion, draft: Draft | undefined): s
 
 export type AskState = { justAsked: readonly string[]; reopened: readonly string[]; pinned: readonly string[] };
 
+export function reportedFile(message: DiscoveryUIMessage): (AboutFile & { facts: string[] }) | null {
+  return message.parts.find((part) => part.type === "data-file-report")?.data ?? null;
+}
+
+export function isReply(message: DiscoveryUIMessage): boolean {
+  return message.role === "assistant" && reportedFile(message) === null;
+}
+
+export function shownMessages(messages: readonly DiscoveryUIMessage[], files: readonly DiscoveryFile[]): DiscoveryUIMessage[] {
+  return messages.filter((message) => {
+    const reported = reportedFile(message);
+    return reported === null || files.some((file) => file.id === reported.fileId);
+  });
+}
+
+/** Nothing may follow `answeringId`: the AI SDK replaces the last message while its reply streams. */
+export function mergeTranscript(
+  current: DiscoveryUIMessage[],
+  incoming: readonly DiscoveryUIMessage[],
+  answeringId: string | null,
+): DiscoveryUIMessage[] {
+  const next = [...current];
+  for (let index = incoming.length - 1; index >= 0; index -= 1) {
+    const message = incoming[index]!;
+    if (next.some((item) => item.id === message.id)) continue;
+    const before = incoming[index + 1]?.id ?? answeringId;
+    const at = next.findIndex((item) => item.id === before);
+    next.splice(at === -1 ? next.length : at, 0, message);
+  }
+  return next.length === current.length ? current : next;
+}
+
 export function latestAsks(messages: readonly DiscoveryUIMessage[]): string[] {
-  const reply = [...messages].reverse().find((message) => message.role === "assistant");
+  const reply = [...messages].reverse().find(isReply);
   return reply?.parts.flatMap((part) => (part.type === "data-question" ? [part.data.id] : [])) ?? [];
 }
 
@@ -191,7 +224,10 @@ export function changeSavable(brief: BriefSnapshot, question: BriefQuestion, dra
 export type PresentedMessage = {
   id: string;
   role: "user" | "assistant";
+  about: string | null;
+  report: AboutFile | null;
   paragraphs: string[];
+  facts: { items: string[]; dropped: string[]; after: string | null } | null;
   filed: string[];
   receipt: string | null;
 };
@@ -217,19 +253,34 @@ export function presentMessages(messages: readonly DiscoveryUIMessage[]): Presen
     if (message.role !== "user" && message.role !== "assistant") return [];
     const paragraphs: string[] = [];
     const filed: string[] = [];
+    let about: string | null = null;
+    let report: AboutFile | null = null;
+    let facts: PresentedMessage["facts"] = null;
     let receipt: string | null = null;
     for (const part of message.parts) {
       if (part.type === "text") {
         paragraphs.push(...paragraphsOf(part.text));
-        if (message.role === "user" && keptOpenSend(part.text)) receipt = TEXT.keptOpenReceipt;
+        if (message.role === "user" && about === null && keptOpenSend(part.text)) receipt = TEXT.keptOpenReceipt;
       }
       else if (part.type === "data-filed") {
         for (const topic of part.data.topics) filed.push(topic.title);
-      } else if (part.type === "data-charge" && part.data.kind === "free") {
-        receipt = TEXT.freeReceipt;
+      } else if (part.type === "data-charge" && part.data.kind !== "paid") {
+        receipt = part.data.kind === "free" ? TEXT.freeReceipt : TEXT.noChargeReceipt;
+      } else if (part.type === "data-about-file") {
+        about = part.data.fileName;
+      } else if (part.type === "data-file-report") {
+        report = part.data;
+        const found = part.data.facts.length > 0;
+        paragraphs.push((found ? TEXT.fileReport.lead : TEXT.fileReport.nothing)(part.data.fileName));
+        if (found) facts = { items: part.data.facts, dropped: [], after: null };
+      } else if (part.type === "data-file-corrected") {
+        const { fileName, changed, removed, kept } = part.data;
+        const corrected = changed.length > 0;
+        paragraphs.push((corrected ? TEXT.fileCorrected.changed : TEXT.fileCorrected.removed)(fileName));
+        facts = { items: corrected ? changed : removed, dropped: corrected ? removed : [], after: kept > 0 ? TEXT.fileCorrected.kept : null };
       }
     }
-    return [{ id: message.id, role: message.role, paragraphs, filed, receipt }];
+    return [{ id: message.id, role: message.role, about, report, paragraphs, facts, filed, receipt }];
   });
 }
 
@@ -654,9 +705,9 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
   let headline: string;
   if (usage.nextReply === "free") headline = `Next reply is free · ${usage.dailyLeft} left today`;
   else if (usage.nextReply === "unavailable") headline = `Not available now.${returns}`;
-  else if (!coversHold) headline = `Using fuel · ${fuel} left. More fuel needed to reply.${returns}`;
-  else if (fuelTone === "green") headline = `Using fuel · ${fuel} left.`;
-  else headline = `Using fuel · ${fuel} left. Low fuel. Replies still work.`;
+  else if (!coversHold) headline = `Using project credit · ${fuel} left. More credit needed to reply.${returns}`;
+  else if (fuelTone === "green") headline = `Using project credit · ${fuel} left.`;
+  else headline = `Using project credit · ${fuel} left. Low credit. Replies still work.`;
   const footer = `${TEXT.limitsFuel} ${TEXT.limitsReset(resetLocalTime)}`;
   return {
     headline,
@@ -668,7 +719,7 @@ export function usageView(usage: DiscoveryUsage, resetLocalTime: string): UsageV
     bar: {
       free: freeFill(usage),
       fuel: fuelFill(usage),
-      label: `${freeTitle} ${freeCount}. Paid fuel ${fuel}.`,
+      label: `${freeTitle} ${freeCount}. Project credit ${fuel}.`,
       freeTone,
       fuelTone: usage.nextReply === "free" ? freeTone : fuelTone,
     },

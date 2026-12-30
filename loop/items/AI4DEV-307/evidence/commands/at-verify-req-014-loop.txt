@@ -1,0 +1,24 @@
+$ bun tests/at/harness/runner.ts "req-014" --tier loop --expect
+JSON report written to /tmp/at-verify-Qkiygb/vitest-report.json
+
+at:verify req-014 --tier loop
+  AT-014.01    red      AtPending: AT-014.01 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.02    red      AtPending: AT-014.02 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.03    red      AtPending: AT-014.03 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.04    red      AtPending: AT-014.04 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.05    red      AtPending: AT-014.05 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.06    red      AtPending: AT-014.06 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.07    red      AtPending: AT-014.07 PENDING [sut-missing] — The full volunteer dashboard, completion credit and the reputation absences have not landed.
+  AT-014.08    green    an open invitation shows as a card with its answer-by date and leads to the invitation page
+  AT-014.09    green    after accept the home shows the project at the PRD step, after decline it shows no project
+  AT-014.10    green    the PRD workspace opens from the home and UI Design stays locked until the PRD is closed
+  AT-014.11    green    NGO question counts and the oldest waiting question, new answers clear once read
+  AT-014.12    green    with no project the home explains the hand match and links to the profile
+  AT-014.13    green    the private profile card shows the GitHub account, stats, skills, causes, hours and bio
+  AT-014.14    green    editing the profile saves, refuses invalid values with a summary of links, and notes duplicates
+  AT-014.15    green    unsaved profile edits are never dropped without asking, on every way out
+  AT-014.16    green    the Account dialog keeps focus, closes three ways, and signing out and in returns to the home
+  16 P0: 9 green, 7 red, 0 missing
+  EXPECTED: the run matches /home/user/ai4good/.claude/worktrees/AI4DEV-307-writer/tests/at/expected/req-014.json exactly (9 declared green, 7 declared red)
+exit 0
+2026-12-19T16:55:55Z

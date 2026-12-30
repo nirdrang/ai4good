@@ -139,6 +139,7 @@ export const WRITE_REFUSAL_KINDS = [
   'need-changed',
   'personal-details',
   'platform-acknowledgment-missing',
+  'sample-data-agreement-needed',
   'not-the-current-contact',
   'transferee-no-account',
   'transferee-not-ngo',
@@ -189,11 +190,13 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-not-linked',
   'already-assigned',
   'already-matched',
+  'no-project-credit',
   'no-such-match',
   'terms-required',
   'already-answered',
   'expired',
   'unknown-cause',
+  'github-unavailable',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];
@@ -380,6 +383,10 @@ export function stringField(value: unknown): string | null {
 export function uuidField(value: unknown): string | null {
   const trimmed = stringField(value);
   return trimmed !== null && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed) ? trimmed : null;
+}
+
+export function timeZoneField(value: unknown): string | null {
+  return typeof value === 'string' && value.length <= 64 ? value : null;
 }
 
 export function integerField(value: unknown): number | null {

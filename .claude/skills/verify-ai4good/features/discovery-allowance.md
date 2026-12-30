@@ -17,9 +17,9 @@ agent turn — it is the ledger only.
   the same day leaves it at 30 (see set-organization-vetting.md).
 - Three database refusals, all 409, each with its pinned sentence:
   - `daily-allowance-exhausted` when `remaining <= 0`: "discovery_allowance refuses: organisation
-    <id> has no Discovery credits left today — get vetted (daily grant becomes 30), fund project
-    fuel to continue now, or wait for the next UTC day". The three remedies are get vetted, fund
-    project fuel, wait for the next UTC day. For a vetted organization the get-vetted clause is
+    <id> has no Discovery credits left today — get vetted (daily grant becomes 30), add project
+    credit to continue now, or wait for the next UTC day". The three remedies are get vetted, add
+    project credit, wait for the next UTC day. For a vetted organization the get-vetted clause is
     dropped and two remedies remain.
   - `debit-exceeds-remaining` when `credits > remaining`: "discovery_allowance refuses:
     organisation <id> still has <remaining> Discovery credits remaining today — this debit is

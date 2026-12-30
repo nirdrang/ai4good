@@ -63,14 +63,18 @@ export function FinishVolunteerStep({ draft, dispatch, act, account }: FinishPro
             </svg>
             GitHub linked: @{github.handle}
           </span>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-5">
-            <dt className="font-semibold">Top languages</dt>
-            <dd>{github.languages.join(", ")}</dd>
-            <dt className="font-semibold">Public repositories</dt>
-            <dd>{github.repositories}</dd>
-            <dt className="font-semibold">Contributions</dt>
-            <dd>{github.contributions} in the last year</dd>
-          </dl>
+          {github.stats ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm leading-5">
+              <dt className="font-semibold">Top languages</dt>
+              <dd>
+                {github.stats.languages.length > 0 ? github.stats.languages.join(", ") : "None yet"}
+              </dd>
+              <dt className="font-semibold">Public repositories</dt>
+              <dd>{github.stats.repositories}</dd>
+              <dt className="font-semibold">Contributions</dt>
+              <dd>{github.stats.contributions}</dd>
+            </dl>
+          ) : null}
           <span className="text-[13px] text-muted-foreground">This link is permanent.</span>
         </div>
       ) : (

@@ -1,0 +1,27 @@
+## Works
+
+- **Catching up on my laptop and phone.** I could expand and hide earlier messages, follow the board activity into the threads, and open tonight’s decisions in order. I saw that the coordinator had filed and started Hours export, finished step 2 of the reminder emails, and put the sign-up form on hold. I had an overlap decision and a review waiting. Maya’s overdue roles question and her WhatsApp suggestion were there too.
+- **Answering the sign-up question.** I tried all three choices from chat and from the thread. I picked the warning so volunteers could still take two roles. The thread resumed, Questions showed my answer under Settled, and the board activity recorded what it unblocked. When I typed an answer, I could confirm it or decline. When I’d manually paused the thread, it saved my answer and waited for me to resume.
+- **Reviewing the pull request.** I could jump between the steps, read the checks, and open both output notices. I tried cancelling approval, requesting a change, and confirming the sample merge. The change put the thread back to work. The merge closed it, updated Memory and the dev board, and left the PM requirement waiting for acceptance checks.
+- **Controlling spending.** I paused and resumed the push from the header, chat and Memory. I could also pause running threads, resume them separately, pause one thread, cancel a stop, confirm a stop, and restart a stopped item from the dev board. Stopping Hours export took it out of the running work.
+- **Checking credits.** Credits showed plenty left, about three weeks at this pace. The early discovery and requirements chats used the most. The page showing who’s coming was the biggest individual thread. I could ask about usage in chat and use Back to return.
+- **Correcting Memory.** I edited the source of the sample shifts, saved it, added a rule to ask me before starting every thread, and saw the push pause. I could cancel edits, remove rules and facts, undo a removal, and turn the push back on.
+- **Getting Maya’s input.** I could edit the overlap question, cancel, reopen it, and post it. My wording appeared in the thread and under Questions → Waiting on Maya. The thread said her answer would appear in both places. I also tried inviting her, reminding her, and scheduling a reminder outside my quiet hours.
+- **Managing new work.** I could discuss a question with the coordinator, clear the discussion prompt, put the WhatsApp idea on the PM board, then accept or dismiss it. I could follow a requirement to its highlighted dev items and open their threads.
+- **Finding my way around.** I used the desktop sidebar, phone menu, chat and thread tabs, Overview, Questions, board links, activity links and thread shortcuts. I could collapse and reopen groups, search for Hours export, clear the search with Escape, and open the result. The sign-up form needed my answer, the page showing who’s coming needed my review, and Shift roles was waiting on Maya.
+
+## Does not work
+
+1. **Memory → Hours export → another thread, laptop and phone.** I added “Never message Maya,” pressed **Invite Maya** in Hours export, and got a warning to press again for one exception. I left without confirming. In a different thread, I pressed **Invite Maya** once. It said I’d invited her. The first thread’s warning counted as approval for a different discussion.
+2. **Memory → Shift sign-up form → Ask Maya instead, laptop and phone.** With the same rule, I tried posting a question, got the warning, and pressed **Cancel**. I reopened the draft and wrote a different question. One press of **Post to Maya** sent it straight to Waiting on Maya. Cancelling should clear the exception for the old draft.
+3. **Memory → Questions → Shift roles → Project chat, desktop.** I changed Maya’s cutoff to 18:00 and sent a reminder. It was queued for 08:00. I stopped Shift roles and confirmed. Questions marked the question withdrawn, but the reminder control in chat still said **Reminder at 08:00**. I couldn’t tell whether the kitchen would still get a reminder for a withdrawn question. I could verify the conflicting statuses only.
+
+## Usability hints
+
+- **Put “Pause all work” beside “Pause the push.”** When I’m closing my laptop for the night, I want to see before I click that two threads will keep spending the kitchen’s credits. Show their names and let me pause everything in one step.
+- **Give exceptions their own confirmation button.** Show Maya’s name, the thread, and the exact message or invitation. I’d like to see **Send once** and **Cancel** together, especially on my phone.
+- **Put decisions and reviews together.** I had to check two groups to see everything that needed me. The Questions count included WhatsApp, while the review appeared elsewhere. A single “Needs me” list with the reason beside each item would help.
+- **Make phone controls easier to spot.** I had to scroll up past the conversation to find Pause, Stop and Invite. The step names were cut short. I’d put the controls beside the thread status and let me expand the full step names.
+- **Show what changed in credit use while I was away.** The bars and three-week estimate answered my first question. I’d also like a “Since my last visit” view showing which threads the coordinator started and which are still spending.
+
+3 interactions do not work.

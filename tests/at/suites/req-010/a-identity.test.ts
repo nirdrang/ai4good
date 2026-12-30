@@ -45,6 +45,7 @@ atTest('AT-010.04', 'the page identifies the project with all its attributes', {
     status: 'ui_design',
     volunteer: { name: 'Noa Ben-David', githubHandle: handle },
     repository: { state: 'ready', url: repoUrl },
+    repositoryPolicy: { visibility: 'public', license: 'MIT' },
     complexityTier: 'medium',
     causes: ['food security', 'volunteering'],
   });

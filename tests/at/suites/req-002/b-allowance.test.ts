@@ -417,12 +417,12 @@ describe('AT-REQ-002 B — tiers and the daily Discovery allowance', () => {
     const blocked = await reachZeroCreditBlock(sut, ngo.session, ngo.organizationId, unverifiedGrant);
     if (blocked === null) return;
     expect(blocked.reason).toBe(
-      `discovery_allowance refuses: organisation ${ngo.organizationId} has no Discovery credits left today — fund project fuel to continue now, or wait for the next UTC day`,
+      `discovery_allowance refuses: organisation ${ngo.organizationId} has no Discovery credits left today — add project credit to continue now, or wait for the next UTC day`,
     );
     expect(blocked.reason, 'the get-vetted remedy came back').not.toMatch(/get vetted/i);
   }
 
-  atTest('AT-002.05', 'with no free turn and no fuel the next Discovery message is blocked, and the remedies named are fund project fuel or wait for the next UTC day', {
+  atTest('AT-002.05', 'with no free turn and no fuel the next Discovery message is blocked, and the remedies named are add project credit or wait for the next UTC day', {
     default: async ({ open }) => {
       await proveExhaustedSentence(open);
     },

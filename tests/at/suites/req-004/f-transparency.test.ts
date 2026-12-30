@@ -3,6 +3,7 @@ import { atTest } from './_bind.ts';
 import { discoveryScreens } from './_screen.ts';
 import { expectUsage, answerWhenAsked } from './_flows.ts';
 const withDiscovery = discoveryScreens();
+import { TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GRANT_TRACKER } from './fixtures/grant-tracker.ts';
 import type { AnthropicMessagesSim } from '../../harness/contracts.ts';
 import type { DiscoveryMessageOutcome, DiscoverySut, ModelUsage } from './_contract.ts';
@@ -70,7 +71,7 @@ async function proveTransparency(sut: DiscoverySut, w: { email(name: string): st
   expect(read.value.conversation.turns.map((turn) => turn.chargedCredits)).toEqual(rows.map((row) => row.chargedCredits));
 }
 
-atTest('AT-004.46', 'remaining credits and every turn cost are readable, and every negative delta is one turn record or the reset', { surface: 'ui', timeoutMs: { integration: 240_000 } }, {
+atTest('AT-004.46', 'remaining credits are readable with no price per reply, and every negative delta is one turn record or the reset', { surface: 'ui', timeoutMs: { integration: 240_000 } }, {
   default: async ({ open }) => {
     const { w, sut, h } = await open();
     return proveTransparency(sut, w, loopDrive(h.vendors.anthropic));
@@ -87,7 +88,7 @@ atTest('AT-004.46', 'remaining credits and every turn cost are readable, and eve
         await screen.composer.send();
         const after = await screen.backend!.read();
         expect(after.usage.dailyLeft).toBe(before.usage.dailyLeft - 1);
-        expect(await screen.chat.lastAssistantText()).toContain('Free reply');
+        expect(await screen.chat.lastAssistantText()).toContain(TEXT.freeReceipt);
         const rows = await screen.backend!.sql`select reserved_credits, charged_credits from public.discovery_turns where project_id = ${screen.backend!.projectId}::uuid order by seq desc limit 1` as { reserved_credits: number; charged_credits: number }[];
         expect(Number(rows[0].charged_credits)).toBe(1);
         await screen.review.open();

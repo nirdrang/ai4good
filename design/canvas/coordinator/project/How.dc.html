@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How the coordinator, threads and credits work</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#fff}
+a{color:#1d4ed8}a:hover{color:#1e3a8a}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 40px 48px; display: flex; flex-direction: column; gap: 24px">
+<div>
+<h1 style="margin: 0 0 6px; font-size: 30px">How it works</h1>
+<p style="margin: 0; font-size: 16px; color: #475569; max-width: 900px">The volunteer drives the work. The coordinator keeps the volunteer's attention on what needs a decision. Threads do the build work. The NGO answers questions the volunteer posts. Credits pay for every AI step.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+<section style="border: 1px solid #ddd6fe; background: #faf5ff; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 18px; color: #5b21b6">Coordinator · one per project</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6">
+<li>Lives in the project chat and the Overview.</li>
+<li>Wakes on events: a thread report, a thread question, an NGO answer, a pull request event, and a daily check.</li>
+<li>Keeps the open-asks list: what waits on whom, since when, and what it blocks.</li>
+<li>Brings each question as options with a recommendation.</li>
+<li>Pushes: once the volunteer asks for a push, it starts every unblocked item on both boards as earlier work finishes, without a new request. It stops only at a major decision and ranks those in "Tonight, in this order".</li>
+<li>Remembers the project and the person (see below).</li>
+<li>Runs as a short turn in our backend, one turn at a time per project.</li>
+</ul>
+</section>
+<section style="border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 18px; color: #1e40af">Threads · one per dev board item</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6">
+<li>Start when the coordinator pushes an unblocked item, or when the volunteer starts one.</li>
+<li>Each runs as its own agent session with its own sandbox and branch. All threads draw on the one project credits.</li>
+<li>Shows a header (goal, item, status), a progress checklist, outputs, and a steer box.</li>
+<li>Never asks a person directly. A question pauses the thread and goes to the volunteer as a card.</li>
+<li>The volunteer answers, or turns it into a question for the NGO.</li>
+<li>The volunteer can invite the NGO into a thread. The NGO reads it in plain words and replies there, and also writes in the project chat. No other dev tool brings the client into the agent's discussion.</li>
+<li>An answer resumes the same thread where it stopped.</li>
+</ul>
+</section>
+<section style="border: 1px solid #fde68a; background: #fffbeb; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 18px; color: #92400e">Credits gauge</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6">
+<li>Credits pay for the AI. ai4good gives them during the pilot. People see a bar, not dollar figures.</li>
+<li>Green: plenty, the push keeps going. Yellow: getting low, the coordinator tells the NGO early. Red: almost empty, the volunteer is warned too. At zero, all work stops until more credits are added.</li>
+<li>Credits are project wide. There is no separate credits per thread. When the project's credits run out, every thread pauses and keeps its work.</li>
+<li>The credits page shows what used the most, as bars.</li>
+<li>Exact amounts stay in our backend for billing and audits.</li>
+<li>No key reaches the volunteer or the NGO.</li>
+</ul>
+</section>
+</div>
+<section style="border: 1px solid #ddd6fe; border-radius: 14px; padding: 18px 20px">
+<h2 style="margin: 0 0 12px; font-size: 18px">What the coordinator does that an AI agent session does not do alone</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 28px; font-size: 14px; line-height: 1.55">
+<div><strong>Memory.</strong> One memory per project and one per person. Every coordinator turn and every thread brief starts from it. It holds dated facts, open asks, decisions with the person's words, and rules. Rules come only from the person's own words. A line the person removes never comes back.</div>
+<div><strong>Wakes.</strong> A message, a thread report or question or failure, an NGO answer, a reaction, a pull request event, a timer the person asked for ("keep an eye on it"), and a daily check. One turn at a time per project. A missed wake is caught by a sweep.</div>
+<div><strong>Open asks.</strong> Every merge, sign-in, money step and product question, with who owes it, since when and what it blocks. Nearest deadline first. No reminders about settled asks.</div>
+<div><strong>Presence.</strong> Present means the person wrote in the last 30 minutes. Present: results come in batches and needs-you items at once. Away: everything waits for one "Welcome back" summary with one notification.</div>
+<div><strong>Push.</strong> On by default once the volunteer asks for it; the volunteer can pause it. Major decisions always stop it: merges, money beyond a budget, deletes, unanswered product questions and messages to the NGO.</div>
+<div><strong>Questions.</strong> Each question has 2 or 3 options, a recommendation with one reason, and the cost of each option. The answer is passed on word for word. A conflict with an earlier decision is named.</div>
+</div>
+</section>
+<section style="border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px">
+<h2 style="margin: 0 0 12px; font-size: 18px">One question, start to finish</h2>
+<ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px">
+<li>Priya asked for a push. The coordinator starts "Shift sign-up form" when it is unblocked, on the project credits.</li>
+<li>The thread finds overlapping shifts and pauses with a question.</li>
+<li>The coordinator wakes, adds the question to the open asks, and shows Priya a card with a recommendation.</li>
+<li>Priya picks an answer, or posts it to Maya in plain words.</li>
+<li>Maya answers on her phone in a short chat with the AI. The AI writes one answer; Maya checks or changes it, then sends it.</li>
+<li>Priya reviews the answer and uses it.</li>
+<li>The thread resumes from where it paused. Nothing is spent while it waits.</li>
+<li>The thread opens a pull request. Priya reviews and merges.</li>
+</ol>
+</section>
+<p style="margin: 0; font-size: 13px; color: #64748b">Mock for review. Sample data only. Not decided: the runtime and the open decisions in the proactive dev coordinator topic.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1310}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

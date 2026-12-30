@@ -2,6 +2,7 @@ import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_sh
 import { intakeSnapshotFromDetail, needViewFromSql, type NeedIntakeSqlRow } from '../../../../supabase/functions/_shared/need-intake.ts';
 import { parseWriteRefusalKind } from '../../../../supabase/functions/_shared/write-routes.ts';
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
+import { fixtureGithubIdFor } from '../../harness/github-fixture.ts';
 import { authPost, followLink, functionPost, functionPostRaw, sqlClient, verifyLinksFor, type Stack } from '../../harness/live-stack.ts';
 import { createLiveAdapter as createOrganizationsLiveAdapter } from '../req-002/_live.ts';
 import type { NeedIntakeView, NeedsSut, NeedWriteOutcome, Session, TenantReadOutcome } from './_contract.ts';
@@ -71,8 +72,8 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
       const session = await signup(email);
       const githubHandle = `vol-${session.accountId.replace(/-/g, '').slice(0, 20)}`;
       await sql`insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-        values (${crypto.randomUUID()}::uuid, ${githubHandle}, ${session.accountId}::uuid,
-          ${JSON.stringify({ sub: githubHandle, user_name: githubHandle, provider_id: githubHandle })}::text::jsonb,
+        values (${crypto.randomUUID()}::uuid, ${fixtureGithubIdFor(githubHandle)}, ${session.accountId}::uuid,
+          ${JSON.stringify({ sub: fixtureGithubIdFor(githubHandle), user_name: githubHandle, provider_id: fixtureGithubIdFor(githubHandle) })}::text::jsonb,
           'github', now(), now(), now())`;
       const answer = await functionPost(stack, 'complete-signup', {
         accountType: 'volunteer', acknowledgmentTextVersion: TEXT_VERSION, ...SIGNER,

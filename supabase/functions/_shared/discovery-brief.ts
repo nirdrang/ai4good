@@ -243,6 +243,8 @@ export const BRIEF_REASONS = {
   noSuggestion: 'This topic has no suggestion to accept.',
   noUndo: 'There is no used suggestion to undo.',
   notConfirmed: 'Finish the planning chat before you publish the brief.',
+  frozen: 'The planning chat is closed. Your volunteer started the detailed plan from your confirmed brief.',
+  notVetted: 'ai4good vets your organisation before you can publish the brief.',
 } as const;
 
 function option(id: string, label: string): SuggestedAnswer {
@@ -332,6 +334,11 @@ function hasAnswer(topic: StoredTopic): boolean {
 }
 
 const UNSURE_HELP = 'To find out: ask the people who do this work.';
+
+function answerOf(topic: StoredTopic): string | null {
+  if (topic.state.kind === 'agreed') return topic.state.answer;
+  return topic.state.kind === 'not-sure' ? `${NOT_SURE} ${topic.state.note ?? ''}` : null;
+}
 
 function genericDefinition(topic: OpeningTopic): TopicDefinition {
   const suggestion = topic.suggestion ?? 'Something else';
@@ -551,10 +558,12 @@ function applyEdit(version: BriefVersion, command: Extract<BriefCommand, { kind:
   }
   const topic = document.topics[command.sectionId];
   if (!topic) return refused('unknown-section', BRIEF_REASONS.unknownSection);
+  const previous = answerOf(topic);
   if (!editTopic(topic, command.text, document)) return unchanged(version);
   if (topic.state.kind === 'agreed' && topic.state.source.kind === 'edit') topic.state.source.revision = revision;
-  markDependents(document, topic.id, new Set());
-  const line = personLine(revision, `You changed ${sectionTitle(document, command.sectionId)}: ${command.text}`);
+  const kept = answerOf(topic) === previous;
+  if (previous !== null && !kept) markDependents(document, topic.id, new Set());
+  const line = personLine(revision, `You ${kept ? 'kept' : 'changed'} ${sectionTitle(document, command.sectionId)}: ${command.text}`);
   if (topic.state.kind === 'agreed') topic.state.answerMessageId = line.id;
   return changed(document, revision, line, []);
 }
@@ -574,6 +583,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
   const revision = version.revision + 1;
   ensureQuestion(document, next, command.round ?? 1);
   const line = personLine(revision, `You used the suggestion for ${next.title}: ${next.suggestion}`);
+  const previous = answerOf(next);
   clearReview(next);
   next.state = {
     kind: 'agreed',
@@ -582,7 +592,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
     answerMessageId: line.id,
   };
   clearBlocker(document, next);
-  markDependents(document, next.id, new Set());
+  if (previous !== null && previous !== answerOf(next)) markDependents(document, next.id, new Set());
   return changed(document, revision, line, []);
 }
 
@@ -647,6 +657,7 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
         }
         continue;
       }
+      if (hasAnswer(topic)) contentChanged.add(topic.id);
       clearReview(topic);
       topic.state = {
         kind: 'agreed',
@@ -655,7 +666,6 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
         answerMessageId: command.userMessageId,
       };
       clearBlocker(document, topic);
-      contentChanged.add(topic.id);
       filed.push({ id: topic.id, title: topic.title });
       changedDocument = true;
       continue;
@@ -663,9 +673,9 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
     const note = notSureNote(answer.text) ?? '';
     const wasUnsure = topic.state.kind === 'not-sure' && topic.state.questionId === topic.id;
     if (wasUnsure && sameNote(topic.state, note) && topic.needsReview !== true) continue;
+    if (hasAnswer(topic) && !wasUnsure) contentChanged.add(topic.id);
     clearReview(topic);
     topic.state = notSureState(topic.id, question.uncertaintyHelp, note);
-    if (!wasUnsure) contentChanged.add(topic.id);
     changedDocument = true;
   }
   for (const id of contentChanged) markDependents(document, id, touched);
@@ -673,16 +683,14 @@ function applyAnswers(version: BriefVersion, command: Extract<BriefCommand, { ki
   return changed(document, version.revision + 1, null, filed);
 }
 
-function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { kind: 'apply-file-facts' }>): BriefTransition {
-  const document = clone(version.document);
-  const source: Extract<BriefSource, { kind: 'file' }> = { kind: 'file', fileId: command.fileId, fileName: command.fileName };
+function recordFileFacts(document: BriefDocument, source: Extract<BriefSource, { kind: 'file' }>, facts: readonly FileFact[]): boolean {
   const sectionTexts: Partial<Record<'usersToday' | 'successMeasure', string[]>> = {};
   let changedDocument = false;
-  for (const fact of command.facts) {
+  for (const fact of facts) {
     if (fact.sectionId === 'need') continue;
     if (fact.sectionId !== 'usersToday' && fact.sectionId !== 'successMeasure' && !document.topics[fact.sectionId]) continue;
     const recorded = document.fileFacts ?? [];
-    if (!recorded.some((item) => item.sectionId === fact.sectionId && item.text === fact.text && item.source.fileId === command.fileId)) {
+    if (!recorded.some((item) => item.sectionId === fact.sectionId && item.text === fact.text && item.source.fileId === source.fileId)) {
       document.fileFacts = [...recorded, { ...fact, source }];
       changedDocument = true;
     }
@@ -696,8 +704,27 @@ function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { 
     document[sectionId] = { text: texts.join(' '), source };
     changedDocument = true;
   }
-  if (!changedDocument) return unchanged(version);
+  return changedDocument;
+}
+
+function applyFileFacts(version: BriefVersion, command: Extract<BriefCommand, { kind: 'apply-file-facts' }>): BriefTransition {
+  const document = clone(version.document);
+  if (!recordFileFacts(document, { kind: 'file', fileId: command.fileId, fileName: command.fileName }, command.facts)) return unchanged(version);
   return changed(document, version.revision + 1, null, []);
+}
+
+function reviseFileFacts(document: BriefDocument, file: { fileId: string; fileName: string }, facts: readonly FileFact[]): void {
+  const recorded = document.fileFacts ?? [];
+  const earlier = recorded.filter((item) => item.source.fileId === file.fileId);
+  const same = earlier.length === facts.length
+    && earlier.every((item, index) => item.sectionId === facts[index]!.sectionId && item.text === facts[index]!.text);
+  if (same) return;
+  document.fileFacts = recorded.filter((item) => item.source.fileId !== file.fileId);
+  for (const sectionId of ['usersToday', 'successMeasure'] as const) {
+    const source = document[sectionId]?.source;
+    if (source?.kind === 'file' && source.fileId === file.fileId) document[sectionId] = null;
+  }
+  recordFileFacts(document, { kind: 'file', fileId: file.fileId, fileName: file.fileName }, facts);
 }
 
 export type ReplyQuestionUpdate = {
@@ -721,6 +748,7 @@ export type ReplyUpdate = {
   questions: readonly ReplyQuestionUpdate[];
   agreed: readonly ReplyAgreedUpdate[];
   openQuestions: readonly ReplyOpenUpdate[];
+  fileFacts?: readonly FileFact[];
 };
 
 function matchOption(options: readonly SuggestedAnswer[], suggested: string): string | null {
@@ -828,7 +856,7 @@ function applyDataReport(document: BriefDocument, report: ReplyDataReport | unde
   const topic = document.topics[DATA_TOPIC_ID];
   if (!question || !topic || question.askedInRound >= round || !hasAnswer(topic)) return;
   const notSure = topic.state.kind === 'not-sure';
-  const applied = report ?? (notSure && document.dataTier === null ? UNSURE_REPORT : undefined);
+  const applied = report?.kinds.length ? report : (notSure && document.dataTier === null ? UNSURE_REPORT : undefined);
   if (applied === undefined) return;
   document.dataTier = {
     tier: tierFor(applied.kinds, notSure),
@@ -840,9 +868,11 @@ function applyDataReport(document: BriefDocument, report: ReplyDataReport | unde
 
 export function dataReportMissing(document: BriefDocument, report: ReplyDataReport | undefined, round: number): boolean {
   const question = document.questions[DATA_TOPIC_ID];
-  const state = document.topics[DATA_TOPIC_ID]?.state;
-  return report === undefined && question !== undefined && question.askedInRound < round
-    && state?.kind === 'agreed' && state.source.kind === 'chat' && state.source.round === round;
+  const topic = document.topics[DATA_TOPIC_ID];
+  if (question === undefined || topic === undefined || question.askedInRound >= round) return false;
+  if (report?.kinds.length === 0) return hasAnswer(topic);
+  const state = topic.state;
+  return report === undefined && state.kind === 'agreed' && state.source.kind === 'chat' && state.source.round === round;
 }
 
 /** Answers land first. A model entry that repeats an answer already stored does not change the brief. */
@@ -851,6 +881,8 @@ export function applyReplyTurn(current: BriefVersion, input: {
   userMessageId: string;
   round: number;
   update: ReplyUpdate;
+  aboutFile?: { fileId: string; fileName: string };
+  typed?: string;
 }): BriefTransition {
   const answered = evolveBrief(current, {
     kind: 'apply-answers',
@@ -871,15 +903,22 @@ export function applyReplyTurn(current: BriefVersion, input: {
   const changedAnswers: string[] = [];
   for (const agreed of input.update.agreed) {
     const earlier = document.topics[agreed.topicId];
-    const hadAnswer = earlier !== undefined && hasAnswer(earlier);
+    const previous = earlier === undefined ? null : answerOf(earlier);
     const filedTopic = applyModelAgreed(document, agreed, input.round, input.userMessageId, protectedIds);
     if (!filedTopic) continue;
     filed.push(filedTopic);
-    if (hadAnswer) changedAnswers.push(filedTopic.id);
+    if (previous !== null && previous !== agreed.answer) changedAnswers.push(filedTopic.id);
   }
   const touched = new Set([...protectedIds, ...input.update.agreed.map((item) => item.topicId)]);
   for (const id of changedAnswers) markDependents(document, id, touched);
-  for (const open of input.update.openQuestions) applyModelOpen(document, open, input.round);
+  const onlyKeepsOpen = !input.typed && input.answers.length > 0
+    && input.answers.every((answer) => !answer.certain && notSureNote(answer.text) === '');
+  for (const open of input.update.openQuestions) {
+    const before = current.document.topics[open.topicId];
+    if (onlyKeepsOpen && before && topicSettled(before)) continue;
+    applyModelOpen(document, open, input.round);
+  }
+  if (input.aboutFile && input.update.fileFacts) reviseFileFacts(document, input.aboutFile, input.update.fileFacts);
   if (input.update.causeLabels !== undefined) {
     document.causeLabels = [...new Set(input.update.causeLabels.map(canonicalLabel))]
       .filter((label) => label !== '' && label.length <= SCOPE_CAUSE_LABEL_MAX_CHARS && !document.removedCauseLabels.includes(label))
@@ -1042,6 +1081,13 @@ function confirmationFrom(value: unknown): Confirmation | null {
   const gaps = value.accepted_gaps ?? value.acceptedGaps;
   if (revision === null || approver === null || at === null || !Array.isArray(gaps)) return null;
   return { revision, approver, at, acceptedGaps: gaps as AcceptedGap[] };
+}
+
+export type FrozenBrief = { laterChanges: boolean; planReady: boolean };
+
+export function frozenFromRead(value: unknown): FrozenBrief | null {
+  if (!isRecord(value) || !isRecord(value.frozen)) return null;
+  return { laterChanges: value.frozen.later_changes === true, planReady: value.frozen.plan_ready === true };
 }
 
 export function briefViewFromRead(value: unknown): { brief: BriefSnapshot | null; confirmation: Confirmation | null; lines: PersonLine[] } {

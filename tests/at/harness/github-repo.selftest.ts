@@ -1,5 +1,6 @@
 import { afterAll, expect, it } from "vitest";
 import { githubRepo } from "../../../supabase/functions/_shared/github/repo.ts";
+import { REPOSITORY_POLICY } from "../../../supabase/functions/_shared/repository-policy.ts";
 import {
   parseSection,
   renderSection,
@@ -80,7 +81,7 @@ if (!loaded.ok && loaded.skip) {
     ranLiveTest = true;
     const created = await client.createRepo(repoName);
     if (!created.ok || created.result !== "created") stop("createRepo", created);
-    expect(created.visibility).toBe(config.visibility);
+    expect(created.visibility).toBe(REPOSITORY_POLICY.visibility);
     expect(created.id).toBeGreaterThan(0);
     expect(created.fullName).toContain(repoName);
     expect(created.url).toContain(repoName);
@@ -223,8 +224,8 @@ if (!loaded.ok && loaded.skip) {
       id: 7,
       full_name: `${config.org}/${name}`,
       html_url: `https://github.com/${config.org}/${name}`,
-      visibility: config.visibility,
-      private: config.visibility === "private",
+      visibility: "public",
+      private: false,
     };
     const fake = (landsOnFailure: boolean, failingPosts: number) => {
       let posts = 0;

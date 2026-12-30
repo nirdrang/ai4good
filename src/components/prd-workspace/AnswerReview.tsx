@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { scopeKey, type QuestionId } from "@/lib/prd-stream";
@@ -28,6 +29,10 @@ export function AnswerReview({
   const note = controller.drafts[keys.note] ?? "";
   const answerField = useGrowingField(answer, 200);
   const noteField = useGrowingField(note, 140);
+  const shown = question?.kind === "complete" ? question.id : null;
+  useEffect(() => {
+    if (shown !== null) controller.answerShown(shown);
+  }, [shown, controller]);
   if (!question || question.kind !== "complete") return null;
   const names = view.names;
   const title = topicTitle(view.snapshot, question.topicId);

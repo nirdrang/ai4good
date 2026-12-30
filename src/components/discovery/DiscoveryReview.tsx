@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
-import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check } from "lucide-react";
 import type { DiscoveryState, Importance } from "@/lib/discovery-stream";
 import { AccountDialog } from "@/components/account/AccountDialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { IMPORTANCE, NAME, SCREEN, TEXT } from "./a11y";
+import { Ack } from "./Ack";
 import { DiscoveryDocument } from "./DiscoveryDocument";
+import { FrozenDiscovery } from "./FrozenDiscovery";
 import {
   confirmationCurrent,
   dataTierOf,
@@ -17,17 +17,18 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { Refused } from "./Refused";
-import { AccountLimits, LimitsDialog, LimitsSide } from "./ReplyLimits";
+import { LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
 import { useBackCloses } from "./use-back-closes";
 import { useIsPhone } from "./use-is-phone";
+import { useLoadedDiscovery } from "./use-loaded-discovery";
 import { useDiscoveryReview, type DiscoveryReviewController } from "./use-discovery";
 
 export function DiscoveryReview({
   port,
   account,
   onBackToChat,
-  onBuyFuel,
+  onOpenPlan,
   showLimits = null,
   showPreview = false,
   draftKey = null,
@@ -35,39 +36,21 @@ export function DiscoveryReview({
   port: DiscoveryPort;
   account: DiscoveryAccount;
   onBackToChat(questionId: string | null): void;
-  onBuyFuel?: () => void;
+  onOpenPlan(): void;
   showLimits?: number | null;
   showPreview?: boolean;
   draftKey?: string | null;
 }) {
-  const [loaded, setLoaded] = useState<DiscoveryState | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    port.load().then(
-      (result) => {
-        if (!live) return;
-        if (result.ok) setLoaded(result.value);
-        else setFailure(result.refusal.reason);
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setFailure(error instanceof Error ? error.message : "The planning chat did not load.");
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [port]);
-  if (failure) return <Refused />;
-  if (!loaded) return <p>Loading the planning chat.</p>;
+  const { state, failed } = useLoadedDiscovery(port);
+  if (failed) return <Refused />;
+  if (!state) return <p>Loading the planning chat.</p>;
+  if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
     <Loaded
       port={port}
       account={account}
-      initial={loaded}
+      initial={state}
       onBackToChat={onBackToChat}
-      onBuyFuel={onBuyFuel}
       showLimits={showLimits}
       showPreview={showPreview}
       draftKey={draftKey}
@@ -80,7 +63,6 @@ function Loaded({
   account,
   initial,
   onBackToChat,
-  onBuyFuel,
   showLimits,
   showPreview,
   draftKey,
@@ -89,7 +71,6 @@ function Loaded({
   account: DiscoveryAccount;
   initial: DiscoveryState;
   onBackToChat(questionId: string | null): void;
-  onBuyFuel?: () => void;
   showLimits: number | null;
   showPreview: boolean;
   draftKey: string | null;
@@ -112,17 +93,14 @@ function Loaded({
     <AccountMenu
       account={account}
       organizationName={review.project.organizationName}
-      freeLeft={review.usage.dailyLeft}
       open={accountOpen}
       onOpenChange={setAccountOpen}
-      onOpenLimits={() => setLimitsOpen(true)}
     />
   );
   const showStatus = finished && seenRevision !== review.confirmation?.revision;
   const limitsProps = {
     usage: review.usage,
     back: SCREEN.backToReview.name,
-    onBuyFuel,
     onClose: () => setLimitsOpen(false),
   };
   const limitsSide = limitsOpen && !phone && !showStatus ? <LimitsSide {...limitsProps} /> : null;
@@ -160,17 +138,13 @@ function Loaded({
 function AccountMenu({
   account,
   organizationName,
-  freeLeft,
   open,
   onOpenChange,
-  onOpenLimits,
 }: {
   account: DiscoveryAccount;
   organizationName: string;
-  freeLeft: number;
   open: boolean;
   onOpenChange(open: boolean): void;
-  onOpenLimits(): void;
 }) {
   return (
     <AccountDialog
@@ -179,15 +153,8 @@ function AccountMenu({
       disabled={false}
       onOpenChange={onOpenChange}
       onSignOut={account.onSignOut}
-    >
-      <AccountLimits
-        left={freeLeft}
-        onOpen={() => {
-          onOpenChange(false);
-          onOpenLimits();
-        }}
-      />
-    </AccountDialog>
+      onOrgProfile={account.onOrgProfile}
+    />
   );
 }
 
@@ -843,34 +810,6 @@ function ConfirmCard({ review }: { review: DiscoveryReviewController }) {
         </p>
       ) : null}
     </section>
-  );
-}
-
-function Ack({
-  sentence,
-  checked,
-  onChange,
-}: {
-  sentence: string;
-  checked: boolean;
-  onChange(checked: boolean): void;
-}) {
-  return (
-    <CheckboxPrimitive.Root
-      checked={checked}
-      onCheckedChange={(value) => onChange(value === true)}
-      className="group flex min-h-11 w-full min-w-0 cursor-pointer items-start gap-2 rounded-md py-1 text-left text-sm leading-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    >
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid size-4 shrink-0 place-content-center rounded-sm border border-primary shadow group-data-[state=checked]:bg-primary group-data-[state=checked]:text-primary-foreground"
-      >
-        <CheckboxPrimitive.Indicator>
-          <Check className="size-4" />
-        </CheckboxPrimitive.Indicator>
-      </span>
-      <span className="min-w-0 flex-1">{sentence}</span>
-    </CheckboxPrimitive.Root>
   );
 }
 

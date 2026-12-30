@@ -9,6 +9,7 @@ import {
   type Step,
 } from "@/components/sign-in";
 import { authPort, type RealAuthPort } from "@/lib/auth-port";
+import { isReturnPath, returnSearch } from "@/lib/return-path";
 import { getSupabase } from "@/lib/supabase";
 
 declare module "@tanstack/history" {
@@ -19,8 +20,10 @@ declare module "@tanstack/history" {
 
 export const Route = createFileRoute("/sign-in")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { step?: Step } =>
-    typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {},
+  validateSearch: (search: Record<string, unknown>): { step?: Step; return?: string } => ({
+    ...(typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {}),
+    ...returnSearch(search),
+  }),
   component: SignInPage,
 });
 
@@ -35,9 +38,17 @@ function SignInPage() {
   const navigate = useNavigate();
   const router = useRouter();
   const [route, setRoute] = useState(() => readRoute(router.history.location));
+  const [returnTo] = useState(() => {
+    const path = new URLSearchParams(router.history.location.search).get("return");
+    return path !== null && isReturnPath(path) ? path : null;
+  });
   const current = useRef(route);
   const [port] = useState(() =>
-    authPort(getSupabase(), { redirectTo: `${window.location.origin}/sign-in` }),
+    authPort(getSupabase(), {
+      redirectTo: `${window.location.origin}/sign-in${
+        returnTo === null ? "" : `?${new URLSearchParams({ return: returnTo })}`
+      }`,
+    }),
   );
   const [signedOut, setSignedOut] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -63,9 +74,14 @@ function SignInPage() {
       const authDepth = replace || opts?.fresh === true ? 0 : current.current.depth + 1;
       current.current = { step: next, depth: authDepth };
       setRoute(current.current);
-      void navigate({ to: "/sign-in", search: { step: next }, replace, state: { authDepth } });
+      void navigate({
+        to: "/sign-in",
+        search: { step: next, ...(returnTo === null ? {} : { return: returnTo }) },
+        replace,
+        state: { authDepth },
+      });
     },
-    [navigate],
+    [navigate, returnTo],
   );
 
   const onSignedIn = useCallback(
@@ -73,12 +89,18 @@ function SignInPage() {
       if (leaving.current) return;
       leaving.current = true;
       setFinished(justFinished);
+      if (returnTo !== null)
+        return account.type === "ngo"
+          ? void navigate({ to: "/home", search: { return: returnTo }, replace: true })
+          : router.history.replace(returnTo);
+      if (account.type === "volunteer" && !justFinished)
+        return void navigate({ to: "/volunteer", replace: opts.replace });
       const organizationId =
         account.type === "ngo" ? ((await port.status())?.organizationId ?? null) : null;
       if (organizationId === null) return go("home", { replace: opts.replace, fresh: true });
       void navigate({ to: "/home", replace: opts.replace });
     },
-    [port, go, navigate],
+    [port, go, navigate, router, returnTo],
   );
 
   async function signOut() {
