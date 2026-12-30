@@ -30,10 +30,12 @@ const REPLIES: Record<string, unknown> = {
     [
       { body: "trusted words", created_at: "2026-12-30", user: { login: "owner" } },
       { body: "planted words", created_at: "2026-12-30", user: { login: "stranger" } },
-      { body: "words of a deleted account", created_at: "2026-12-30", user: { login: "ghost" } },
+      { body: "words of a deleted account", created_at: "2026-12-30", user: null },
     ],
   ],
-  "issues/300/sub_issues?per_page=100": [[]],
+  "issues/300/sub_issues?per_page=100": [
+    [issue(302, "owner", "A real child"), issue(301, "stranger", "A planted item")],
+  ],
   "issues/300/dependencies/blocked_by?per_page=100": [[]],
   "issues/300/dependencies/blocking?per_page=100": [[]],
   "collaborators/owner/permission": { permission: "admin" },
@@ -70,7 +72,14 @@ describe("the board command", () => {
     expect(text).toContain("trusted words");
     expect(text).not.toContain("planted words");
     expect(text).not.toContain("words of a deleted account");
-    expect(text).toContain("left out from people without write access: 2");
+    expect(text).toContain("comments: 1, left out from people without write access: 2");
+  });
+
+  it("leaves a linked issue of someone without write access out and counts it", () => {
+    const { text } = board("show", "300");
+    expect(text).toContain("children: 1, left out from people without write access: 1");
+    expect(text).toContain("A real child");
+    expect(text).not.toContain("A planted item");
   });
 
   it("refuses an issue that someone without write access opened", () => {

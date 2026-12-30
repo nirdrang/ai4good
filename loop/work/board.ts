@@ -21,6 +21,8 @@ const STATUS_LABELS = ["todo", "in progress"];
 const MARKS = ["blocked", "bug", "enhancement", "pilot", "post-pilot", "requirement"];
 const STATUSES = ["backlog", ...STATUS_LABELS, "done", "canceled"];
 
+type Author = { login: string } | null;
+
 export type Issue = {
   id: number;
   number: number;
@@ -30,10 +32,10 @@ export type Issue = {
   state_reason: string | null;
   html_url: string;
   labels: { name: string }[];
-  user: { login: string };
+  user: Author;
   pull_request?: unknown;
 };
-type Comment = { body: string; created_at: string; user: { login: string } };
+type Comment = { body: string; created_at: string; user: Author };
 
 function fail(message: string): never {
   console.error(message);
@@ -73,7 +75,9 @@ function all<T>(path: string): T[] {
 }
 
 const writers = new Map<string, boolean>();
-function canWrite(login: string): boolean {
+function canWrite(author: Author): author is { login: string } {
+  if (!author) return false;
+  const { login } = author;
   const known = writers.get(login);
   if (known !== undefined) return known;
   const run = call("GET", `collaborators/${encodeURIComponent(login)}/permission`);
@@ -105,10 +109,11 @@ export function branchName(issue: Pick<Issue, "number" | "title">): string {
   return ["item", issue.number, ...(words ?? []).slice(0, 6)].join("-");
 }
 
+const leftOut = (count: number) => `left out from people without write access: ${count}`;
 const line = (i: Issue) => `item ${i.number} [${statusOf(i)}] ${i.title}`;
 
 function isItem(issue: Issue): boolean {
-  return !issue.pull_request && canWrite(issue.user.login);
+  return !issue.pull_request && canWrite(issue.user);
 }
 
 function item(ref: string | undefined): Issue {
@@ -136,17 +141,21 @@ function parentOf(number: number): Issue | null {
 function show(issue: Issue) {
   const chain = [issue];
   for (let up = parentOf(issue.number); up; up = parentOf(up.number)) {
-    if (chain.length === 8 || chain.some((c) => c.number === up?.number)) {
+    if (chain.length === 8 || chain.some((c) => c.number === up?.number) || !isItem(up)) {
       fail(`CHAIN UNRESOLVED above item ${chain[0].number}`);
     }
     chain.unshift(up);
   }
   const marks = issue.labels.map((l) => l.name).filter((n) => !STATUS_LABELS.includes(n));
   const comments = all<Comment>(`issues/${issue.number}/comments`);
-  const trusted = comments.filter((c) => canWrite(c.user.login));
+  const trusted = comments.filter((c) => canWrite(c.user));
   const links = (title: string, path: string) => {
     const found = all<Issue>(`issues/${issue.number}/${path}`);
-    return [`${title}: ${found.length || "none"}`, ...found.map((i) => `  ${line(i)}`)];
+    const items = found.filter(isItem);
+    return [
+      `${title}: ${items.length}, ${leftOut(found.length - items.length)}`,
+      ...items.map((i) => `  ${line(i)}`),
+    ];
   };
   console.log(
     [
@@ -161,8 +170,8 @@ function show(issue: Issue) {
       "",
       issue.body ?? "",
       "",
-      `comments: ${trusted.length}, left out from people without write access: ${comments.length - trusted.length}`,
-      ...trusted.map((c) => `\n[${c.created_at}] ${c.user.login}\n${c.body}`),
+      `comments: ${trusted.length}, ${leftOut(comments.length - trusted.length)}`,
+      ...trusted.map((c) => `\n[${c.created_at}] ${c.user?.login}\n${c.body}`),
     ].join("\n"),
   );
 }
@@ -222,9 +231,7 @@ function main(args: string[]) {
       const issues = found.filter((i) => !i.pull_request);
       const items = issues.filter(isItem);
       console.log(items.map(line).join("\n"));
-      console.log(
-        `${items.length} items, left out from people without write access: ${issues.length - items.length}`,
-      );
+      console.log(`${items.length} items, ${leftOut(issues.length - items.length)}`);
       return;
     }
     case "create": {
