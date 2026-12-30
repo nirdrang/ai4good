@@ -14,29 +14,17 @@ function mailSettings() {
   return { host, port, sender };
 }
 
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 Deno.serve((request) => {
   const worker = notificationWorker();
   if (request.method !== 'POST' || !worker.admits(request)) return new Response(null, { status: 401 });
-  let settings: ReturnType<typeof mailSettings>;
-  try {
-    settings = mailSettings();
-  } catch (error) {
-    const reason = `notification pass cannot send: ${reasonOf(error)}`;
-    console.error(reason);
-    return Response.json({ ok: false, reason }, { status: 500 });
-  }
   const epoch = `notification-pass:${crypto.randomUUID()}`;
   const pass = createDeliveryPass({
     outbox: worker,
-    provider: createSmtpProvider({ ...settings, timeoutMs: SMTP_TIMEOUT_MS }),
+    provider: createSmtpProvider({ ...mailSettings(), timeoutMs: SMTP_TIMEOUT_MS }),
     process: { epoch: () => epoch },
   });
   EdgeRuntime.waitUntil(pass.drain({ passes: MAX_PASSES }).catch((error) => {
-    console.error(`${epoch} failed: ${reasonOf(error)}`);
+    console.error(`${epoch} failed: ${error instanceof Error ? error.message : String(error)}`);
   }));
   return new Response(null, { status: 202 });
 });
