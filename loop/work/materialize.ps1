@@ -1,6 +1,6 @@
-# materialize.ps1 - parse a decomposition manifest into the dev-tree payload for /pm-next.
+# materialize.ps1 - parse a decomposition manifest into the dev-tree payload for /controller.
 # Emits JSON: parents (deliverables) + leaves with in-manifest blocked-by references.
-# The agent executes the Linear creation calls; this script only derives WHAT to create.
+# The agent creates the items with loop/work/board.ts; this script only derives WHAT to create.
 #   powershell -File loop/work/materialize.ps1 -Req 001
 param([Parameter(Mandatory=$true)][string]$Req)
 $ErrorActionPreference = 'Stop'
@@ -9,7 +9,7 @@ $root = Get-RepoRoot
 $file = Join-Path $root ('loop/decomp/req-' + $Req + '.md')
 $t = [System.IO.File]::ReadAllText($file)
 
-$pm = [regex]::Match($t, 'pm-item:\s*(AI4PM-\d+)').Groups[1].Value
+$pm = [regex]::Match($t, 'pm-item:\s*(item-\d+)').Groups[1].Value
 $title = [regex]::Match($t, '(?m)^# DECOMP (REQ-[0-9.]+) (.+)$')
 $reqId = $title.Groups[1].Value
 $mi = Get-ManifestIdentity $Req
