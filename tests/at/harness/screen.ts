@@ -50,7 +50,7 @@ export type ScreenPage = {
   value(chain: LocatorStep[]): Promise<string>;
   setFiles(chain: LocatorStep[], files: ScreenFile[]): Promise<void>;
   modelCalls(): Promise<readonly string[]>;
-  reload(until?: 'load' | 'networkidle'): Promise<void>;
+  reload(after?: { path: string; responses: number }): Promise<void>;
   back(): Promise<void>;
   forward(): Promise<void>;
   go(delta: number): Promise<void>;
@@ -365,7 +365,7 @@ function pageApi(host: ScreenHost, pageId: number): ScreenPage {
     value: (chain) => host.call('value', args(chain), 10_000),
     setFiles: (chain, files) => host.call('setFiles', args(chain, { files }), 10_000),
     modelCalls: () => host.call('modelCalls', { page: pageId }, 10_000),
-    reload: (until = 'load') => host.call('reload', { page: pageId, until }, 20_000),
+    reload: (after) => host.call('reload', { page: pageId, after }, 20_000),
     back: () => host.call('back', { page: pageId }, 20_000),
     forward: () => host.call('forward', { page: pageId }, 20_000),
     go: (delta) => host.call("go", { page: pageId, delta }, 20_000),

@@ -1111,7 +1111,7 @@ async function twoAsked(screen: DiscoveryPage): Promise<BriefQuestion[]> {
   return questions.slice(0, 2);
 }
 
-async function openQuestion(screen: DiscoveryPage, topicId: string): Promise<BriefQuestion> {
+async function topicQuestion(screen: DiscoveryPage, topicId: string): Promise<BriefQuestion> {
   const { brief } = await screen.backend!.read();
   const question = brief.questions.find((item) => item.topicId === topicId);
   if (question === undefined) throw new Error(`the brief asks no question about ${topicId}`);
@@ -1125,12 +1125,6 @@ async function cardQuestion(screen: DiscoveryPage): Promise<BriefQuestion> {
   if (question === undefined) throw new Error('the answer card shows no question of the real brief');
   expect(latestAsks(state.transcript), 'the card shows a question the AI just asked').toContain(question.id);
   return question;
-}
-
-async function twoChoiceQuestion(screen: DiscoveryPage): Promise<{ text: string; choices: string[] }> {
-  if (!screen.backend) return firstCard(screen);
-  const question = await openQuestion(screen, 'owner');
-  return { text: question.text, choices: question.options.map((option) => option.label) };
 }
 
 async function firstCard(screen: DiscoveryPage): Promise<{ text: string; title: string; choices: string[] }> {
@@ -1172,7 +1166,6 @@ async function expectQuestionShown(screen: DiscoveryPage, question: string, what
 atTest('AT-004.76', 'the phone chat shows the first question and one message box', { surface: 'ui', timeoutMs: { loop: 120_000, integration: 900_000 } }, {
   default: async (ctx) => {
     const given = GIVEN['first-reply'];
-    const twoChoices = TIER === 'loop' ? 'first-reply' : 'mid-interview';
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
       const header = await screen.progress.text();
       const project = screen.backend ? (await screen.backend.read()).project : SAMPLE_PROJECT;
@@ -1251,21 +1244,21 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
         expect(rulesRow, 'the booking rules reason assumes no answer about who books shifts').not.toMatch(/book themselves/i);
       }
     });
-    await withDiscovery(ctx, { scenario: twoChoices, viewport: 'phone' }, async (screen) => {
-      const { text, choices } = await twoChoiceQuestion(screen);
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', storedOpening: true }, async (screen) => {
+      const { text, choices } = await firstCard(screen);
       const typed = 'We mostly need Sunday evenings covered';
       await screen.composer.fill(typed);
-      await screen.chat.question(text).pick(choices[1]!);
+      await screen.card.tap('option-2');
       expect(await screen.composer.value(), 'a suggestion goes first and the typed words stay after it').toBe(`${choices[1]}. ${typed}`);
       expect(await screen.chat.question(text).isPressed(choices[1]!), 'the tapped suggestion shows as chosen').toBe(true);
-      await screen.chat.question(text).pick(choices[0]!);
+      await screen.card.tap('option-1');
       expect(await screen.composer.value(), 'another suggestion replaces the first and keeps the typed words').toBe(`${choices[0]}. ${typed}`);
       const edited = `${choices[0]}. Sunday evenings only`;
       await screen.composer.fill(edited);
       await screen.composer.press();
       await eventually('the edited words are sent as the answer', () => screen.chat.yourText(), (text) => text.includes(edited));
     });
-    await withDiscovery(ctx, { scenario: twoChoices, viewport: 'phone' }, async (screen) => {
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', storedOpening: true }, async (screen) => {
       const [first, second] = screen.backend ? await twoAsked(screen) : [null, null];
       const firstText = first?.text ?? given.questions.priority;
       const [one, two] = first?.options.map((option) => option.label) ?? [given.suggested, 'Fewer unfilled shifts'];
@@ -1342,10 +1335,10 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       await screen.composer.fill(`${NAME.notSure} Ask the board in March.\nAlso check with Sam.`);
       expect(await screen.composer.sendDisabled(), 'the same note again is no change').toBe(true);
     });
-    await withDiscovery(ctx, { scenario: twoChoices, viewport: 'phone' }, async (screen) => {
-      const { text, choices } = await twoChoiceQuestion(screen);
-      await screen.chat.question(text).pick(choices[0]!);
-      await screen.chat.question(text).pick(choices[1]!);
+    await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', storedOpening: true }, async (screen) => {
+      const { choices } = await firstCard(screen);
+      await screen.card.tap('option-1');
+      await screen.card.tap('option-2');
       expect(await screen.composer.value(), 'with no typed words, a suggestion replaces the earlier suggestion').toBe(choices[1]);
     });
     await withDiscovery(ctx, { scenario: 'first-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
@@ -1453,8 +1446,9 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       expect(await screen.composer.answering(), 'the message box leaves a question settled in the review').toBe(TEXT.answering(measure.question));
       await screen.composer.fill('Two hours a week');
       expect(await screen.composer.sendDisabled(), 'an answer to the open question can be sent').toBe(false);
-      await screen.reloadSettled();
-      expect(await screen.composer.answering(), 'after a reload the message box still names the open question').toBe(TEXT.answering(measure.question));
+      await screen.reload();
+      const reloaded = await eventually('the message box names a question after a reload', () => screen.composer.answering(), (text) => text.length > 0, 15_000);
+      expect(reloaded, 'after a reload the message box still names the open question').toBe(TEXT.answering(measure.question));
     });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       const typed = screen.backend ? mid.open[0].suggested : 'Our operations lead, with help from Sam';
@@ -1540,7 +1534,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       const secondary = await screen.header.style('open-brief', 'background-color');
       expect(await screen.header.style('header-review', 'background-color'), 'Review is secondary while topics are open').toBe(secondary);
       for (const [index, open] of mid.open.entries()) {
-        const asked = screen.backend ? await openQuestion(screen, (['owner', 'info'] as const)[index]!) : null;
+        const asked = screen.backend ? await topicQuestion(screen, (['owner', 'info'] as const)[index]!) : null;
         const suggested = asked?.options.find((option) => option.id === asked.suggestedId) ?? asked?.options[0];
         await screen.chat.question(asked?.text ?? open.question).pick(suggested?.label ?? open.suggested);
         await screen.composer.send();

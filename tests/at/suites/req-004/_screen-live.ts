@@ -8,7 +8,7 @@ import type { DiscoverySut } from './_contract.ts';
 import { dailyGrantFor, discoveryTier } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
 import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
 
-export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, admin: { email: string; vetted: boolean }) {
+export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scenario: ScreenScenario, admin: { email: string; vetted: boolean }, storedOpening = false) {
   const stack = stackFromEnv();
   const given = GIVEN['finish-open'];
   const first = scenario.startsWith('first-reply') || scenario.startsWith('three-files');
@@ -27,6 +27,12 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
     measure.suggestion = suggested;
     measure.definition.options[0] = { ...measure.definition.options[0]!, label: suggested, answer: suggested };
   }
+  const storedQuestion = (id: string, askedInRound: number) => {
+    const topic = doc.topics[id]!;
+    return { topicId: id, text: topic.definition.text, reason: topic.why, options: topic.definition.options,
+      suggestedId: topic.definition.suggestedId, importance: topic.importance, recommendation: topic.definition.recommendation,
+      uncertaintyHelp: topic.definition.uncertaintyHelp, askedInRound };
+  };
   if (!first) {
     version.revision = finish ? 6 : 4;
     for (const [id, round] of [['priority', 2], ['booking', 3], ...(finish ? [['owner', 4], ['info', 5]] as const : [])] as const) {
@@ -36,11 +42,14 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
     doc.topics.measure!.state = { kind: 'not-sure', questionId: 'measure', help: doc.topics.measure!.definition.uncertaintyHelp };
     for (const id of ['priority', 'booking', 'measure', 'owner', 'info', 'rules']) {
       if (!finish && id === 'rules') continue;
-      const topic = doc.topics[id]!;
-      doc.questions[id] = { topicId: id, text: topic.definition.text, reason: topic.why, options: topic.definition.options,
-        suggestedId: topic.definition.suggestedId, importance: topic.importance, recommendation: topic.definition.recommendation,
-        uncertaintyHelp: topic.definition.uncertaintyHelp, askedInRound: id === 'priority' ? 1 : id === 'booking' ? 2 : id === 'measure' ? 3 : 4 };
+      doc.questions[id] = storedQuestion(id, id === 'priority' ? 1 : id === 'booking' ? 2 : id === 'measure' ? 3 : 4);
       if (!doc.questionOrder.includes(id)) doc.questionOrder.push(id);
+    }
+  }
+  if (storedOpening) {
+    for (const id of ['priority', 'booking']) {
+      doc.questions[id] = storedQuestion(id, 1);
+      doc.questionOrder.push(id);
     }
   }
   if (finish) {
@@ -64,7 +73,7 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
       }
     }
   }
-  const seed = await seedFileProject(stack, sut, email, { brief: first ? null : version, title: 'Volunteer scheduling',
+  const seed = await seedFileProject(stack, sut, email, { brief: first && !storedOpening ? null : version, title: 'Volunteer scheduling',
     description: doc.need.text });
   const scope = { organizationId: seed.ngo.organizationId, projectId: seed.projectId };
   try {
@@ -85,18 +94,20 @@ export async function seedDiscoveryScreen(sut: DiscoverySut, email: string, scen
           ${id.replaceAll('-', '').repeat(2)}, 'read', ${file.facts.length}, 1, 1, ${seed.ngo.accountId}::uuid, ${JSON.stringify({ facts: file.facts.map((text) => ({ sectionId: 'need', text })), questions: [] })}::text::jsonb)`;
       }
     }
-    if (!first) {
+    if (!first || storedOpening) {
       const usage = { inputTokens: 100, outputTokens: 20 };
       const turns = [
         { message: 'From your intake', reply: 'Discovery has started.', usage },
-        { message: 'Less coordination time', reply: 'Main priority saved.', usage },
-        { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage },
-        { message: "I'm not sure", reply: 'You can ask the people who schedule shifts how long last week took.', usage },
+        ...(first ? [] : [
+          { message: 'Less coordination time', reply: 'Main priority saved.', usage },
+          { message: 'Volunteers book themselves', reply: 'Booking answer saved.', usage },
+          { message: "I'm not sure", reply: 'You can ask the people who schedule shifts how long last week took.', usage },
+        ]),
         ...(finish ? [{ message: 'Name and phone only', reply: 'Information answer saved.', usage }] : []),
       ];
       await sut.seedTurnsAsOperator(seed.projectId, turns);
       const grant = dailyGrantFor(discoveryTier(admin.vetted));
-      await sut.writeSpendRowAsOperator({ organizationId: scope.organizationId, utcDay: new Date().toISOString().slice(0, 10), spent: scenario === 'daily-empty' ? grant : 7, granted: grant });
+      await sut.writeSpendRowAsOperator({ organizationId: scope.organizationId, utcDay: new Date().toISOString().slice(0, 10), spent: scenario === 'daily-empty' ? grant : first ? 0 : 7, granted: grant });
       await seed.sql.begin(async (tx) => {
         await tx`alter table public.discovery_turns disable trigger discovery_turns_immutable`;
         await tx`update public.discovery_turns set user_message_id = case seq when 2 then 'seed-priority' when 3 then 'seed-booking' else 'seed-' || seq end,

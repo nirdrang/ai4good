@@ -23,6 +23,7 @@ export type ScreenGiven = {
   colorScheme?: 'light' | 'dark';
   pace?: 'test' | 'demo';
   vetted?: boolean;
+  storedOpening?: boolean;
 };
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -656,8 +657,8 @@ export class DiscoveryPage {
     return this.page.reload();
   }
 
-  reloadSettled(): Promise<void> {
-    return this.page.reload('networkidle');
+  reloadAndLoadState(): Promise<void> {
+    return this.page.reload({ path: '/functions/v1/discovery-conversation', responses: 2 });
   }
 
   browserBack(): Promise<void> {
@@ -883,7 +884,7 @@ export function discoveryScreens() {
   ): Promise<void> {
     if (TIER !== 'loop' && TIER !== 'integration') throw new CapabilityPending([AWAITED.discoverySurface]);
     const { w, sut } = await ctx.open();
-    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, { email: w.email('screen-admin'), vetted: given.vetted === true }) : null;
+    const seed = stack ? await seedDiscoveryScreen(sut, w.email('screen'), given.scenario, { email: w.email('screen-admin'), vetted: given.vetted === true }, given.storedOpening === true) : null;
     const start = GIVEN[given.scenario].start === 'review' ? 'review' : 'chat';
     const route = start === 'review' ? 'discovery-review' : 'discovery';
     const opened = await driver.open({
