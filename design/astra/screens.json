@@ -153,6 +153,16 @@
       "reviewDocument": "design/canvas/volunteer-home/review.md"
     },
     {
+      "id": "ngo-credit",
+      "title": "NGO credit in Settings",
+      "canvas": "https://claude.ai/artifact/AyemA88a8aToKfmSg14ZdY",
+      "canvasCopy": "design/canvas/ngo-credit/project/",
+      "audience": "ngo",
+      "status": "ready-for-founder-review",
+      "reviewRevision": 1,
+      "reviewDocument": "design/canvas/ngo-credit/review.md"
+    },
+    {
       "id": "coordinator",
       "title": "Coordinator",
       "canvas": "https://claude.ai/artifact/MMzfyMadS3XcJAnhoyE9m4",
