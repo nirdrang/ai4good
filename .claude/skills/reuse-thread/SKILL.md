@@ -28,9 +28,10 @@ When it ends with `RESTART NEEDED:` or `CLEAN SLATE READY`, first check the load
 comparing to latest"). The script reads marker files, and they can list one process under two
 versions.
 
-1. Load `pstack:principle-prove-it-works` with the Skill tool, even if you loaded it before. The
-   version in the path of its "Base directory" line is the one this session runs. The latest one is
-   in the script's `RESTART NEEDED:` or `pstack:` line.
+1. Load `pstack:principle-prove-it-works` with the Skill tool and the current time as its argument.
+   A repeat load without a new argument can print no "Base directory" line. The version in the path
+   of the line that this load prints is the one this session runs. The latest one is in the
+   script's `RESTART NEEDED:` or `pstack:` line.
 2. Start your first status line in the thread with both: `pstack: <loaded> loaded, <latest> latest`.
 3. If they differ, do what `RESTART NEEDED:` says below, also after `CLEAN SLATE READY`.
 
