@@ -11,6 +11,8 @@ import {
 
 export const EMITTER_COMPONENT = 'notifications.emitter';
 
+export const SEND_WINDOW_MS = 100_000;
+
 export type SenderDeclaration = {
   component: string;
   canSendDirectly: boolean;
@@ -29,6 +31,7 @@ export const NOTIFICATION_COMPONENTS: Readonly<Record<string, readonly string[]>
     'supabase/functions/_shared/notifications.ts',
     'supabase/functions/_shared/notification-taxonomy.ts',
     'supabase/functions/_shared/notification-copy.ts',
+    'supabase/functions/notification-pass/',
   ],
   'blockers.service': ['supabase/functions/_shared/blockers.ts', 'supabase/functions/blockers/'],
   'scope.service': ['supabase/functions/_shared/scope.ts', 'supabase/functions/scope/'],
@@ -258,14 +261,22 @@ export type Notifications = {
   threadCommentGuard(config: GuardConfig): ThreadCommentGuard;
 };
 
-export function createNotifications(deps: NotificationDeps): Notifications {
-  const { taxonomy, outbox, provider, directory, clock, process: proc } = deps;
+export type DeliveryPass = Pick<Notifications, 'runPass' | 'drain'>;
 
-  const runPassOver = async (pending: PendingDelivery[]): Promise<{ attempted: number }> => {
+export type DeliveryPassDeps = Pick<NotificationDeps, 'provider' | 'clock' | 'process'> & {
+  outbox: Pick<OutboxPort, 'pending' | 'applyPassResults'>;
+};
+
+export function createDeliveryPass({ outbox, provider, clock, process: proc }: DeliveryPassDeps): DeliveryPass {
+  const runPassOver = async (pending: PendingDelivery[], claimedAt: number): Promise<{ attempted: number }> => {
     const results: PassResult[] = [];
     for (const delivery of pending) {
       if (delivery.channel !== 'email') {
         results.push({ id: delivery.id, outcome: 'accepted', receipt: null });
+        continue;
+      }
+      if (clock.now() - claimedAt > SEND_WINDOW_MS) {
+        results.push({ id: delivery.id, outcome: 'no_ack', receipt: { error: 'the claim was too old to send' } });
         continue;
       }
       const answer = await provider.deliver({
@@ -282,6 +293,36 @@ export function createNotifications(deps: NotificationDeps): Notifications {
     await outbox.applyPassResults(results, proc.epoch());
     return { attempted: results.length };
   };
+
+  return {
+    runPass: async () => {
+      const claimedAt = clock.now();
+      return runPassOver(await outbox.pending(), claimedAt);
+    },
+
+    drain: async (opts) => {
+      const limit = opts?.passes;
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
+        throw new Error(
+          `drainDeliveries refuses passes=${String(limit)}. A pass budget must be a whole number of worker passes, ` +
+            `at least 1; anything else bounds the drain by something other than what the test asked for.`,
+        );
+      }
+      let pass = 0;
+      for (;;) {
+        if (limit !== undefined && pass >= limit) return;
+        const claimedAt = clock.now();
+        const pending = await outbox.pending();
+        if (pending.length === 0) return;
+        pass += 1;
+        await runPassOver(pending, claimedAt);
+      }
+    },
+  };
+}
+
+export function createNotifications(deps: NotificationDeps): Notifications {
+  const { taxonomy, outbox, provider, directory, clock, process: proc } = deps;
 
   return {
     senders: () => SENDER_DECLARATIONS.map((declaration) => ({ ...declaration })),
@@ -307,25 +348,7 @@ export function createNotifications(deps: NotificationDeps): Notifications {
       return { accepted: true, eventId };
     },
 
-    runPass: async () => runPassOver(await outbox.pending()),
-
-    drain: async (opts) => {
-      const limit = opts?.passes;
-      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
-        throw new Error(
-          `drainDeliveries refuses passes=${String(limit)}. A pass budget must be a whole number of worker passes, ` +
-            `at least 1; anything else bounds the drain by something other than what the test asked for.`,
-        );
-      }
-      let pass = 0;
-      for (;;) {
-        if (limit !== undefined && pass >= limit) return;
-        const pending = await outbox.pending();
-        if (pending.length === 0) return;
-        pass += 1;
-        await runPassOver(pending);
-      }
-    },
+    ...createDeliveryPass({ outbox, provider, clock, process: proc }),
 
     events: (filter) => outbox.events(filter),
     deliveries: (filter) => outbox.deliveries(filter),

@@ -309,6 +309,12 @@ export function sqlClient(stack: Stack): BunSqlClient {
   return new SQL(stack.dbUrl, { max: 2 });
 }
 
+export async function setNotificationSweep(sql: BunSqlClient, active: boolean): Promise<void> {
+  const changed = await sql`select cron.alter_job(job_id := jobid, active := ${active}::boolean)
+    from cron.job where jobname = 'notification-sweep'` as unknown[];
+  if (changed.length !== 1) throw new Error(`expected one notification-sweep cron job, found ${changed.length}`);
+}
+
 export function redactString(s: string): string {
   return s.replace(JWT_SHAPE, '[REDACTED-JWT]').replace(SB_KEY_SHAPE, '[REDACTED-KEY]');
 }

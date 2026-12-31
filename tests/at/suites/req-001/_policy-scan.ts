@@ -149,6 +149,10 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the coordinator turn posts the unreported board actions and its reply and releases its own lease; no account acts in this call',
   coord_turn_fail:
     'the coordinator turn returns its own events to the inbox after a failure; no account acts in this call',
+  claim_notification_deliveries:
+    'the notification pass leases the due deliveries of one event, which an admitted write queued; no account acts in this call',
+  apply_delivery_results:
+    'the notification pass records what the mail server answered for the deliveries it leased; no account acts in this call',
 };
 
 function matchDollarTag(sql: string, i: number): string | null {

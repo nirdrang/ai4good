@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { AT_CONFIG } from './atconfig.ts';
 import { INSTALL_ROOT, REPO_ROOT } from './check.ts';
-import { STACK_ENV, type Stack } from './live-stack.ts';
+import { setNotificationSweep, sqlClient, STACK_ENV, type Stack } from './live-stack.ts';
 import type { StackLock } from './stack-lock.ts';
 
 const READY_TIMEOUT_MS = Number(process.env.AT_READY_TIMEOUT_MS ?? 120_000);
@@ -625,6 +625,15 @@ export interface PreparedStack {
   migrations: MigrationProof;
 }
 
+async function pauseNotificationSweep(stack: Stack): Promise<void> {
+  const sql = sqlClient(stack);
+  try {
+    await setNotificationSweep(sql, false);
+  } finally {
+    await sql.close();
+  }
+}
+
 export async function prepareLocalStack(target: CliTarget, config: LocalConfig): Promise<PreparedStack> {
   const first = proveTarget(target, config, 'before the readiness wait');
   await waitForReady(first.status, 'before the reset');
@@ -640,6 +649,7 @@ export async function prepareLocalStack(target: CliTarget, config: LocalConfig):
   await resetLocalDatabase(read);
   await waitForReady(read.status, 'after the reset');
   const migrations = await proveMigrationsReplayed(read.status, target.workdir);
+  await pauseNotificationSweep(stackFromParsedStatus(read.status));
   return { read, migrations };
 }
 
