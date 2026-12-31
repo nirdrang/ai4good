@@ -207,6 +207,10 @@ function briefLines(value: unknown): string[] {
     ...(brief.usersToday === null ? [] : [`What users do today: ${brief.usersToday.text}`]),
     ...(brief.successMeasure === null ? [] : [`Success measure: ${brief.successMeasure.text}`]),
     ...(topics.length === 0 ? [] : ["Topics:", ...topics]),
+    ...(brief.dataTier === null
+      ? []
+      : [`Data handling: tier ${brief.dataTier.tier} (${brief.dataTier.kinds.join(", ")}). ${brief.dataTier.reason}`]),
+    ...(brief.fit === null ? [] : [`Constraint: ${brief.fit.reason}`]),
     ...(brief.fileFacts ?? []).map((fact) => `From the file ${fact.source.fileName}: ${fact.text}`),
   ];
 }
