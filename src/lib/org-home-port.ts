@@ -1,5 +1,5 @@
 import type { HomeSnapshot, OrgHomePort, Person } from "../components/org-home";
-import { isCountry, type ProjectSummary } from "../components/org-home/model";
+import { isCountry, type BriefProgress, type ProjectSummary } from "../components/org-home/model";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -36,6 +36,11 @@ function saved(at: unknown): string {
   return `Saved ${days} days ago`;
 }
 
+function briefProgress(value: Record<string, unknown>): BriefProgress {
+  if (value.volunteerMatched === true) return "matched";
+  return value.briefPublished === true ? "published" : "confirmed";
+}
+
 function projectSummary(value: unknown): ProjectSummary | null {
   if (!record(value) || typeof value.id !== "string" || typeof value.title !== "string")
     return null;
@@ -55,6 +60,7 @@ function projectSummary(value: unknown): ProjectSummary | null {
         ...base,
         stage: "brief-ready",
         when: `Planning chat finished ${onDay(value.finishedAt)}`,
+        brief: briefProgress(value),
       };
     case "declined":
       return {
