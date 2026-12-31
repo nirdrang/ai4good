@@ -263,38 +263,6 @@ export function scopeViewFromSql(row: ScopeSqlRow): ScopeView {
   };
 }
 
-export type ScopeContractRef = { projectId: string; version: number };
-type ScopeContractResult =
-  | { ok: true; scope: Scope; markdown: string }
-  | { ok: false; reason: 'no-such-version' | 'not-settled' };
-
-function resolveScopeContract(scopes: readonly ScopeView[], ref: ScopeContractRef): ScopeContractResult {
-  const row = scopes.find((item) => item.projectId === ref.projectId && item.version === ref.version);
-  if (row === undefined) return { ok: false, reason: 'no-such-version' };
-  if (
-    (row.status !== 'current' && row.status !== 'superseded')
-    || row.contract === null
-    || row.markdown === null
-  ) {
-    return { ok: false, reason: 'not-settled' };
-  }
-  return { ok: true, scope: row.contract, markdown: row.markdown };
-}
-
-export function scopeSourceForPrd(
-  scopes: readonly ScopeView[],
-  ref: ScopeContractRef,
-): ScopeContractResult {
-  return resolveScopeContract(scopes, ref);
-}
-
-export function scopeReferenceForScorer(
-  scopes: readonly ScopeView[],
-  ref: ScopeContractRef,
-): ScopeContractResult {
-  return resolveScopeContract(scopes, ref);
-}
-
 export type DiscoveryScopeArgs = {
   p_account_id: string; p_organization_id: string; p_project_id: string;
   p_action: 'generate'; p_reason: null; p_label: null;
