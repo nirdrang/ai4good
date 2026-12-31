@@ -133,6 +133,11 @@ jobs:
         shell: bash
         run: bun run typecheck
 
+      - name: Install Chromium for the screen tests
+        if: github.event_name != 'pull_request' || steps.scope.outputs.code == 'true'
+        shell: bash
+        run: bunx playwright-core install --with-deps chromium
+
       - name: Run the acceptance-harness self-tests
         if: github.event_name != 'pull_request' || steps.scope.outputs.code == 'true'
         shell: bash
@@ -166,11 +171,6 @@ jobs:
             fi
           done
           exit $status
-
-      - name: Install Chromium for the screen tests
-        if: github.event_name != 'pull_request' || steps.scope.outputs.code == 'true'
-        shell: bash
-        run: bunx playwright-core install --with-deps chromium
 
       - name: Verify every declared requirement at the loop tier
         if: github.event_name != 'pull_request' || steps.scope.outputs.code == 'true'
