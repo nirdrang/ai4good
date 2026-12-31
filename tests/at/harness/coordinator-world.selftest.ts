@@ -77,6 +77,21 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(w.push.running).toEqual([]);
   });
 
+  it("changes nothing when told not to stop all", () => {
+    const w = sample().say("Don't stop all threads");
+    expect(w.push.state).toBe("on");
+    expect(w.push.running.length).toBe(2);
+    expect(lastReply(w)).toMatch(/^I changed nothing\./);
+  });
+
+  it("tells what it did from the board log before the first push", () => {
+    const s = sample("push");
+    s.act({ type: "pull", item: "D-9", title: "Hours export" });
+    const reply = lastReply(s.say("What did you do on my boards?"));
+    expect(reply).not.toMatch(/06:1[12]/);
+    expect(reply).toMatch(/your push was off, so I started nothing/);
+  });
+
   it("records a decision picked on the card and resumes the thread", () => {
     const w = sample().act({ type: "decide", option: "Warn, then let the volunteer choose" });
     expect(w.threads.find((t) => t.id === "t1")?.status).toBe("working");
@@ -129,7 +144,7 @@ describe("the coordinator sample world does what the canvas does", () => {
     s.act({ type: "memory-add", text: "Never message Maya" });
     const held = s.act({ type: "remind" });
     expect(lastReply(held)).toBe(
-      'Your rule in Memory says not to message Maya, so I did not send it. Say "remind Maya anyway", or press the reminder button again, to make one exception.',
+      'Your rule in Memory says not to message Maya, so I did not send it. Say "remind Maya anyway", or press Send reminder again, to make one exception.',
     );
     expect(held.plan.items.find((i) => i.key === "remind")?.sub).toBe(
       "Not sent. Your rule in Memory says not to message Maya. Press Send reminder again to make one exception.",
@@ -261,5 +276,114 @@ describe("the coordinator sample world does what the canvas does", () => {
     const sent = t.say("send it");
     expect(lastReply(sent)).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
     expect(t.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
+  });
+
+  it("shows each message to Maya first under a rule it cannot read exactly", () => {
+    const s = sample();
+    const saved = s.say("Always show me a draft before messaging Maya");
+    expect(lastReply(saved)).toBe(
+      "I cannot tell exactly how this rule applies, so I will show you each message to Maya before it goes.",
+    );
+    const shown = s.act({ type: "remind" });
+    expect(shown.check).toMatchObject({ place: "chat", yesLabel: "Send to Maya" });
+    expect(shown.check?.text).toContain(
+      'This goes to Maya under your name: "Priya sent you a reminder about her question:',
+    );
+    expect(lastReply(shown)).toContain("so I have not sent it");
+    expect(s.effect()?.open).toEqual({ view: "chat" });
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+    const sent = s.act({ type: "check", answer: "yes" });
+    expect(sent.check).toBeNull();
+    expect(lastReply(sent)).toBe(
+      "Done. I sent Maya a reminder from you about the Shift roles question at 19:10, before her 20:00 limit. I will tell you when she answers.",
+    );
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
+
+    s.act({ type: "add-idea", index: 0 });
+    const accept = s.act({ type: "suggestion", id: "S-1", action: "accept" });
+    expect(accept.check?.text).toContain(
+      "I accept this as new work: Could the reminder also go by WhatsApp. It uses the project’s credits and can move the finish date.",
+    );
+    expect(
+      accept.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.suggestion,
+    ).toEqual({
+      id: "S-1",
+      open: true,
+    });
+    const kept = s.act({ type: "check", answer: "no" });
+    expect(lastReply(kept)).toBe("I sent nothing to Maya.");
+    expect(
+      kept.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.suggestion?.open,
+    ).toBe(true);
+
+    const told = s.say("tell Maya");
+    expect(told.check?.yesLabel).toBe("Send to Maya");
+    expect(
+      s
+        .view("ngo")
+        .threads.find((t) => t.id === "t2")
+        ?.messages.map((m) => m.text),
+    ).not.toContain(
+      'Priya put "Could the reminder also go by WhatsApp" on the project’s list as a suggestion. She decides whether it is built.',
+    );
+
+    const invited = s.act({ type: "invite", tid: "t1" });
+    expect(invited.check).toMatchObject({ place: "t1", yesLabel: "Send to Maya" });
+    expect(invited.check?.text).toContain(
+      '"Priya invited you to a discussion: Shift sign-up form"',
+    );
+    const invite = { id: "t1", title: "Shift sign-up form" };
+    expect(s.view("ngo").ngo.invites).not.toContainEqual(invite);
+    s.act({ type: "check", answer: "yes" });
+    expect(s.view("ngo").ngo.invites).toContainEqual(invite);
+
+    const posted = s.act({ type: "ask-ngo", text: "Should a volunteer be warned?" });
+    expect(posted.check?.place).toBe("t1");
+    expect(posted.threads.find((t) => t.id === "t1")?.status).toBe("you");
+    const asked = s.act({ type: "check", answer: "yes" });
+    expect(asked.threads.find((t) => t.id === "t1")?.status).toBe("ngo");
+  });
+
+  it("shows the acceptance words on Questions and on the PM board from one source", () => {
+    const s = sample();
+    const w = s.act({ type: "add-idea", index: 0 });
+    const warn =
+      'Accept also posts your yes in that discussion, where Maya can read it: "I accept this as new work: Could the reminder also go by WhatsApp. It uses the project’s credits and can move the finish date."';
+    const row = w.questions.flatMap((g) => g.rows).find((r) => r.suggestion === "S-1");
+    expect(row?.note).toBe(warn);
+    expect(w.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.sub).toContain(warn);
+  });
+
+  it("says in the thread when a new rule holds a queued question to Maya", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya after 18:00" });
+    const queued = s.act({ type: "ask-ngo", text: "Should a volunteer be warned?" });
+    expect(queued.decision.result).toBe(
+      "Your question to Maya goes to her at 08:00 tomorrow. The thread waits for her answer.",
+    );
+    expect(queued.threads.find((t) => t.id === "t1")?.statusLabel).toBe(
+      "Waiting on Maya · question at 08:00 tomorrow",
+    );
+    const before = queued.threads.find((t) => t.id === "t1")?.messages.map((m) => m.text) ?? [];
+    const held = s.say("Never message Maya");
+    expect(held.decision.result).toBe(
+      'Your question to Maya is held by your rule "Never message Maya". It goes only if you make one exception. The thread waits.',
+    );
+    expect(held.threads.find((t) => t.id === "t1")?.statusLabel).toBe(
+      "Waiting on Maya · question held by your rule",
+    );
+    const after = held.threads.find((t) => t.id === "t1")?.messages.map((m) => m.text) ?? [];
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after[after.length - 1]).toBe(
+      'Your rule "Never message Maya" now holds your question "Should a volunteer be warned?". It goes only if you make one exception.',
+    );
+  });
+
+  it("names the dev board button as it is labelled when a rule holds Hours export", () => {
+    const s = sample("push");
+    s.say("Never start Hours export without my approval");
+    const w = s.act({ type: "push", on: true, from: "card" });
+    expect(lastReply(w)).toContain("press Start a thread now under D-9 on the dev board");
+    expect(w.dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9")?.pull).not.toBeNull();
   });
 });
