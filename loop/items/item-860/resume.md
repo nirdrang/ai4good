@@ -1,10 +1,11 @@
 # Resume note: item 860 (gaps when a session ends)
 
-State: the three fixes and their tests are on the branch. AT-001.53, .56, .57 and .58 pass on the real
-database; .56 and .58 are red on the old source, .57 was red before the fix. 14 scenarios pass on a production build.
-The Codex review had two findings, both fixed (card changes kept by the tab's own Sign out, a cleared draft that came back).
-Open: the Claude review, the comment audit, full runs on the final head, pull request, merge, `/controller done 860`.
+State: the three fixes, their tests, both reviews (Codex: two findings, Claude: one, all fixed) and the
+comment audit are done. Main is merged in. Open: full runs on the real database, merge, `/controller done 860`.
 
+- Review fixes: the tab's own Sign out drops card changes even when a draft save is refused at that moment.
+  A draft cleared as the session ends stays cleared. A volunteer's Save followed by Sign out still signs out
+  when the save is refused.
 - The intake has one `OpenSession` for each organisation. It keeps the changed card and the unsaved draft
   together. A refused save, or a sign-out in another tab, goes through one `ended()` in `use-intake.ts`.
 - A restored draft goes through the normal autosave, so it reaches the server.
