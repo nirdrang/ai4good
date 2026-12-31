@@ -20,7 +20,7 @@ import type { MoveOrder } from "../../../src/components/ngo-credit/port.ts";
 const CREDIT = {
   donatedMicros: 180_000_000,
   boughtMicros: 0,
-  projects: [{ id: "one", title: "Rota", leftMicros: -12_235, heldMicros: 600_000 }],
+  projects: [{ id: "one", title: "Rota", leftMicros: -12_235, heldMicros: 600_000, deleted: true }],
   drafts: ["Food donation log"],
 };
 const ORDER: MoveOrder = { id: "order", projectId: "one", direction: "back", cents: 1_250 };
@@ -83,6 +83,13 @@ describe("the real credit port", () => {
       [200, JSON.stringify({ ...whole, credit: { ...CREDIT, donatedMicros: "180" } })],
       [200, JSON.stringify({ ...whole, credit: { ...CREDIT, projects: [{ id: "one" }] } })],
       [200, JSON.stringify({ ...whole, credit: { ...CREDIT, drafts: undefined } })],
+      [
+        200,
+        JSON.stringify({
+          ...whole,
+          credit: { ...CREDIT, projects: [{ ...CREDIT.projects[0], deleted: undefined }] },
+        }),
+      ],
     ] as const;
     for (const [status, body] of broken) {
       answering(status, body);

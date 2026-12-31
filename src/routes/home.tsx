@@ -35,6 +35,7 @@ function HomePage() {
         void navigate({
           to: "/sign-in",
           search: signInReturn === undefined ? {} : { return: signInReturn },
+          replace: true,
         }),
     });
     if (returnTo === undefined) return real;

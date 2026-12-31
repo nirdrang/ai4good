@@ -51,7 +51,7 @@ The amounts on each screen, the `fuel_ledger_entries` and `project_credit_orders
   closes with it.
 - The phone pass starts at $180.00 again because the desktop pass moves everything back.
 - A deleted project that still holds credit stays in the list so that the credit can move back. Its
-  page offers Add too, and the server refuses every add to it (measured 2026-12-31).
+  row says "Deleted project" and its page (`credit-deleted`) offers only the move back.
 - `credit-bought` is always $0.00: payments are not open.
 - The acceptance suite drives the same provider and functions at the integration tier
-  (`tests/at/suites/req-007/_credit.ts`, AT-007.47 to .53).
+  (`tests/at/suites/req-007/_credit.ts`, AT-007.47 to .54).

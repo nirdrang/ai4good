@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { ProjectSummary, Stage } from "./model";
+import type { BriefProgress, ProjectSummary, Stage, Vetting } from "./model";
 import type { FocusTarget, NextTarget, OpenedProject } from "./navigation";
 import { testIds, type TestId } from "./testids";
 import { ACTION, CARD, DANGER, DISCLOSURE, FOCUS, OUTLINE } from "./ui";
@@ -60,7 +60,20 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
   },
 };
 
-function nextLine(project: ProjectSummary): string {
+function briefLine(brief: BriefProgress, vetting: Vetting): string {
+  switch (brief) {
+    case "confirmed":
+      return vetting === "founder-vetted"
+        ? "Next: publish your brief. Press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it."
+        : "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.";
+    case "published":
+      return "Nothing to do now. We email you when a volunteer accepts.";
+    case "matched":
+      return "Your brief is ready. The ai4good team reads every brief and will email you about the next step.";
+  }
+}
+
+function nextLine(project: ProjectSummary, vetting: Vetting): string {
   switch (project.stage) {
     case "draft":
       return "Only your organisation's admins can see a draft. Nothing is public until you post it. You can work on one draft at a time: post or discard it to start another project.";
@@ -69,7 +82,7 @@ function nextLine(project: ProjectSummary): string {
         ? "The AI asked 1 question that is waiting for your answer."
         : `The AI asked ${project.waitingQuestions} questions that are waiting for your answer.`;
     case "brief-ready":
-      return "Your brief is ready. The ai4good team reads every brief and will email you about the next step.";
+      return briefLine(project.brief, vetting);
     case "declined":
       return "The planning chat found this is not a fit for a volunteer-built tool.";
   }
@@ -77,6 +90,7 @@ function nextLine(project: ProjectSummary): string {
 
 export type ProjectCardProps = {
   project: ProjectSummary;
+  vetting: Vetting;
   confirming: boolean;
   declineOpen: boolean;
   canStart: boolean;
@@ -116,7 +130,7 @@ export function ProjectCard(props: ProjectCardProps) {
         </span>
         <span className="text-[13px] text-muted-foreground">{project.when}</span>
       </div>
-      <p className="text-sm leading-5 text-foreground/80">{nextLine(project)}</p>
+      <p className="text-sm leading-5 text-foreground/80">{nextLine(project, props.vetting)}</p>
       {project.stage === "declined" ? (
         <details
           data-testid={testIds.projectDecline}
