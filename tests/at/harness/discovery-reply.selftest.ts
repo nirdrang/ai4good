@@ -189,6 +189,7 @@ it('bounds, canonicalises and deduplicates labels in the reply tool', () => {
   const input = { text: 'Recorded.', questions: [], agreed: [], openQuestions: [], causeLabels: [' Food  Security ', 'food security'] };
   expect(parseReplyInput(input, TOPICS)?.causeLabels).toEqual(['food security']);
   expect(parseReplyInput({ ...input, causeLabels: [''] }, TOPICS)?.causeLabels, 'a blank label means no label').toEqual([]);
+  expect(parseReplyInput({ ...input, causeLabels: ['Unknown'] }, TOPICS)?.causeLabels, 'the word unknown means no label').toEqual([]);
   for (const causeLabels of [['a', 'b', 'c', 'd'], ['x'.repeat(41)], [1]]) {
     expect(parseReplyInput({ ...input, causeLabels }, TOPICS)).toBeNull();
   }

@@ -379,7 +379,7 @@ export function parseReplyInput(value: unknown, topicIds: readonly string[], abo
   if (input.causeLabels !== undefined) {
     if (!Array.isArray(input.causeLabels) || input.causeLabels.length > SCOPE_CAUSE_LABELS_MAX
       || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
-    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))].filter((label) => label !== '');
+    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))].filter((label) => label !== '' && label !== 'unknown');
   }
   const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
   const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);
