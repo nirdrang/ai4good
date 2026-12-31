@@ -33,7 +33,7 @@ export const SCENARIOS = [
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
 export type Start = "chat" | "review";
-export type Pace = "test" | "demo";
+export type Pace = "test" | "demo" | "slow";
 
 const INTERVIEW = {
   start: "chat" as Start,

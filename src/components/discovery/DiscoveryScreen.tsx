@@ -303,11 +303,11 @@ function Loaded({
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
       boxEmpty={discovery.composerText.trim().length === 0}
+      waitingCorrections={finished ? discovery.unsentCorrections : discovery.waitingCorrections}
       correction={
         finished || declined
           ? null
           : {
-              waiting: discovery.waitingCorrections,
               cost: TEXT.fileReport.cost[discovery.fuelGate === "wait" ? "unavailable" : discovery.usage.nextReply],
               onStart(fileId) {
                 flushSync(() => discovery.startAbout(fileId));
@@ -344,10 +344,13 @@ function Loaded({
       <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
     </div>
   );
+  const waitingText = (text: string) =>
+    text.trim() ? <p className="m-0 shrink-0 whitespace-pre-line text-sm text-muted-foreground">{TEXT.waitingText(text)}</p> : null;
   const replyArea = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
+      {waitingText(discovery.unsentNote)}
       {discovery.published ? <p className="m-0 text-sm font-semibold">{TEXT.review.statusPublishedChip}</p> : null}
     </div>
   ) : declined ? (
@@ -357,6 +360,7 @@ function Loaded({
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
       {readyToFinish && !about ? readyInvite : null}
+      {waitingText(discovery.parkedNote)}
       {discovery.fuelGate === "notice" ? (
         <FuelNotice
           grant={discovery.usage.dailyGrant}

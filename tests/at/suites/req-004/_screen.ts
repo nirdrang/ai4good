@@ -21,7 +21,7 @@ export type ScreenGiven = {
   scenario: ScreenScenario;
   viewport: Viewport;
   colorScheme?: 'light' | 'dark';
-  pace?: 'test' | 'demo';
+  pace?: 'test' | 'demo' | 'slow';
   vetted?: boolean;
   storedOpening?: boolean;
 };
@@ -41,6 +41,7 @@ type QuestionGroupObject = {
   writeOwn(): Promise<void>;
   ownVisible(): Promise<boolean>;
   fillOwn(answer: string): Promise<void>;
+  ownValue(): Promise<string>;
 };
 
 function landmark(role: string, name: string, position?: LocatorStep['position']): LocatorStep {
@@ -97,6 +98,7 @@ function questionGroup(page: ScreenPage, text: string): QuestionGroupObject {
     },
     ownVisible: () => page.visible([...root, landmark('textbox', NAME.ownAnswer(text))]),
     fillOwn: (answer) => page.fill([...root, landmark('textbox', NAME.ownAnswer(text))], answer),
+    ownValue: () => page.value([...root, landmark('textbox', NAME.ownAnswer(text))]),
   };
 }
 
@@ -663,6 +665,10 @@ export class DiscoveryPage {
     cancelBox: (title: string): Promise<Box> =>
       this.fitBox([this.sectionRoot(title), landmark('button', TEXT.review.cancel)], TEXT.review.cancel),
   };
+
+  text(): Promise<string> {
+    return this.page.text([this.chatRoot()]);
+  }
 
   resize(viewport: Viewport): Promise<void> {
     return this.page.resize(viewport);

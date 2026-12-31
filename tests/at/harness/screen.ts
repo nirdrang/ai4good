@@ -67,7 +67,7 @@ export function shellUrl(
   baseUrl: string,
   scenario: string,
   route: string,
-  pace: 'test' | 'demo' = 'test',
+  pace: 'test' | 'demo' | 'slow' = 'test',
   params: Record<string, string> = {},
 ): string {
   const query = [

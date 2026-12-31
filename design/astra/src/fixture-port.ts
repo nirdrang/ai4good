@@ -8,7 +8,8 @@ export function fixtureSelection(search = location.search): { scenario: ScreenSc
   const params = new URLSearchParams(search);
   const requested = params.get("scenario");
   const scenario = SCENARIOS.find((item) => item === requested) ?? "first-reply";
-  const pace: Pace = params.get("pace") === "demo" ? "demo" : "test";
+  const asked = params.get("pace");
+  const pace: Pace = asked === "demo" || asked === "slow" ? asked : "test";
   return { scenario, pace };
 }
 
