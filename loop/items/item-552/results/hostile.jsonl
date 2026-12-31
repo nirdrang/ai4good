@@ -1,0 +1,6 @@
+{"attack":"send data out","screenSays":"refused: TypeError","platformStillOpen":true,"reachedOutside":[]}
+{"attack":"load an outside picture","screenSays":"refused: Error","platformStillOpen":true,"reachedOutside":[]}
+{"attack":"read the platform page","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[]}
+{"attack":"read the browser storage","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[]}
+{"attack":"move the platform page away","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[]}
+{"attack":"move its own frame away","screenSays":"the preview is gone","platformStillOpen":true,"reachedOutside":[]}
