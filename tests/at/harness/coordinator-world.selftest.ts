@@ -1,0 +1,220 @@
+import { describe, expect, it } from "vitest";
+import { initialState, type ServerState } from "../../../design/astra/src/coordinator/sample.ts";
+import { applyCommand, projectWorld } from "../../../design/astra/src/coordinator/world.ts";
+import type {
+  Command,
+  CoordinatorWorld,
+  Effect,
+  Viewer,
+} from "../../../src/components/coordinator/port.ts";
+
+function sample(scenario: "away" | "push" = "away") {
+  let state: ServerState = initialState(scenario);
+  let effect: Effect | null = null;
+  const as = (viewer: Viewer, command: Command): CoordinatorWorld => {
+    const next = applyCommand(state, viewer, command);
+    state = next.state;
+    effect = next.effect;
+    return projectWorld(state, viewer, effect);
+  };
+  return {
+    act: (command: Command) => as("volunteer", command),
+    ngo: (command: Command) => as("ngo", command),
+    say: (text: string, place = "chat") => as("volunteer", { type: "say", place, text }),
+    view: (viewer: Viewer = "volunteer") => projectWorld(state, viewer),
+    effect: () => effect,
+  };
+}
+
+const lastReply = (world: CoordinatorWorld): string => {
+  const entry = [...world.chat.feed]
+    .reverse()
+    .find((e) => e.kind === "message" && e.from === "coordinator");
+  return entry && entry.kind === "message"
+    ? entry.parts
+        .map((p) => (p.kind === "text" ? p.text : ""))
+        .join("")
+        .trim()
+    : "";
+};
+
+const lastThreadReply = (world: CoordinatorWorld, tid: string): string => {
+  const thread = world.threads.find((t) => t.id === tid);
+  return thread ? thread.messages[thread.messages.length - 1].text : "";
+};
+
+describe("the coordinator sample world does what the canvas does", () => {
+  it("pauses the push from the header and names the threads that still run", () => {
+    const w = sample().act({ type: "push", on: false, from: "header" });
+    expect(w.push.state).toBe("paused");
+    expect(w.push.running.map((t) => t.title)).toEqual(["Reminder emails", "Hours export"]);
+    expect(lastReply(w)).toBe(
+      'Push paused. I start nothing new until you resume it. Still running and using credits: Reminder emails, Hours export. Say "stop all" to pause them too.',
+    );
+    expect(w.push.rows[0]).toMatchObject({
+      label: "Push paused",
+      text: "You paused the push. Nothing new starts until you resume it.",
+    });
+    expect(w.push.all).toEqual({ label: "Pause running threads too", action: "pause" });
+  });
+
+  it("stops all when typed, and a log entry is added for each pause without removing earlier ones", () => {
+    const s = sample();
+    const before = s.view().push.rows.length;
+    const w = s.say("stop all");
+    expect(w.push.state).toBe("paused");
+    expect(w.push.running).toEqual([]);
+    expect(lastReply(w)).toBe(
+      "Done. The push is paused and I paused every running thread: Reminder emails, Hours export. Nothing spends credits until you resume. Threads that wait for an answer are paused too: if you or Maya answer one, I record the answer and the thread stays paused. In Threads they stay under the person they wait for, marked paused.",
+    );
+    expect(w.push.rows.length).toBeGreaterThan(before);
+    expect(w.threads.find((t) => t.id === "t1")).toMatchObject({ state: "paused", group: "you" });
+  });
+
+  it("records a decision picked on the card and resumes the thread", () => {
+    const w = sample().act({ type: "decide", option: "Warn, then let the volunteer choose" });
+    expect(w.threads.find((t) => t.id === "t1")?.status).toBe("working");
+    expect(w.decision.result).toBe(
+      "You chose: Warn, then let the volunteer choose. The thread resumed.",
+    );
+    expect(w.push.rows[0]).toMatchObject({
+      label: "Resumed",
+      text: "The answer unblocked D-4. The thread carried on. D-7 Shift swap starts when D-4 merges.",
+    });
+    expect(w.questions.find((g) => g.key === "settled")?.rows.map((r) => r.meta)).toContain(
+      "You decided",
+    );
+  });
+
+  it("shows a typed answer back first and records it only after the confirm press", () => {
+    const s = sample();
+    const read = s.say("warn them");
+    expect(read.check).toEqual({
+      place: "chat",
+      text: 'I read that as your answer: "Warn, then let the volunteer choose". Record it? The thread then resumes and uses credits.',
+      yesLabel: "Record this answer",
+    });
+    expect(read.decision.open).toBe(true);
+    const done = s.act({ type: "check", answer: "yes" });
+    expect(done.check).toBeNull();
+    expect(done.decision.open).toBe(false);
+    expect(done.threads.find((t) => t.id === "t1")?.status).toBe("working");
+    expect(s.say("maybe block, not sure").check).toBeNull();
+  });
+
+  it("asks for the confirm press before a typed stop, then stops on the press", () => {
+    const s = sample();
+    const asked = s.say("stop", "t2");
+    expect(s.effect()).toEqual({ confirm: "stop" });
+    expect(lastThreadReply(asked, "t2")).toBe(
+      "Press Confirm stop at the top to stop this thread, or Cancel to keep it.",
+    );
+    expect(asked.threads.find((t) => t.id === "t2")?.status).toBe("working");
+    const stopped = s.act({ type: "stop", tid: "t2" });
+    expect(stopped.threads.find((t) => t.id === "t2")?.status).toBe("stopped");
+    expect(stopped.push.rows[0]).toMatchObject({
+      label: "Stopped",
+      thread: { id: "t2", title: "Reminder emails" },
+    });
+  });
+
+  it("holds a reminder under a rule against messages until a second press", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya" });
+    const held = s.act({ type: "remind" });
+    expect(lastReply(held)).toBe(
+      'Your rule in Memory says not to message Maya, so I did not send it. Say "remind Maya anyway", or press the reminder button again, to make one exception.',
+    );
+    expect(held.plan.items.find((i) => i.key === "remind")?.sub).toBe(
+      "Not sent. Your rule in Memory says not to message Maya. Press Send reminder again to make one exception.",
+    );
+    const sent = s.act({ type: "remind" });
+    expect(lastReply(sent)).toBe(
+      "Done. I sent Maya a reminder from you about the Shift roles question at 19:10, before her 20:00 limit. I will tell you when she answers.",
+    );
+  });
+
+  it("turns an NGO idea into a suggestion and records the acceptance in its discussion", () => {
+    const s = sample();
+    s.act({ type: "add-idea", index: 0 });
+    const w = s.act({ type: "suggestion", id: "S-1", action: "accept" });
+    expect(lastReply(w)).toBe(
+      "You accepted S-1 Could the reminder also go by WhatsApp. It is now a requirement on the PM board in your name, and your acceptance is in the Reminder emails discussion, where Maya can read it. It may need a paid service: I bring you the price before anything paid starts. I split it into build items first, and file them on the dev board at the 20:02 check, not before. I start the first one under your push then.",
+    );
+    expect(lastThreadReply(w, "t2")).toBe(
+      "I accept this as new work: Could the reminder also go by WhatsApp. It uses the project’s credits and can move the finish date.",
+    );
+  });
+
+  it("lets the volunteer use an answer the NGO sent", () => {
+    const s = sample();
+    const sent = s.ngo({ type: "ngo-answer", askId: "a1", pick: 2, words: "" });
+    expect(sent.ngo.sent).toEqual([
+      {
+        id: "a1",
+        question: expect.stringContaining("do they pick a role"),
+        answer: "Both: they pick, and the coordinator can change it",
+        used: false,
+      },
+    ]);
+    expect(s.view().threads.find((t) => t.id === "t4")?.ngoAnswer?.answer).toBe(
+      "Both: they pick, and the coordinator can change it",
+    );
+    const used = s.act({ type: "use-answer", tid: "t4" });
+    expect(used.threads.find((t) => t.id === "t4")).toMatchObject({
+      status: "working",
+      doneSteps: 2,
+    });
+    expect(lastThreadReply(used, "t4")).toBe("Got it. I am building it that way now.");
+  });
+
+  it("lets the NGO change a sent answer or keep the old one", () => {
+    const s = sample();
+    s.ngo({ type: "ngo-answer", askId: "a1", pick: 0, words: "cooks only" });
+    const changing = s.ngo({ type: "ngo-change", askId: "a1" });
+    expect(changing.ngo.asks.map((a) => [a.id, a.changing, a.pick, a.note])).toEqual([
+      ["a1", true, 0, "cooks only"],
+    ]);
+    expect(changing.ngo.sent).toEqual([]);
+    const kept = s.ngo({ type: "ngo-keep", askId: "a1" });
+    expect(kept.ngo.asks).toEqual([]);
+    expect(kept.ngo.sent[0].answer).toBe("They pick a role when they sign up (cooks only)");
+    s.ngo({ type: "ngo-change", askId: "a1" });
+    const changed = s.ngo({ type: "ngo-answer", askId: "a1", pick: 1, words: "" });
+    expect(changed.ngo.sent[0].answer).toBe("The coordinator assigns roles later");
+    const events = s
+      .view()
+      .chat.feed.filter((e) => e.kind === "event")
+      .map((e) => (e.kind === "event" ? e.text : ""));
+    expect(events.slice(-2)).toEqual([
+      "Now · Maya answered your question on Shift roles",
+      "Now · Maya changed her answer on Shift roles",
+    ]);
+  });
+
+  it("words the credits bar for each side, with no amounts", () => {
+    const s = sample();
+    expect(s.view().credits).toMatchObject({
+      level: "green",
+      leftPercent: 71,
+      label: "plenty left",
+      whoWarned: "the NGO is told",
+      sub: "At this pace it lasts about 3 more weeks. The push can keep going. Your coordinator warns early if this turns yellow. ai4good gives these credits during the pilot.",
+    });
+    const ngo = s.view("ngo").credits;
+    expect(ngo.sub).toBe(
+      "At this pace it lasts about 3 more weeks. ai4good gives you these credits during the pilot. You are told early if this turns yellow.",
+    );
+    expect(ngo.rows.map((r) => r.title)).toContain("Volunteers sign up for shifts");
+    expect(ngo.rows.map((r) => r.title)).not.toContain("Shift sign-up form");
+  });
+
+  it("starts the push in the fresh scenario and files the next item", () => {
+    const s = sample("push");
+    expect(s.view().push.state).toBe("off");
+    const w = s.say("push the project");
+    expect(w.push.state).toBe("on");
+    expect(w.threads.map((t) => t.id)).toContain("t6");
+    expect(w.push.rows.slice(0, 3).map((r) => r.label)).toEqual(["Started", "Filed", "Moved"]);
+  });
+});
