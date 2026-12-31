@@ -32,10 +32,11 @@ AT-016.03 keeps the wording rule: the match email carries the consent call to ac
 - The answer-by date is set in the database when the row is inserted, in the volunteer's own time zone.
 - No setting holds the site's public address, so the email cannot carry a link.
 
-## Open question
-The text of the call to action. The coordinator was asked on 2026-12-31. Recommended and built until the answer:
-"Read the brief and answer by <date>. You accept or decline on the invitation page.", from the approved volunteer
-home screen. No merge before the answer.
+## Wording, settled
+The coordinator chose the call to action on 2026-12-31 (the coordinator's choice, not the founder's; the founder can
+still change it): "Read the brief and answer by <date>. You accept or decline on the invitation page.", from the
+approved volunteer home screen. The text stays in one place. The email has no link, because no setting holds the
+site's public address; the pull request lists both as not done and says that the founder can change the wording.
 
 ## The ask
 Run this item in poteto-mode and open one pull request from this branch.
