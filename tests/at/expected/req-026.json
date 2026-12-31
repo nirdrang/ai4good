@@ -2,7 +2,25 @@
   "requirement": "026",
   "tiers": {
     "loop": {
-      "green": [],
+      "green": [
+        "AT-026.31",
+        "AT-026.32",
+        "AT-026.33",
+        "AT-026.34",
+        "AT-026.35",
+        "AT-026.36",
+        "AT-026.37",
+        "AT-026.38",
+        "AT-026.39",
+        "AT-026.40",
+        "AT-026.41",
+        "AT-026.42",
+        "AT-026.43",
+        "AT-026.44",
+        "AT-026.45",
+        "AT-026.46",
+        "AT-026.47"
+      ],
       "red": {
         "AT-026.01": {
           "kind": "pending",
@@ -121,74 +139,6 @@
           "phase": "sut-missing"
         },
         "AT-026.22": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.31": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.32": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.33": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.34": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.35": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.36": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.37": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.38": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.39": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.40": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.41": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.42": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.43": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.44": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.45": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.46": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.47": {
           "kind": "pending",
           "phase": "sut-missing"
         }

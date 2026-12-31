@@ -1,0 +1,3 @@
+VOTE: B
+WHY: I start things and come back to them all the time, and that Discard button sits right beside Continue, so with my thumb I could hit the wrong one easily. If I had typed something, I want one "are you sure" before it's gone for good. It also matches what the form itself already does, so I don't have to remember two different rules.
+PROBLEMS: The page says "Hi Maya", but I'm Grace. Is that someone else's account, or just sample data? The strip doesn't tell me which report it is or what I wrote, so I'm deciding to keep or throw it away without seeing it. After "Yes, discard" (and after the one tap in A) the strip just vanishes and the page jumps up, with no "Report thrown away" message and no undo, so I can't tell for sure it worked or get it back.
