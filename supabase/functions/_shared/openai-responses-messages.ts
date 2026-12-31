@@ -14,12 +14,12 @@ async function post(settings: ResponsesSettings, request: DiscoveryModelRequest,
       'x-opencode-session': await conversationId(request),
     },
     body: JSON.stringify(responsesBody(request, stream, settings.model, settings.effort || request.effort)),
-    signal: signal ?? AbortSignal.timeout(120_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
   });
 }
 
 type ResponseItem = { type?: unknown; name?: unknown; arguments?: unknown };
-type ResponseBody = { model?: unknown; status?: unknown; usage?: { input_tokens?: unknown; output_tokens?: unknown; input_tokens_details?: { cached_tokens?: unknown } }; output?: ResponseItem[] };
+type ResponseBody = { model?: unknown; status?: unknown; error?: { message?: unknown } | null; usage?: { input_tokens?: unknown; output_tokens?: unknown; input_tokens_details?: { cached_tokens?: unknown } }; output?: ResponseItem[] };
 
 const tokens = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
@@ -33,6 +33,7 @@ function toolUse(item: ResponseItem | undefined): { name: string; input: unknown
 }
 
 function answerFrom(body: ResponseBody, fallbackModel: string): DiscoveryModelAnswer {
+  if (body.status === 'failed') return { ok: false, status: null, reason: `the provider failed: ${body.error?.message ?? 'no reason given'}` };
   return {
     ok: true,
     text: '',
@@ -85,7 +86,7 @@ export function openaiResponsesPort(settings: ResponsesSettings): MessagesPort {
               const decoded = decoder.push(event.delta);
               if (decoded.length > 0) onDelta(decoded);
             }
-            if ((event.type === 'response.completed' || event.type === 'response.incomplete') && event.response) completed = event.response;
+            if ((event.type === 'response.completed' || event.type === 'response.incomplete' || event.type === 'response.failed') && event.response) completed = event.response;
           }
         }
         if (signal.aborted) return failed(499, sawChunk ? 'the client cancelled the reply' : 'the client cancelled before the provider answered');

@@ -117,16 +117,18 @@ atTest('AT-004.75', 'a failed first reply is asked for again, and a successful o
 });
 
 const withDiscovery = discoveryScreens();
+const PROVIDER = /provider|openai|anthropic|charged|\d{3}/i;
 const WRONG_ACCOUNT = /can't open this planning chat|belong to another account/i;
 
 atTest('AT-004.84', 'the planning chat says that the AI is unavailable, and refuses only another account', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
   default: async (ctx) => {
     for (const viewport of ['phone', 'desktop'] as const) {
-      await withDiscovery(ctx, { scenario: 'ai-down-opening', viewport }, async (screen) => {
+      for (const scenario of ['ai-down-opening', 'ai-down-review'] as const) await withDiscovery(ctx, { scenario, viewport }, async (screen) => {
         const text = await screen.alert.text();
         expect(text).toMatch(/AI (isn't|is not) available/i);
         expect(text).toMatch(/later/i);
         expect(text).not.toMatch(WRONG_ACCOUNT);
+        expect(text).not.toMatch(PROVIDER);
         expect((await screen.alert.buttonBox('Try again')).height).toBeGreaterThanOrEqual(44);
         await screen.alert.press('Try again');
         expect(await screen.alert.text(), 'the AI is still down after a retry').toBe(text);
@@ -138,8 +140,18 @@ atTest('AT-004.84', 'the planning chat says that the AI is unavailable, and refu
         const text = await screen.alert.text();
         expect(text).toMatch(/AI (isn't|is not) available/i);
         expect(text).toMatch(/later/i);
-        expect(text).not.toMatch(/provider|\d{3}/i);
+        expect(text).toMatch(/still here/i);
+        expect(text).toMatch(/cost nothing/i);
+        expect(text).not.toMatch(PROVIDER);
         expect(await screen.composer.value(), 'the message is back in the box').toBe(written);
+      });
+      await withDiscovery(ctx, { scenario: 'ai-down-reply', viewport, pace: 'demo' }, async (screen) => {
+        await screen.composer.fill('Our coordinators need fewer phone calls.');
+        await screen.composer.press();
+        await screen.composer.fill('It takes most of Sunday.');
+        await screen.alert.text();
+        expect(await screen.composer.value(), 'the unsent answer and the newer text are both in the box')
+          .toBe('Our coordinators need fewer phone calls.\n\nIt takes most of Sunday.');
       });
       await withDiscovery(ctx, { scenario: 'not-yours', viewport }, async (screen) => {
         const text = await screen.alert.text();

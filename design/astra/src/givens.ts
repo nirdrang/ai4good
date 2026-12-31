@@ -23,6 +23,7 @@ export const SCENARIOS = [
   "plan-started",
   "plan-starting",
   "ai-down-opening",
+  "ai-down-review",
   "ai-down-reply",
   "not-yours",
 ] as const;
@@ -184,6 +185,7 @@ export const GIVEN = {
     labels: [] as const,
   },
   "ai-down-opening": { start: "chat" as Start },
+  "ai-down-review": { start: "review" as Start },
   "ai-down-reply": INTERVIEW,
   "not-yours": { start: "chat" as Start },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;

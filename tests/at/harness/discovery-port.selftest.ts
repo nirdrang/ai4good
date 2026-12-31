@@ -163,13 +163,10 @@ describe('Discovery polling and writes', () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, reason: JSON.stringify(AI_UNAVAILABLE) }), { status: 502 })));
     expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
   });
-  it('says that the AI is unavailable when an opening started elsewhere never arrives', async () => {
-    vi.useFakeTimers();
+  it('says that the AI is unavailable as soon as an opening shared with another page has failed', async () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => url.endsWith('discovery-message')
       ? new Response(JSON.stringify({ ok: false, kind: 'turn-not-open', reason: 'open' }), { status: 409 })
       : new Response(JSON.stringify({ ok: true, brief: null }))));
-    const loading = discoveryPort({ organizationId: 'org', projectId: 'project' }).load();
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(await loading).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
   });
 });

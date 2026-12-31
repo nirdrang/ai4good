@@ -300,7 +300,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
 
   const world: FixtureWorld = {
     async load() {
-      if (scenario === "ai-down-opening") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
       return { ok: true, value: structuredClone(state) };
     },

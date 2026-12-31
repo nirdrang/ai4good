@@ -22,7 +22,7 @@ async function post(request: DiscoveryModelRequest, stream: boolean, signal?: Ab
       'x-opencode-session': await conversationId(request),
     },
     body: JSON.stringify(requestBody(request, stream, servedModel(), Deno.env.get('DISCOVERY_REASONING_EFFORT') || request.effort)),
-    signal: signal ?? AbortSignal.timeout(120_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
   });
 }
 
@@ -34,6 +34,8 @@ function usageOf(value: unknown, fallbackOutput: number): ModelUsage {
   const outputTokens = typeof usage.completion_tokens === 'number' && Number.isFinite(usage.completion_tokens) ? usage.completion_tokens : fallbackOutput;
   return { inputTokens, outputTokens, cachedInputTokens: typeof cached === 'number' && Number.isFinite(cached) ? cached : 0 };
 }
+
+const providerError = (error: { message?: unknown }): string => `the provider failed: ${error.message ?? 'no reason given'}`;
 
 function toolFromArguments(name: string, raw: unknown): { name: string; input: unknown } | null {
   if (typeof raw !== 'string' || raw.trim() === '') return null;
@@ -47,10 +49,12 @@ function toolFromArguments(name: string, raw: unknown): { name: string; input: u
 function answerFromPayload(payload: unknown, fallbackModel: string): DiscoveryModelAnswer {
   if (payload === null || typeof payload !== 'object') return { ok: false, status: null, reason: 'the provider returned no message' };
   const body = payload as {
+    error?: { message?: unknown } | null;
     model?: unknown;
     usage?: unknown;
     choices?: { finish_reason?: unknown; message?: { tool_calls?: { function?: { name?: unknown; arguments?: unknown } }[] } }[];
   };
+  if (body.error) return { ok: false, status: null, reason: providerError(body.error) };
   const choice = body.choices?.[0];
   const call = choice?.message?.tool_calls?.[0];
   const name = typeof call?.function?.name === 'string' ? call.function.name : 'reply';
@@ -84,6 +88,7 @@ async function streamOnce(
   let model = request.model;
   let usage: unknown = null;
   let sawChunk = false;
+  let finished = false;
   const failed = (status: number | null, reason: string) => ({ answer: { ok: false as const, status, reason }, sawArguments: argumentsText !== '' });
   try {
     if (signal.aborted) return failed(499, 'the client cancelled before the provider answered');
@@ -105,12 +110,16 @@ async function streamOnce(
         const trimmed = line.trim();
         if (!trimmed.startsWith('data:')) continue;
         const data = trimmed.slice(5).trim();
+        if (data === '[DONE]') finished = true;
         if (data === '' || data === '[DONE]') continue;
         const event = JSON.parse(data) as {
+          error?: { message?: unknown } | null;
           model?: unknown;
           usage?: unknown;
-          choices?: { delta?: { tool_calls?: { function?: { name?: unknown; arguments?: unknown } }[] } }[];
+          choices?: { finish_reason?: unknown; delta?: { tool_calls?: { function?: { name?: unknown; arguments?: unknown } }[] } }[];
         };
+        if (event.error) return failed(null, providerError(event.error));
+        if (event.choices?.[0]?.finish_reason) finished = true;
         if (typeof event.model === 'string') model = event.model;
         if (event.usage) usage = event.usage;
         const call = event.choices?.[0]?.delta?.tool_calls?.[0];
@@ -125,6 +134,7 @@ async function streamOnce(
     if (signal.aborted) {
       return failed(499, sawChunk ? 'the client cancelled the reply' : 'the client cancelled before the provider answered');
     }
+    if (!finished) return failed(null, 'the provider stream ended before the reply was finished');
     return {
       answer: {
         ok: true, text: '', stopReason: 'stop', model, usage: usageOf(usage, 0),

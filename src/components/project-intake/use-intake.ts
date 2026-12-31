@@ -44,7 +44,7 @@ export type IntakeState = {
   listFrom: "discovery" | null;
   cards: PublicCard[] | null;
   cardFocus: ProjectId | null;
-  openings: Partial<Record<ProjectId, string>>;
+  openings: Partial<Record<ProjectId, { kind: "said"; text: string } | { kind: "ai-unavailable" }>>;
   accountOpen: boolean;
   focus: { target: FocusTarget; seq: number; problem: boolean } | null;
 };
@@ -80,7 +80,7 @@ type Event =
   | { type: "back-to-discovery" }
   | { type: "cards"; cards: PublicCard[] }
   | { type: "card-focused" }
-  | { type: "opening"; id: ProjectId; text: string }
+  | { type: "opening"; id: ProjectId; opening: IntakeState["openings"][ProjectId] }
   | { type: "account"; open: boolean }
   | { type: "signed-out" };
 
@@ -294,7 +294,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "card-focused":
       return { ...state, cardFocus: null };
     case "opening":
-      return { ...state, openings: { ...state.openings, [event.id]: event.text } };
+      return { ...state, openings: { ...state.openings, [event.id]: event.opening } };
     case "account":
       return {
         ...state,
@@ -364,13 +364,22 @@ export function useIntake(port: IntakePort, start: StartView) {
   }, [port, state.view, state.cards]);
 
   const current = state.current;
+  const askOpening = useCallback(
+    (id: ProjectId) => {
+      dispatch({ type: "opening", id, opening: undefined });
+      void port.discoveryOpening(id).then((result) => {
+        if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
+        else if (result.refusal.kind === "ai-unavailable")
+          dispatch({ type: "opening", id, opening: { kind: "ai-unavailable" } });
+      });
+    },
+    [port],
+  );
   useEffect(() => {
     if (state.view !== "discovery" || current === null || openingAsked.current.has(current)) return;
     openingAsked.current.add(current);
-    void port.discoveryOpening(current).then((result) => {
-      if (result.ok) dispatch({ type: "opening", id: current, text: result.value });
-    });
-  }, [port, state.view, current]);
+    askOpening(current);
+  }, [askOpening, state.view, current]);
 
   const edit = useCallback(
     (patch: Partial<DraftText>) => {
@@ -395,6 +404,7 @@ export function useIntake(port: IntakePort, start: StartView) {
 
   const actions = useMemo(
     () => ({
+      askOpening,
       home: () => dispatch({ type: "home" }),
       list: () => dispatch({ type: "list" }),
       form: () => dispatch({ type: "form" }),
