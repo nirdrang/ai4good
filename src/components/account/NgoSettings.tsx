@@ -25,6 +25,7 @@ export type NgoSettingsProps = {
 type CreditPage = {
   readonly projectId: string;
   readonly direction: Direction;
+  readonly cents: number | null;
   readonly returnTo: string | null;
 };
 
@@ -96,12 +97,14 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
                   credit={credit}
                   project={project}
                   startWith={page.direction}
+                  startCents={page.cents}
                   returnTo={page.returnTo}
                   headingRef={titleRef}
-                  onOpenProject={(projectId, direction) =>
+                  onOpenProject={(projectId, direction, cents) =>
                     openPage({
                       projectId,
                       direction,
+                      cents,
                       returnTo: direction === "back" ? project.id : null,
                     })
                   }
@@ -114,7 +117,9 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
       {book ? (
         <CreditSections
           book={book}
-          onOpenProject={(projectId) => openPage({ projectId, direction: "add", returnTo: null })}
+          onOpenProject={(projectId) =>
+            openPage({ projectId, direction: "add", cents: null, returnTo: null })
+          }
         />
       ) : null}
       <SettingsGroup label="Account" plain>

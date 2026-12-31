@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { cn } from "@/lib/utils";
-import type { CreditBook } from "./credit-book";
+import { isOpen, type CreditBook } from "./credit-book";
 import {
   ABOUT_CREDIT,
   amountProblem,
   availableText,
   findProject,
   heldText,
+  dollarsText,
   money,
   movableCents,
   nothingToMoveText,
@@ -15,7 +16,7 @@ import {
   sourceProjects,
   wholeCents,
 } from "./model";
-import { MoveOutcome } from "./MoveOutcome";
+import { MoveNotice } from "./MoveNotice";
 import type { Credit, Direction, ProjectCredit } from "./port";
 import { testIds } from "./testids";
 import { FOCUS, LINK_BUTTON, LOCKED, TEXT } from "./ui";
@@ -43,6 +44,7 @@ export function ProjectCreditPage({
   credit,
   project,
   startWith,
+  startCents,
   returnTo,
   headingRef,
   onOpenProject,
@@ -51,17 +53,18 @@ export function ProjectCreditPage({
   credit: Credit;
   project: ProjectCredit;
   startWith: Direction;
+  startCents: number | null;
   returnTo: string | null;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  onOpenProject: (projectId: string, direction: Direction) => void;
+  onOpenProject: (projectId: string, direction: Direction, cents: number | null) => void;
 }) {
   const { current, dismiss } = book;
   const [direction, setDirection] = useState(startWith);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(startCents === null ? "" : dollarsText(startCents));
   const [submitted, setSubmitted] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
 
-  const locked = current.kind === "running";
+  const locked = isOpen(current);
   const movable = movableCents(credit, project.id, direction);
   const nothingToMove = movable === 0;
   const cents = parseCents(text);
@@ -86,11 +89,8 @@ export function ProjectCreditPage({
   }, [direction, nothingToMove, headingRef]);
 
   useLayoutEffect(() => {
-    if (current.kind !== "moved") return;
-    const { order } = current;
-    if (order.projectId !== project.id || order.direction !== direction) return;
-    if (order.cents === parseCents(text)) setText("");
-  }, [current, project.id, direction, text]);
+    if (current.kind === "moved") setText("");
+  }, [current]);
 
   function changeText(value: string) {
     setText(value);
@@ -139,14 +139,14 @@ export function ProjectCreditPage({
         ) : null}
       </div>
 
-      {current.kind === "idle" || current.kind === "running" ? null : (
-        <MoveOutcome outcome={current} credit={credit} />
+      {current.kind === "running" ? null : (
+        <MoveNotice book={book} credit={credit} returnFocus={() => amountRef.current?.focus()} />
       )}
       {next && current.kind === "moved" && current.order.direction === "back" ? (
         <button
           type="button"
           data-testid={testIds.nextProject}
-          onClick={() => onOpenProject(next.id, "add")}
+          onClick={() => onOpenProject(next.id, "add", current.order.cents)}
           className={LINK_BUTTON}
         >
           <span className="text-[15px] font-semibold leading-[22px]">
@@ -194,7 +194,7 @@ export function ProjectCreditPage({
                     type="button"
                     data-testid={testIds.sourceProject}
                     data-testkey={source.id}
-                    onClick={() => onOpenProject(source.id, "back")}
+                    onClick={() => onOpenProject(source.id, "back", null)}
                     className={LINK_BUTTON}
                   >
                     <span className="text-[15px] font-semibold leading-[22px]">
@@ -270,9 +270,9 @@ export function ProjectCreditPage({
                   data-testkey={quick.cents}
                   aria-pressed={quick.cents === cents}
                   aria-disabled={locked}
-                  onClick={() => (locked ? undefined : changeText((quick.cents / 100).toFixed(2)))}
+                  onClick={() => (locked ? undefined : changeText(dollarsText(quick.cents)))}
                   className={cn(
-                    "min-h-11 grow whitespace-nowrap rounded-xl border bg-background px-2.5",
+                    "min-h-11 flex-auto whitespace-nowrap rounded-xl border bg-background px-2.5",
                     quick.cents === cents
                       ? "border-foreground inset-ring inset-ring-foreground"
                       : "border-muted-foreground/70",
@@ -309,7 +309,9 @@ export function ProjectCreditPage({
                 LOCKED,
               )}
             >
-              <span className="text-base font-semibold">{locked ? words.running : readyLabel}</span>
+              <span className="text-base font-semibold">
+                {current.kind === "running" ? words.running : readyLabel}
+              </span>
             </button>
           </>
         )}

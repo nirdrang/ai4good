@@ -38,6 +38,8 @@ export function creditFixturePort(selection: {
   let credit: Credit = given.credit;
   let { firstMove, firstSettleFails, firstReadFails } = given;
 
+  const pause = () => new Promise((resolve) => setTimeout(resolve, selection.moveMs));
+
   function change(projectId: string, to: (project: ProjectCredit) => Partial<ProjectCredit>) {
     credit = {
       ...credit,
@@ -84,7 +86,7 @@ export function creditFixturePort(selection: {
     async move(order) {
       const fault = firstMove;
       firstMove = "answered";
-      await new Promise((resolve) => setTimeout(resolve, selection.moveMs));
+      await pause();
       if (fault === "lost-before-applied") {
         late = order;
         throw new Error("the sample request was delayed");
@@ -99,6 +101,7 @@ export function creditFixturePort(selection: {
       return { moved, credit };
     },
     async settle(orderId) {
+      await pause();
       if (firstSettleFails) {
         firstSettleFails = false;
         throw new Error("the sample answer was lost");

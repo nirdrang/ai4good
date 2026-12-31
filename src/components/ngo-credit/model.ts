@@ -2,7 +2,7 @@ import type { Credit, Direction, MoveOrder, ProjectCredit } from "./port";
 
 export type PlacedOrder = MoveOrder & { readonly title: string };
 export type Outcome = {
-  readonly kind: "moved" | "unchanged" | "changed" | "unknown";
+  readonly kind: "moved" | "unchanged" | "changed";
   readonly order: PlacedOrder;
 };
 
@@ -21,6 +21,10 @@ export function wholeCents(micros: number): number {
 
 export function money(cents: number): string {
   return dollars.format(cents / 100);
+}
+
+export function dollarsText(cents: number): string {
+  return (cents / 100).toFixed(2);
 }
 
 export function findProject(credit: Credit, projectId: string): ProjectCredit | null {
@@ -151,10 +155,22 @@ export function runningText(order: PlacedOrder): string {
     : `Moving credit back from ${order.title}…`;
 }
 
+function doneText({ direction, title }: PlacedOrder): string {
+  return direction === "add" ? `added to ${title}` : `moved back from ${title}`;
+}
+
+export function unknownText(order: PlacedOrder): string {
+  return `We could not confirm whether ${money(order.cents)} was ${doneText(order)}. Check your connection, then press Check again. No other credit can move until then.`;
+}
+
+export function checkingText(order: PlacedOrder): string {
+  return `Checking whether ${money(order.cents)} was ${doneText(order)}…`;
+}
+
 export function outcomeText({ kind, order }: Outcome, credit: Credit): string {
-  const { direction, title } = order;
+  const { direction } = order;
   const amount = money(order.cents);
-  const done = direction === "add" ? `added to ${title}` : `moved back from ${title}`;
+  const done = doneText(order);
   const movable = movableCents(credit, order.projectId, direction);
   switch (kind) {
     case "moved":
@@ -163,8 +179,6 @@ export function outcomeText({ kind, order }: Outcome, credit: Credit): string {
         : `${amount} ${done}. You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
     case "unchanged":
       return `${amount} was not ${done}. Your amounts are unchanged. Try again.`;
-    case "unknown":
-      return `We could not confirm whether ${amount} was ${done}. Check your connection, then try again. It will move only once.`;
     case "changed": {
       const held = wholeCents(findProject(credit, order.projectId)?.heldMicros ?? 0);
       return [

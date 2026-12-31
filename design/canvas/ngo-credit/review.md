@@ -214,3 +214,41 @@ After round 6 the board's code lost what was left of options B and C. The script
 The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the rules for screen build above. Buying credit is a later piece of work.
 
 Decisions that changed the requirement text (d122, REQ-006 "Pilot credit in Settings"): the account page for credit is Settings; a credit page for each posted project; Add and Move back with no minimum amount and no second confirmation; held credit is named; a draft cannot take credit.
+
+## Screen build
+
+The real components stand in `src/components/ngo-credit/`, on sample data. Prompt and reports: `loop/items/item-375/persona-review/`.
+
+### Differences from the boards
+
+| Difference | Why |
+| --- | --- |
+| While the credit loads, one line says so. When it does not load, a line says so with a "Try again" button | The boards have no loading |
+| When a move back is refused, the message names what can move back now and any held credit | The judge's first rule |
+| A move that cannot be confirmed keeps its message in Settings and on each credit page, with a "Check again" button. No other credit can move until the app knows what happened | The judge's second rule, and persona round 1 |
+| After a move back for another project, the button to that project fills in the moved amount. Nothing moves before the press | Persona round 1 |
+
+For screen wiring: the port's `settle` says whether an order moved credit, and also ends that order. The server must keep that promise, because then a request that arrives late cannot move the credit a second time.
+
+### Round 1, Claude and Codex lanes
+
+Early feedback only. Gemini did not run, so this round does not count as a complete round.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The message about a move that could not be confirmed disappeared on Back | Claude, Codex | Fixed: it stays until the app knows |
+| After that message, the next press of the button settled the earlier move in place of the amount on the button | Claude | Fixed: the form is locked until "Check again" has an answer |
+| "All $165.00" ran over the edge of its button | Claude | Fixed, and a test measures it |
+| The browser's Back on the Settings list leaves the app | Claude | Not changed here: Settings does this on every screen except the planning chat on a phone. Listed under Not done here in the pull request |
+| The browser's Forward does not open a closed credit page again | Claude, Codex | Kept: the planning chat's panels work the same way, and a form for moving credit must not come back with old amounts |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Keep an unconfirmed move in view, with one button to check it | Claude, Codex | Applied |
+| Carry the amount over when credit moves from one project to another | Claude, Codex | Applied |
+| Show credit on the home page, or name the button "Account & credit" | Claude, Codex | Declined here: it changes the header of every screen |
+| Say what is left after credit is added | Claude | Declined: the line above the amount shows it |
+| Show the format message while typing | Claude | Declined: it would show in the middle of a correct amount |
+| An example amount in the field | Codex | Declined: the field shows 0.00 |
+| Say that a declined project cannot hold credit | Claude | Declined: the declined card on the home page says what comes next |
+| Soften the button; link to the draft; how many replies are free and what $5 buys | Claude | Declined, as in the design rounds |

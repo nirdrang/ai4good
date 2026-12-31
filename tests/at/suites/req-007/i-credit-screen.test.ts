@@ -116,61 +116,65 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
 atTest("AT-007.48", "adding donated credit to a project", UI, {
   default: async (ctx) => {
     for (const viewport of SIZES) {
-      await withCredit(ctx, { credit: "normal", viewport, held: true }, async (screen) => {
-        const { page } = screen;
-        await screen.openProject(SCHEDULING);
-        await screen.reads(testIds.afterProject, "–");
-        await screen.reads(testIds.afterDonated, "–");
-        await screen.reads(testIds.moveSubmit, "Add credit");
-        const submitTop = await top(screen, id(testIds.moveSubmit));
+      await withCredit(
+        ctx,
+        { credit: "normal", viewport, movesWaitForAnswer: true },
+        async (screen) => {
+          const { page } = screen;
+          await screen.openProject(SCHEDULING);
+          await screen.reads(testIds.afterProject, "–");
+          await screen.reads(testIds.afterDonated, "–");
+          await screen.reads(testIds.moveSubmit, "Add credit");
+          const submitTop = await top(screen, id(testIds.moveSubmit));
 
-        await screen.type("12.50");
-        await screen.reads(testIds.afterProject, "$17.50");
-        await screen.reads(testIds.afterDonated, "$167.50");
-        await screen.reads(testIds.moveSubmit, "Add $12.50");
-        expect(await top(screen, id(testIds.moveSubmit)), "the button stays").toBe(submitTop);
+          await screen.type("12.50");
+          await screen.reads(testIds.afterProject, "$17.50");
+          await screen.reads(testIds.afterDonated, "$167.50");
+          await screen.reads(testIds.moveSubmit, "Add $12.50");
+          expect(await top(screen, id(testIds.moveSubmit)), "the button stays").toBe(submitTop);
 
-        expect(await screen.quick()).toEqual(["$5", "$10", "$25"]);
-        await page.click(id(testIds.quickAmount, { text: "$10" }));
-        expect(await screen.typed()).toBe("10.00");
-        await screen.reads(testIds.afterProject, "$15.00");
-        await screen.reads(testIds.afterDonated, "$170.00");
-        await screen.reads(testIds.moveSubmit, "Add $10.00");
-        await screen.reads(testIds.projectLeft, "$5.00");
-        await screen.reads(
-          testIds.available,
-          "You have $180.00 of donated credit. Unused credit can move back later.",
-        );
+          expect(await screen.quick()).toEqual(["$5", "$10", "$25"]);
+          await page.click(id(testIds.quickAmount, { text: "$10" }));
+          expect(await screen.typed()).toBe("10.00");
+          await screen.reads(testIds.afterProject, "$15.00");
+          await screen.reads(testIds.afterDonated, "$170.00");
+          await screen.reads(testIds.moveSubmit, "Add $10.00");
+          await screen.reads(testIds.projectLeft, "$5.00");
+          await screen.reads(
+            testIds.available,
+            "You have $180.00 of donated credit. Unused credit can move back later.",
+          );
 
-        await screen.enter();
-        await screen.enter();
-        await screen.reads(testIds.moveSubmit, "Adding…");
-        await screen.absent(testIds.moved);
-        await screen.answer();
-        await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
-        await screen.answer();
-        await screen.reads(testIds.projectLeft, "$15.00");
-        await screen.reads(
-          testIds.available,
-          "You have $170.00 of donated credit. Unused credit can move back later.",
-        );
-        expect(await screen.typed(), "a move that worked clears the amount").toBe("");
+          await screen.enter();
+          await screen.enter();
+          await screen.reads(testIds.moveSubmit, "Adding…");
+          await screen.absent(testIds.moved);
+          await screen.answer();
+          await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+          await screen.answer();
+          await screen.reads(testIds.projectLeft, "$15.00");
+          await screen.reads(
+            testIds.available,
+            "You have $170.00 of donated credit. Unused credit can move back later.",
+          );
+          expect(await screen.typed(), "a move that worked clears the amount").toBe("");
 
-        await screen.type("2");
-        await screen.absent(testIds.moved);
-        await page.press(id(testIds.moveSubmit), "Enter");
-        await page.press(id(testIds.moveSubmit), "Enter");
-        await screen.answer();
-        await screen.reads(testIds.moved, `$2.00 added to ${SCHEDULING}.`);
-        await screen.answer();
-        await screen.reads(testIds.projectLeft, "$17.00");
+          await screen.type("2");
+          await screen.absent(testIds.moved);
+          await page.press(id(testIds.moveSubmit), "Enter");
+          await page.press(id(testIds.moveSubmit), "Enter");
+          await screen.answer();
+          await screen.reads(testIds.moved, `$2.00 added to ${SCHEDULING}.`);
+          await screen.answer();
+          await screen.reads(testIds.projectLeft, "$17.00");
 
-        await screen.back(SCHEDULING);
-        await screen.inSettings({
-          donated: "$168.00",
-          projects: { [SCHEDULING]: "$17.00 left", [MEAL_COUNTS]: "$0.00 left" },
-        });
-      });
+          await screen.back(SCHEDULING);
+          await screen.inSettings({
+            donated: "$168.00",
+            projects: { [SCHEDULING]: "$17.00 left", [MEAL_COUNTS]: "$0.00 left" },
+          });
+        },
+      );
     }
     await withCredit(ctx, { credit: "normal", viewport: "phone" }, async (screen) => {
       await screen.openProject(MEAL_COUNTS);
@@ -242,19 +246,23 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
         await screen.reads(testIds.nothingToMove, "This project has no credit to move back.");
       });
     }
-    await withCredit(ctx, { credit: "held", viewport: "phone", held: true }, async (screen) => {
-      await screen.openProject(SCHEDULING);
-      await screen.page.click(id(testIds.backTab));
-      expect(await screen.quick(), "All is offered alone").toEqual(["All $4.40"]);
-      await screen.move("4.40");
-      await screen.back(SCHEDULING);
-      await screen.reads(testIds.moving, `Moving credit back from ${SCHEDULING}…`);
-      await screen.answer();
-      await screen.reads(
-        testIds.moved,
-        `$4.40 moved back from ${SCHEDULING}. You now have $184.40 of donated credit.`,
-      );
-    });
+    await withCredit(
+      ctx,
+      { credit: "held", viewport: "phone", movesWaitForAnswer: true },
+      async (screen) => {
+        await screen.openProject(SCHEDULING);
+        await screen.page.click(id(testIds.backTab));
+        expect(await screen.quick(), "All is offered alone").toEqual(["All $4.40"]);
+        await screen.move("4.40");
+        await screen.back(SCHEDULING);
+        await screen.reads(testIds.moving, `Moving credit back from ${SCHEDULING}…`);
+        await screen.answer();
+        await screen.reads(
+          testIds.moved,
+          `$4.40 moved back from ${SCHEDULING}. You now have $184.40 of donated credit.`,
+        );
+      },
+    );
     await withCredit(ctx, { credit: "part-cent", viewport: "phone" }, async (screen) => {
       const { page } = screen;
       await screen.shows(id(testIds.projectList), "the projects show");
@@ -401,57 +409,61 @@ type Ctx = Parameters<typeof withCredit>[0];
 
 async function runningIsLocked(ctx: Ctx): Promise<void> {
   for (const viewport of SIZES) {
-    await withCredit(ctx, { credit: "normal", viewport, held: true }, async (screen) => {
-      const { page } = screen;
-      await screen.openProject(SCHEDULING);
-      await screen.type("10");
-      const locked = async (expected: boolean) => {
-        for (const control of LOCKED_CONTROLS) {
-          expect(await page.attribute(control, "aria-disabled")).toBe(String(expected));
-          expect((await screen.opacity(control)) < 1, JSON.stringify(control)).toBe(expected);
+    await withCredit(
+      ctx,
+      { credit: "normal", viewport, movesWaitForAnswer: true },
+      async (screen) => {
+        const { page } = screen;
+        await screen.openProject(SCHEDULING);
+        await screen.type("10");
+        const locked = async (expected: boolean) => {
+          for (const control of LOCKED_CONTROLS) {
+            expect(await page.attribute(control, "aria-disabled")).toBe(String(expected));
+            expect((await screen.opacity(control)) < 1, JSON.stringify(control)).toBe(expected);
+          }
+          expect((await page.attribute(id(testIds.amount), "readonly")) !== null).toBe(expected);
+          expect((await screen.opacity(id(testIds.amountBox))) < 1).toBe(expected);
+        };
+        await locked(false);
+        await screen.enter();
+        await screen.reads(testIds.moveSubmit, "Adding…");
+        await locked(true);
+        await page.press(id(testIds.backTab), "Enter");
+        await page.press(id(testIds.quickAmount, { position: 0 }), "Enter");
+        await page.press(id(testIds.amount), "5");
+        await screen.chosen("add");
+        expect(await screen.typed()).toBe("10");
+
+        await screen.back(SCHEDULING);
+        await screen.reads(testIds.moving, `Adding credit to ${SCHEDULING}…`);
+        for (const title of [SCHEDULING, MEAL_COUNTS]) {
+          expect(await page.attribute(row(title), "aria-disabled")).toBe("true");
+          expect(await screen.opacity(row(title)), `${title} looks off`).toBeLessThan(1);
         }
-        expect((await page.attribute(id(testIds.amount), "readonly")) !== null).toBe(expected);
-        expect((await screen.opacity(id(testIds.amountBox))) < 1).toBe(expected);
-      };
-      await locked(false);
-      await screen.enter();
-      await screen.reads(testIds.moveSubmit, "Adding…");
-      await locked(true);
-      await page.press(id(testIds.backTab), "Enter");
-      await page.press(id(testIds.quickAmount, { position: 0 }), "Enter");
-      await page.press(id(testIds.amount), "5");
-      await screen.chosen("add");
-      expect(await screen.typed()).toBe("10");
+        await page.press(row(SCHEDULING), "Enter");
+        await screen.shows(id(testIds.projectList), "a locked row opens nothing");
+        await screen.answer();
+        await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+        await screen.absent(testIds.moving);
+        await screen.isFocused(row(SCHEDULING), "focus stays on the project's row");
+        await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
+        expect(await screen.opacity(row(SCHEDULING))).toBe(1);
 
-      await screen.back(SCHEDULING);
-      await screen.reads(testIds.moving, `Adding credit to ${SCHEDULING}…`);
-      for (const title of [SCHEDULING, MEAL_COUNTS]) {
-        expect(await page.attribute(row(title), "aria-disabled")).toBe("true");
-        expect(await screen.opacity(row(title)), `${title} looks off`).toBeLessThan(1);
-      }
-      await page.press(row(SCHEDULING), "Enter");
-      await screen.shows(id(testIds.projectList), "a locked row opens nothing");
-      await screen.answer();
-      await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
-      await screen.absent(testIds.moving);
-      await screen.isFocused(row(SCHEDULING), "focus stays on the project's row");
-      await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
-      expect(await screen.opacity(row(SCHEDULING))).toBe(1);
-
-      await screen.openProject(SCHEDULING);
-      await locked(false);
-      await screen.move("20");
-      await screen.back(SCHEDULING);
-      await screen.closeSettings();
-      await screen.answer();
-      await screen.openSettings();
-      await screen.reads(testIds.moved, `$20.00 added to ${SCHEDULING}.`);
-      await screen.inSettings({ donated: "$150.00", projects: { [SCHEDULING]: "$35.00 left" } });
-      await screen.closeSettings();
-      await screen.openSettings();
-      await screen.shows(id(testIds.projectList), "the projects show");
-      await screen.absent(testIds.moved);
-    });
+        await screen.openProject(SCHEDULING);
+        await locked(false);
+        await screen.move("20");
+        await screen.back(SCHEDULING);
+        await screen.closeSettings();
+        await screen.answer();
+        await screen.openSettings();
+        await screen.reads(testIds.moved, `$20.00 added to ${SCHEDULING}.`);
+        await screen.inSettings({ donated: "$150.00", projects: { [SCHEDULING]: "$35.00 left" } });
+        await screen.closeSettings();
+        await screen.openSettings();
+        await screen.shows(id(testIds.projectList), "the projects show");
+        await screen.absent(testIds.moved);
+      },
+    );
   }
 }
 
@@ -468,18 +480,22 @@ async function failuresSayWhatHappened(ctx: Ctx): Promise<void> {
     await screen.absent(testIds.moveFailed);
     await screen.reads(testIds.projectLeft, "$15.00");
   });
-  await withCredit(ctx, { credit: "fails", viewport: "phone", held: true }, async (screen) => {
-    await screen.openProject(SCHEDULING);
-    await screen.page.click(id(testIds.backTab));
-    await screen.move("2");
-    await screen.back(SCHEDULING);
-    await screen.answer();
-    await screen.reads(
-      testIds.moveFailed,
-      `$2.00 was not moved back from ${SCHEDULING}. Your amounts are unchanged. Try again.`,
-    );
-    await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
-  });
+  await withCredit(
+    ctx,
+    { credit: "fails", viewport: "phone", movesWaitForAnswer: true },
+    async (screen) => {
+      await screen.openProject(SCHEDULING);
+      await screen.page.click(id(testIds.backTab));
+      await screen.move("2");
+      await screen.back(SCHEDULING);
+      await screen.answer();
+      await screen.reads(
+        testIds.moveFailed,
+        `$2.00 was not moved back from ${SCHEDULING}. Your amounts are unchanged. Try again.`,
+      );
+      await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
+    },
+  );
 }
 
 async function changedAmounts(ctx: Ctx): Promise<void> {
@@ -549,7 +565,7 @@ async function changedAmounts(ctx: Ctx): Promise<void> {
 }
 
 async function lostAnswers(ctx: Ctx): Promise<void> {
-  const UNKNOWN = `We could not confirm whether $10.00 was added to ${SCHEDULING}. Check your connection, then try again. It will move only once.`;
+  const UNKNOWN = `We could not confirm whether $10.00 was added to ${SCHEDULING}. Check your connection, then press Check again. No other credit can move until then.`;
   await withCredit(ctx, { credit: "lost-applied", viewport: "phone" }, async (screen) => {
     await screen.openProject(SCHEDULING);
     await screen.move("10");
@@ -572,38 +588,70 @@ async function lostAnswers(ctx: Ctx): Promise<void> {
     await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
   });
 
-  const offline = async (screen: CreditScreen) => {
+  const unconfirmed = async (screen: CreditScreen) => {
     await screen.openProject(SCHEDULING);
     await screen.move("10");
     await screen.reads(testIds.moveFailed, UNKNOWN);
-    expect(await screen.typed()).toBe("10");
   };
   await withCredit(ctx, { credit: "offline", viewport: "phone" }, async (screen) => {
-    await offline(screen);
+    const { page } = screen;
+    await unconfirmed(screen);
+    expect(await screen.typed()).toBe("10");
+    for (const control of LOCKED_CONTROLS)
+      expect(await page.attribute(control, "aria-disabled"), JSON.stringify(control)).toBe("true");
+    await screen.controlsFit("an unconfirmed move");
+    await screen.enter();
+    await page.press(id(testIds.backTab), "Enter");
+    await screen.reads(testIds.moveFailed, UNKNOWN);
+    await screen.chosen("add");
+
+    await screen.back(SCHEDULING);
+    await screen.reads(testIds.moveFailed, UNKNOWN);
+    await screen.openProject(MEAL_COUNTS);
+    await screen.reads(testIds.moveFailed, UNKNOWN);
+    expect(await page.attribute(id(testIds.amount), "readonly")).not.toBeNull();
+    await page.press(id(testIds.check), "Enter");
+    await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+    await screen.absent(testIds.moveFailed, testIds.check);
+    await screen.isFocused(id(testIds.amount), "focus goes to the amount");
+    await screen.reads(testIds.projectLeft, "$0.00");
+    await screen.move("3");
+    await screen.reads(testIds.moved, `$3.00 added to ${MEAL_COUNTS}.`);
+    await screen.back(MEAL_COUNTS);
+    await screen.inSettings({
+      donated: "$167.00",
+      projects: { [SCHEDULING]: "$15.00 left", [MEAL_COUNTS]: "$3.00 left" },
+    });
+  });
+  await withCredit(ctx, { credit: "offline-dropped", viewport: "phone" }, async (screen) => {
+    await unconfirmed(screen);
+    await screen.page.click(id(testIds.check));
+    await screen.reads(testIds.moving, `Checking whether $10.00 was added to ${SCHEDULING}…`);
+    await screen.reads(
+      testIds.moveFailed,
+      `$10.00 was not added to ${SCHEDULING}. Your amounts are unchanged. Try again.`,
+    );
+    expect(await screen.typed(), "one press tries again").toBe("10");
     await screen.enter();
     await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
     await screen.reads(testIds.projectLeft, "$15.00");
-    expect(await screen.typed()).toBe("");
     await screen.back(SCHEDULING);
     await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
   });
   await withCredit(ctx, { credit: "offline", viewport: "phone" }, async (screen) => {
-    await offline(screen);
-    await screen.move("3");
-    await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
-    await screen.reads(testIds.projectLeft, "$15.00");
-    expect(await screen.typed(), "the new amount did not move, so it stays").toBe("3");
-    await screen.enter();
-    await screen.reads(testIds.moved, `$3.00 added to ${SCHEDULING}.`);
-    await screen.reads(testIds.projectLeft, "$18.00");
-  });
-  await withCredit(ctx, { credit: "offline", viewport: "phone" }, async (screen) => {
-    await offline(screen);
+    await unconfirmed(screen);
     await screen.back(SCHEDULING);
     await screen.closeSettings();
     await screen.openSettings();
     await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
     await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
+  });
+  await withCredit(ctx, { credit: "offline", viewport: "phone" }, async (screen) => {
+    await unconfirmed(screen);
+    await screen.back(SCHEDULING);
+    await screen.page.press(id(testIds.check), "Enter");
+    await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+    await screen.isFocused(row(SCHEDULING), "focus goes to the project's row");
   });
 }
 
@@ -653,6 +701,10 @@ atTest("AT-007.52", "no donated credit left, and no posted project", UI, {
           "You have $40.00 of donated credit. Unused credit can move back later.",
         );
         await screen.absent(testIds.nextProject, testIds.moved);
+        expect(await screen.typed(), "the moved amount waits for the press").toBe("40.00");
+        await screen.reads(testIds.projectLeft, "$20.00");
+        await screen.enter();
+        await screen.reads(testIds.projectLeft, "$60.00");
       });
     }
     await withCredit(ctx, { credit: "normal", viewport: "phone" }, async (screen) => {

@@ -2,20 +2,12 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { SettingsItem } from "@/components/account/SettingsPage";
 import { cn } from "@/lib/utils";
-import type { CreditBook, Move } from "./credit-book";
-import {
-  ABOUT_CREDIT,
-  donatedEmptyText,
-  draftNote,
-  leftText,
-  money,
-  runningText,
-  wholeCents,
-} from "./model";
-import { MoveOutcome } from "./MoveOutcome";
+import type { CreditBook } from "./credit-book";
+import { ABOUT_CREDIT, donatedEmptyText, draftNote, leftText, money, wholeCents } from "./model";
+import { MoveNotice } from "./MoveNotice";
 import type { Credit, ProjectCredit } from "./port";
 import { testIds } from "./testids";
-import { FOCUS, FOCUS_INSET, LOCKED, TEXT } from "./ui";
+import { FOCUS, FOCUS_INSET, LOCKED, SECONDARY_BUTTON, TEXT } from "./ui";
 
 export function creditRowId(projectId: string): string {
   return `credit-project-${projectId}`;
@@ -45,10 +37,7 @@ export function CreditSections({
             type="button"
             data-testid={testIds.loadRetry}
             onClick={book.open}
-            className={cn(
-              "min-h-11 rounded-[10px] border border-muted-foreground bg-background px-4",
-              FOCUS,
-            )}
+            className={cn(SECONDARY_BUTTON, FOCUS)}
           >
             <span className="text-[15px] font-semibold">Try again</span>
           </button>
@@ -58,11 +47,7 @@ export function CreditSections({
       return (
         <>
           <OrganisationCredit credit={book.load.credit} />
-          <ProjectsCredit
-            credit={book.load.credit}
-            current={book.current}
-            onOpenProject={onOpenProject}
-          />
+          <ProjectsCredit book={book} credit={book.load.credit} onOpenProject={onOpenProject} />
         </>
       );
   }
@@ -104,14 +89,15 @@ function OrganisationCredit({ credit }: { credit: Credit }) {
 }
 
 function ProjectsCredit({
+  book,
   credit,
-  current,
   onOpenProject,
 }: {
+  book: CreditBook;
   credit: Credit;
-  current: Move;
   onOpenProject: (projectId: string) => void;
 }) {
+  const { current } = book;
   const drafts = draftNote(credit.drafts);
   const hasProjects = credit.projects.length > 0;
   return (
@@ -121,16 +107,12 @@ function ProjectsCredit({
           Choose a project to add credit or move unused credit back.
         </p>
       ) : null}
-      {current.kind === "idle" ? null : current.kind === "running" ? (
-        <p
-          data-testid={testIds.moving}
-          role="status"
-          className="m-0! rounded-xl bg-muted px-3.5 py-2.5 text-[15px] leading-[22px]"
-        >
-          {runningText(current.order)}
-        </p>
-      ) : (
-        <MoveOutcome outcome={current} credit={credit} />
+      {current.kind === "idle" ? null : (
+        <MoveNotice
+          book={book}
+          credit={credit}
+          returnFocus={() => document.getElementById(creditRowId(current.order.projectId))?.focus()}
+        />
       )}
       {hasProjects ? (
         <div
@@ -141,7 +123,7 @@ function ProjectsCredit({
             <ProjectRow
               key={project.id}
               project={project}
-              locked={current.kind === "running"}
+              locked={current.kind === "running" || current.kind === "checking"}
               onOpen={() => onOpenProject(project.id)}
             />
           ))}

@@ -181,14 +181,22 @@ export class CreditScreen {
         width,
       );
     }
+    for (const label of await this.quick()) {
+      const button = await this.page.box(id(testIds.quickAmount, { text: label }));
+      const text = await this.page.box([...id(testIds.quickAmount), { text: label }]);
+      if (!button || !text) throw new Error(`${where}: ${label} is not on the screen`);
+      expect(text.x, `${where}: "${label}" starts in its button`).toBeGreaterThan(button.x);
+      expect(text.x + text.width, `${where}: "${label}" ends in its button`).toBeLessThan(
+        button.x + button.width,
+      );
+    }
   }
 }
 
 type Given = {
   credit: CreditScenario;
   viewport: Viewport;
-  /** Every move stays open until the test calls `answer`. */
-  held?: boolean;
+  movesWaitForAnswer?: boolean;
 };
 
 function useCreditScreens() {
@@ -209,13 +217,13 @@ function useCreditScreens() {
       url: (base) =>
         shellUrl(base, "home-projects", "org-home", "test", {
           credit: given.credit,
-          ...(given.held ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
+          ...(given.movesWaitForAnswer ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
         }),
     });
     try {
       const screen = new CreditScreen(opened.page, given.viewport);
       await screen.shows(id(testIds.accountButton), "the home screen loads");
-      if (given.held) await screen.holdAnswers();
+      if (given.movesWaitForAnswer) await screen.holdAnswers();
       await screen.openSettings();
       await body(screen);
     } finally {
