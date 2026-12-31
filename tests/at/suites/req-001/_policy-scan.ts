@@ -153,6 +153,10 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the notification pass leases the due deliveries of one event, which an admitted write queued; no account acts in this call',
   apply_delivery_results:
     'the notification pass records what the mail server answered for the deliveries it leased; no account acts in this call',
+  settle_build_completion:
+    'the completion check moves an online project to complete as the system when its gate holds; no account acts in this call',
+  mark_requirement_done:
+    'the system records a required PRD section as done for the completion check; no account acts in this call',
 };
 
 function matchDollarTag(sql: string, i: number): string | null {
