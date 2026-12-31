@@ -71,6 +71,13 @@ atTest('AT-005.5.63', 'building starts once when the PRD closes, and a re-close 
       await p.closePrd();
       expect(await p.stage(), 'a re-close leaves the stage where it was').toBe('ngo_trial');
       expect((await p.moves()).filter((move) => move.to === 'building' && move.from === null), 'building started exactly once').toHaveLength(1);
+
+      const deleted = await cast.project();
+      await cast.sql`update public.projects set deleted_at = clock_timestamp() where id = ${deleted.projectId}::uuid`;
+      await deleted.closePrd();
+      const [row] = await cast.sql`select state from public.prd_records where project_id = ${deleted.projectId}::uuid` as { state: string }[];
+      expect(row!.state, 'a deleted project still closes its PRD').toBe('closed');
+      expect(await deleted.stage(), 'a deleted project gets no stage').toBeNull();
     } finally {
       await cast.close();
     }
@@ -154,7 +161,7 @@ atTest('AT-005.5.65', 'only the listed people may move a project, and a move bac
       }
       await expectUnchanged(p, 'ngo_trial', 2, 'after the refused moves out of ngo_trial');
 
-      for (const note of [undefined, '', '   ', '\t\n']) {
+      for (const note of [undefined, '', '   ', '\t\n', '\u200b']) {
         const answer = await p.move('ngo', 'building', note);
         expect(answer.status, `a move back to building with note ${JSON.stringify(note)}: ${JSON.stringify(answer.json)}`).toBe(400);
         expect(answer.json.kind).toBe('note-required');

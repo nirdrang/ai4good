@@ -49,6 +49,16 @@ alter table public.build_stage_rules enable row level security;
 alter table public.build_stage_moves enable row level security;
 alter table public.requirement_done enable row level security;
 
+create function public.has_visible_text(p_text text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(p_text, '') ~ '[^[:space:]\u200b-\u200d\u2060\ufeff]';
+$$;
+revoke execute on function public.has_visible_text(text) from public, anon, authenticated, service_role;
+
 create function public.build_stage_of(p_project uuid)
 returns public.build_stage
 language sql
@@ -72,7 +82,7 @@ security definer
 set search_path = ''
 as $$
   select coalesce((
-    select coalesce(r.repo_url, '') ~ '[^[:space:]]'
+    select public.has_visible_text(r.repo_url)
        and not exists (
          select 1 from public.prd_sections s
           where s.project_id = p_project and s.required
@@ -136,7 +146,7 @@ begin
       using errcode = '42501', detail = 'not-your-move';
   end if;
 
-  if v_rule.needs_note and coalesce(p_note, '') !~ '[^[:space:]]' then
+  if v_rule.needs_note and not public.has_visible_text(p_note) then
     raise exception 'this move needs a note that says what the problem is' using errcode = '22023', detail = 'note-required';
   end if;
 
@@ -149,7 +159,7 @@ begin
   end if;
 
   insert into public.build_stage_moves (project_id, from_stage, to_stage, actor, actor_id, note)
-  values (p_project, v_from, p_to, v_rule.actor, p_account_id, case when p_note ~ '[^[:space:]]' then btrim(p_note, E' \t\r\n') end)
+  values (p_project, v_from, p_to, v_rule.actor, p_account_id, case when public.has_visible_text(p_note) then btrim(p_note, E' \t\r\n') end)
   returning * into v_move;
 
   perform public.settle_build_completion(p_project);
@@ -172,7 +182,10 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform 1 from public.projects where id = p_project for update;
+  perform 1 from public.projects where id = p_project and deleted_at is null for update;
+  if not found then
+    return false;
+  end if;
   if public.build_stage_of(p_project) is distinct from 'online' or not public.build_completion_ready(p_project) then
     return false;
   end if;
@@ -212,6 +225,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  if not exists (select 1 from public.projects p where p.id = new.project_id and p.deleted_at is null) then
+    return null;
+  end if;
   if new.state = 'closed' and old.state is distinct from 'closed'
      and not exists (select 1 from public.build_stage_moves m where m.project_id = new.project_id) then
     perform public.move_build_stage(new.project_id, 'building', null, null);
