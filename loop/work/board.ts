@@ -240,12 +240,13 @@ function setMilestone(issue: Issue, title: string | undefined) {
 
 type Filing = { milestone?: string; parent?: string; "no-parent"?: boolean; group?: boolean };
 function milestoneToFile(labels: string[], v: Filing): Milestone | undefined {
+  if (v.parent && v["no-parent"]) fail("--parent and --no-parent exclude each other");
   if (v.group || labels.includes("requirement")) {
     if (v.milestone) fail("a requirement or a group item gets no milestone");
     if (v.group && !v.parent) fail("a group item needs --parent");
     return undefined;
   }
-  if (!v.parent === !v["no-parent"]) {
+  if (!v.parent && !v["no-parent"]) {
     fail("a work item needs --parent, or --no-parent when it belongs to no requirement");
   }
   const marks = labels.filter((l) => PILOT_MARKS.includes(l));

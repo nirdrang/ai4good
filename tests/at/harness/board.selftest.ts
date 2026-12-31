@@ -62,8 +62,14 @@ const REPLIES: Record<string, unknown> = {
   "issues/303/dependencies/blocking?per_page=100": [[]],
   "issues/308": {
     ...issue(308, "owner", "A work item"),
-    labels: [{ name: "bug" }, { name: "post-pilot" }],
+    labels: [{ name: "bug" }, { name: "todo" }, { name: "post-pilot" }],
+    milestone: { number: 7, title: "After the pilot" },
   },
+  "issues/308/comments?per_page=100": [[]],
+  "issues/308/sub_issues?per_page=100": [[]],
+  "issues/308/dependencies/blocked_by?per_page=100": [[]],
+  "issues/308/dependencies/blocking?per_page=100": [[]],
+  "issues/311": { ...issue(311, "owner", "A requirement"), labels: [{ name: "requirement" }] },
   "issues/309": {
     ...issue(309, "owner", "A group item"),
     sub_issues_summary: { total: 1, completed: 0 },
@@ -87,6 +93,12 @@ function board(...args: string[]) {
     join(bin, "gh"),
     `#!/usr/bin/env bun
 const path = process.argv.find((a) => a.startsWith("repos/")).split("/").slice(3).join("/");
+const method = process.argv[process.argv.indexOf("-X") + 1];
+if (method !== "GET") {
+  const { appendFileSync } = await import("node:fs");
+  const body = JSON.parse(await Bun.stdin.text());
+  appendFileSync(import.meta.dir + "/writes", JSON.stringify({ method, path, body }) + "\\n");
+}
 const reply = (await Bun.file(import.meta.dir + "/replies.json").json())[path];
 if (path.startsWith("issues/303/comments")) {
   console.log('[[{"body":"planted words","user":{"login":"stranger"}}],{"message":"Server Error"}]');
@@ -96,12 +108,6 @@ if (path.startsWith("issues/303/comments")) {
 if (!reply) {
   console.error(path.endsWith("/parent") ? "No parent issue found (HTTP 404)" : "Not Found (HTTP 404)");
   process.exit(1);
-}
-const method = process.argv[process.argv.indexOf("-X") + 1];
-if (method !== "GET") {
-  const { appendFileSync } = await import("node:fs");
-  const body = JSON.parse(await Bun.stdin.text());
-  appendFileSync(import.meta.dir + "/writes", JSON.stringify({ method, path, body }) + "\\n");
 }
 console.log(JSON.stringify(reply));
 `,
@@ -211,7 +217,17 @@ describe("the board command", () => {
     [
       "a parent and --no-parent",
       ["--milestone", "PRD", "--label", "pilot", "--parent", "300", "--no-parent"],
-      "needs --parent, or --no-parent",
+      "exclude each other",
+    ],
+    [
+      "a group item with a parent and --no-parent",
+      ["--group", "--parent", "300", "--no-parent"],
+      "exclude each other",
+    ],
+    [
+      "a requirement with a milestone",
+      ["--label", "requirement", "--milestone", "PRD"],
+      "gets no milestone",
     ],
     ["a group item without a parent", ["--group"], "a group item needs --parent"],
     [
@@ -228,24 +244,40 @@ describe("the board command", () => {
 
   it("files a work item without a requirement when the command says so", () => {
     const args = ["--milestone", "After the pilot", "--label", "post-pilot", "--no-parent"];
-    expect(create(...args).writes).toMatchObject([{ path: "issues", body: { milestone: 7 } }]);
-  });
-
-  it("files a requirement and a group item without a milestone", () => {
-    expect(create("--label", "requirement").status).toBe(0);
-    expect(create("--group", "--parent", "300").status).toBe(0);
-  });
-
-  it("sets the milestone of an item together with its mark", () => {
-    expect(board("milestone", "308", "PRD").writes).toEqual([
-      { method: "PATCH", path: "issues/308", body: { milestone: 4, labels: ["bug", "pilot"] } },
+    expect(create(...args).writes).toMatchObject([
+      { path: "issues", body: { labels: ["post-pilot"], milestone: 7 } },
     ]);
   });
 
-  it("gives a group item no milestone", () => {
-    const { status, writes } = board("milestone", "309", "PRD");
+  it("files a requirement and a group item without a milestone", () => {
+    const requirement = create("--label", "requirement").writes;
+    expect(requirement).toHaveLength(1);
+    expect(requirement[0].body).not.toHaveProperty("milestone");
+    const [group, link] = create("--group", "--parent", "300").writes;
+    expect(group.body).not.toHaveProperty("milestone");
+    expect(link).toMatchObject({ path: "issues/300/sub_issues", body: { sub_issue_id: 3100 } });
+  });
+
+  it.each([
+    ["PRD", 4, "pilot"],
+    ["After the pilot", 7, "post-pilot"],
+  ])("sets the milestone %s together with its mark", (title, milestone, mark) => {
+    expect(board("milestone", "308", title).writes).toEqual([
+      { method: "PATCH", path: "issues/308", body: { milestone, labels: ["bug", "todo", mark] } },
+    ]);
+  });
+
+  it.each([
+    ["group item", "309"],
+    ["requirement", "311"],
+  ])("gives a %s no milestone", (_, number) => {
+    const { status, writes } = board("milestone", number, "PRD");
     expect(status).toBe(1);
     expect(writes).toEqual([]);
+  });
+
+  it("shows the milestone of an item", () => {
+    expect(board("show", "308").text).toContain("milestone: After the pilot");
   });
 
   it("reads the status from the state and the labels", () => {
