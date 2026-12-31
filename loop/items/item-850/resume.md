@@ -5,8 +5,12 @@
   project as a running planning chat. Reproduced on the local database: /mnt/project-files/lists-after-decline-850/repro.sql.
 - Decided by the requirement (AT-004.54), no vote: the NGO's list beside the request form keeps the request with its decline
   record. It copies the "Not a fit" card of Your projects.
-- Vote asked: the public list (leave or stay), the urgency and size on the project page, and the words of the edit screen.
-  Voters' file, pictures and script: /mnt/project-files/lists-after-decline-850/. Result: /mnt/project-files/ux-quorum/850/result.md.
-- Rule for the build: the project page ends only while no volunteer is matched, so the lists follow the same rule.
+- Vote, 8 of 8 each: the request leaves the public list; the urgency and the size leave its project page; the text of the
+  edit screen is clear. Records: /mnt/project-files/ux-quorum/votes/850/. Decision d132. Causes are hidden when empty.
+- Open: the name of the edit button on a declined request (second vote, batch 850b). The code keeps it in one constant.
+- Lead decisions: every declined request leaves the public list, also after a match, because a matched project does not look
+  for help. The other words on the edit screen say "public project page" in place of "public card".
+- The documents are amended first: REQ-007, REQ-010, REQ-011, AT-003.29 (new), AT-007.26, AT-010.28, AT-011.10.
+- The writer's task is /tmp/lead/writer-1.md, its result /tmp/lead/writer-1.out.md. It commits failing tests, then the fix.
 - Noticed, not done here: both lists also show a published or matched project as "New request" or "Planning chat in progress".
-- Next: after the vote, failing checks, fix, reviews, pull request.
+- Next: review the writer's diff, button name, deslop, no-comments, interrogate (Claude and Codex), pull request.
