@@ -17,12 +17,28 @@ export type ProfileInput = Omit<OrgProfile, "vetting">;
 
 type ProjectBase = { readonly id: string; readonly title: string; readonly when: string };
 
-export type BriefProgress = "confirmed" | "published" | "matched";
+export type BriefProgress = "confirmed" | "published";
+
+export type VolunteerWork =
+  | { readonly kind: "not-started" }
+  | { readonly kind: "brief-changed" }
+  | { readonly kind: "writing"; readonly waiting: number }
+  | { readonly kind: "screens" };
 
 export type ProjectSummary =
   | (ProjectBase & { readonly stage: "draft" })
-  | (ProjectBase & { readonly stage: "discovery"; readonly waitingQuestions: number })
+  | (ProjectBase & {
+      readonly stage: "discovery";
+      readonly waitingQuestions: number;
+      readonly publishedBriefChanged: boolean;
+    })
   | (ProjectBase & { readonly stage: "brief-ready"; readonly brief: BriefProgress })
+  | (ProjectBase & {
+      readonly stage: "matched";
+      readonly volunteer: string | null;
+      readonly work: VolunteerWork;
+      readonly briefPublished: boolean;
+    })
   | (ProjectBase & {
       readonly stage: "declined";
       readonly reason: string;
@@ -31,10 +47,30 @@ export type ProjectSummary =
 
 export type Stage = ProjectSummary["stage"];
 
-export const STAGE_ORDER: readonly Stage[] = ["discovery", "draft", "brief-ready", "declined"];
+export function workNeedsAdmin(work: VolunteerWork): boolean {
+  return work.kind === "brief-changed" || (work.kind === "writing" && work.waiting > 0);
+}
 
-export function byAdminNeed(projects: readonly ProjectSummary[]): ProjectSummary[] {
-  return [...projects].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+function rank(project: ProjectSummary, vetting: Vetting): number {
+  switch (project.stage) {
+    case "discovery":
+      return 0;
+    case "draft":
+      return 1;
+    case "brief-ready":
+      return project.brief === "confirmed" && vetting === "founder-vetted" ? 2 : 3;
+    case "matched":
+      return workNeedsAdmin(project.work) ? 0 : 3;
+    case "declined":
+      return 4;
+  }
+}
+
+export function byAdminNeed(
+  projects: readonly ProjectSummary[],
+  vetting: Vetting,
+): ProjectSummary[] {
+  return [...projects].sort((a, b) => rank(a, vetting) - rank(b, vetting));
 }
 
 export function draftProject(projects: readonly ProjectSummary[]): ProjectSummary | null {

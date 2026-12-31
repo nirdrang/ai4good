@@ -130,7 +130,7 @@ export function HomeView(props: HomeViewProps) {
             </Button>
           </div>
         ) : (
-          byAdminNeed(projects).map((project) => (
+          byAdminNeed(projects, profile.vetting).map((project) => (
             <ProjectCard
               key={project.id}
               project={project}

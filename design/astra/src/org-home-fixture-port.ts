@@ -1,10 +1,11 @@
-import type { OrgProfile } from "../../../src/components/org-home/model";
+import type { OrgProfile, ProjectSummary } from "../../../src/components/org-home/model";
 import type { HomeSnapshot, OrgHomePort } from "../../../src/components/org-home/port";
 import {
   ORG_HOME_NAME,
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
   ORG_HOME_PROJECTS,
+  ORG_HOME_SECOND_MATCHED,
 } from "./org-home-fixture-data";
 import {
   ORG_HOME_GIVEN,
@@ -26,18 +27,52 @@ export function orgHomeSelection(search = location.search): {
   return { scenario, pace };
 }
 
+const POSTED = "Public card posted 1 November";
+
+function projectsOf(given: OrgHomeGiven): ProjectSummary[] {
+  if (!given.withProjects) return [];
+  const projects = ORG_HOME_PROJECTS.map((project): ProjectSummary => {
+    if (project.stage !== "brief-ready") return project;
+    const { id, title, when } = project;
+    if (given.match)
+      return {
+        id,
+        title,
+        when: given.match.work.kind === "brief-changed" ? POSTED : when,
+        stage: "matched",
+        briefPublished: !given.matchedUnpublished,
+        ...given.match,
+      };
+    if (given.publishedBriefChanged)
+      return {
+        id,
+        title,
+        when: POSTED,
+        stage: "discovery",
+        waitingQuestions: 0,
+        publishedBriefChanged: true,
+      };
+    return { ...project, brief: given.brief ?? project.brief };
+  });
+  return given.secondMatch
+    ? [
+        {
+          ...ORG_HOME_SECOND_MATCHED,
+          stage: "matched",
+          briefPublished: true,
+          ...given.secondMatch,
+        },
+        ...projects,
+      ]
+    : projects;
+}
+
 export function orgHomeFixturePort(scenario: OrgHomeScenario, pace: OrgHomePace): OrgHomePort {
   const given: OrgHomeGiven = ORG_HOME_GIVEN[scenario];
   const vetting = given.vetted ? "founder-vetted" : "not-vetted";
   let signedIn = true;
   let profile: OrgProfile | null = given.profileFinished ? { ...ORG_HOME_PROFILE, vetting } : null;
-  let projects = given.withProjects
-    ? ORG_HOME_PROJECTS.map((project) =>
-        project.stage === "brief-ready"
-          ? { ...project, brief: given.brief ?? project.brief }
-          : project,
-      )
-    : [];
+  let projects = projectsOf(given);
 
   function snapshot(): HomeSnapshot {
     if (!signedIn) return { kind: "signed-out" };
