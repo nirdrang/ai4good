@@ -2,10 +2,10 @@ import { DefaultChatTransport } from "ai";
 import type { DiscoveryPort, Result, ServerChange } from "../components/discovery/port";
 import type { DiscoveryFile, DiscoveryRefusal, DiscoveryState, DiscoveryUIMessage } from "./discovery-stream";
 import { SAMPLE_DATA_AGREEMENT } from "../../supabase/functions/_shared/acknowledgment-copy.ts";
+import { AI_UNAVAILABLE } from "../../supabase/functions/_shared/ai-unavailable.ts";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
-const OPENING_WAITS = 90;
 
 function parsed(text: string): unknown {
   try { return JSON.parse(text); } catch { return null; }
@@ -13,6 +13,11 @@ function parsed(text: string): unknown {
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function openingRuns(read: Record<string, unknown>): boolean {
+  const turns = record(read.conversation) && Array.isArray(read.conversation.turns) ? read.conversation.turns : [];
+  return turns.some((turn) => record(turn) && turn.billing === "opening" && turn.status === "open");
 }
 
 export function discoveryRefusal(value: unknown): DiscoveryRefusal {
@@ -85,23 +90,25 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
 
   async function load(): Promise<Result<DiscoveryState>> {
     if (loading) return loading;
-    loading = (async () => {
+    loading = (async (): Promise<Result<DiscoveryState>> => {
       let response = await request("discovery-conversation", {});
       let text = await response.text();
       const body = parsed(text);
-      if (response.ok && record(body) && body.ok === true && body.brief === null) {
+      let ask = response.ok && record(body) && body.ok === true && body.brief === null;
+      while (ask) {
+        ask = false;
         const opening = await request("discovery-message", { mode: "opening", message: "", answers: [], expectedCharge: "free", userMessageId: `opening-${scope.projectId}` });
         const output = await opening.text();
         const refusal = parsed(output);
-        const elsewhere = opening.status === 409 && record(refusal) && refusal.kind === "turn-not-open";
-        if (!opening.ok && !elsewhere) return parseDiscoveryResponse(output, "state", isDiscoveryState);
+        const closedElsewhere = opening.status === 409 && record(refusal) && refusal.kind === "turn-not-open";
+        if (!opening.ok && !closedElsewhere) return parseDiscoveryResponse(output, "state", isDiscoveryState);
         if (output.includes('"type":"error"')) return { ok: false, refusal: discoveryRefusal("The opening reply did not finish. Reload to try again.") } as Result<DiscoveryState>;
-        for (let wait = 0; ; wait++) {
-          response = await request("discovery-conversation", {});
-          text = await response.text();
-          const read = parsed(text);
-          if (!elsewhere || wait >= OPENING_WAITS || !(record(read) && read.brief === null)) break;
-          await new Promise((resolve) => setTimeout(resolve, 1_000));
+        response = await request("discovery-conversation", {});
+        text = await response.text();
+        const read = parsed(text);
+        if (closedElsewhere && record(read) && read.brief === null) {
+          ask = openingRuns(read);
+          if (!ask) return { ok: false, refusal: AI_UNAVAILABLE };
         }
       }
       const result = parseDiscoveryResponse(text, "state", isDiscoveryState);

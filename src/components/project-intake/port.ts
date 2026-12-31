@@ -27,7 +27,7 @@ export type IntakeSnapshot = {
   projects: ListedProject[];
 };
 export type IntakeRefusal = {
-  kind: "personal-details" | "invalid" | "signed-out" | "unavailable";
+  kind: "personal-details" | "invalid" | "signed-out" | "unavailable" | "ai-unavailable";
   message: string;
 };
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: IntakeRefusal };
