@@ -85,3 +85,52 @@ export function renderCopy(row: TaxonomyRow, payload: Record<string, unknown>): 
     body: carried ? `${lead} ${carried}` : lead,
   };
 }
+
+type EmailLink = { path: string | null; line: string };
+
+function pathWithIds(prefix: string, payload: Record<string, unknown>, keys: readonly string[]): string | null {
+  const ids = keys.map((key) => text(payload, key));
+  return ids.includes('') ? null : `${prefix}/${ids.join('/')}`;
+}
+
+const EMAIL_LINKS: Readonly<Record<string, (payload: Record<string, unknown>) => EmailLink | null>> = {
+  'match.created': (payload) => ({
+    path: pathWithIds('/invitations', payload, ['matchId']),
+    line: 'Read the brief, then accept or decline:',
+  }),
+  'match.consented': (payload) => {
+    const brief = text(payload, 'brief');
+    if (brief === 'finished') {
+      return {
+        path: pathWithIds('/sign-in?return=/projects', payload, ['organizationId', 'projectId']),
+        line: 'See how your project is going:',
+      };
+    }
+    if (brief === 'changed') {
+      return {
+        path: pathWithIds('/discovery', payload, ['organizationId', 'projectId']),
+        line: 'Finish the planning chat:',
+      };
+    }
+    return null;
+  },
+  'discovery.fit_declined': () => ({ path: '/home', line: 'See why, and what to try next:' }),
+  'vetting.outcome': () => ({ path: '/home', line: 'See your projects and what to do next:' }),
+};
+
+export function appOriginFrom(setting: string | undefined): string | null {
+  const address = setting?.trim() ?? '';
+  if (!URL.canParse(address)) return null;
+  const { protocol, href, origin } = new URL(address);
+  if (protocol !== 'http:' && protocol !== 'https:') return null;
+  return href === `${origin}/` ? origin : null;
+}
+
+export function emailBody(
+  delivery: { event: string; payload: Record<string, unknown>; body: string },
+  appOrigin: string | null,
+): string {
+  const link = EMAIL_LINKS[delivery.event]?.(delivery.payload);
+  if (appOrigin === null || !link?.path) return delivery.body;
+  return `${delivery.body}\n\n${link.line}\n${appOrigin}${link.path}`;
+}

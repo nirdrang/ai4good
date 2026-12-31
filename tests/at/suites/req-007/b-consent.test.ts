@@ -32,13 +32,14 @@ const wait = ({ firstName }: Names) =>
 const finishChat = ({ firstName }: Names) =>
   `Next: finish the planning chat again, from Your projects in ai4good. You changed your brief. Finish before ${firstName} starts the requirements, or your change is left out of them.`;
 
-function consentMessage(nextStep: (names: Names) => string, names = SLOTS) {
+function consentMessage(brief: 'finished' | 'changed', names = SLOTS) {
   const { volunteer, project } = names;
+  const nextStep = (brief === 'finished' ? wait : finishChat)(names);
   return {
-    payload: { volunteer, project, nextStep: nextStep(names) },
+    payload: { volunteer, project, nextStep, brief },
     copy: {
       subject: `A volunteer accepted your project: ${project}`,
-      body: `${volunteer}, a volunteer developer, accepted your project "${project}".\n\n${nextStep(names)}`,
+      body: `${volunteer}, a volunteer developer, accepted your project "${project}".\n\n${nextStep}`,
     },
   };
 }
@@ -47,7 +48,7 @@ function acceptArgs(agreed: string | null) {
   return {
     p_account_id: VOLUNTEER, p_match_id: MATCH, p_answer: 'accept', p_terms_version: VOLUNTEER_TERMS_VERSION,
     p_agreed_terms_version: agreed, p_decline_reason: null, p_decline_note: null, p_ip: IP,
-    p_notice: { channels: ['email', 'inapp'], briefFinished: consentMessage(wait), briefChanged: consentMessage(finishChat) },
+    p_notice: { channels: ['email', 'inapp'], briefFinished: consentMessage('finished'), briefChanged: consentMessage('changed') },
   };
 }
 
@@ -100,9 +101,13 @@ async function noticesTo(stack: Stack, accountId: string) {
   } finally { await sql.close(); }
 }
 
-function consentNotices(ngo: { accountId: string; email: string }, volunteerId: string, message: ReturnType<typeof consentMessage>) {
+function consentNotices(
+  { ngo, projectId }: { ngo: { accountId: string; email: string; organizationId: string }; projectId: string },
+  volunteerId: string, message: ReturnType<typeof consentMessage>,
+) {
+  const payload = { ...message.payload, organizationId: ngo.organizationId, projectId };
   return ['email', 'inapp'].map((channel) => ({
-    channel, event: 'match.consented', role: 'ngo', address: ngo.email, actor: volunteerId, payload: message.payload, ...message.copy,
+    channel, event: 'match.consented', role: 'ngo', address: ngo.email, actor: volunteerId, payload, ...message.copy,
   }));
 }
 
@@ -205,7 +210,7 @@ atTest('AT-007.12', 'first consent fires the first-project disclaimer', { timeou
     expect((await answer(stack, vol.bearer, { matchId, answer: 'accept' })).json).toMatchObject({ ok: true, state: 'consented', changed: false });
     const handle = await githubName(stack, vol.accountId);
     expect(await noticesTo(stack, ngo.accountId), 'the accept and its repeat did not tell the NGO exactly once').toEqual(
-      consentNotices(ngo, vol.accountId, consentMessage(wait, { volunteer: handle, firstName: handle, project: 'Kitchen volunteer rota' })),
+      consentNotices({ ngo, projectId }, vol.accountId, consentMessage('finished', { volunteer: handle, firstName: handle, project: 'Kitchen volunteer rota' })),
     );
   },
   default: async () => { throw new AtPending('AT-007.12', 'sut-missing', 'The drill stack has not been configured.'); },
@@ -251,14 +256,14 @@ atTest('AT-007.56', 'an accept tells the NGO once, with its real next step', { t
       const answers = await Promise.all(waiting);
       expect(answers.map(({ status, json }) => [status, json.changed]).sort()).toEqual([[200, false], [200, false], [200, false], [200, true]]);
       expect(await noticesTo(stack, raced.ngo.accountId), 'simultaneous accepts did not tell the NGO exactly once').toEqual(
-        consentNotices(raced.ngo, vol.accountId, consentMessage(wait, names)),
+        consentNotices(raced, vol.accountId, consentMessage('finished', names)),
       );
 
       const changed = await project('ngo-changed');
       await revise(changed.projectId, 2);
       expect((await accept(changed.matchId)).json).toMatchObject({ ok: true, changed: true });
       expect(await noticesTo(stack, changed.ngo.accountId), 'an NGO with a changed brief is not told to finish the chat').toEqual(
-        consentNotices(changed.ngo, vol.accountId, consentMessage(finishChat, names)),
+        consentNotices(changed, vol.accountId, consentMessage('changed', names)),
       );
 
       const refinished = await project('ngo-refinished');
@@ -267,7 +272,7 @@ atTest('AT-007.56', 'an accept tells the NGO once, with its real next step', { t
         values (${refinished.projectId}::uuid, 2, ${refinished.ngo.accountId}::uuid, 'Maya Levi', clock_timestamp(), '[]'::jsonb)`;
       expect((await accept(refinished.matchId)).json).toMatchObject({ ok: true, changed: true });
       expect(await noticesTo(stack, refinished.ngo.accountId), 'an NGO that finished again is told to finish').toEqual(
-        consentNotices(refinished.ngo, vol.accountId, consentMessage(wait, names)),
+        consentNotices(refinished, vol.accountId, consentMessage('finished', names)),
       );
 
       const declined = await project('ngo-declined');
@@ -280,7 +285,7 @@ atTest('AT-007.56', 'an accept tells the NGO once, with its real next step', { t
         values (${declined.projectId}::uuid, ${declined.ngo.organizationId}::uuid, ${turn!.id}::uuid, 'developer-maintenance', 'It needs a developer.', 'A sign-up form.')`;
       expect((await accept(declined.matchId)).json).toMatchObject({ ok: true, changed: true });
       expect(await noticesTo(stack, declined.ngo.accountId), 'an NGO is told to finish a planning chat that has ended').toEqual(
-        consentNotices(declined.ngo, vol.accountId, consentMessage(wait, names)),
+        consentNotices(declined, vol.accountId, consentMessage('finished', names)),
       );
 
       const faulted = await project('ngo-faulted');

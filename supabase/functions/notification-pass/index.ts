@@ -1,4 +1,5 @@
 import { notificationWorker, requireEnv } from '../_shared/edge.ts';
+import { appOriginFrom } from '../_shared/notification-copy.ts';
 import { createSmtpProvider } from '../_shared/notification-provider.ts';
 import { createDeliveryPass } from '../_shared/notifications.ts';
 
@@ -14,6 +15,12 @@ function mailSettings() {
   return { host, port, sender };
 }
 
+function appOrigin() {
+  const origin = appOriginFrom(Deno.env.get('APP_PUBLIC_URL'));
+  if (origin === null) console.error('APP_PUBLIC_URL is missing or not a valid address, so emails go out without links');
+  return origin;
+}
+
 Deno.serve((request) => {
   const worker = notificationWorker();
   if (request.method !== 'POST' || !worker.admits(request)) return new Response(null, { status: 401 });
@@ -23,6 +30,7 @@ Deno.serve((request) => {
     provider: createSmtpProvider({ ...mailSettings(), timeoutMs: SMTP_TIMEOUT_MS }),
     clock: { now: () => Date.now() },
     process: { epoch: () => epoch },
+    appOrigin: appOrigin(),
   });
   EdgeRuntime.waitUntil(pass.drain({ passes: MAX_PASSES }).catch((error) => {
     console.error(`${epoch} failed: ${error instanceof Error ? error.message : String(error)}`);
