@@ -640,6 +640,8 @@ type BriefCard = {
   action: (typeof testIds)[keyof typeof testIds];
   button: string;
   opens: string;
+  when?: string;
+  also?: (typeof testIds)[keyof typeof testIds];
 };
 const READ_BRIEF = {
   stage: "Brief ready for review",
@@ -679,12 +681,19 @@ const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty"
   "home-matched": {
     ...OPEN_PAGE,
     stage: "Writing the requirements",
-    line: "Nothing to do now. Maya accepted your project and starts the requirements next.",
+    line: "Nothing to do now. Maya accepted your project. Next, Maya writes the requirements, the list of what the tool must do.",
+  },
+  "home-matched-unpublished": {
+    ...OPEN_PAGE,
+    stage: "Writing the requirements",
+    line: "Nothing to do now. Maya accepted your project. Next, Maya writes the requirements, the list of what the tool must do.",
+    also: testIds.projectReadBrief,
   },
   "home-matched-changed": {
     ...CONTINUE_CHAT,
     stage: "Writing the requirements",
-    line: "Next: finish the planning chat again. You changed your brief, and Maya starts from the last version you finished.",
+    line: "Next: finish the planning chat again. You changed your brief. Finish before Maya starts the requirements, or your change is left out of them.",
+    when: "Public card posted",
   },
   "home-requirements": {
     ...OPEN_PAGE,
@@ -706,7 +715,7 @@ const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty"
   "home-screens": {
     ...OPEN_PAGE,
     stage: "Designing the screens",
-    line: "Nothing to do now. Maya closed the requirements and works on the screens next.",
+    line: "Nothing to do now. Maya finished the requirements, the list of what the tool must do. Next, Maya designs the screens of your tool.",
   },
 };
 const BRIEF_SCENARIOS = Object.keys(BRIEF_CARD) as (keyof typeof BRIEF_CARD)[];
@@ -863,7 +872,7 @@ atTest(
       for (const scenario of BRIEF_SCENARIOS) {
         await withOrgHome(ctx, { scenario, viewport: "phone" }, async (screen) => {
           const page = screen.page;
-          const { stage, line, action, button, opens } = BRIEF_CARD[scenario];
+          const { stage, line, action, button, opens, when, also } = BRIEF_CARD[scenario];
           expect
             .soft(
               await page.text(inCard(MEAL_COUNTS, testIds.projectStage)),
@@ -876,15 +885,23 @@ atTest(
               `${scenario}: the card says what is true now and what comes next`,
             )
             .toContain(line);
+          if (when) {
+            const card = await page.text([{ testId: testIds.projectCard, text: MEAL_COUNTS }]);
+            expect.soft(card, `${scenario}: the date above the line`).toContain(when);
+            expect.soft(card, `${scenario}: no finished chat`).not.toContain("chat finished");
+          }
           const shown: string[] = [];
           for (const other of ACTIONS)
             if ((await page.count(inCard(MEAL_COUNTS, other))) > 0) shown.push(other);
-          expect.soft(shown, `${scenario}: the card has one next action`).toEqual([action]);
+          expect
+            .soft(shown, `${scenario}: the card has its next action`)
+            .toEqual(ACTIONS.filter((item) => item === action || item === also));
           if (!shown.includes(action)) return;
           expect
             .soft(await page.text(inCard(MEAL_COUNTS, action)), `${scenario}: the button`)
             .toBe(button);
           await opensAndReturns(screen, MEAL_COUNTS, action, opens);
+          if (also) await opensAndReturns(screen, MEAL_COUNTS, also);
         });
       }
       await withOrgHome(

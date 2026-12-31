@@ -354,7 +354,7 @@ async function seedOrgHome(
         sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
           values (${projectId}::uuid, 1, now() - interval '28 days', ${dana.accountId}::uuid)`;
       const matched = async (projectId: string, match: OrgHomeMatch) => {
-        await publish(projectId);
+        if (!given.matchedUnpublished) await publish(projectId);
         if (match.volunteer !== null) {
           const volunteer = await sut.provisionVolunteer(w.email(`volunteer-${projectId}`));
           await sql`update auth.identities

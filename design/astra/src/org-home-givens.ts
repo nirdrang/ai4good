@@ -8,6 +8,7 @@ export const ORG_HOME_SCENARIOS = [
   "home-published",
   "home-published-changed",
   "home-matched",
+  "home-matched-unpublished",
   "home-matched-changed",
   "home-requirements",
   "home-requirements-waiting",
@@ -27,6 +28,7 @@ export type OrgHomeGiven = Readonly<{
   brief?: BriefProgress;
   publishedBriefChanged?: boolean;
   match?: OrgHomeMatch;
+  matchedUnpublished?: boolean;
   secondMatch?: OrgHomeMatch;
 }>;
 
@@ -43,6 +45,11 @@ export const ORG_HOME_GIVEN = {
   "home-matched": {
     ...VETTED_WITH_PROJECTS,
     match: { volunteer: MAYA, work: { kind: "not-started" } },
+  },
+  "home-matched-unpublished": {
+    ...VETTED_WITH_PROJECTS,
+    match: { volunteer: MAYA, work: { kind: "not-started" } },
+    matchedUnpublished: true,
   },
   "home-matched-changed": {
     ...VETTED_WITH_PROJECTS,
