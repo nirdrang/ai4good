@@ -171,7 +171,7 @@ It can appear above a stage screen, including Discovery, without becoming part o
 The bar displays workflow state. Gate actions retain their existing authorization and approval rules.
 Assess the bar separately. A Discovery screen does not need to contain the other stages or publishing screens.
 These process labels do not add lifecycle states.
-After Discovery confirmation, highlight Volunteer match and offer Find a volunteer, which publishes the project (vetted NGOs only) and opens it for matching.
+After Discovery confirmation, offer Find a volunteer, which publishes the project (vetted NGOs only). Highlight Volunteer match once the brief is published (revised 2026-12-31).
 Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing the Discovery document in the Discovery screen until the volunteer starts PRD work; then it freezes and the screen is read-only.
 
 ## 7. Reusable components (design once in Batch 0, reuse verbatim)
