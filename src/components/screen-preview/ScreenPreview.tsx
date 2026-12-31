@@ -30,6 +30,7 @@ export function ScreenPreview({ html, title, pointing, onScreen, onPoint }: Scre
 
   return (
     <iframe
+      key={html}
       ref={frame}
       title={title}
       sandbox="allow-scripts"

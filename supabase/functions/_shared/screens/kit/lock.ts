@@ -23,6 +23,10 @@ const LANGUAGE = [
 ];
 
 export function lockPage() {
+  if (window.name) throw new Error("This page opens once.");
+  window.name = "opened";
+  Reflect.deleteProperty(window, "name");
+
   // No policy rule turns these browser features off.
   for (const name of FEATURES) Reflect.deleteProperty(window, name);
   for (const { value } of Object.values(Object.getOwnPropertyDescriptors(window))) {

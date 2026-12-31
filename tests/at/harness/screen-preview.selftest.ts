@@ -255,6 +255,26 @@ export function five() { return "five" }`,
     await page.close();
   });
 
+  it("opens once, and a new drawing opens and points in its own frame", async () => {
+    const { page, frame, told } = await open(await previewPage(FLOW));
+    await expect.poll(told).toEqual([{ screen: "list" }]);
+    const [, inner] = page.frames();
+    const loaded = page.waitForEvent("framenavigated");
+    await inner!.evaluate(() => {
+      window.location.href = "about:srcdoc";
+    });
+    await loaded;
+    await page.waitForTimeout(500);
+    expect(await frame.locator("main").count()).toBe(0);
+    expect(await told()).toEqual([{ screen: "list" }]);
+
+    const next = await previewPage({ ...FLOW, start: "details" });
+    await page.evaluate((html) => (window as unknown as HostWindow).show(html, true), next);
+    await frame.getByRole("heading", { name: "Details" }).waitFor();
+    await frame.locator("[data-pointing]").waitFor();
+    await page.close();
+  });
+
   it("has targets of at least 44 pixels", async () => {
     const { page, frame } = await open(await previewPage(FLOW));
     await frame.getByRole("heading", { name: "Shifts" }).waitFor();
