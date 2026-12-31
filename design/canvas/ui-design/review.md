@@ -54,3 +54,27 @@ Volunteer: 7 interactions did not work. NGO: 8. All 15 are fixed.
 | Say "Tell Priya this screen is ready" in place of "Looks right" | Declined: the founder settled the words "Looks right" |
 | A choice of larger print | Declined here: screen build follows the phone's own text size |
 | Show the balance and a cost estimate beside the sign-off | Declined: no estimate exists before a build |
+
+### Round 2, Codex lane
+
+Volunteer: 4 interactions did not work. NGO: 4. Seven are fixed, and one could not be reproduced.
+
+| Finding | Fix |
+| --- | --- |
+| Confirming one suggestion marked another as applied | Not reproduced in three orders of previewing and confirming. The mark now comes from what the version contains, so it cannot differ from the screen |
+| The status beside an older version or a draft was the status of the latest version | It says "Older version" or "Draft, not confirmed" |
+| Questions said "You are not waiting for Maya" while her OK was missing | Each screen that waits for her OK is listed there |
+| An accepted request was missing from the screen's PRD criteria | It is listed with them |
+| "Before" kept a place claimed in the newer version | Each version starts its own practice |
+| A problem sent after approval lost the part it was about | The part stays in the message box and in Questions |
+| The list said "Nothing needs you now" while drawing waited for Maya's credit | It counts the screens that wait for credit |
+| Sign-in in the practice app accepted an empty email | It asks for the address |
+
+| Hint | Decision |
+| --- | --- |
+| Say what "Looks right" and sign-off cause above the button | Applied: one line above, the rest below |
+| Show in the list what holds up a build | Applied: "Signed off, waits for credit" or "waits for the board" |
+| Say that a reported problem was sent | Applied |
+| Show balance, cost and what remains before the kitchen's money is committed | Declined for this design: no estimate exists before a build. Both personas asked for it, so it is listed as a known gap |
+| Large view on the phone | Declined: the phone's own zoom and text size do this, and the screen already uses its full width |
+| A time in the shift list, names on the Open buttons, undo after a cancellation | Declined: these are changes to the sample app, which the kitchen would ask for in this very step |
