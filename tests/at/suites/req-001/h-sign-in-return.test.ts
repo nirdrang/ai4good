@@ -366,6 +366,18 @@ atTest(
       expect(await page.value([{ testId: 'org-mission' }])).toBe('Hot meals three evenings a week.');
     });
 
+    await opened((base) => `${base}/home?view=profile`, async (page) => {
+      await signIn(page, editor.email);
+      await shows(page, 'org-profile-form', 'the profile form opens');
+      await page.fill([{ testId: 'org-mission' }], mission);
+      await page.click([{ testId: 'account-button' }]);
+      await page.click([{ testId: 'account-sign-out' }]);
+      await page.click([{ testId: 'signed-out-sign-in' }]);
+      await signIn(page, editor.email);
+      await shows(page, 'org-profile-form', 'the form opens again after the person discarded the edits');
+      expect(await page.value([{ testId: 'org-mission' }])).toBe('Hot meals three evenings a week.');
+    });
+
     const volunteerEmail = await volunteer(world, 'ended-volunteer');
     await opened((base) => `${base}/volunteer?view=profile`, async (page) => {
       await signIn(page, volunteerEmail);

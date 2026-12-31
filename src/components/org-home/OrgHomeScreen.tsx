@@ -7,7 +7,7 @@ import { NgoSettings } from "@/components/account/NgoSettings";
 import { Header } from "./Header";
 import { HomeView } from "./HomeView";
 import { readLogo } from "./logo";
-import { profileInput, type ProfileDraft } from "./model";
+import { profileInput } from "./model";
 import {
   formDirty,
   formOf,
@@ -116,7 +116,6 @@ export function OrgHomeScreen({
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const latest = useRef(state);
-  const kept = useRef<ProfileDraft | null>(null);
   useEffect(() => {
     latest.current = state;
   });
@@ -143,8 +142,8 @@ export function OrgHomeScreen({
           void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
           return;
         }
-        kept.current ??= port.session?.take(snapshot.person.email) ?? null;
-        dispatch({ type: "loaded", snapshot, resume, kept: kept.current });
+        const kept = port.session?.take(snapshot.person.email) ?? null;
+        dispatch({ type: "loaded", snapshot, resume, kept });
         if (startOn === "profile") dispatch({ type: "open-edit" });
       },
       () => {
