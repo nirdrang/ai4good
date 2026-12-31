@@ -1,11 +1,11 @@
 # Resume note, item 553 (charge screen work to credit)
 
-State: built, reviewed by Opus, Codex and Gemini, every finding settled. PR 782 is open and CI was green on a6a8ab4a. Only the holds are left. This branch contains item 611's branch at 15151148 (PR 706, open) and main at 4e1f4e32.
+State: built, reviewed by Opus, Codex and Gemini, every finding settled. PR 782 is open. Main at 6c390164 is merged in (11:30Z), and the migration moved to version 20261231160000, after main's newest. This branch contains item 611's branch at 15151148 (PR 706, open).
 
 Checks on 2026-12-31, reset local stack, merged code
-- 08:12Z live selftests `harness/prd- harness/screen-credit harness/project-credit`: 241 of 242 pass. The one failure, `prd-close.selftest.ts` "records each open point on close anyway", fails the same way on main at d49c6ce0: it expects no table named like "board", and the coordinator has two.
-- 08:14Z req-007 integration: 31 green, 19 red, as declared. Loop tier: req-001 41 green, 7 red, and req-036 18 green, both as declared.
-- typecheck clean; at:selftest 970 pass, 111 skipped.
+- 11:24Z live selftests `harness/prd- harness/screen-credit harness/project-credit`: 244 of 245 pass. The one failure, `prd-close.selftest.ts` "records each open point on close anyway", fails the same way on main at d49c6ce0: it expects no table named like "board", and the coordinator has two.
+- 11:29Z req-007 integration: 32 green, 19 red, as declared. Loop tier: req-001 42 green, 6 red, and req-036 18 green, both as declared.
+- typecheck clean; at:selftest 970 pass, 114 skipped.
 - Not run: req-036 integration. The thread reset leaves out its GitHub and model settings, and it can act on a real GitHub organisation.
 
 Reviews
@@ -17,6 +17,7 @@ Reviews
 Shared hold rule: `project_credit_held_micros` here is the one total of all holds, agreed with the item 611 thread. Item 752 (credit admissions count all holds) will not ship, because the three kinds of work never hold credit at the same time.
 Item 755 (credit screen shows all holds) is done here. The pull request guard allows one closing line on a thread branch, so `/controller done 553` closes 755 from the merge commit, with a comment.
 
-Next, when PR 706 has merged and Nir has answered the fee question: merge main into this branch, compare the bodies of `project_fuel_available_micros`, `prd_funds` and `allocate_project_credit` with main, rerun the checks, wait for CI, read the thread for holds, squash-merge, then `/controller done 553`. The 611 thread says when 706 merges. A no-fee answer needs no change here: both use `prd_money_config`.
+Main broke this branch once with no Git conflict and green CI: it had replaced `prd_settle_event` and `ngo_credit`, added new price names, and used the same migration version. Git and CI cannot see that, because CI does not run the live selftests.
+Next, when PR 706 has merged and Nir has answered the fee question: merge main into this branch, then run `python3 loop/items/item-553/compare-bodies.py`. It must exit 0 and show only the intended lines. If a newer migration replaces one of those functions, renumber this one and rebuild the body. Then rerun the checks, live selftests included, wait for CI, read the thread for holds, squash-merge, then `/controller done 553`. The 611 thread says when 706 merges. A no-fee answer needs no change here: both use `prd_money_config`.
 Holds: no merge before item 611 merges and Nir answers the platform fee question (coordinator, 2026-12-31T07:08:13Z).
 Not done here: the credit screen says held credit is "for a reply that is being written now", which is not true of a first draft (item 554 makes that visible). A last model request can cost more than what is left of its hold, as in PRD chats.

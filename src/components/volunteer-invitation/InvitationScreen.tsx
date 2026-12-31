@@ -60,7 +60,12 @@ export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
   useEffect(() => {
     let live = true;
     port.load().then(
-      (snapshot) => live && dispatch({ type: "loaded", snapshot }),
+      (snapshot) => {
+        if (!live) return;
+        if (snapshot.kind === "signed-out")
+          void port.signIn().then((next) => dispatch({ type: "session", snapshot: next }));
+        else dispatch({ type: "loaded", snapshot });
+      },
       () => live && dispatch({ type: "load-failed" }),
     );
     return () => {

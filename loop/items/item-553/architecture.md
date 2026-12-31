@@ -27,7 +27,7 @@ Start, settle and end return the same record: `workId`, `kind`, `state`, `holdMi
 
 Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_project_held(project)`, and `project_credit_held_micros(project)`, which adds the open planning-chat holds, the PRD holds and the screen holds. It reads the PRD reservations itself and not `prd_funds`, because `prd_funds` also counts the screen holds.
 
-`prd_request_price(...)` is taken out of `prd_settle_event`, so the price of a request, with its rate card limit, is written once for PRD and screens.
+`prd_request_price(...)` is taken out of `prd_settle_event`, so the price of a request is written once for PRD and screens. It takes the rate card from `prd_rate_card`, so a new price version needs no change here.
 
 ## One balance
 - `project_fuel_available_micros` gets one more term: minus `screen_project_spend`.

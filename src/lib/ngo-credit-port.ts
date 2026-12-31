@@ -17,6 +17,10 @@ function text(value: unknown, field: string): string {
   return typeof value === "string" ? value : malformed(field);
 }
 
+function flag(value: unknown, field: string): boolean {
+  return typeof value === "boolean" ? value : malformed(field);
+}
+
 function list<T>(value: unknown, field: string, item: (value: unknown) => T): readonly T[] {
   return Array.isArray(value) ? value.map(item) : malformed(field);
 }
@@ -28,6 +32,7 @@ function project(value: unknown): ProjectCredit {
     title: text(value.title, "project title"),
     leftMicros: micros(value.leftMicros, "leftMicros"),
     heldMicros: micros(value.heldMicros, "heldMicros"),
+    deleted: flag(value.deleted, "deleted"),
   };
 }
 
@@ -62,8 +67,7 @@ async function post(name: string, body: Record<string, unknown>): Promise<Record
 
 async function order(body: Record<string, unknown>): Promise<MoveAnswer> {
   const answer = await post("move-project-credit", body);
-  if (typeof answer.moved !== "boolean") return malformed("moved");
-  return { moved: answer.moved, credit: creditOf(answer) };
+  return { moved: flag(answer.moved, "moved"), credit: creditOf(answer) };
 }
 
 export const ngoCreditPort: CreditPort = {

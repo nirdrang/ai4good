@@ -213,6 +213,27 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await call(work.workId, `${work.workId}:2`)).toBe(true);
   });
 
+  it("charges gpt-6-luna at the same price as a PRD request, below and above its long-request limit", async () => {
+    const w = await closedProject(20n * hold);
+    const work = await start(w.project, "screen-1", "first-draft", "gpt-6-luna");
+    const withFee = (cost: bigint) =>
+      Number(cost + roundedDivide(cost * feeBps, 10_000n * 1_000_000n));
+    const usage = (input: number) => ({
+      input,
+      output: 1_000,
+      cacheRead: 40_000,
+      cacheWrite: 10_000,
+    });
+    await call(work.workId, `${work.workId}:0`);
+    expect(await settle(work.workId, `${work.workId}:0`, usage(222_000))).toMatchObject({
+      spentMicros: withFee(24_350n),
+    });
+    await call(work.workId, `${work.workId}:1`);
+    expect(await settle(work.workId, `${work.workId}:1`, usage(222_001))).toMatchObject({
+      spentMicros: withFee(24_350n) + withFee(48_450n),
+    });
+  });
+
   it("stops other open work when one request overruns the project credit", async () => {
     const w = await closedProject(2n * hold);
     const first = await start(w.project, "screen-1");

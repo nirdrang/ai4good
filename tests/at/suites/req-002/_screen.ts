@@ -18,6 +18,7 @@ import {
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
 import {
   ORG_HOME_GIVEN,
+  type OrgHomeGiven,
   type OrgHomeScenario,
 } from "../../../../design/astra/src/org-home-givens.ts";
 import { authPost, sqlClient, stackFromEnv, type Stack } from "../../harness/live-stack.ts";
@@ -255,7 +256,7 @@ async function seedOrgHome(
   scenario: OrgHomeScenario,
 ): Promise<Record<string, unknown>> {
   const { w, sut } = world;
-  const given = ORG_HOME_GIVEN[scenario];
+  const given: OrgHomeGiven = ORG_HOME_GIVEN[scenario];
   const sql = sqlClient(stack);
   try {
     const dana = await sut.provisionNgo(w.email(`home-${scenario}`), { emailVerified: true });
@@ -320,6 +321,13 @@ async function seedOrgHome(
       await brief(ready, 0);
       await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
         values (${ready}::uuid, 1, ${dana.accountId}::uuid, ${ORG_HOME_PERSON.name}, now() - interval '29 days', '[]'::jsonb)`;
+      if (given.brief === "published")
+        await sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
+          values (${ready}::uuid, 1, now() - interval '28 days', ${dana.accountId}::uuid)`;
+      if (given.brief === "matched") {
+        const volunteer = await sut.provisionVolunteer(w.email(`home-volunteer-${scenario}`));
+        await sql`update public.projects set assigned_volunteer_id = ${volunteer.accountId}::uuid where id = ${ready}::uuid`;
+      }
 
       const declined = seededProject("declined");
       const declinedId = await insertProject(declined.title, 50, "discovery_in_progress");

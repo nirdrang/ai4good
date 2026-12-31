@@ -20,7 +20,7 @@ create table public.screen_work_requests (
   created_at timestamptz not null default clock_timestamp(),
   provider_usd numeric(20,6) check (provider_usd >= 0),
   fee_usd numeric(20,6) check (fee_usd >= 0),
-  rate_card text check (rate_card in ('up-to-100k', 'over-100k')),
+  rate_card text,
   input_tokens bigint check (input_tokens >= 0),
   output_tokens bigint check (output_tokens >= 0),
   cache_read_tokens bigint check (cache_read_tokens >= 0),
@@ -58,7 +58,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  rate_card := case when p_input + p_read + p_write <= 100000 then 'up-to-100k' else 'over-100k' end;
+  rate_card := public.prd_rate_card(p_model, p_version, p_input + p_read + p_write);
   provider_usd := round(
     (
       p_input * public.prd_rate(p_model, p_version, rate_card, 'input')
@@ -323,7 +323,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'boughtMicros', 0,
     'projects', coalesce((
       select jsonb_agg(jsonb_build_object(
-               'id', p.id, 'title', p.name, 'leftMicros', c.left_micros, 'heldMicros', h.held_micros
+               'id', p.id, 'title', p.name, 'leftMicros', c.left_micros, 'heldMicros', h.held_micros,
+               'deleted', p.deleted_at is not null
              ) order by p.created_at, p.id)
         from public.projects p
         cross join lateral (select public.project_fuel_available_micros(p.id) as left_micros) c

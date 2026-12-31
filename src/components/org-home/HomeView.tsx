@@ -134,6 +134,7 @@ export function HomeView(props: HomeViewProps) {
             <ProjectCard
               key={project.id}
               project={project}
+              vetting={profile.vetting}
               confirming={props.confirmDiscard === project.id}
               declineOpen={props.openDeclines.includes(project.id)}
               canStart={!draft}

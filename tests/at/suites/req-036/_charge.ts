@@ -329,7 +329,7 @@ async function expectTurnCharge(
       `${event.event_id} reports tokens`,
     ).toBeGreaterThan(0);
     const card =
-      tokens.input + tokens.cacheRead + tokens.cacheWrite <= 100_000n ? "up-to-100k" : "over-100k";
+      tokens.input + tokens.cacheRead + tokens.cacheWrite <= 272_000n ? "up-to-272k" : "over-272k";
     const cost = priced(tokens, await ratesFor(seeded, version, card), feeBasisPoints);
     const key = `event:${event.event_id}`;
     const providerRow = entries.find((row) => row.component === "provider" && row.source_key === key);
