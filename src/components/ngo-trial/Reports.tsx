@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { TrialReport } from "./port";
-import { emptyDraft } from "./draft";
+import type { ReportId, TrialReport } from "./port";
+import { emptyDraft, type Draft } from "./draft";
 import { reportAnchor } from "./scroll";
 import { useTrial, type Trial } from "./state";
 import { trialIds } from "./testids";
@@ -34,6 +34,9 @@ export function Reports() {
   );
 }
 
+const stash = (draft: Draft | null): Record<ReportId, Draft> =>
+  draft?.about ? { [draft.about]: draft } : {};
+
 function Report({ trial, report }: { trial: Trial; report: TrialReport }) {
   const { world, client, patch, act } = trial;
   const volunteer = world.volunteer;
@@ -50,7 +53,7 @@ function Report({ trial, report }: { trial: Trial; report: TrialReport }) {
       return {
         follow: drop ? null : c.follow,
         dropped: drop ? { ...c.dropped, [report.id]: drop } : c.dropped,
-        flash: `Thanks. ${volunteer} sees that ${name.toLowerCase()} works now.`,
+        flash: `Thanks. ${volunteer} sees that ${name} works now.`,
       };
     });
   };
@@ -60,18 +63,22 @@ function Report({ trial, report }: { trial: Trial; report: TrialReport }) {
       const { [report.id]: kept, ...rest } = c.dropped;
       return {
         follow: kept ?? c.follow,
-        dropped: rest,
+        dropped: kept ? { ...rest, ...stash(c.follow) } : rest,
         flash: `Taken back. ${volunteer} sees that the fix still waits for your check.`,
       };
     });
   };
   const again = () =>
-    patch((c) => ({
-      editing: "follow",
-      follow:
-        c.follow?.about === report.id ? c.follow : emptyDraft({ part: report.part }, report.id),
-      flash: "",
-    }));
+    patch((c) => {
+      if (c.follow?.about === report.id) return { editing: "follow", flash: "" };
+      const { [report.id]: kept, ...rest } = c.dropped;
+      return {
+        editing: "follow",
+        follow: kept ?? emptyDraft({ part: report.part }, report.id),
+        dropped: { ...rest, ...stash(c.follow) },
+        flash: "",
+      };
+    });
 
   return (
     <article
