@@ -1,11 +1,10 @@
 # Resume note: item 376 (NGO credit screen wiring)
 
-State on 2026-12-31: board item In Progress, brief and architecture written. No code yet.
+State on 2026-12-31, 06:30 UTC: the build and the live drive are done and pushed.
 
-Throughput checkpoint:
-- Blocking first step: the migration and the two edge functions; the screen tests need them.
-- Independent workstreams: none worth splitting. The port, the suite support and the functions share one contract.
-- Shared mutable state: the one local database, so one lane at a time.
-- Smallest safe decomposition: one writer lane, prompt /tmp/lead/writer-1.md, report /tmp/lead/writer-1.out.md.
+- Build: one writer lane, six commits, reviewed by the lead.
+- Live drive: `drive-credit-screen.ts` passes 14 of 14 (seven on desktop, seven on phone). Evidence in the project folder, `ngo-credit-wiring/evidence`.
+- verify-ai4good: three feature files, their rows in the map, and the drive in SKILL.md.
+- No test was marked to retire by the design stage.
 
-Next: review the writer's diff against architecture.md; the verify-ai4good feature files (ngo-credit screen, ngo-credit, move-project-credit) and a drive script; evidence; deslop; no-comments; interrogate (Claude lane through the host, Codex and Gemini in the thread "Run Codex and Gemini reviews", Gemini on the final version only); pull request; CI; hold check; merge; /controller done 376.
+Next: deslop; no-comments; interrogate (Claude lane through the host, Codex and Gemini in the thread "Run Codex and Gemini reviews", Gemini on the final version only); rerun the checks at the final head; pull request; CI; hold check; merge; /controller done 376.
