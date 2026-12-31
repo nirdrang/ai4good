@@ -105,10 +105,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
         availabilityHoursPerWeek: input.hours,
         bio: input.bio.trim() === "" ? null : input.bio,
       });
-      if (response === null || response.status === 401)
-        throw new ProfileNotSaved(
-          "you are signed out. Sign in again in another tab, then press Save",
-        );
+      if (response === null || response.status === 401) return SIGNED_OUT;
       if (response.status >= 400 && response.status < 500) {
         const refusal = (await response.json().catch(() => null)) as { reason?: unknown } | null;
         if (typeof refusal?.reason === "string") throw new ProfileNotSaved(refusal.reason);

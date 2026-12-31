@@ -78,7 +78,7 @@ export function anthropicMessagesPort(): MessagesPort {
       try {
         if (signal.aborted) return cancelledBeforeAnswer();
         const client = clientForCall();
-        const stream = client.beta.messages.stream(paramsFor(request), { signal });
+        const stream = client.beta.messages.stream(paramsFor(request), { signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]) });
         stream.on('streamEvent', observe);
         const message = await stream.finalMessage();
         return signal.aborted ? cancelledBeforeAnswer() : answerFrom(message);

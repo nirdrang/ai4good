@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AiUnavailable } from "../discovery/AiUnavailable";
 import type { ProjectId } from "./port";
 import { testIds } from "./testids";
 import { BUTTON, MAIN, OUTLINE, type ViewProps } from "./ui";
@@ -68,9 +69,11 @@ export function DiscoveryStart({
               />
             ))}
           </div>
+        ) : opening.kind === "ai-unavailable" ? (
+          <AiUnavailable onRetry={() => project && actions.askOpening(project.id)} />
         ) : (
           <div className="max-w-[92%] self-start rounded-[14px] rounded-bl-[4px] border border-border bg-card px-3.5 py-3 text-[15px] leading-[22px] whitespace-pre-wrap wrap-anywhere">
-            {opening}
+            {opening.text}
           </div>
         )}
         {state.current && chat ? chat(state.current) : null}

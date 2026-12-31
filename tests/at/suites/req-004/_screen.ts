@@ -454,6 +454,12 @@ export class DiscoveryPage {
     },
   };
 
+  readonly alert = {
+    text: (): Promise<string> => eventually('an alert shows', () => readText(this.page, [{ role: 'alert' }]), (text) => text.length > 0),
+    buttonBox: (name: string): Promise<Box> => waitBox(this.page, [{ role: 'alert' }, landmark('button', name)], name),
+    press: (name: string): Promise<void> => this.page.click([{ role: 'alert' }, landmark('button', name)]),
+  };
+
   readonly match = {
     open: async (): Promise<void> => {
       if (!(await this.page.visible([{ testId: 'nav-publish' }]))) await this.page.click([{ testId: 'toggle-navigation' }]);

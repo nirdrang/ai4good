@@ -27,7 +27,7 @@ const NEXT_STEP = {
   briefChanged: 'Next: finish the planning chat again, from Your projects in ai4good. You changed your brief. Finish before %2$s starts the requirements, or your change is left out of them.',
 } as const;
 
-type ConsentPayload = { readonly volunteer: string; readonly project: string; readonly nextStep: string };
+type ConsentPayload = { readonly volunteer: string; readonly project: string; readonly nextStep: string; readonly brief: 'finished' | 'changed' };
 type ConsentMessage = { readonly payload: ConsentPayload; readonly copy: Copy };
 
 export type ConsentNotice = {
@@ -37,11 +37,11 @@ export type ConsentNotice = {
 };
 
 function consentNotice(row: TaxonomyRow): ConsentNotice {
-  const message = (nextStep: string): ConsentMessage => {
-    const payload = { volunteer: '%1$s', project: '%3$s', nextStep };
+  const message = (brief: ConsentPayload['brief'], nextStep: string): ConsentMessage => {
+    const payload = { volunteer: '%1$s', project: '%3$s', nextStep, brief };
     return { payload, copy: renderCopy(row, payload) };
   };
-  return { channels: channelsFor(row), briefFinished: message(NEXT_STEP.briefFinished), briefChanged: message(NEXT_STEP.briefChanged) };
+  return { channels: channelsFor(row), briefFinished: message('finished', NEXT_STEP.briefFinished), briefChanged: message('changed', NEXT_STEP.briefChanged) };
 }
 
 export type MatchAnswerArgs = {
