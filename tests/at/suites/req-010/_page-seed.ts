@@ -134,14 +134,20 @@ export async function seedProject(
           ${String(index + 1).padStart(64, "0")}, 'read', ${JSON.stringify(digest)}::text::jsonb,
           ${dana}::uuid, ${file.addedAt}::timestamptz)`;
     }
+    const brief = testOpening(identity.need.text);
+    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+      values (${projectId}::uuid, ${brief.revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${dana}::uuid)`;
+    if (given.briefUnpublished !== "chat-running")
+      await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
+        values (${projectId}::uuid, ${brief.revision}, ${dana}::uuid, ${cast["ngo-admin"].email}, now(), '[]'::jsonb)`;
+    if (!given.briefUnpublished)
+      await sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
+        values (${projectId}::uuid, ${brief.revision}, now(), ${dana}::uuid)`;
     if (given.stage === "looking") return seeded;
 
     await sql`update public.projects set assigned_volunteer_id = ${maya}::uuid where id = ${projectId}::uuid`;
     await sql`update public.projects set volunteer_assigned_at = ${PROJECT_PAGE_VOLUNTEER.acceptedAt}::timestamptz
       where id = ${projectId}::uuid`;
-    const brief = testOpening(identity.need.text);
-    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-      values (${projectId}::uuid, ${brief.revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${dana}::uuid)`;
     const closed = given.stage === "design";
     await sql`insert into public.prd_records (project_id, discovery_revision, state, current_revision, snapshot_sequence,
         closed_revision, repo_name, repo_url)

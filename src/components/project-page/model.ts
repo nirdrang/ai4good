@@ -92,6 +92,7 @@ export type StepProgress = {
 export type ProjectPageView = {
   readonly project: ProjectIdentity;
   readonly stage: Stage;
+  readonly briefPublished: boolean;
   readonly requirements: readonly Requirement[] | null;
   readonly progress: StepProgress;
   readonly files: readonly ReferenceFile[];

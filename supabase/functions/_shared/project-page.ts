@@ -44,6 +44,7 @@ export type ProjectPageView = {
     need: { text: string; postedAt: string; urgency: string };
   };
   stage: PageStage;
+  briefPublished: boolean;
   requirements: PageRequirement[] | null;
   progress: PageProgress;
   files: PageFile[];
@@ -63,6 +64,7 @@ export type ProjectPageFacts = {
   organizationId: string;
   organization: { name: string; country: string; vetted: boolean };
   need: { description: string; urgency: string; postedAt: string | null };
+  briefPublished: boolean;
   volunteerAssignedAt: string | null;
   adminName: string | null;
   caller: {
@@ -191,6 +193,7 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
         },
       },
       stage,
+      briefPublished: facts.briefPublished,
       requirements: stage === 'design'
         ? facts.requirements.map((item) => ({
           title: item.title,
