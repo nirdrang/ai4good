@@ -24,10 +24,10 @@ The screen build stage of the <Screen> screen, for <reqs>. poteto-mode runs this
 4. The UI never calls the database directly. It reads and writes through the transport, which becomes an edge function in screen wiring.
 5. Bind the screen tests to the data-testid handles on the canvas copy, so that the same test file runs on the sample-data shell and on the real route.
 6. Run `bun run at:verify <req> --tier loop --expect` until the screen's pending acceptance tests are green at the loop tier.
-7. Run the Codex review on the running sample-data shell, with the prompt, the model, and the command in .claude/skills/ui-design/codex-review.md and the persona and tasks in the review record. Start Codex directly, not through provider dispatch. Fix each interaction that does not work, and run both checks again until the tests are green and the review ends with ALL WORKS. Bring the usability hints to the founder.
+7. Run the Codex review on the running sample-data shell, with the prompt, the model, and the command in .claude/skills/ui-design/codex-review.md and the persona and tasks in the review record. Start Codex directly, not through provider dispatch. Fix each interaction that does not work, and run both checks again until the tests are green and the review ends with ALL WORKS. Decide each usability hint and record it, and use the `ux-decision` skill when applying and declining both fit.
 8. Run the comment audit over the diff and also over each file under src/ that the screen imports and this diff does not change. A comment that an earlier stage left in such a file is in scope.
 
-Done when: the pending acceptance tests are green at the loop tier, the Codex review ends with ALL WORKS, and the founder has answered each usability hint.
+Done when: the pending acceptance tests are green at the loop tier, the Codex review ends with ALL WORKS, and each usability hint is decided and recorded.
 ```
 
 ## Screen wiring: `<Screen>`

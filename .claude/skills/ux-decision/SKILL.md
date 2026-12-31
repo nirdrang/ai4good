@@ -1,0 +1,69 @@
+---
+name: ux-decision
+description: Settle an open UX or UI choice with a persona vote, and show the founder a video when a choice does reach them. Use when two ways to build a screen, a label or a flow both fit, when a persona review gives usability hints, when a screen design is finished, and before any UI question goes to the founder.
+---
+
+# UX decision
+
+Personas decide UX choices, and a judge decides a split vote. The founder decides only what is still unclear after that, and sees it as a video.
+
+**The founder's newest message always wins over this file.** Follow the message, and correct this file in the next pull request that touches the screen.
+
+A rule with a quote is the founder's own, with its date. Every other rule is a *default*: how agents have run it so far. Change a default when you have a reason, and record the reason.
+
+## Is a vote needed?
+
+- **No:** the requirement, the screen's contract, `design/ui-ux-instructions.md`, the canvas copy or the review record already answers it, or only one option fits. Decide it and record it.
+- **Yes:** two options both fit.
+- **Yes, and the founder still decides:** the choice also changes the product's scope, money, consent, privacy, accounts or an earlier founder ruling. Run the vote, then follow "Show", even when the personas agree. (2026-12-18: "without interfering me only on critical usability decisions". The list of what is critical is a default.) New requirement wording that the choice needs is not on the list: when the vote settles the choice, change the wording with it.
+
+## Decide
+
+1. **Check the facts.** Confirm on `main` that each option can be built and that each statement about it is true.
+2. **Drop what the pilot does not need.** Close the hint and record why. If you are not sure that it is outside the pilot, vote. (2026-12-31: "Pushing fwd only to get us to pilot".)
+3. **Run the persona vote.** (2026-12-31: "When you find ux related decisions you should run a qurum of personas and only if there is no clear decision this comes to me".)
+   - Use eight voters who are the screen's own users: NGO and volunteer personas when both use it. Give each a name, a role and a worry.
+   - Spread them over Claude, Codex and Gemini, with the commands in `.claude/skills/ui-design/codex-review.md`. When a model has no quota left, give its seats to the others and record it.
+   - Each voter is a fresh session that reads only its own folder: the ballot and the full-size screens. The ballot gives the use case and the options, with no recommendation and no other vote.
+   - Six of eight settles it. Write that down before the first vote.
+   - Run a voter again only when the answer cannot be read or the screens were not opened, never because of the vote.
+   - An option or a wording that nobody voted on needs its own vote.
+4. **Send a split to a judge.** (2026-12-29: "Yes, and future splits", to the question "Should the judge decide these three, and future split votes too?") The judge is a fresh agent that did not vote. It reads the ballot, the screens and the votes, and it writes a ruling with its reasons, or says that it finds no clear decision and which option it leans to.
+5. **Bring it to the founder only when the judge finds no clear decision.** Follow "Show". Work that does not depend on the answer goes on.
+6. **Record it.** Put the choice, the votes and any ruling in the screen's review record, or under Design decisions in the pull request. The founder can reverse any line. If the founder answers while a vote runs, that answer stands.
+
+The vote does not replace the persona review in `codex-review.md`, where the personas operate the screen. Pass every problem a voter reports to the builder.
+
+## A finished screen design
+
+The build does not wait for the founder. (2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?")
+
+1. Finish every step of the `ui-design` skill, with the persona review ending in ALL WORKS.
+2. Merge the design and start screen build.
+3. Send the founder a short video of the finished screens. A change they ask for is a ruling: record it in their words and make it.
+
+## Show
+
+Any UI choice that reaches the founder comes as a video. (2026-12-31: "when decisions come to me for any ui related thing it should be constructed in a visual video fashion".) This replaces text cards, still screenshots and option pages. Run the personas before you make the video. (2026-12-19: "I want before the video that you run codex and agy personas".)
+
+**In the video**
+
+- Show today's screen, then each option in use, labelled A and B, with the recommended one marked.
+- Show the whole screen at the size its user has, usually a phone. Start from the current build, and build an option that does not exist yet into the sample-data shell. (2026-12-18: "I want to see the full thing not the trimmed"; 2026-12-19: "Your screens are not the real ai4good screens at mobile screen size".)
+- Show each touch with a circle, and show every step the person takes. (2026-12-19: "there should be a circle hovering showing how the person is interacting with app".)
+- When the NGO and the volunteer both use the flow, make two videos. (2026-12-19: "One video for ngo one video for dev".)
+- Let the picture carry the difference. (2026-12-26: "It should be very clear what are the options without too much wording always prefer visual cues for selection".)
+
+**With the video**
+
+- Ask one plain question, and say in a line what the person on the screen is trying to do. (2026-12-18: "give me more context about the use case".) Name the thing in words, not by its item number.
+- Say in a line which option you recommend and why. After a split, that is the one the judge leans to. (2026-12-18: "tell me which is the recommended one and why".)
+- Put the buttons for A and B and a place for a comment right below the video, where the founder is reading. (2026-12-17: "You have to let me select the option from the hint with an option to add comments to it".)
+- Send one choice at a time. (2026-12-18: "In one page show only a single hint with a send button".)
+- Look at the video's frames yourself before you send it: right scale, whole screen, readable text.
+
+**After the answer**
+
+- Act on it at once, then send the next choice. (2026-12-18: "take the response and push the work fwd".)
+- When the founder says that it is not clear, show it again more simply. Do not add text.
+- When the founder rejects every option and names another, build that one.
