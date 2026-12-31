@@ -17,5 +17,7 @@
 - Done on a2824004: loop 61 green and 8 red, as declared. Integration 46 green and 23 red: AT-004.52 is green, and
   AT-004.59, .61 and .81 went red on live AI replies. Each one then passed 3 of 3 alone (.59 after its label was removed
   from the shared list). Kong needs a restart when the reset restarts the sign-in service: /tmp/lead/kongwatch.sh.
-- Now: final Gemini and Codex review of a2824004. Pull request text is ready in /tmp/lead/pr.md.
-- Next: pull request, merge, /controller done 581.
+- Codex round 2 (on a2824004) settled its first two findings and found two more test gaps: a wrong data tier, and lost open
+  questions at integration. Both fixed. The replay of all breaks is red, and the unbroken app is green.
+- Now: full runs on the merged head, pull request, one Gemini review of the final head.
+- Next: merge, /controller done 581.
