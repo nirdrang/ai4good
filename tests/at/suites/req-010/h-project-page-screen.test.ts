@@ -50,11 +50,20 @@ const PUBLIC_OF = {
   prd: "public-prd",
   design: "public-design",
   "design-changed": "public-design-changed",
+  "looking-unpublished": "public-chat-running",
+  "prd-unpublished": "public-prd-unpublished",
 } as const satisfies Record<string, ProjectPageScenario>;
 const publicOf = (scenario: ProjectPageScenario) => {
   const given: ProjectPageGiven = PROJECT_PAGE_GIVEN[scenario];
+  if (given.briefUnpublished)
+    return PUBLIC_OF[given.stage === "looking" ? "looking-unpublished" : "prd-unpublished"];
   return PUBLIC_OF[given.changeAsked ? "design-changed" : given.stage];
 };
+const BRIEF_UNPUBLISHED: readonly ProjectPageScenario[] = [
+  "public-chat-running",
+  "ngo-brief-confirmed",
+  "public-prd-unpublished",
+];
 const FILE_OPEN = PROJECT_PAGE_FILES.map((file) => `file-open-${file.id}`);
 const MAIN: LocatorStep[] = [{ role: "main" }];
 
@@ -627,6 +636,15 @@ atTest(
         }
       });
     }
+    await withPage(ctx, { scenario: "ngo-brief-confirmed", viewport: "phone" }, async (screen) => {
+      await screen.page.click(id(testIds.publicPreviewOpen));
+      await screen.shows(id(testIds.publicPreviewNotice), "brief not published: the notice shows");
+      const notice = flat(await screen.text(testIds.publicPreviewNotice));
+      expect(notice, "brief not published: notice").toContain(
+        "File names and descriptions are public.",
+      );
+      expect(notice, "brief not published: the brief is not called public").not.toContain("brief");
+    });
     await withPage(ctx, { scenario: "volunteer-prd", viewport: "desktop" }, async (screen) => {
       expect(await screen.text(testIds.publicScopeNote), "volunteer: scope note").toBe(
         "This page is public. Anyone can see it, except Your workspaces and opening the files.",
@@ -744,6 +762,12 @@ atTest(
         expect(await screen.text(testIds.projectNeed), `${scenario}: the need`).toContain(
           PROJECT_PAGE_IDENTITY.need.text,
         );
+        expect(
+          await screen.text(testIds.projectNeed),
+          `${scenario}: the brief is public`,
+        ).toContain(
+          `${NGO} wrote a fuller brief with ai4good's planning chat. The brief is public.`,
+        );
         expect(await screen.count(testIds.discoveryBriefOpen), `${scenario}: brief`).toBe(1);
         expect(
           await screen.text(testIds.referenceFiles),
@@ -753,6 +777,17 @@ atTest(
           await screen.openPlaceholder(testIds.discoveryBriefOpen, "The brief", scenario);
       });
     }
+    for (const scenario of BRIEF_UNPUBLISHED)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        const need = await screen.text(testIds.projectNeed);
+        expect(need, `${scenario}: the need`).toContain(PROJECT_PAGE_IDENTITY.need.text);
+        expect(need, `${scenario}: no brief yet`).toContain(
+          `${NGO} has not published a fuller brief yet.`,
+        );
+        expect(need, `${scenario}: no brief written`).not.toContain("wrote");
+        expect(need, `${scenario}: no public brief`).not.toContain("The brief is public");
+        expect(await screen.count(testIds.discoveryBriefOpen), `${scenario}: no button`).toBe(0);
+      });
     await withPage(ctx, { scenario: "ngo-prd", viewport: "desktop" }, async (screen) => {
       expect(await screen.text(testIds.referenceFiles), "the NGO: no file warning").not.toContain(
         "real names or private details",
