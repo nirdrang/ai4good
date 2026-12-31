@@ -141,7 +141,11 @@ export function ProjectCreditPage({
       </div>
 
       {current.kind === "running" ? null : (
-        <MoveNotice book={book} credit={credit} returnFocus={() => amountRef.current?.focus()} />
+        <MoveNotice
+          book={book}
+          credit={credit}
+          returnFocus={() => (amountRef.current ?? headingRef.current)?.focus()}
+        />
       )}
       {next && current.kind === "moved" && current.order.direction === "back" ? (
         <button

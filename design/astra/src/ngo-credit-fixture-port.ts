@@ -86,12 +86,13 @@ export function creditFixturePort(selection: {
         throw new Error("the sample read failed");
       }
       reads += 1;
-      if (reads !== 2 || given.reread === "answered") return credit;
-      if (given.reread === "changed") otherAdds();
+      if (reads === 1 || given.reread === "answered") return credit;
+      const fault = reads === 2 ? given.reread : "answered";
+      if (fault === "changed") otherAdds();
       const read = credit;
       await pause();
-      if (given.reread === "fails") throw new Error("the sample read failed");
-      if (given.reread === "late") await pause();
+      if (fault === "fails") throw new Error("the sample read failed");
+      if (fault === "late") await pause();
       return read;
     },
     async move(order) {

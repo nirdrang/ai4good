@@ -10,11 +10,13 @@ the same address with credit=changed : someone else moves credit after you opene
 the same address with credit=held-late : a reply starts to hold credit after you opened the page. Try to take everything back, phone
 the same address with credit=lost-applied : the connection drops, but your first move did go through, phone
 the same address with credit=offline : the connection drops for longer at your first move, phone
+the same address with credit=offline-dropped : the connection drops for longer, and your first move did not go through, phone
+the same address with credit=reread-fails : close Settings and open it again; the credit then does not update, phone
 the same address with credit=load-fails : the credit does not load the first time, phone
 the same address with credit=no-projects : no posted project, phone
 the same address with credit=no-credit : ai4good has given no credit yet, phone
 Reload a page to start it again. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
-Act only through the page, the way this person would: click, type, press keys, scroll, and look. The browser's own Back button works here: use it too.
+Act only through the page, the way this person would: click, type, press keys, scroll, and look. The browser's own Back button works here: use it too. Two things are known and are not under review: on the Settings list itself, the browser's Back leaves the page, as it does everywhere in this app; and the browser's Forward does not open a credit page again after you left it.
 Do not run scripts on the page to change it.
 
 This is a preview with sample data. Every balance and price is a sample value: no action on these pages can spend real money. Only Settings and its credit pages are under review. The home page behind it, the organisation profile and the sign-in page only need to open.

@@ -136,7 +136,38 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
         );
         await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
         await screen.controlsFit("a failed update");
+        await screen.openProject(SCHEDULING);
+        await screen.move("10");
+        await screen.back(SCHEDULING);
+        await screen.reads(testIds.moving, `Adding credit to ${SCHEDULING}…`);
+        expect(await screen.page.attribute(id(testIds.loadRetry), "aria-disabled")).toBe("true");
+        await screen.answer();
+        await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+        await screen.absent(testIds.loadFailed);
+      },
+    );
+    await withCredit(
+      ctx,
+      { credit: "fails-then-offline", viewport: "phone", movesWaitForAnswer: true },
+      async (screen) => {
+        await screen.openProject(SCHEDULING);
+        await screen.move("10");
+        await screen.back(SCHEDULING);
+        await screen.answer();
+        await screen.shows(id(testIds.moveFailed), "the move is refused");
+        await screen.closeSettings();
+        await screen.openSettings();
+        await screen.answer();
+        await screen.shows(id(testIds.loadFailed), "the read on opening fails");
+        await screen.reads(testIds.loadRetry, "Try again");
         await screen.page.click(id(testIds.loadRetry));
+        await screen.reads(testIds.loadRetry, "Trying again…");
+        await screen.reads(
+          testIds.loadFailed,
+          "Your credit did not update. The amounts below may be old.",
+        );
+        expect(await screen.page.attribute(id(testIds.loadRetry), "aria-disabled")).toBe("true");
+        await screen.answer();
         await screen.gone(id(testIds.loadFailed), "Try again updates the credit");
       },
     );
@@ -353,7 +384,14 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
         "You have $180.00 of donated credit. Enter that or less.",
       );
       await screen.back(SCHEDULING);
+      expect(await screen.leftInList(MEAL_COUNTS)).toBe(
+        "$0.01 left, less than $0.01 of it held for a reply",
+      );
       await screen.openProject(MEAL_COUNTS);
+      await screen.reads(
+        testIds.held,
+        "Less than $0.01 is held for a reply that is being written now. $0.00 can move back.",
+      );
       await screen.page.click(id(testIds.backTab));
       await screen.reads(
         testIds.nothingToMove,
@@ -561,6 +599,7 @@ async function failuresSayWhatHappened(ctx: Ctx): Promise<void> {
     await screen.openProject(SCHEDULING);
     await screen.move("10");
     await screen.reads(testIds.moveFailed, NOT_ADDED);
+    await screen.isFocused(id(testIds.amount), "focus stays on the amount");
     await screen.reads(testIds.projectLeft, "$5.00");
     expect(await screen.typed(), "the typed amount stays").toBe("10");
     await screen.enter();
@@ -587,6 +626,7 @@ async function failuresSayWhatHappened(ctx: Ctx): Promise<void> {
 }
 
 async function resultWaitsForTheNextOpening(ctx: Ctx): Promise<void> {
+  const SAME = "Your amounts are unchanged. Try again.";
   const leaveDuringMove = async (screen: CreditScreen) => {
     await screen.openProject(SCHEDULING);
     await screen.move("10");
@@ -604,6 +644,17 @@ async function resultWaitsForTheNextOpening(ctx: Ctx): Promise<void> {
       await screen.shows(id(testIds.loadFailed), "the read on opening fails");
       await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
       await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
+    },
+  );
+  await withCredit(
+    ctx,
+    { credit: "fails-then-offline", viewport: "phone", movesWaitForAnswer: true },
+    async (screen) => {
+      await leaveDuringMove(screen);
+      await screen.reads(testIds.moveFailed, `$10.00 was not added to ${SCHEDULING}. ${SAME}`);
+      await screen.answer();
+      await screen.shows(id(testIds.loadFailed), "the read on opening fails");
+      await screen.reads(testIds.moveFailed, `$10.00 was not added to ${SCHEDULING}. Try again.`);
     },
   );
   await withCredit(
@@ -779,6 +830,28 @@ async function lostAnswers(ctx: Ctx): Promise<void> {
     await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
     await screen.isFocused(row(SCHEDULING), "focus goes to the project's row");
   });
+  for (const [credit, answer, target] of [
+    ["none-donated-offline", testIds.moved, id(testIds.amount)],
+    [
+      "none-donated-offline-dropped",
+      testIds.moveFailed,
+      [{ role: "heading", name: "Project credit" }],
+    ],
+  ] as const) {
+    await withCredit(ctx, { credit, viewport: "phone" }, async (screen) => {
+      await screen.openProject(SCHEDULING);
+      await screen.page.click(id(testIds.backTab));
+      await screen.move("40");
+      await screen.shows(id(testIds.check), "the move is not confirmed");
+      await screen.back(SCHEDULING);
+      await screen.openProject(MEAL_COUNTS);
+      await screen.shows(id(testIds.nothingToMove), "nothing can be added");
+      await screen.page.press(id(testIds.check), "Enter");
+      await screen.gone(id(testIds.check), "the check has an answer");
+      await screen.shows(id(answer), "the result shows");
+      await screen.isFocused([...target], `${credit}: focus does not get lost`);
+    });
+  }
 }
 
 atTest("AT-007.52", "no donated credit left, and no posted project", UI, {
@@ -794,6 +867,18 @@ atTest("AT-007.52", "no donated credit left, and no posted project", UI, {
         "You have no donated credit left to add. Only ai4good adds more.",
       );
       await screen.absent(testIds.sourceProject, testIds.amount);
+    });
+    await withCredit(ctx, { credit: "none-donated-held", viewport: "phone" }, async (screen) => {
+      await screen.reads(
+        testIds.donatedEmpty,
+        "You have no donated credit to give now. Only ai4good adds it.",
+      );
+      await screen.openProject(MEAL_COUNTS);
+      await screen.reads(
+        testIds.nothingToMove,
+        "You have no donated credit left to add. Only ai4good adds more.",
+      );
+      await screen.absent(testIds.sourceProject);
     });
     for (const viewport of SIZES) {
       await withCredit(ctx, { credit: "none-donated", viewport }, async (screen) => {
@@ -892,6 +977,8 @@ atTest("AT-007.53", "the browser Back button and the keyboard on the credit page
           const plain = new Map<LocatorStep[], string>();
           await page.press(stops[0]!, "Shift");
           for (const stop of stops.slice(1)) plain.set(stop, await ring(stop));
+          await page.press(stops[1]!, "Shift");
+          plain.set(stops[0]!, await ring(stops[0]!));
           for (const key of ["Tab", "Shift+Tab"]) {
             const path = key === "Tab" ? stops : [stops[0]!, ...stops.slice(1).reverse()];
             for (const [index, stop] of path.entries()) {

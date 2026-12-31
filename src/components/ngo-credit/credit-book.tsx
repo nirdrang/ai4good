@@ -13,7 +13,11 @@ import type { Credit, CreditPort, MoveAnswer } from "./port";
 export type Load =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
-  | { readonly kind: "ready"; readonly credit: Credit; readonly stale: boolean };
+  | {
+      readonly kind: "ready";
+      readonly credit: Credit;
+      readonly update: "done" | "failed" | "retrying";
+    };
 
 export type Move =
   | { readonly kind: "idle" }
@@ -39,21 +43,27 @@ function reduce(state: State, action: Action): State {
   const known = state.load.kind === "ready" ? state.load : null;
   switch (action.type) {
     case "reading":
-      return { ...state, load: known ? { ...known, stale: false } : { kind: "loading" } };
+      if (!known) return { ...state, load: { kind: "loading" } };
+      return known.update === "failed"
+        ? { ...state, load: { ...known, update: "retrying" } }
+        : state;
     case "read":
       return {
-        load: { kind: "ready", credit: action.credit, stale: false },
+        load: { kind: "ready", credit: action.credit, update: "done" },
         move:
           state.move.kind === "unchanged" && known && !sameAmounts(known.credit, action.credit)
             ? { ...state.move, kind: "changed" }
             : state.move,
       };
     case "read-failed":
-      return { ...state, load: known ? { ...known, stale: true } : { kind: "failed" } };
+      return { ...state, load: known ? { ...known, update: "failed" } : { kind: "failed" } };
     case "waiting":
       return { ...state, move: { kind: action.kind, order: action.order } };
     case "answered":
-      return { load: { kind: "ready", credit: action.credit, stale: false }, move: action.outcome };
+      return {
+        load: { kind: "ready", credit: action.credit, update: "done" },
+        move: action.outcome,
+      };
     case "unconfirmed":
       return { ...state, move: { kind: "unknown", order: action.order } };
     case "dismissed":
@@ -61,8 +71,12 @@ function reduce(state: State, action: Action): State {
   }
 }
 
-export function isOpen({ kind }: Move): boolean {
-  return kind === "running" || kind === "unknown" || kind === "checking";
+export function isWaiting({ kind }: Move): boolean {
+  return kind === "running" || kind === "checking";
+}
+
+export function isOpen(move: Move): boolean {
+  return isWaiting(move) || move.kind === "unknown";
 }
 
 function answered({ moved, credit }: MoveAnswer, order: PlacedOrder, before: Credit): Action {

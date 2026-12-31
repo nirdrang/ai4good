@@ -3,6 +3,9 @@ import type { Credit, ProjectCredit } from "../../../src/components/ngo-credit/p
 export const CREDIT_SCENARIOS = [
   "normal",
   "none-donated",
+  "none-donated-offline",
+  "none-donated-offline-dropped",
+  "none-donated-held",
   "held",
   "part-cent",
   "part-cent-held",
@@ -17,6 +20,7 @@ export const CREDIT_SCENARIOS = [
   "reread-late",
   "reread-fails",
   "fails-then-changed",
+  "fails-then-offline",
   "no-projects",
   "no-credit",
 ] as const;
@@ -76,6 +80,12 @@ function sample(input: {
   };
 }
 
+const NONE_DONATED = sample({
+  donated: 0,
+  scheduling: { leftMicros: 165 * DOLLAR },
+  mealCounts: { leftMicros: 20 * DOLLAR },
+});
+
 const NORMAL: CreditGiven = {
   credit: sample({}),
   firstMove: "answered",
@@ -86,13 +96,22 @@ const NORMAL: CreditGiven = {
 
 export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
   normal: NORMAL,
-  "none-donated": {
+  "none-donated": { ...NORMAL, credit: NONE_DONATED },
+  "none-donated-offline": {
     ...NORMAL,
-    credit: sample({
-      donated: 0,
-      scheduling: { leftMicros: 165 * DOLLAR },
-      mealCounts: { leftMicros: 20 * DOLLAR },
-    }),
+    credit: NONE_DONATED,
+    firstMove: "applied-answer-lost",
+    firstSettleFails: true,
+  },
+  "none-donated-offline-dropped": {
+    ...NORMAL,
+    credit: NONE_DONATED,
+    firstMove: "lost-before-applied",
+    firstSettleFails: true,
+  },
+  "none-donated-held": {
+    ...NORMAL,
+    credit: sample({ donated: 0, scheduling: { heldMicros: 5 * DOLLAR } }),
   },
   held: { ...NORMAL, credit: sample({ scheduling: { heldMicros: HELD_MICROS } }) },
   "part-cent": {
@@ -119,6 +138,7 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
   "reread-late": { ...NORMAL, reread: "late" },
   "reread-fails": { ...NORMAL, reread: "fails" },
   "fails-then-changed": { ...NORMAL, firstMove: "refused", reread: "changed" },
+  "fails-then-offline": { ...NORMAL, firstMove: "refused", reread: "fails" },
   "no-projects": { ...NORMAL, credit: { ...sample({}), projects: [] } },
   "no-credit": { ...NORMAL, credit: sample({ donated: 0, scheduling: { leftMicros: 0 } }) },
 };

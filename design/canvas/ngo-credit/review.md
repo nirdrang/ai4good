@@ -268,3 +268,15 @@ Both lanes tried to break the build at commit `2b41db21`. No run moved credit tw
 | Credit held below one cent was not named when it kept the last cent from moving | Claude | Fixed |
 | When a reply starts to hold the full balance, the form goes away with the typed amount | Codex | Kept: nothing can move, so AT-007.49's "replaces the form" applies. AT-007.51 keeps the typed amount for a smaller amount that can still move. The message names the refused amount and the held credit |
 | Five breaks that no test caught: opening Settings during a move, an old read that arrives after a move, rounding of donated and held credit, the amounts after an amount that is too big, and bought credit | Claude, Codex | Tests added. Each break now fails its test |
+
+### Interrogate, Gemini lane
+
+This lane tried to break the build at commit `0c8e5afe`, after the fixes above.
+
+| Finding | Decision |
+| --- | --- |
+| Credit held below one cent was named in one place only | Fixed: Settings, the credit page and a refused move say "less than $0.01" |
+| "Try again" looked active during a move and did nothing, and the line about old amounts went away before the new amounts came | Fixed: the button is locked while it cannot act, and the line stays until a read succeeds |
+| "Your amounts are unchanged" stood below "The amounts below may be old" | Fixed: a message beside amounts that may be old does not say that they are unchanged |
+| After "Check again" on a page with nothing to move, the keyboard focus was lost | Fixed: it goes to the amount, or to the heading when there is no amount |
+| Three breaks that no test caught: the focus ring on Back, focus after a failed move, and held credit counted as unused | Tests added. Each break now fails its test |

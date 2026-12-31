@@ -94,20 +94,26 @@ export function quickAmounts(movable: number, direction: Direction): readonly Qu
     : amounts;
 }
 
+function heldAmount({ heldMicros }: ProjectCredit): string | null {
+  if (heldMicros <= 0) return null;
+  const cents = wholeCents(heldMicros);
+  return cents > 0 ? money(cents) : `less than ${money(1)}`;
+}
+
 export function leftText(project: ProjectCredit): string {
-  const held = wholeCents(project.heldMicros);
+  const held = heldAmount(project);
   const left = `${money(wholeCents(project.leftMicros))} left`;
-  return held > 0 ? `${left}, ${money(held)} of it held for a reply` : left;
+  return held ? `${left}, ${held} of it held for a reply` : left;
 }
 
 export function heldText(credit: Credit, project: ProjectCredit): string | null {
-  const held = wholeCents(project.heldMicros);
-  if (held === 0) return null;
-  return `${heldNow(held)} ${money(movableCents(credit, project.id, "back"))} can move back.`;
+  const held = heldNow(project);
+  return held && `${held} ${money(movableCents(credit, project.id, "back"))} can move back.`;
 }
 
-function heldNow(cents: number): string {
-  return `${money(cents)} is held for a reply that is being written now.`;
+function heldNow(project: ProjectCredit): string | null {
+  const held = heldAmount(project);
+  return held && `${held.replace(/^l/, "L")} is held for a reply that is being written now.`;
 }
 
 export function donatedEmptyText(credit: Credit): string | null {
@@ -167,7 +173,11 @@ export function checkingText(order: PlacedOrder): string {
   return `Checking whether ${money(order.cents)} was ${doneText(order)}…`;
 }
 
-export function outcomeText({ kind, order }: Outcome, credit: Credit): string {
+export function outcomeText(
+  { kind, order }: Outcome,
+  credit: Credit,
+  amountsMayBeOld: boolean,
+): string {
   const { direction } = order;
   const amount = money(order.cents);
   const done = doneText(order);
@@ -178,15 +188,16 @@ export function outcomeText({ kind, order }: Outcome, credit: Credit): string {
         ? `${amount} ${done}.`
         : `${amount} ${done}. You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
     case "unchanged":
-      return `${amount} was not ${done}. Your amounts are unchanged. Try again.`;
+      return `${amount} was not ${done}.${amountsMayBeOld ? "" : " Your amounts are unchanged."} Try again.`;
     case "changed": {
-      const held = wholeCents(findProject(credit, order.projectId)?.heldMicros ?? 0);
+      const project = findProject(credit, order.projectId);
+      const held = project && direction === "back" ? heldNow(project) : null;
       return [
         `${amount} was not ${done}. Your amounts changed after you opened this page.`,
         direction === "add"
           ? `You now have ${movable > 0 ? `${money(movable)} of` : "no"} donated credit.`
           : `${movable > 0 ? money(movable) : "Nothing"} can move back now.`,
-        ...(direction === "back" && held > 0 ? [heldNow(held)] : []),
+        ...(held ? [held] : []),
         ...(movable > 0 ? ["Check the amount and try again."] : []),
       ].join(" ");
     }

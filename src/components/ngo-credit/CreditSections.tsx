@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { SettingsItem } from "@/components/account/SettingsPage";
 import { cn } from "@/lib/utils";
-import type { CreditBook } from "./credit-book";
+import { isWaiting, type CreditBook } from "./credit-book";
 import { ABOUT_CREDIT, donatedEmptyText, draftNote, leftText, money, wholeCents } from "./model";
 import { MoveNotice } from "./MoveNotice";
 import type { Credit, ProjectCredit } from "./port";
@@ -32,12 +32,14 @@ export function CreditSections({
     case "ready":
       return (
         <>
-          {book.load.stale ? (
+          {book.load.update === "done" ? null : (
             <LoadFailed
               text="Your credit did not update. The amounts below may be old."
+              retrying={book.load.update === "retrying"}
+              locked={isWaiting(book.current)}
               onRetry={book.open}
             />
-          ) : null}
+          )}
           <OrganisationCredit credit={book.load.credit} />
           <ProjectsCredit book={book} credit={book.load.credit} onOpenProject={onOpenProject} />
         </>
@@ -45,7 +47,17 @@ export function CreditSections({
   }
 }
 
-function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+function LoadFailed({
+  text,
+  retrying = false,
+  locked = false,
+  onRetry,
+}: {
+  text: string;
+  retrying?: boolean;
+  locked?: boolean;
+  onRetry: () => void;
+}) {
   return (
     <div className="flex flex-col items-start gap-2 px-1">
       <p data-testid={testIds.loadFailed} role="alert" className="m-0! text-[15px]">
@@ -54,10 +66,13 @@ function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
       <button
         type="button"
         data-testid={testIds.loadRetry}
+        aria-disabled={retrying || locked}
         onClick={onRetry}
-        className={cn(SECONDARY_BUTTON, FOCUS)}
+        className={cn(SECONDARY_BUTTON, FOCUS, LOCKED)}
       >
-        <span className="text-[15px] font-semibold">Try again</span>
+        <span className="text-[15px] font-semibold">
+          {retrying ? "Trying again…" : "Try again"}
+        </span>
       </button>
     </div>
   );
@@ -133,7 +148,7 @@ function ProjectsCredit({
             <ProjectRow
               key={project.id}
               project={project}
-              locked={current.kind === "running" || current.kind === "checking"}
+              locked={isWaiting(current)}
               onOpen={() => onOpenProject(project.id)}
             />
           ))}

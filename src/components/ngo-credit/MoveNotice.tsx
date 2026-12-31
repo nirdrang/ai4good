@@ -19,6 +19,7 @@ export function MoveNotice({
   returnFocus: () => void;
 }) {
   const { current } = book;
+  const mayBeOld = book.load.kind === "ready" && book.load.update !== "done";
   switch (current.kind) {
     case "idle":
       return null;
@@ -56,14 +57,14 @@ export function MoveNotice({
           role="status"
           className={cn(BOX, "border-transparent bg-funds-ok/10 font-semibold text-funds-ok")}
         >
-          {outcomeText(current, credit)}
+          {outcomeText(current, credit, mayBeOld)}
         </p>
       );
     case "unchanged":
     case "changed":
       return (
         <p data-testid={testIds.moveFailed} role="alert" className={cn(BOX, FAILED)}>
-          {outcomeText(current, credit)}
+          {outcomeText(current, credit, mayBeOld)}
         </p>
       );
   }
@@ -76,7 +77,7 @@ function CheckButton(props: { checking: boolean; onCheck: () => void; returnFocu
   useLayoutEffect(() => {
     const shown = button.current;
     return () => {
-      if (shown === document.activeElement) returnFocus.current();
+      if (shown === document.activeElement) queueMicrotask(() => returnFocus.current());
     };
   }, []);
   return (
