@@ -11,3 +11,9 @@ export class OrganisationAccount extends Error {
     super(`${organisation} is signed in with an organisation account`);
   }
 }
+
+export class VolunteerAccount extends Error {
+  constructor(readonly volunteer: string) {
+    super(`${volunteer} is signed in with a volunteer account`);
+  }
+}

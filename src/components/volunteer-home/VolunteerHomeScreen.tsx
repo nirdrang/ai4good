@@ -307,6 +307,11 @@ export function VolunteerHomeScreen({
     port.saveProfile(plan.input).then(
       (snapshot) => {
         const exit = exitAfterSave(latest.current);
+        if (snapshot.kind === "signed-out") {
+          ended();
+          if (exit === "account-sign-out") finish(exit);
+          return;
+        }
         dispatch({ type: "saved", snapshot });
         if (exit) finish(exit);
       },
