@@ -794,7 +794,6 @@ as $$
 declare
   v_role text;
 begin
-  perform public.assert_account_active(p_actor);
   v_role := public.prd_role(p_project, p_actor);
   if v_role is null then
     raise exception 'this account has no role on the PRD' using errcode = '42501', detail = 'forbidden';
@@ -851,15 +850,17 @@ $$;
 create function public.screens_read(p_actor uuid, p_project uuid)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 declare
-  v_dev boolean := public.screen_reader(p_actor, p_project) = 'dev';
+  v_dev boolean;
   v_flow public.screen_flows%rowtype;
   v_read jsonb;
 begin
+  perform public.assert_account_active(p_actor);
+  v_dev := public.screen_reader(p_actor, p_project) = 'dev';
   select * into v_flow from public.screen_flows where project_id = p_project;
   v_read := jsonb_build_object(
     'role', case when v_dev then 'dev' else 'ngo' end,
@@ -911,13 +912,14 @@ $$;
 create function public.screen_preview(p_actor uuid, p_project uuid, p_screen uuid, p_number integer)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 declare
   v_preview jsonb;
 begin
+  perform public.assert_account_active(p_actor);
   perform public.screen_reader(p_actor, p_project);
   with shown as (
     select s.id, s.ordinal, s.key, s.title, s.removed_at, r.source
