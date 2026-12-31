@@ -69,6 +69,8 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_check_gaps: 'unreachable-by-client-roles',
   prd_closes: 'unreachable-by-client-roles',
   prd_close_points: 'unreachable-by-client-roles',
+  screen_work: 'unreachable-by-client-roles',
+  screen_work_requests: 'unreachable-by-client-roles',
   fuel_ledger_entries: 'unreachable-by-client-roles',
   project_credit_orders: 'unreachable-by-client-roles',
   board_items: 'unreachable-by-client-roles',
@@ -138,6 +140,14 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
   prd_turn_settings_record:
     'the relay records the provider settings of a turn that prd_turn_reserve or prd_action already admitted; ' +
     'no account acts in this call',
+  screen_work_start:
+    'the screen edge starts paid work for an account it already admitted; no account acts in this call',
+  screen_work_call:
+    'the screen edge asks to make one model request for work that screen_work_start already admitted; no account acts in this call',
+  screen_work_settle:
+    'the screen edge records what the provider reported for work that screen_work_start already admitted; no account acts in this call',
+  screen_work_end:
+    'the screen edge ends work that screen_work_start already admitted; no account acts in this call',
   coord_raise_ask:
     'the coordinator turn raises an ask for the assigned volunteer of the project, whom it reads in the same call; no account acts in this call',
   coord_push_step:
