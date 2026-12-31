@@ -37,17 +37,7 @@ export function ThreadPage({ tid }: { tid: ThreadId }) {
   const [flash, setFlash] = useState<HTMLElement | null>(null);
 
   const draftOpen =
-    !!thread && client.askDraftOpen && thread.id === world.decision.tid && thread.status === "you";
-
-  useEffect(() => {
-    if (
-      thread &&
-      client.askDraftOpen &&
-      thread.id === world.decision.tid &&
-      thread.status !== "you"
-    )
-      patch({ askDraftOpen: false, askDraft: null });
-  }, [thread, client.askDraftOpen, world.decision.tid, patch]);
+    !!thread && client.askDraftOpen && world.decision.open && thread.id === world.decision.tid;
 
   useEffect(() => {
     if (!flash) return;

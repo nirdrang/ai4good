@@ -84,11 +84,19 @@ const open = (view: View, tid?: string): Action => ({
 const run = (command: Command): Action => ({ kind: "command", command });
 const openReq = (req: string): Action => ({ kind: "open", to: { view: "pm", highlight: [req] } });
 const OFFER_QUESTION =
-  "I do not have a plain answer for that, and I sent nothing to Priya. Do you want me to ask her? Say yes and I send her your question.";
+  "I do not have a plain answer for that, and I sent nothing to Priya. Do you want me to ask her? Say yes and I send her this: ";
 const OFFER_REQUEST =
   "Say yes and I send it to her. She decides with you whether it goes in, and only then the 100% changes.";
 const text = (t: string): RichPart => ({ kind: "text", text: t });
 const NOW = "19:10";
+const REMEMBERED = /^(remember( that)?|note that|from now on)\W*\s*/i;
+const directs = (body: string) =>
+  /^(please )?(ask|always|never|only|do not|don't|dont|no|stop|wait|check|keep|avoid|make sure)\b/i.test(
+    body,
+  ) ||
+  /\b(ask|tell|check with) me\b|\b(before|after) (you|starting|you start)\b|\byou\b.*\b(never|always|only|not|must|should)\b|\b(never|always|only|do not|don't|dont)( \w+)? (start|message|send|merge|remind|ask|spend|use|post|invite|tell|push|pause|stop)\b/i.test(
+    body,
+  );
 const NEXT_CHECK = "20:02";
 const mins = (h: string) => Number(h.slice(0, -3)) * 60 + Number(h.slice(-2));
 
@@ -292,6 +300,14 @@ function session(s: ServerState, viewer: Viewer) {
     !holdStart(x);
   const unclearRule = (x: string) =>
     startish(x) && !/\d/.test(x) && !named(x).length && !/swap/i.test(x);
+  const holdsHours = (x: string) =>
+    startish(x) &&
+    !/\d/.test(x) &&
+    NAMED.t6.test(x) &&
+    /\b(ask|tell|check with) me\b|\bmy (ok|okay|yes|approval|go-ahead)\b|\buntil i\b|\b(never|do not|don't|dont|no)\b/i.test(
+      x,
+    );
+  const hoursHold = s.rules.map((x) => x.text).find(holdsHours);
   const hrsRule = s.rules
     .map((x) => x.text)
     .filter((x) => !/^Start every unblocked/i.test(x))
@@ -626,7 +642,7 @@ function session(s: ServerState, viewer: Viewer) {
   const freshPush = (t: string, resume = false) => {
     const resumed = resume ? pausedLive : [];
     const nowHold = startHeldAt(NOW);
-    const first = !s.extra.length && !nowHold;
+    const first = !s.extra.length && !nowHold && !hoursHold;
     const nid = "t6";
     const extra = first ? [HOURS_EXPORT] : s.extra;
     const holdText = nowHold
@@ -635,7 +651,11 @@ function session(s: ServerState, viewer: Viewer) {
         '" holds new starts now, so I started nothing: D-9 Hours export waits in the backlog. I start it under your push at the first board check your rule allows' +
         (nowHold.from ? ", after " + nowHold.from : "") +
         "."
-      : "";
+      : hoursHold && !s.extra.length
+        ? 'Your rule "' +
+          hoursHold.replace(/[.!]+$/, "") +
+          '" needs your yes first, so I did not start D-9 Hours export: it waits in the backlog. When you agree, press Pull and start on the dev board.'
+        : "";
     set({
       handoff: "auto",
       extra,
@@ -676,7 +696,7 @@ function session(s: ServerState, viewer: Viewer) {
                 "now",
                 "check",
                 "Checked",
-                nowHold
+                holdText
                   ? "Push on. " + holdText
                   : "Push resumed. Both boards read again: nothing new is unblocked. D-7 waits on D-4.",
                 null,
@@ -690,7 +710,7 @@ function session(s: ServerState, viewer: Viewer) {
           text:
             (first
               ? "Push is on. Here is what I did on your boards: pulled R-5 Export hours for you (In Progress, bound to you) and started a thread for D-9 Hours export, which was already in the backlog under it. I keep starting work as items unblock. I stop and ask you for merges, product questions, deploys, deletes and anything beyond the project credits."
-              : nowHold
+              : holdText
                 ? "Push is on. " + holdText
                 : "Push is on again. I read both boards: nothing new is unblocked right now. D-7 Shift swap starts as soon as D-4 merges." +
                   hrsNote) +
@@ -1129,26 +1149,41 @@ function session(s: ServerState, viewer: Viewer) {
       : "Saved as a rule in your words. Every new thread brief and every turn of mine starts from it.";
   const unsureText =
     "I am not sure if this rule holds back the work I start now. Pause the push if it does.";
-  const saveRule = (rule: string, said: string) => {
+  const ruleSaved = (rule: string, said?: string): Patch => {
     const hold = holdStart(rule);
+    const hours = !hold && holdsHours(rule);
+    const unsure = !hold && (hours || unclearRule(rule));
+    if (!said && !hold && !unsure) return {};
+    return {
+      chat: s.chat.concat(
+        said ? [{ k: "me" as const, text: said }] : [],
+        [{ k: "mem", text: ruleText(hold) }],
+        hours
+          ? [
+              {
+                k: "ai" as const,
+                text: d9pulled
+                  ? "D-9 Hours export started before this rule and keeps running. Stop it from its thread if your rule covers it."
+                  : "I will not start D-9 Hours export until you say so. When you agree, press Pull and start on the dev board.",
+              },
+            ]
+          : [],
+        unsure && s.handoff === "auto" ? [{ k: "ai" as const, text: unsureText }] : [],
+      ),
+      ...(hold
+        ? { handoff: "ask" as const }
+        : unsure && s.handoff === "auto"
+          ? { pend: { where: "chat", kind: "pause" as const } }
+          : {}),
+    };
+  };
+  const saveRule = (rule: string, said: string) =>
     set({
       rules: s.rules.concat([
         { text: rule.charAt(0).toUpperCase() + rule.slice(1), when: "today" },
       ]),
-      chat: s.chat.concat(
-        [
-          { k: "me", text: said },
-          { k: "mem", text: ruleText(hold) },
-        ],
-        !hold && unclearRule(rule) ? [{ k: "ai", text: unsureText }] : [],
-      ),
-      ...(hold
-        ? { handoff: "ask" as const }
-        : unclearRule(rule)
-          ? { pend: { where: "chat", kind: "pause" as const } }
-          : {}),
+      ...ruleSaved(rule, said),
     });
-  };
   const setPush = (on: boolean) => {
     if (on === (s.handoff === "auto")) return;
     set({
@@ -1259,7 +1294,7 @@ function session(s: ServerState, viewer: Viewer) {
       ...extra,
     });
 
-  const ngoChatReply = (t: string, about: string) =>
+  const ngoChatReply = (t: string, about: string, quote: (x: string) => string) =>
     /(change|wrong|mistake|undo|fix).*(answer|picked|choice)|(answer|picked|choice).*(change|wrong|mistake|undo|fix)/i.test(
       t,
     )
@@ -1273,7 +1308,7 @@ function session(s: ServerState, viewer: Viewer) {
         : optionMeaning(t)
           ? (optionMeaning(t) as string)
           : /\bmean\b|what is an? /i.test(t)
-            ? OFFER_QUESTION
+            ? OFFER_QUESTION + quote(t) + "."
             : /^(thanks|thank you|great|ok|okay)\b/i.test(t)
               ? "You are welcome."
               : /remind/i.test(t) && /when|ready|start/i.test(t)
@@ -1283,9 +1318,9 @@ function session(s: ServerState, viewer: Viewer) {
                   : /^(please |can you |could you |can we |could we |we need |we want |i want |i need )*(to )?(add|include|have|get|make)\b/i.test(
                         t,
                       ) && !/\?$/.test(t)
-                    ? 'I can pass this request to Priya: "' +
-                      t.replace(/[.!]+$/, "") +
-                      '". ' +
+                    ? "I can pass this request to Priya: " +
+                      quote(t.replace(/[.!]+$/, "")) +
+                      ". " +
                       OFFER_REQUEST
                     : /finish|complete|done by|end date/i.test(t) && /when|date|\bby\b/i.test(t)
                       ? "There is no fixed date yet. 10 of the 25 steps are done, and at this pace the rest takes about 3 weeks. Priya gives you a date once the open questions are settled."
@@ -1359,26 +1394,32 @@ function session(s: ServerState, viewer: Viewer) {
     if (isDev && s.pend) set({ pend: null });
     if (!isDev) {
       const offer = s.mayaOffer;
+      const topicAsk = s.asks.find((a) => "Priya’s question on " + a.blocks === about);
+      const quote = (x: string) =>
+        '"' +
+        x +
+        '"' +
+        (topicAsk ? ', about her question "' + topicAsk.q + '"' : about ? ", about " + about : "");
       const yes =
         offer && /^(yes|yes please|ok|okay|sure|please do|ask (her|priya))\b[.!]*$/i.test(t);
       const no = offer && /^(no|no thanks|don'?t|do not)\b/i.test(t);
       const reply = yes
         ? offer.kind === "question"
-          ? 'I sent your question to Priya: "' + offer.text + '". She answers you here.'
-          : 'I sent your request to Priya: "' +
+          ? "I sent your question to Priya: " + offer.text + ". She answers you here."
+          : "I sent your request to Priya: " +
             offer.text +
-            '". She decides with you whether it goes in, and only then the 100% changes.'
+            ". She decides with you whether it goes in, and only then the 100% changes."
         : no
           ? "I sent nothing to Priya."
-          : ngoChatReply(t, about);
+          : ngoChatReply(t, about, quote);
       set({
         mayaOffer:
           yes || no
             ? null
-            : reply === OFFER_QUESTION
-              ? { kind: "question", text: t }
+            : reply.startsWith(OFFER_QUESTION)
+              ? { kind: "question", text: quote(t) }
               : reply.endsWith(OFFER_REQUEST)
-                ? { kind: "request", text: t.replace(/[.!]+$/, "") }
+                ? { kind: "request", text: quote(t.replace(/[.!]+$/, "")) }
                 : null,
         chat: s.chat.concat([
           { k: "maya", text: t },
@@ -1476,6 +1517,19 @@ function session(s: ServerState, viewer: Viewer) {
         /^((about|for|on) )?(this|that|it|her|why|what (do|does) (you|she) think|what she (thinks|wants|prefers)|what to do)( (one|question|instead|please))*$/i.test(
           q,
         );
+      if (t1st !== "you" && (/overlap|same time/i.test(q) || (!!about && about1 && vague))) {
+        chatWith(
+          t,
+          t1st === "ngo"
+            ? "The overlapping shifts question already waits on Maya, so I sent nothing again."
+            : t1st === "stopped"
+              ? "You stopped Shift sign-up form, so its overlap question is withdrawn. I sent nothing to Maya."
+              : "You already answered the overlapping shifts question: " +
+                (s.decision || "Maya’s answer") +
+                ". I sent nothing to Maya.",
+        );
+        return;
+      }
       if (t1st === "you" && (/overlap|same time/i.test(q) || (about1 && vague))) {
         chatWith(
           t,
@@ -1504,7 +1558,7 @@ function session(s: ServerState, viewer: Viewer) {
     const asks0 = /\?$|^(what|how|why|when|which|who|is|are|did|does|can|could|has|have)\b/i.test(
       t,
     );
-    const ruled = /^(always|never|rule:|remember|note that)/i.test(t);
+    const ruled = /^(always|never|rule:|remember|note that|from now on)/i.test(t);
     if (
       !asks0 &&
       !holdStart(t) &&
@@ -1969,8 +2023,8 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
-    if (/^(remember|note that)\W*\s*(never|always|do not|don't|only)\b/i.test(t)) {
-      saveRule(t.replace(/^(remember( that)?|note that)\W*\s*/i, ""), t);
+    if (REMEMBERED.test(t) && directs(t.replace(REMEMBERED, ""))) {
+      saveRule(t.replace(REMEMBERED, ""), t);
       return;
     }
     if (/^(remember|note that|from now on|i prefer|prefer)\b/i.test(t)) {
@@ -2657,17 +2711,7 @@ function session(s: ServerState, viewer: Viewer) {
     if (!t) return;
     set({
       rules: s.rules.concat([{ text: t, when: "today" }]),
-      ...(holdStart(t)
-        ? { handoff: "ask" as const, chat: s.chat.concat([{ k: "mem", text: ruleText(true) }]) }
-        : unclearRule(t)
-          ? {
-              pend: { where: "chat", kind: "pause" as const },
-              chat: s.chat.concat([
-                { k: "mem", text: ruleText(false) },
-                { k: "ai", text: unsureText },
-              ]),
-            }
-          : {}),
+      ...ruleSaved(t),
     });
   };
 
@@ -2680,9 +2724,7 @@ function session(s: ServerState, viewer: Viewer) {
         rules: s.rules.map((x, j) =>
           j === i ? { text: draft.trim().replace(/[‘’]/g, "'"), when: "edited today" } : x,
         ),
-        ...(holdStart(draft)
-          ? { handoff: "ask" as const, chat: s.chat.concat([{ k: "mem", text: ruleText(true) }]) }
-          : {}),
+        ...ruleSaved(draft.trim()),
       });
       return;
     }
@@ -4007,7 +4049,7 @@ function session(s: ServerState, viewer: Viewer) {
                 holdRule +
                 '". Remove the rule if you no longer want it.'
               : "Your push is on." +
-                (hrsRule && unclearRule(hrsRule)
+                (hrsRule && (unclearRule(hrsRule) || holdsHours(hrsRule))
                   ? ' I am not sure if your rule "' +
                     hrsRule.replace(/[.!]+$/, "") +
                     '" holds back the work I start now. Pause the push if it does.'

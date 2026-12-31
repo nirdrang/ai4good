@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -136,6 +137,11 @@ export function CoordinatorProvider({
       ...(typeof change === "function" ? change(current) : change),
     }));
   }, []);
+
+  const questionOpen = world.decision.open;
+  useEffect(() => {
+    if (!questionOpen) patch({ askDraftOpen: false, askDraft: null });
+  }, [questionOpen, patch]);
 
   const endWanted = useRef(false);
   const toEnd = useCallback(() => {

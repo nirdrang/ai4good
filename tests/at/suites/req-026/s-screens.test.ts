@@ -909,6 +909,34 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       await screen.shows(id(testIds.ngoQuestionDraft), "asking from the card opens the same draft");
     });
 
+    for (const viewport of SIZES)
+      await withCoordinator(ctx, { viewport }, async (screen) => {
+        await screen.page.click(id(testIds.askNgoFromCard));
+        await screen.shows(id(testIds.ngoQuestionDraft), `${viewport}: the draft opens from chat`);
+        await screen.toChat();
+        await screen.page.click(id(testIds.decisionOption, { text: WARN }));
+        await screen.says("resumed with your answer", "the volunteer answers the question herself");
+        await screen.openThread("t1", SIGN_UP);
+        await screen.absent(
+          "a draft whose question is answered goes away and cannot be posted",
+          testIds.ngoQuestionDraft,
+          testIds.ngoQuestionPost,
+        );
+        await screen.toChat();
+        await screen.say("ask Maya about the overlap question");
+        await screen.says(
+          "You already answered the overlapping shifts question",
+          "a settled question is not asked again from the chat",
+        );
+        await screen.absent("nothing waits for a confirm press", testIds.typedCheck);
+        await screen.nav("questions");
+        await screen.lacks(
+          id(testIds.questionsGroup, { text: "Waiting on Maya" }),
+          "overlap",
+          "nothing about the settled question goes to Maya",
+        );
+      });
+
     await withCoordinator(ctx, { viewport: "phone" }, async (screen) => {
       await screen.say("ask Maya how many cooks a shift needs");
       await screen.checkReads('Send this to Maya? "How many cooks a shift needs?"');
@@ -1265,6 +1293,49 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
         ).toBe(0);
       },
     );
+    await withCoordinator(ctx, { viewport: "desktop", scenario: "push" }, async (screen) => {
+      await screen.say("Remember: ask me before starting any export");
+      await screen.says(
+        "Saved as a rule in your words",
+        "a Remember message that says how to act is saved as a rule",
+      );
+      await screen.says(
+        "I will not start D-9 Hours export until you say so",
+        "the reply names the work the rule holds",
+      );
+      await screen.page.click(id(testIds.pushToggle));
+      await screen.says(
+        "so I did not start D-9 Hours export",
+        "the push does not start the work the rule names",
+      );
+      expect(
+        await screen.count(id(testIds.threadNav, { text: HOURS })),
+        "Hours export did not start",
+      ).toBe(0);
+      await screen.nav("memory");
+      await screen.contains(
+        id(testIds.memoryRules),
+        "Ask me before starting any export",
+        "the rule is kept in the volunteer's words",
+      );
+      await screen.lacks(
+        id(testIds.memoryState),
+        "before starting any export",
+        "and is not filed as a fact",
+      );
+    });
+    await withCoordinator(ctx, { viewport: "phone" }, async (screen) => {
+      await screen.say("Remember: ask me before starting any export");
+      await screen.says(
+        "I am not sure if this rule holds back the work I start now",
+        "a rule the coordinator cannot apply exactly says so",
+      );
+      await screen.contains(
+        id(testIds.typedCheck),
+        "pause the push",
+        "and offers to pause the push",
+      );
+    });
     await withCoordinator(ctx, { viewport: "desktop", scenario: "push" }, async (screen) => {
       await screen.page.click(id(testIds.pushToggle));
       await screen.contains(
@@ -1687,6 +1758,22 @@ atTest("AT-026.40", "the NGO phone home", UI, {
         await screen.absent("a used answer can no longer change", testIds.ngoChange);
       },
     );
+    await withCoordinator(ctx, { viewer: "ngo", viewport: "phone" }, async (screen) => {
+      await screen.page.click(id(testIds.ngoOpenChat));
+      await screen.contains(id(testIds.chatAbout), "roles", "the chat opens on the question");
+      await screen.say("What does this mean?");
+      const topic = 'about her question "When a volunteer signs up, do they pick a role';
+      await screen.says(
+        `Say yes and I send her this: "What does this mean?", ${topic}`,
+        "the offer to ask Priya shows what goes to her, the question it is about included",
+      );
+      await screen.saysNot("I sent your question to Priya", "nothing goes before the yes");
+      await screen.say("yes");
+      await screen.says(
+        `I sent your question to Priya: "What does this mean?", ${topic}`,
+        "what is sent carries the topic",
+      );
+    });
   },
 });
 
