@@ -54,9 +54,9 @@ async function matchRows(stack: Stack, projectId: string) {
 async function matchDeliveries(stack: Stack, volunteerId: string) {
   const sql = sqlClient(stack);
   try {
-    return [...await sql`select channel, event, role, recipient_address as address, payload->>'consentCta' as "consentCta", subject, body, to_jsonb(d)::text as row
+    return [...await sql`select channel, event, role, recipient_address as address, payload, subject, body, to_jsonb(d)::text as row
       from public.notification_deliveries d where recipient_id = ${volunteerId}::uuid order by channel` as
-      { channel: string; event: string; role: string; address: string; consentCta: string; subject: string; body: string; row: string }[]];
+      { channel: string; event: string; role: string; address: string; payload: Record<string, unknown>; subject: string; body: string; row: string }[]];
   } finally { await sql.close(); }
 }
 
@@ -120,15 +120,16 @@ atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot ap
     expect(await matchRows(stack, uncredited.projectId)).toHaveLength(0);
 
     const consentCta = 'Read the brief. You accept or decline on the invitation page, which shows the date to answer by.';
+    const payload = { consentCta, matchId: made.json.matchId };
     const events = (await sut.organizations.notificationEvents({ recipientId: volunteer.accountId }))
       .map(({ type, actorAccountId, payload, recipients }) => ({ type, actorAccountId, payload, recipients }));
     expect(events, 'one match queues one event, and the repeat and the refusals queue none').toEqual([{
-      type: 'match.created', actorAccountId: rows[0]!.matched_by, payload: { consentCta },
+      type: 'match.created', actorAccountId: rows[0]!.matched_by, payload,
       recipients: [{ role: 'volunteer', recipientId: volunteer.accountId, channels: ['email', 'inapp'] }],
     }]);
     const deliveries = await matchDeliveries(stack, volunteer.accountId);
     const queued = {
-      event: 'match.created', role: 'volunteer', address: volunteerEmail, consentCta,
+      event: 'match.created', role: 'volunteer', address: volunteerEmail, payload,
       subject: 'A project match is ready for your consent', body: `A project match is ready. ${consentCta}`,
     };
     expect(deliveries.map(({ row: _row, ...delivery }) => delivery)).toEqual([{ channel: 'email', ...queued }, { channel: 'inapp', ...queued }]);

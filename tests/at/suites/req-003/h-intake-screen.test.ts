@@ -477,6 +477,16 @@ atTest(
   OPTIONS,
   {
     default: async (ctx) => {
+      if (TIER === 'loop') {
+        for (const viewport of BOTH) await withIntake(ctx, { scenario: 'intake-ai-down', viewport }, async (screen) => {
+          await screen.click(testIds.projectContinueDiscovery);
+          const down = () => eventually('the page says that the AI is unavailable', () => screen.text(testIds.discoveryStart), (text) => /AI isn't available/.test(text));
+          await down();
+          expect(await screen.page.count([{ role: 'status', name: 'The AI is writing' }]), 'nothing claims that the AI is writing').toBe(0);
+          await screen.page.click([{ role: 'alert' }, { role: 'button', name: 'Try again' }]);
+          await down();
+        });
+      }
       await withIntake(ctx, { scenario: 'intake-posted', viewport: 'phone' }, async (screen) => {
         const title = 'Weekly food parcels';
         await screen.click(testIds.projectsStartButton);

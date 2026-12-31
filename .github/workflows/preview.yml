@@ -61,9 +61,10 @@ jobs:
           DISCOVERY_REASONING_EFFORT: low
           OPENAI_API_KEY: ${{ secrets.PREVIEW_OPENAI_API_KEY }}
           FILE_READ_MODEL: gpt-6-luna
+          APP_PUBLIC_URL: ${{ vars.PREVIEW_APP_PUBLIC_URL }}
         run: |
           : > "$RUNNER_TEMP/functions.env"
-          for name in ANTHROPIC_API_KEY DISCOVERY_API_KEY DISCOVERY_PROVIDER DISCOVERY_MODEL DISCOVERY_BASE_URL DISCOVERY_REASONING_EFFORT OPENAI_API_KEY FILE_READ_MODEL; do
+          for name in ANTHROPIC_API_KEY DISCOVERY_API_KEY DISCOVERY_PROVIDER DISCOVERY_MODEL DISCOVERY_BASE_URL DISCOVERY_REASONING_EFFORT OPENAI_API_KEY FILE_READ_MODEL APP_PUBLIC_URL; do
             if [ -n "${!name}" ]; then printf '%s=%s\n' "$name" "${!name}" >> "$RUNNER_TEMP/functions.env"; fi
           done
           bunx supabase secrets set --env-file "$RUNNER_TEMP/functions.env"

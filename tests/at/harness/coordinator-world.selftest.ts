@@ -327,21 +327,23 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(t.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
   });
 
-  it("shows each message to Maya first under a rule it cannot read exactly", () => {
+  it("shows a typed message to Maya first under a rule it cannot read exactly, and sends a pressed one from its box", () => {
     const s = sample();
     const saved = s.say("Always show me a draft before messaging Maya");
     expect(lastReply(saved)).toBe(
       "I cannot tell exactly how this rule applies, so I will show you each message to Maya before it goes.",
     );
-    const shown = s.act({ type: "remind" });
+    const shown = s.say("remind Maya about shift roles");
     expect(shown.check).toMatchObject({ place: "chat", yesLabel: "Send to Maya" });
     expect(shown.check?.text).toContain(
       'This goes to Maya under your name: "Priya sent you a reminder about her question:',
     );
     expect(lastReply(shown)).toContain("so I have not sent it");
-    expect(s.effect()?.open).toEqual({ view: "chat" });
     expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
-    const sent = s.act({ type: "check", answer: "yes" });
+    expect(lastReply(s.act({ type: "check", answer: "no" }))).toBe("I sent nothing to Maya.");
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+
+    const sent = s.act({ type: "remind" });
     expect(sent.check).toBeNull();
     expect(lastReply(sent)).toBe(
       "Done. I sent Maya a reminder from you about the Shift roles question at 19:10, before her 20:00 limit. I will tell you when she answers.",
@@ -349,22 +351,6 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
 
     s.act({ type: "add-idea", index: 0 });
-    const accept = s.act({ type: "suggestion", id: "S-1", action: "accept" });
-    expect(accept.check?.text).toContain(
-      "I accept this as new work: Could the reminder also go by WhatsApp. It uses the project’s credits and can move the finish date.",
-    );
-    expect(
-      accept.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.suggestion,
-    ).toEqual({
-      id: "S-1",
-      open: true,
-    });
-    const kept = s.act({ type: "check", answer: "no" });
-    expect(lastReply(kept)).toBe("I sent nothing to Maya.");
-    expect(
-      kept.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.suggestion?.open,
-    ).toBe(true);
-
     const told = s.say("tell Maya");
     expect(told.check?.yesLabel).toBe("Send to Maya");
     expect(
@@ -375,22 +361,21 @@ describe("the coordinator sample world does what the canvas does", () => {
     ).not.toContain(
       'Priya put "Could the reminder also go by WhatsApp" on the project’s list as a suggestion. She decides whether it is built.',
     );
+    s.act({ type: "check", answer: "no" });
+
+    const accepted = s.act({ type: "suggestion", id: "S-1", action: "accept" });
+    expect(accepted.check).toBeNull();
+    expect(
+      accepted.pm.columns.flatMap((c) => c.cards).find((c) => c.id === "S-1")?.suggestion?.open,
+    ).toBe(false);
 
     const invited = s.act({ type: "invite", tid: "t1" });
-    expect(invited.check).toMatchObject({ place: "t1", yesLabel: "Send to Maya" });
-    expect(invited.check?.text).toContain(
-      '"Priya invited you to a discussion: Shift sign-up form"',
-    );
-    const invite = { id: "t1", title: "Shift sign-up form" };
-    expect(s.view("ngo").ngo.invites).not.toContainEqual(invite);
-    s.act({ type: "check", answer: "yes" });
-    expect(s.view("ngo").ngo.invites).toContainEqual(invite);
+    expect(invited.check).toBeNull();
+    expect(s.view("ngo").ngo.invites).toContainEqual({ id: "t1", title: "Shift sign-up form" });
 
     const posted = s.act({ type: "ask-ngo", text: "Should a volunteer be warned?" });
-    expect(posted.check?.place).toBe("t1");
-    expect(posted.threads.find((t) => t.id === "t1")?.status).toBe("you");
-    const asked = s.act({ type: "check", answer: "yes" });
-    expect(asked.threads.find((t) => t.id === "t1")?.status).toBe("ngo");
+    expect(posted.check).toBeNull();
+    expect(posted.threads.find((t) => t.id === "t1")?.status).toBe("ngo");
   });
 
   it("shows the acceptance words on Questions and on the PM board from one source", () => {
@@ -436,6 +421,22 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(w.dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9")?.pull).not.toBeNull();
   });
 
+  it("says the volunteer started Hours export again after a stop and a pull", () => {
+    const s = sample();
+    const card = () => s.view().dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9");
+    const link = card()?.link?.action;
+    const tid = link && link.kind === "open" ? link.to.tid : undefined;
+    expect(tid).toBeDefined();
+    s.act({ type: "stop", tid: tid as string });
+    const w = s.act({ type: "pull", item: "D-9", title: "Hours export" });
+    expect(w.credits.rows.find((r) => r.title === "Hours export")?.state).toContain(
+      "started again by you",
+    );
+    expect(card()?.note?.text).toBe(
+      "Started by your coordinator, then stopped and started again by you",
+    );
+  });
+
   it("acts on an offer only while it is current: anything else ends it", () => {
     const s = sample();
     s.act({ type: "memory-add", text: "Never message Maya after 18:00" });
@@ -468,6 +469,132 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(lastReply(sent)).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
     expect(lastThreadReply(sent, "t4")).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
     expect(sent.push.rows[0]).toMatchObject({ label: "Sent" });
+  });
+
+  it("resumes a paused thread only on a message that is wholly a resume, in the thread and in chat", () => {
+    const running = (w: CoordinatorWorld) => w.push.running.map((t) => t.title);
+    const cases: [string, string][] = [
+      [
+        "Resume?",
+        'I changed nothing. Resuming uses credits, so I resume only when you say "resume" and nothing else.',
+      ],
+      [
+        "Resume tonight",
+        'I changed nothing. Resuming uses credits, so I resume only when you say "resume" and nothing else.',
+      ],
+      [
+        "Resume only with my approval",
+        "I changed nothing. I cannot do it at a later time or on a condition from here. Say it without that and I do it now.",
+      ],
+      [
+        "Continue without spending credits",
+        "I changed nothing. I cannot set a spending limit from here. What is paused stays paused and spends nothing.",
+      ],
+      [
+        "Resume and stop",
+        "I changed nothing, because I read two instructions in that. Send them one at a time.",
+      ],
+    ];
+    for (const [text, reply] of cases) {
+      const s = sample();
+      s.act({ type: "thread-pause", tid: "t2", paused: true });
+      const w = s.say(text, "t2");
+      expect(running(w), text).toEqual(["Hours export"]);
+      expect(lastThreadReply(w, "t2"), text).toBe(reply);
+    }
+    const chat = sample();
+    chat.act({ type: "thread-pause", tid: "t2", paused: true });
+    for (const [text, reply] of cases.slice(1)) {
+      const w = chat.say(text);
+      expect(running(w), text).toEqual(["Hours export"]);
+      expect(lastReply(w), text).toBe(reply);
+    }
+    for (const text of ["Resume", "please resume this thread now."]) {
+      const s = sample();
+      s.act({ type: "thread-pause", tid: "t2", paused: true });
+      expect(running(s.say(text, "t2")), text).toEqual(["Reminder emails", "Hours export"]);
+    }
+  });
+
+  it("changes nothing when one message holds two instructions, in chat and in a thread", () => {
+    const twoText =
+      "I changed nothing, because I read two instructions in that. Send them one at a time.";
+    for (const text of [
+      "pause the push and merge #12",
+      "stop all and merge the who is coming page",
+      "stop reminder emails and merge #12",
+      "block them and pause the push",
+    ]) {
+      const s = sample();
+      const before = s.view();
+      const w = s.say(text);
+      expect(s.effect(), text).toBeNull();
+      expect(w.push.state, text).toBe(before.push.state);
+      expect(w.push.running, text).toEqual(before.push.running);
+      expect(w.check, text).toBeNull();
+      expect(lastReply(w), text).toBe(twoText);
+      const t = sample().say(text, "t3");
+      expect(t.push.state, text).toBe("on");
+      expect(lastThreadReply(t, "t3"), text).toBe(twoText);
+    }
+    const one = sample().say("stop all, and pause the push");
+    expect(one.push.state).toBe("paused");
+    expect(one.push.running).toEqual([]);
+  });
+
+  it("keeps the board log newest first when push entries follow other entries", () => {
+    const s = sample("push");
+    s.say("pause the push");
+    s.act({ type: "stop", tid: "t2" });
+    const before = s.view().push.rows;
+    const after = s.say("resume all").push.rows;
+    expect(after.slice(after.length - before.length)).toEqual(before);
+    expect(after.slice(0, 3).map((r) => r.label)).toEqual(["Started", "Moved", "Stopped"]);
+  });
+
+  it("never adds a paid service from a message in a thread, in any state", () => {
+    for (const text of [
+      "add stripe payments",
+      "add a Google Maps API key for the address field",
+      "send the reminders through SendGrid",
+    ])
+      for (const tid of ["t1", "t2", "t3", "t5"]) {
+        const s = sample();
+        const was = s.view().threads.find((t) => t.id === tid)?.state;
+        const said = s.say(text, tid);
+        expect(said.check, text + " in " + tid).toBeNull();
+        expect(lastThreadReply(said, tid), text + " in " + tid).toMatch(
+          /^I added nothing\. That needs a paid service.*Project chat/,
+        );
+        const w = s.act({ type: "check", answer: "yes" });
+        expect(w.threads.find((t) => t.id === tid)?.state, text + " in " + tid).toBe(was);
+      }
+  });
+
+  it("says that nothing went to Maya when a thread message asks to tell her", () => {
+    const s = sample();
+    const w = s.say("tell Maya the form is ready", "t3");
+    expect(lastThreadReply(w, "t3")).toBe(
+      'I sent nothing to Maya. Write it in Project chat after "ask Maya", and I show you the words before they go.',
+    );
+    expect(s.view("ngo").ngo).toEqual(sample().view("ngo").ngo);
+  });
+
+  it("keeps a one-use exception to the thread whose invitation the rule held", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya" });
+    s.act({ type: "invite", tid: "t1" });
+    const other = s.view();
+    expect(other.outbox.invite.t3?.when).toContain("If you send, I ask you first");
+    expect(other.outbox.invite.t1?.when).toContain("Sending makes one exception");
+    const held = s.act({ type: "invite", tid: "t3" });
+    expect(lastThreadReply(held, "t3")).toBe(
+      "Your rule in Memory says not to message Maya, so I did not invite her. Press Invite Maya (NGO) again to make one exception.",
+    );
+    expect(s.view("ngo").ngo.invites.map((t) => t.id)).toEqual(["t2"]);
+    s.act({ type: "invite", tid: "t3" });
+    expect(s.view("ngo").ngo.invites.map((t) => t.id)).toEqual(["t2", "t3"]);
+    expect(s.view().outbox.invite.t1?.when).toContain("If you send, I ask you first");
   });
 
   it("reads each pull request number in the earlier messages from its thread", () => {
