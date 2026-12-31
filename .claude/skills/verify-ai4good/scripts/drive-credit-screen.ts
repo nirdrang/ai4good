@@ -71,7 +71,7 @@ async function prepareNgo(name: string, titles: readonly string[], donated: stri
   );
   evidence.push({ operator: "pilot-admin.ts credit", donated, exitCode: granted.status });
   if (granted.status !== 0) throw new Error(`the operator grant failed: ${granted.stderr}`);
-  return { ...setup, organisation };
+  return setup;
 }
 
 let app: ReturnType<typeof spawn> | null = null;

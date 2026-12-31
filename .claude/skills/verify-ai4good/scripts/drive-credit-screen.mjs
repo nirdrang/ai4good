@@ -167,7 +167,9 @@ async function drive(viewport, label) {
   await page.locator(id("credit-project")).filter({ hasText: "Bed bookings" }).waitFor();
   assert.equal(await page.locator(id("credit-project")).count(), 1);
   await shot("06-another-organisation");
-  pass(`${label}: after sign-out, another organisation signs in with no reload and sees only its own credit`);
+  pass(
+    `${label}: after sign-out, another organisation signs in with no reload and sees only its own credit`,
+  );
 
   const added = ledger(kitchen).slice(before.ledger);
   assert.deepEqual(
