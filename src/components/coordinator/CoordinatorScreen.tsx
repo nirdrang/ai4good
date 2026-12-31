@@ -307,7 +307,7 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
           )}
         </span>
         <span className="grow" />
-        {volunteer && !phone && <PushButtons />}
+        {volunteer && !phone && <PushButtons phone={false} />}
         <button
           type="button"
           data-testid={testIds.creditsChip}
@@ -331,7 +331,7 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
             {project.organization} · {project.name}
           </div>
           <div data-testid={testIds.headRow} className="flex flex-wrap gap-2 px-2.5 pt-1 pb-1.5">
-            <PushButtons />
+            <PushButtons phone />
           </div>
         </>
       )}
@@ -339,9 +339,8 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
   );
 }
 
-function PushButtons() {
+function PushButtons({ phone }: { phone: boolean }) {
   const { world, act } = useCoordinator();
-  const phone = useIsMobile();
   const { push } = world;
   const label = pushLabel(push, phone);
   const all = everything(push);

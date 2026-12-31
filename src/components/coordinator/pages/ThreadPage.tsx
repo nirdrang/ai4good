@@ -290,7 +290,7 @@ function Header({ thread }: { thread: Thread }) {
           Cancel
         </Button>
       )}
-      {thread.canInvite && <SendBox box={"invite-" + thread.id} action={invite} />}
+      <SendBox box={"invite-" + thread.id} action={invite} />
     </div>
   );
 }

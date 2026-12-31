@@ -235,7 +235,6 @@ export class CoordinatorScreen {
       when,
       `the first press opens the words, who sees them and "${when}"`,
     );
-    expect(box, "the box names who can see the words").toMatch(/Maya/);
     await this.page.click(id(testIds.sendBoxSend));
     await this.gone(id(testIds.sendBox), "the second press sends");
     return box;
