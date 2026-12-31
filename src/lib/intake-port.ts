@@ -12,7 +12,7 @@ import type {
 } from "../components/project-intake";
 import { isBlank } from "../components/project-intake/model";
 import { onDay } from "./on-day";
-import { onSessionEnded, signOutHere } from "./open-session";
+import { openSession, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -261,7 +261,7 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
   }
 
   return {
-    onSessionEnded,
+    session: openSession(`intake:${scope.organizationId}`),
     async load() {
       if ((await accessToken()) === null) return ok({ viewer: null, draft: null, projects: [] });
       const answer = await call("project-intake", { organizationId: scope.organizationId });

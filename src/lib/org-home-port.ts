@@ -1,7 +1,7 @@
 import type { HomeSnapshot, OrgHomePort, Person } from "../components/org-home";
 import { isCountry, type ProjectSummary, type VolunteerWork } from "../components/org-home/model";
 import { onDay } from "./on-day";
-import { openSession, signOutHere } from "./open-session";
+import { openSession, refuseVolunteerAccount, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -175,7 +175,10 @@ export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
     const admin = organizations.find(
       (item): item is Record<string, unknown> => record(item) && item.role === "admin",
     );
-    if (admin === undefined) throw new Error("this account is not the admin of an organisation");
+    if (admin === undefined) {
+      await refuseVolunteerAccount();
+      throw new Error("this account is not the admin of an organisation");
+    }
     organizationId = text(admin.id);
     return snapshotOf(answer.body, admin);
   }

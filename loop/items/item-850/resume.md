@@ -6,7 +6,7 @@
 - Decided by the requirement (AT-004.54), no vote: the NGO's list beside the request form keeps the request with its decline
   record. It copies the "Not a fit" card of Your projects.
 - Vote, 8 of 8 each: the request leaves the public list; the urgency and the size leave its project page; the text of the
-  edit screen is clear. Records: /mnt/project-files/ux-quorum/votes/850/. Decision d132. Causes are hidden when empty.
+  edit screen is clear. Records: /mnt/project-files/ux-quorum/votes/850/. Decision d133. Causes are hidden when empty.
 - Open: the name of the edit button on a declined request (second vote, batch 850b). The code keeps it in one constant.
 - Lead decisions: every declined request leaves the public list, also after a match, because a matched project does not look
   for help. The other words on the edit screen say "public project page" in place of "public card".

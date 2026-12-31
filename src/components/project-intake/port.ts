@@ -1,4 +1,4 @@
-import type { OnSessionEnded } from "../account/session";
+import type { OpenSession } from "../account/session";
 
 export type Urgency = "urgent" | "soon" | "flexible";
 export type ProjectId = string & { readonly __brand: "ProjectId" };
@@ -32,8 +32,13 @@ export type IntakeRefusal = {
 };
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: IntakeRefusal };
 
+export type IntakeEdits = {
+  card: { id: ProjectId; text: DraftText } | null;
+  draft: DraftText | null;
+};
+
 export interface IntakePort {
-  readonly onSessionEnded?: OnSessionEnded;
+  readonly session?: OpenSession<IntakeEdits>;
   load(): Promise<Result<IntakeSnapshot>>;
   /** Saves the one draft. A draft whose title and description are both blank is deleted instead. */
   saveDraft(draft: DraftText): Promise<Result<DraftText | null>>;

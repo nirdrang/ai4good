@@ -20,7 +20,6 @@ import {
   TITLE_MAX,
   URGENCIES,
 } from "./model";
-import type { DraftText } from "./port";
 import { testIds } from "./testids";
 import {
   actionRow,
@@ -40,11 +39,8 @@ const FIELD =
 
 export function CardEdit({ state, actions, phone }: ViewProps) {
   const project = state.projects.find((item) => item.id === state.current);
-  const [text, setText] = useState<DraftText>(() => ({
-    title: project?.title ?? "",
-    description: project?.description ?? "",
-    urgency: project?.urgency ?? null,
-  }));
+  const text = state.cardText;
+  const setText = actions.cardText;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");

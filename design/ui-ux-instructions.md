@@ -292,7 +292,7 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
   stays visible in the NGO's complete project list, carrying its durable decline record
   (cause, date, reshaping suggestion). Its public project page says only "Not going ahead"
   and drops the later steps, the urgency and the size; the NGO's note there points to the
-  reason (d129). Its card leaves the public list (d132). The **only reverse transition in the table**: the
+  reason (d129). Its card leaves the public list (d133). The **only reverse transition in the table**: the
   platform admin, disposing the decline's review item as OVERTURNED, reopens Discovery —
   same conversation, NGO notified. Human-chosen cancellations (the NGO's own, the background-review
   decline) remain irreversibly terminal. Credit released to the general balance at decline

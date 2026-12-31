@@ -49,6 +49,10 @@ export function isBlank(draft: DraftText): boolean {
   return !draft.title.trim() && !draft.description.trim();
 }
 
+export function sameText(a: DraftText, b: DraftText): boolean {
+  return a.title === b.title && a.description === b.description && a.urgency === b.urgency;
+}
+
 export type FormProblems = { title?: string; description?: string; urgency?: string };
 
 export function formProblems(draft: DraftText): FormProblems {
