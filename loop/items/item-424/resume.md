@@ -2,7 +2,7 @@
 
 Written 2026-12-31, 17:30 UTC, after the eleventh persona review.
 
-- Boards, review record, requirements, contract, 13 acceptance cases (AT-036.19 to AT-036.31, pending), manifest, decision d131 and change order 026 are committed on `claude/project-thread-bg6760`.
+- Boards, review record, requirements, contract, 13 acceptance cases (AT-036.19 to AT-036.31, pending), manifest, decision d132 and change order 026 are committed on `claude/project-thread-bg6760`.
 - Persona rounds 1 to 11 are recorded in `design/canvas/ui-design/review.md`. The Codex and Claude adversarial reviews are recorded there too.
 - Gemini has no weekly quota until 2027-01-02 19:55 UTC. The founder ruling of 2026-12-17 in `codex-review.md` says that a round does not run without it. So the last full round, and the merge, wait for that time.
 - The canvas shows version `1798737838-7c69`. Both videos were recorded on that version: `/mnt/project-files/item-424/`.
