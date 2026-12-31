@@ -10,7 +10,8 @@ Persona rounds 1-5 (Codex): fixes ea61dcee, b6ba34fa, 39e38d4f; vote 1 settled B
 round 5: no trial-screen interaction fails. Decisions: codex-review/decisions.md.
 deslop: nothing. Interrogate: Codex adversary, 3 verified findings fixed (2c841278), verdict in
 interrogate/verdict.md; Gemini dropout. Loop tier on 2c841278 at 17:29Z: exit 0, 17 green, 30 red.
-Next: Claude adversary (prompt /tmp/lead/adv/prompt-claude.md, worktree
-.claude/worktrees/item-637-adv-claude) and the comment audit (/tmp/lead/comment-audit.md); fix
-verified findings; then the pull request, which merges after the coordinator screens pull request.
+Claude adversary: 4 findings, 3 fixed and 1 declined (aa400acf). Comment audit: no comments.
+Persona round 6 on aa400acf: no reproduced failure. Loop tier on aa400acf at 17:41Z: exit 0.
+Next: the pull request against main; it merges only after the coordinator screens pull request
+(branch claude/project-thread-cgzo6p) merges and that merge is brought in here.
 Open questions to the founder: none. Gemini: dropout until 2 January 21:55 Israel time.
