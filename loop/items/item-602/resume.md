@@ -23,9 +23,21 @@ Hints and where they go:
 - Not done here (not needed for the pilot): example needs, volunteer task size and hours,
   licence and portfolio links, "no technical skills needed" line.
 
+Since then:
+- Vote 1 (button placement) settled: 8 of 8 for A, explanation first. Comment audit: no findings.
+- Claude personas: no start-page defect. Volunteer persona: the wordmark on sign-in pages is not a
+  link home (ruled sign-in design, listed under Not done here).
+- Opus adversary: finding verified. `/sign-in?step=sign-up&as=admin` submits
+  account_type "admin" (root route passes the raw search through Route.useSearch). Also the test
+  does not catch it. Fix lane writer-2 (/tmp/lead/writer-2.md).
+- PR 780 opened, Nir assigned.
+- Vote 2 (founder's list, money and privacy): A as built, B adds "Free for nonprofits during our
+  pilot: ai4good pays for the AI work." and the shipped privacy sentence in step 3. Codex seats
+  B, A, B, B; Claude seats v5-v8 requested. Option B lives in .claude/worktrees/item-602-option-b.
+
 Next:
-1. Read the Claude lanes: persona reports, votes v5-v8, comment audit, Opus adversary.
-2. Settle the vote (6 of 8) or send it to a judge.
-3. /doc-sync for AT-001.52; open the PR.
-4. Founder card: phone videos (nonprofit, volunteer) of the page, the wording question plus the
-   money and privacy hints. Merge after his answer, CI green and reviews settled.
+1. Read writer-2's result, rerun the probe, push, check CI on PR 780.
+2. Tally vote 2; then phone videos (nonprofit, volunteer) per ux-decision "Show" and one card to
+   Nir: the wording, with A and B. Gemini already played its persona in round 1.
+3. /doc-sync check for AT-001.52.
+4. Merge after Nir's answer, CI green on the exact head, findings settled.
