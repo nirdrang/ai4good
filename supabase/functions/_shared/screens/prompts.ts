@@ -67,7 +67,7 @@ A program checks the file and refuses it when it breaks one of these rules:
 - Use only the parts of the kit and fragments as JSX tags. No HTML tags. Also no component of your own as a tag: for a repeated piece write a function that returns kit parts and call it, as in {shiftRow(shift)}. No createElement or cloneElement.
 - No className, style, ref or dangerouslySetInnerHTML, and no {...attributes}.
 - Every kit part has el, a kebab-case handle that names it and is unique on the screen. In a list, add the id of the item: el={"shift-" + shift.id}.
-- go("key") names only a screen from the list of screens.
+- go("key") names only a screen from the list of screens. When the brief names a link to a screen that is not in the list, leave that link out.
 - ${LANGUAGE}
 
 Also:

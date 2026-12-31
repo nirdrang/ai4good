@@ -32,6 +32,7 @@ const WORKERS = 3;
 const CLAIM_MS = 100_000;
 const UNIT_MS = 150_000;
 const MAX_REQUESTS = 4;
+const MAX_PROBLEMS = 20;
 
 type Claim = PlanClaim | DrawClaim;
 type Job = {
@@ -127,7 +128,7 @@ async function ask(
       return error.text ?? "";
     }
     const status = APICallError.isInstance(error) ? (error.statusCode ?? 0) : 0;
-    if (status >= 400 && status < 500) {
+    if (status >= 400 && status < 500 && status !== 408) {
       await settle({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
     }
     throw error;
@@ -185,7 +186,11 @@ async function savePlan(job: Job, claim: PlanClaim, answer: string): Promise<str
   return saved(job, "screen_plan_save", {
     p_project: job.project,
     p_attempt: claim.attempt,
-    p_plan: plan,
+    p_plan: {
+      ...plan,
+      requirements: plan.requirements.map((one) => ({ ...one, name: one.name.trim() })),
+      screens: plan.screens.map((one) => ({ ...one, requirement: one.requirement.trim() })),
+    },
   });
 }
 
@@ -217,6 +222,7 @@ async function runUnit(job: Job, claim: Claim): Promise<void> {
         claim.unit === "plan"
           ? await savePlan(job, claim, answer)
           : await saveDraw(job, claim, answer);
+      problems = problems.slice(0, MAX_PROBLEMS);
       if (problems.length === 0) return;
       messages.push(...repairPrompt(answer, problems));
     }

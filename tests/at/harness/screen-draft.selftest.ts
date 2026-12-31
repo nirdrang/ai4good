@@ -257,6 +257,18 @@ describe("the drafting job", () => {
     expect(called("screen_unit_fail")).toEqual([]);
   });
 
+  it("gives back and logs the first 20 problems of an answer", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    let left = 1;
+    const { rpc } = database(() => (left-- > 0 ? claim : null));
+    const bad = `${DETAILS}\n${"window;\n".repeat(500)}`;
+    const { model, asked } = scripted({ details: [bad, bad, bad, bad] });
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    const problems = (text: string) => text.match(/"window(\\)?" cannot be used here/g);
+    expect(problems(asked[1]!.prompt.replaceAll('\\"', '"'))).toHaveLength(20);
+    expect(problems(String(log.mock.calls[0]))).toHaveLength(20);
+  });
+
   it("asks again for a drawing that imports a name the sample data does not export", async () => {
     let left = 1;
     const { rpc, called } = database(() => (left-- > 0 ? claim : null));
@@ -268,6 +280,26 @@ describe("the drafting job", () => {
   });
 
   it.each([
+    [429, 1],
+    [408, 0],
+  ])("after an HTTP %i, settles %i requests as free", async (statusCode, settled) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let left = 1;
+    const { rpc, called } = database(() => (left-- > 0 ? claim : null));
+    const failed = new APICallError({
+      message: "no",
+      url: "https://model.example",
+      requestBodyValues: {},
+      statusCode,
+    });
+    const { model } = scripted({ details: [failed] });
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    expect(called("screen_work_settle")).toHaveLength(settled);
+    expect(called("screen_unit_fail")).toHaveLength(1);
+  });
+
+  it.each([
+    ["draw", claim, "a screen that is not in the list, leave that link out"],
     ["plan", { ...claim, unit: "plan", prd: [] }, "at least one requirement, also when there are"],
   ])("tells the model the rule of a %s", async (_unit, unit, rule) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -296,7 +328,7 @@ describe("the body of screens-action", () => {
     decideScreensAction({ caller: { id: ACTOR }, body } as unknown as AccountWriteRouteInput);
 
   it.each([
-    { kind: "add", id: PROJECT, title: " ", requirement: "Booking" },
+    { kind: "add", id: PROJECT, title: "", requirement: "Booking" },
     { kind: "cover", id: PROJECT, criterion: "S1.1" },
     { kind: "remove", screen: PROJECT },
     { kind: "retry", screen: PROJECT },
@@ -307,6 +339,18 @@ describe("the body of screens-action", () => {
     expect(decide({ projectId: PROJECT, action })).toEqual({
       ok: true,
       args: { p_actor: ACTOR, p_project: PROJECT, p_action: action },
+    });
+  });
+
+  it("trims every kind of space around a title", () => {
+    const action = {
+      kind: "add",
+      id: PROJECT,
+      title: "\u00a0\tMy shifts\u2003\n",
+      requirement: "A",
+    };
+    expect(decide({ projectId: PROJECT, action })).toMatchObject({
+      args: { p_action: { title: "My shifts" } },
     });
   });
 
@@ -609,6 +653,18 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
     expect((await screens(w)).removed).toMatchObject([
       { id: details!.id, linkedFrom: [shifts!.id] },
     ]);
+  });
+
+  it("takes a plan with a space around the name of a requirement", async () => {
+    const w = await closed();
+    const spaced = {
+      ...PLAN,
+      requirements: [{ name: "\u00a0Booking ", stories: ["S1"] }],
+      screens: PLAN.screens.map((screen) => ({ ...screen, requirement: " Booking" })),
+    };
+    await run(w, { ...good(), plan: [JSON.stringify(spaced)] }).done;
+    expect(await states(w)).toEqual(READY);
+    expect((await screens(w)).requirements).toMatchObject([{ name: "Booking" }]);
   });
 
   it("waits for credit without a request, and starts when there is credit", async () => {

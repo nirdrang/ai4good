@@ -57,7 +57,7 @@ export function decideScreensAction({
       field === "id" || field === "screen"
         ? uuidField(value)
         : field === "title" && typeof value === "string"
-          ? value
+          ? value.trim()
           : stringField(value);
     if (read === null) return invalid(`The ${kind} action needs its ${field}.`);
     parsed[field] = read;
