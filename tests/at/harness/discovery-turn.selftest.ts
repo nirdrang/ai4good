@@ -227,10 +227,13 @@ it('sends the corrected digest to settle and reports the change, also after a se
   expect((acted.args?.p_elicitation?.ui as { parts: unknown[] }).parts).toContainEqual(corrected);
 });
 
-it('says that the AI is unavailable when only the separate data report fails', async () => {
+it.each([
+  ['fails', { ok: false as const, status: 429, reason: 'the provider answered 429' }, AI_UNAVAILABLE, 'the provider answered 429'],
+  ['cannot be used', { ok: true as const, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: null }, AI_ANSWER_UNUSABLE, 'The model did not report the data the tool will handle.'],
+])('tells the NGO what happened when only the separate data report %s', async (_what, report, told, cause) => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => request.toolChoice?.name === 'data_report'
-    ? { ok: false, status: 429, reason: 'the provider answered 429' }
+    ? report
     : { ok: true, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name: 'reply',
       input: { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [], fileFacts: rota.digest!.facts } } } };
   const source = aboutReads([rota], []);
@@ -238,7 +241,7 @@ it('says that the AI is unavailable when only the separate data report fails', a
   if (!prepared.ok) throw new Error(prepared.reason);
   const brief = await source.discoveryBriefOf(projectId);
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, max_output_tokens: 4096 }, need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value }, prepared.args);
-  expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
-  expect(log).toHaveBeenCalledWith('discovery-message: the provider answered 429');
+  expect(JSON.parse(acted.failure!)).toEqual(told);
+  expect(log).toHaveBeenCalledWith(`discovery-message: ${cause}`);
   log.mockRestore();
 });

@@ -190,6 +190,7 @@ export const TEXT = {
     invite: "Anything to add or correct?",
     cost: { free: "It uses 1 free reply.", paid: "It uses credit.", unavailable: null },
     orAnswer: "Or just answer the next question.",
+    waiting: (text: string) => `Not sent yet: ${text}`,
     button: "Add or correct",
   },
   aboutFile: {
@@ -221,7 +222,7 @@ export const TEXT = {
   saveChange: "Save change",
   cancelChange: "Cancel",
   stage: { open: "Planning chat in progress", finished: "Planning chat finished" },
-  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", unsent: "Answer not sent yet", saved: "All changes saved" },
+  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", unsent: "Draft kept, not sent yet", saved: "All changes saved" },
   finishBlocked: {
     edit: (button: string) => `Save or cancel your changed answer first, then select ${button}.`,
   },

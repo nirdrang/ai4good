@@ -189,9 +189,10 @@ atTest('AT-004.84', 'the planning chat says that the AI is unavailable, and refu
 
 const TECHNICAL = /tool|record|model|valid|json|\d{3}/i;
 const [OWNER] = GIVEN['mid-interview'].open;
+const [PRIORITY] = GIVEN['mid-interview'].agreed;
 const [ROTA, GAPS] = GIVEN['ai-unusable-reply'].files;
 
-atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and the screen says so where the NGO presses Send', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and the screen says so where the NGO presses Send', { surface: 'ui', timeoutMs: { loop: 240_000 } }, {
   default: async (ctx) => {
     for (const viewport of ['phone', 'desktop'] as const) {
       for (const scenario of ['ai-unusable-opening', 'ai-unusable-review'] as const) await withDiscovery(ctx, { scenario, viewport }, async (screen) => {
@@ -259,6 +260,82 @@ atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and
       await screen.composer.fill('She works on Sundays.');
       await screen.alert.text();
       expect(await screen.composer.value(), 'both texts are in the wider window').toBe('Our night manager.\n\nShe works on Sundays.');
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop' }, async (screen) => {
+      await screen.chat.question(OWNER.question).writeOwn();
+      await screen.chat.question(OWNER.question).fillOwn('Our night manager and her deputy.');
+      expect(await screen.progress.text(), 'an own answer on a card is not sent').toContain(TEXT.saveState.unsent);
+      await screen.resize('phone');
+      await eventually('the waiting answer moves to the message box', () => screen.composer.value(), (text) => text === 'Our night manager and her deputy.');
+      expect(await screen.composer.answering()).toBe(TEXT.answering(OWNER.question));
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop' }, async (screen) => {
+      await screen.chat.question(OWNER.question).pick(OWNER.other);
+      expect(await screen.progress.text(), 'a picked answer is not sent').toContain(TEXT.saveState.unsent);
+      await screen.composer.fill('We also run a food bank.');
+      await screen.resize('phone');
+      await eventually('the picked answer and the note are both in the message box', () => screen.composer.value(), (text) => text === `${OWNER.other}\n\nWe also run a food bank.`);
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop' }, async (screen) => {
+      await screen.brief.open();
+      await screen.brief.edit(PRIORITY.title);
+      await screen.chat.question(PRIORITY.question).writeOwn();
+      await screen.chat.question(PRIORITY.question).fillOwn('Fewer calls');
+      await screen.composer.fill('We also run a food bank.');
+      await screen.resize('phone');
+      await eventually('the box answers an open question', () => screen.composer.answering(), (text) => text !== '' && text !== TEXT.answering(PRIORITY.question));
+      expect(await screen.composer.value(), 'the note stays apart from the changed answer').toBe('We also run a food bank.');
+      expect(await screen.progress.text(), 'the changed answer still waits').toContain(TEXT.saveState.unsaved);
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+      await screen.chat.addOrCorrect(ROTA);
+      await screen.composer.fill('We are 50 now.');
+      expect(await screen.progress.text(), 'the open correction is not sent').toContain(TEXT.saveState.unsent);
+      await screen.composer.press();
+      await screen.chat.addOrCorrect(ROTA);
+      await screen.composer.fill('And two drivers.');
+      await screen.chat.addOrCorrect(GAPS);
+      await screen.alert.text();
+      expect(await screen.composer.value(), 'both corrections to one file are kept').toBe('We are 50 now.\n\nAnd two drivers.');
+      await screen.chat.addOrCorrect(GAPS);
+      expect(await screen.chat.logText(), 'the chat shows the correction that waits for the other file').toContain(TEXT.fileReport.waiting('We are 50 now.\n\nAnd two drivers.'));
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop' }, async (screen) => {
+      await screen.composer.fill('A note that fails.');
+      await screen.composer.press();
+      await screen.alert.text();
+      await screen.brief.open();
+      await screen.brief.edit(PRIORITY.title);
+      await screen.chat.question(PRIORITY.question).writeOwn();
+      await screen.chat.question(PRIORITY.question).fillOwn('Fewer calls');
+      await screen.chat.question(PRIORITY.question).saveChange();
+      await eventually('the change is saved', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.unsent));
+      expect(await screen.alert.count(), 'the notice stays while the failed answer waits').toBe(1);
+      await screen.composer.fill('');
+      await eventually('nothing is left to send', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved));
+      await screen.composer.fill('A new note that was never sent.');
+      expect(await screen.progress.text()).toContain(TEXT.saveState.unsent);
+      expect(await screen.alert.count(), 'no notice stands over text that was never sent').toBe(0);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-tier-0', viewport: 'desktop' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.back();
+      await screen.composer.fill('Please also cover the Sunday rota.');
+      await screen.review.open();
+      await screen.review.tick(TEXT.ack.reviewed(GIVEN['finish-tier-0'].revision));
+      await screen.review.tick(TEXT.ack.gaps(GIVEN['finish-tier-0'].open.length));
+      await screen.review.finish();
+      await screen.review.back();
+      expect(await screen.progress.text(), 'the note was not sent before the chat finished').not.toContain(TEXT.saveState.saved);
+    });
+    await withDiscovery(ctx, { scenario: 'finish-tier-0', viewport: 'desktop', pace: 'demo' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.back();
+      for (const open of GIVEN['finish-tier-0'].open) await screen.chat.question(open.question).pick(open.suggested);
+      await screen.composer.press();
+      await screen.composer.fill('Please also cover the Sunday rota.');
+      await eventually('the chat is ready for review', () => screen.ready.visible(), (ready) => ready, 20_000);
+      expect(await screen.composer.value(), 'the typed note is still on the screen').toBe('Please also cover the Sunday rota.');
     });
   },
   integration: awaiting(AWAITED.anthropicLive),

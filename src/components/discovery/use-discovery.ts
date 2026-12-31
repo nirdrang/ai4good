@@ -13,6 +13,7 @@ import type {
   DiscoveryUsage,
 } from "@/lib/discovery-stream";
 import { FILE_MEDIA_TYPES } from "../../../supabase/functions/_shared/file-media-types.ts";
+import { isAiFailure } from "../../../supabase/functions/_shared/ai-unavailable.ts";
 import { NAME, TEXT } from "./a11y";
 import {
   answerText,
@@ -111,6 +112,7 @@ export type DiscoveryController = {
   waiting: "next" | "brief" | null;
   saving: boolean;
   unsent: boolean;
+  waitingCorrections: Readonly<Record<string, string>>;
   pick(questionId: string, draft: Draft | null): void;
   writeOwn(questionId: string): void;
   setComposerText(text: string): void;
@@ -159,6 +161,10 @@ function parseRefusal(error: unknown): { kind: string; reason: string } {
     return fallback;
   }
   return fallback;
+}
+
+function exceptAiFailure(refusal: { kind: string; reason: string } | null) {
+  return refusal && isAiFailure(refusal.kind) ? null : refusal;
 }
 
 function draftReady(questionId: string, options: { id: string }[], draft: Draft | undefined): boolean {
@@ -390,6 +396,7 @@ export function useDiscovery(
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const aboutRef = useRef(about);
+  const otherCorrectionsRef = useRef(otherCorrections);
   const composerRef = useRef(composerText);
   const boundRef = useRef(bound);
   const focusRef = useRef(focus);
@@ -410,6 +417,7 @@ export function useDiscovery(
   briefRef.current = brief;
   draftsRef.current = drafts;
   aboutRef.current = about;
+  otherCorrectionsRef.current = otherCorrections;
   composerRef.current = composerText;
   boundRef.current = bound;
   focusRef.current = focus;
@@ -531,12 +539,11 @@ export function useDiscovery(
     if (!oneBox || waiting !== null) return;
     const current = boundRef.current;
     if (current !== null && boundSettled) settle(current);
-    else if (current === null && composerRef.current.length > 0) {
-      const question = aimedAt(briefRef.current, askNow(), null, focusRef.current?.id ?? null);
-      const held = question ? draftWords(question, draftsRef.current[question.id]) : "";
-      type(held ? bothTexts(held, composerRef.current) : composerRef.current);
-    }
+    else if (current === null) moveToBox();
   }, [oneBox, waiting, boundSettled]);
+  useEffect(() => {
+    if (!unsent) setRefusal(exceptAiFailure);
+  }, [unsent]);
   useEffect(() => {
     if (oneBox) return;
     if (panel?.kind === "files") {
@@ -550,6 +557,19 @@ export function useDiscovery(
 
   function askNow(): AskState {
     return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
+  }
+
+  function moveToBox() {
+    const note = composerRef.current;
+    const focusId = focusRef.current?.id ?? null;
+    const question =
+      (note.length > 0 ? aimedAt(briefRef.current, { ...askNow(), reopened: [] }, null, focusId) : null) ??
+      aimedAt(briefRef.current, askNow(), null, focusId);
+    const held = question ? draftWords(question, draftsRef.current[question.id]) : "";
+    const text = held ? bothTexts(held, note) : note;
+    if (text.length === 0) return;
+    boundRef.current = question?.id ?? null;
+    type(text);
   }
 
   function aim(questionId: string, text: string) {
@@ -763,7 +783,7 @@ export function useDiscovery(
       briefRef.current = newerBrief(briefRef.current, result.value);
       setBrief((current) => newerBrief(current, result.value));
       settle(questionId);
-      setRefusal(null);
+      setRefusal((current) => (current && isAiFailure(current.kind) ? current : null));
     } finally {
       savingChange.current = false;
     }
@@ -820,9 +840,11 @@ export function useDiscovery(
         { message: text, answers: [], aboutFileId: fileId },
         () => {
           const current = aboutRef.current;
-          if (current?.text.trim() && current.fileId !== fileId) {
-            setOtherCorrections((others) => ({ ...others, [fileId]: bothTexts(target.text, others[fileId] ?? "") }));
-          } else setAbout({ fileId, text: bothTexts(target.text, current?.text ?? "") });
+          const { [fileId]: later = "", ...others } = otherCorrectionsRef.current;
+          const text = bothTexts(target.text, current?.fileId === fileId ? current.text : later);
+          const otherOpen = !!current?.text.trim() && current.fileId !== fileId;
+          setOtherCorrections(otherOpen ? { ...others, [fileId]: text } : others);
+          if (!otherOpen) setAbout({ fileId, text });
         },
       );
       if (sent) setRefusal(null);
@@ -991,6 +1013,7 @@ export function useDiscovery(
     waiting,
     saving: busy || writes > 0,
     unsent,
+    waitingCorrections,
     pick,
     writeOwn(questionId) {
       pick(questionId, { kind: "own", text: ownStart(draftsRef.current[questionId]) });

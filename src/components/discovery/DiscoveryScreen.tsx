@@ -188,7 +188,7 @@ function Loaded({
     ? TEXT.saveState.saving
     : editPending
       ? TEXT.saveState.unsaved
-      : discovery.unsent && !finished
+      : discovery.unsent
         ? TEXT.saveState.unsent
         : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
@@ -307,6 +307,7 @@ function Loaded({
         finished || declined
           ? null
           : {
+              waiting: discovery.waitingCorrections,
               cost: TEXT.fileReport.cost[discovery.fuelGate === "wait" ? "unavailable" : discovery.usage.nextReply],
               onStart(fileId) {
                 flushSync(() => discovery.startAbout(fileId));
@@ -338,6 +339,11 @@ function Loaded({
       onPrevious={discovery.previousQuestion}
     />
   );
+  const readyInvite = (
+    <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
+      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
+    </div>
+  );
   const replyArea = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
@@ -346,12 +352,11 @@ function Loaded({
     </div>
   ) : declined ? (
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
-  ) : readyToFinish && !about ? (
-    <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
-      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
-    </div>
+  ) : readyToFinish && !about && discovery.composerText.trim().length === 0 ? (
+    readyInvite
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
+      {readyToFinish && !about ? readyInvite : null}
       {discovery.fuelGate === "notice" ? (
         <FuelNotice
           grant={discovery.usage.dailyGrant}
@@ -397,7 +402,7 @@ function Loaded({
   );
   const composer = (
     <>
-      {discovery.refusal && (discovery.unsent || !isAiFailure(discovery.refusal.kind)) ? (
+      {discovery.refusal ? (
         <p role="alert" className="m-0 shrink-0 text-sm font-semibold">
           {discovery.refusal.reason}
         </p>
