@@ -26,7 +26,7 @@ sources: requirements/req-0NN.md · acceptance/at-req-0NN.md (<N> P0) · archite
 Every P0 green at integration tier [+ wired, for UI-fronted REQs] + founder attestation.
 Verify commands: <exact commands>            ← pinned at pull (the manifest revision)
 
-## Deliverables (3–6, plain-language — the parent items directly under the requirement)
+## Deliverables (3–6, plain-language)
 ### D1 — <name>
   leaves:
   - L1 <slice> · verify: AT-0NN.xx,xx · blocked-by: —

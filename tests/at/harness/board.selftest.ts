@@ -10,6 +10,7 @@ const BOARD = fileURLToPath(new URL("../../../loop/work/board.ts", import.meta.u
 
 const issue = (number: number, login: string, title: string) => ({
   id: number * 10,
+  url: `https://api.test/issues/${number}`,
   number,
   title,
   body: `body of ${number}`,

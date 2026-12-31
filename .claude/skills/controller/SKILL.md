@@ -43,10 +43,11 @@ its `loop/items/` folder keep the old number too: use those, not the `branch:` l
 change the board only with `bun loop/work/board.ts`; with no arguments it prints its verbs.
 
 - **Shape.** One board. Each requirement is a root, and the items that build it sit under it as
-  sub-issues: deliverables, then their leaves. `list` prints that tree. Beside a parent it prints
-  how many of the items directly under it are closed. That count is progress and never closes a
-  requirement; only the evidence gate does. A top item without the `requirement` label has no
-  root, unless the line names a parent that is not listed, for example because it is closed.
+  sub-issues: deliverables with their leaves, and screen stages. `list` prints that tree. Beside a
+  parent it prints how many of the items directly under it are closed. That count is progress and
+  never closes a requirement; only the evidence gate does. A top item without the `requirement`
+  label has no root, unless the line names a parent that is not listed, for example because it is
+  closed.
 - **Status.** Closed is Done or Cancelled. An open item is In Progress or Todo by its label,
   and Backlog without one. The label `requirement` marks a product requirement.
 - **Trust.** Anyone can open an issue or comment here. The command leaves out what people
@@ -104,23 +105,25 @@ leaves, one for each stage, each blocked by the one before it:
    with the real one. The acceptance tests pass at the integration tier. The `verify-ai4good`
    skill gets a feature file for the screen and drives it.
 
-When you materialize a requirement, create all three leaves at once, under the deliverable's
-parent, with the blocking relations. Title them `Screen design: <Screen>`, `Screen build:
-<Screen>`, and `Screen wiring: <Screen>`, with the leaf code as a suffix. Write each leaf's
-text from `screen-stages.md` in this folder. Each stage has its own branch, and its merge
-closes it. When a stage starts, its brief reads from the repository what the earlier stage
-produced: the canvas copy, the review record, and the test ids in the manifest's `verify:` field.
+When you materialize a requirement, create all three leaves at once, directly under the
+requirement, with the blocking relations. A screen deliverable gets no item of its own. Title them
+`Screen design: <Screen>`, `Screen build: <Screen>`, and `Screen wiring: <Screen>`, with the leaf
+code as a suffix. Write each leaf's text from `screen-stages.md` in this folder. Each stage has
+its own branch, and its merge closes it. When a stage starts, its brief reads from the repository
+what the earlier stage produced: the canvas copy, the review record, and the test ids in the
+manifest's `verify:` field.
 
-Requirement states: no decomposition file → propose writing `loop/decomp/req-0NN.md` as the
-work. Merged but unclaimed → materialise it: `loop/work/materialize.ps1` reads the manifest at a named
+Requirement states: no decomposition file → propose writing `loop/decomp/req-0NN.md` as the work.
+Merged but unclaimed → materialise it: `loop/work/materialize.ps1` reads the manifest at a named
 merged commit and emits the deliverables and their leaves; with `create`, put each deliverable
-directly under the requirement and each leaf under its deliverable, matching idempotently by
-exact title, never removing a leaf that has work against it. The requirement is the root: create
-no second root item under it. Titles (founder 2026-08-07): every item under a requirement gets
-plain words with the code as a suffix at most (`Email and Google signup, three account types
-(D1.L1)`); only the requirement may carry a requirement id, because the branch name is made
-from the title. Then list the leaves, wait. Open leaves → list, recommend, wait. All leaves
-closed → run the evidence gate and propose. Done → say so.
+directly under the requirement and each leaf under its deliverable, except the leaves of a UI
+screen (see above). Match idempotently by exact title, and never remove a leaf that has work
+against it. The requirement is the root: create no second root item under it. Titles (founder
+2026-08-07): every item under a requirement gets plain words with the code as a suffix at most
+(`Email and Google signup, three account types (D1.L1)`); only the requirement may carry a
+requirement id, because the branch name is made from the title. Then list the leaves, wait. Open
+leaves → list, recommend, wait. All leaves closed → run the evidence gate and propose. Done → say
+so.
 
 ## Phase B: start an item
 

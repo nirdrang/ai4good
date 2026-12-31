@@ -25,6 +25,7 @@ type Author = { login: string } | null;
 
 export type Issue = {
   id: number;
+  url: string;
   number: number;
   title: string;
   body: string | null;
@@ -119,13 +120,13 @@ function line(i: Issue): string {
 }
 
 function tree(items: Issue[]): string[] {
-  const listed = new Set(items.map((i) => i.number));
-  const parent = (i: Issue) => Number(i.parent_issue_url?.split("/").at(-1) ?? 0);
+  const listed = new Set(items.map((i) => i.url));
+  const above = (url: string) => `, under item ${url.split("/").at(-1)}, not listed`;
   const print = (i: Issue, indent = ""): string[] => [
-    indent + line(i) + (indent || !parent(i) ? "" : `, under item ${parent(i)}, not listed`),
-    ...items.filter((c) => parent(c) === i.number).flatMap((c) => print(c, `${indent}  `)),
+    indent + line(i) + (indent || !i.parent_issue_url ? "" : above(i.parent_issue_url)),
+    ...items.filter((c) => c.parent_issue_url === i.url).flatMap((c) => print(c, `${indent}  `)),
   ];
-  return items.filter((i) => !listed.has(parent(i))).flatMap((i) => print(i));
+  return items.filter((i) => !listed.has(i.parent_issue_url ?? "")).flatMap((i) => print(i));
 }
 
 function isItem(issue: Issue): boolean {
