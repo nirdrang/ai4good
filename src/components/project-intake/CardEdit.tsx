@@ -183,44 +183,46 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
         </div>
       </div>
 
-      <fieldset
-        data-testid={testIds.urgencyOptionList}
-        className="m-0 flex flex-col gap-2 border-0 p-0"
-      >
-        <legend id="urgency-legend" className="mb-1 p-0 text-base font-semibold">
-          How urgent is it?
-        </legend>
-        <RadioGroup
-          value={text.urgency ?? ""}
-          disabled={busy}
-          onValueChange={(value) => {
-            const picked = URGENCIES.find((item) => item.key === value);
-            if (picked) setText({ ...text, urgency: picked.key });
-          }}
-          aria-labelledby="urgency-legend"
-          className={phone ? "flex flex-col gap-2" : "grid grid-cols-3 gap-2.5"}
+      {declined ? null : (
+        <fieldset
+          data-testid={testIds.urgencyOptionList}
+          className="m-0 flex flex-col gap-2 border-0 p-0"
         >
-          {URGENCIES.map((item) => (
-            <label
-              key={item.key}
-              data-testid={testIds.urgencyOption}
-              data-testkey={item.key}
-              className={cn(
-                "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border bg-background px-3.5 py-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                text.urgency === item.key
-                  ? "border-2 border-foreground"
-                  : "border-muted-foreground",
-              )}
-            >
-              <RadioGroupItem value={item.key} className="mt-0.5 size-5 shrink-0" />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-[15px] font-semibold">{item.label}</span>
-                <span className={SMALL}>{item.sub}</span>
-              </span>
-            </label>
-          ))}
-        </RadioGroup>
-      </fieldset>
+          <legend id="urgency-legend" className="mb-1 p-0 text-base font-semibold">
+            How urgent is it?
+          </legend>
+          <RadioGroup
+            value={text.urgency ?? ""}
+            disabled={busy}
+            onValueChange={(value) => {
+              const picked = URGENCIES.find((item) => item.key === value);
+              if (picked) setText({ ...text, urgency: picked.key });
+            }}
+            aria-labelledby="urgency-legend"
+            className={phone ? "flex flex-col gap-2" : "grid grid-cols-3 gap-2.5"}
+          >
+            {URGENCIES.map((item) => (
+              <label
+                key={item.key}
+                data-testid={testIds.urgencyOption}
+                data-testkey={item.key}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border bg-background px-3.5 py-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                  text.urgency === item.key
+                    ? "border-2 border-foreground"
+                    : "border-muted-foreground",
+                )}
+              >
+                <RadioGroupItem value={item.key} className="mt-0.5 size-5 shrink-0" />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold">{item.label}</span>
+                  <span className={SMALL}>{item.sub}</span>
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+        </fieldset>
+      )}
 
       <div className="flex flex-col gap-2">
         {tried && hasProblems(problems) ? (
