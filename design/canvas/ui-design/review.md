@@ -186,6 +186,30 @@ Volunteer: 8 interactions did not work. NGO: 1. All 9 are fixed. Most had one ca
 | Bigger print and Large view on the phone; the whole request in one view; other words for "Looks right" | Declined, as in earlier rounds |
 | Coverage beside the progress count | Declined: the coverage check stands under the list |
 
+### Round 7, Codex lane
+
+Volunteer: 6 interactions did not work. NGO: 7. 12 are fixed. One could not be repeated: the bigger buttons stayed in every version, and a check now guards it.
+
+| Finding | Fix |
+| --- | --- |
+| "Undo" after "Do not send" brought a request back under "Looks right" | Undo ends when Maya says "Looks right" |
+| Priya settled a question while Maya wrote the answer, and her words were gone | The words stay as a change she can send, and a message says so |
+| The tour told Maya to claim a shift that she had | It says that the shift is hers |
+| Comparing two versions cleared the practice shifts | Each version keeps its own |
+| A screen approved without credit said "being built" | It waits for credit |
+| Enter did nothing in the email and code boxes | It works |
+| An old "Yes, sign off" deleted a newer draft | The confirmation ends when Priya leaves the screen or changes it, and it repeats the warnings |
+| Links to a removed screen went nowhere, with no warning | The coverage check and the sign-off card name the link. A new screen with the same name takes it over |
+| A question about a signed screen said that sign-off waits for it | "The signed version stays as it is", with Remind and Take back on the screen |
+| A reason that was not sent went away when Priya decided another way (2 findings) | A message shows the words that were not sent |
+
+| Hint | Decision |
+| --- | --- |
+| Repeat the open warnings on the last confirmation | Applied |
+| Undo after cancelling a practice shift; mark a shift that is already hers | Declined: a change to the sample app |
+| Cost; bigger print on the phone; other words for "Looks right"; the whole request in one view | Declined, as in earlier rounds |
+| Separate counts for covered requirements, drafts and broken links | Declined: the coverage check names each one |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
