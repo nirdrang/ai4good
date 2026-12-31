@@ -222,6 +222,8 @@ function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): b
 
 type AboutDraft = { fileId: string; text: string };
 
+type Refusal = { kind: string; reason: string; aiFailure?: { fileId: string | null; openThen: string | null } };
+
 type SavedDraft = {
   drafts: Record<string, Draft>;
   composerText: string;
@@ -376,7 +378,7 @@ export function useDiscovery(
   const [otherCorrections, setOtherCorrections] = useState(saved.otherCorrections);
   const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
-  const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [reopened, setReopened] = useState<string[]>(saved.reopened);
   const [pinned, setPinned] = useState<string[]>([]);
   const [panel, setPanel] = useState<DiscoveryPanel | null>(null);
@@ -518,12 +520,15 @@ export function useDiscovery(
     : changing
       ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
       : !busy && (savesOnly || plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
-  const unsent =
-    Object.keys(waitingCorrections).length > 0 ||
-    !!aboutFile?.text.trim() ||
+  const chatUnsent =
     (composerText.trim().length > 0 && !changing) ||
     questions.some((question) => !reopened.includes(question.id) && draftReady(question.id, question.options, drafts[question.id]));
-  if (!unsent && refusal && isAiFailure(refusal.kind)) setRefusal(null);
+  const unsentCorrections = aboutFile?.text.trim() ? { ...waitingCorrections, [aboutFile.fileId]: aboutFile.text } : waitingCorrections;
+  const unsent = chatUnsent || Object.keys(unsentCorrections).length > 0;
+  const failed = refusal?.aiFailure;
+  if (failed && !(failed.fileId === null ? chatUnsent : unsentCorrections[failed.fileId])) setRefusal(null);
+  const openFileId = aboutFile?.fileId ?? null;
+  const refusalHere = !failed || failed.fileId === openFileId || failed.openThen === openFileId;
   const shown = questions.findIndex((question) => question.id === shownId);
   const firstOpen = questions.findIndex(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
@@ -777,7 +782,7 @@ export function useDiscovery(
       briefRef.current = newerBrief(briefRef.current, result.value);
       setBrief((current) => newerBrief(current, result.value));
       settle(questionId);
-      setRefusal((current) => (current && isAiFailure(current.kind) ? current : null));
+      setRefusal((current) => (current?.aiFailure ? current : null));
     } finally {
       savingChange.current = false;
     }
@@ -803,6 +808,7 @@ export function useDiscovery(
     body: Omit<DiscoveryRequestBody, "organizationId" | "projectId" | "mode" | "expectedCharge">,
     restoreDraft: () => void,
   ): Promise<boolean> {
+    const fileId = body.aboutFileId ?? null;
     const expectedCharge = usageRef.current.nextReply === "paid" ? "paid" : "free";
     const before = new Set(messagesRef.current.map((message) => message.id));
     let failure: unknown = null;
@@ -814,10 +820,12 @@ export function useDiscovery(
       failure = error;
     }
     setMessages((current) => current.filter((message) => before.has(message.id) || reportedFile(message) !== null));
+    const open = aboutRef.current;
+    const openThen = open && (fileId === null || open.text.trim()) ? open.fileId : fileId;
     restoreDraft();
     const parsed = parseRefusal(failure);
     if (parsed.kind === "mode-changed" || parsed.kind === "stale-revision") await refresh();
-    setRefusal(parsed);
+    setRefusal(isAiFailure(parsed.kind) ? { ...parsed, aiFailure: { fileId, openThen } } : parsed);
     return false;
   }
 
@@ -992,7 +1000,7 @@ export function useDiscovery(
     },
     heldBack: aboutFile ? 0 : plan.held,
     keptOpenFree: !aboutFile && fuelGateOf(usage, fuelPick) !== "open" && !changing && plan.answers.length > 0,
-    refusal,
+    refusal: refusalHere ? refusal : null,
     reopened,
     pinned,
     panel,

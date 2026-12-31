@@ -298,7 +298,10 @@ atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and
       await screen.alert.text();
       expect(await screen.composer.value(), 'both corrections to one file are kept').toBe('We are 50 now.\n\nAnd two drivers.');
       await screen.chat.addOrCorrect(GAPS);
+      expect(await screen.alert.count(), 'the notice does not stand over the other file').toBe(0);
       expect(await screen.chat.logText(), 'the chat shows the correction that waits for the other file').toContain(TEXT.fileReport.waiting('We are 50 now.\n\nAnd two drivers.'));
+      await screen.chat.addOrCorrect(ROTA);
+      expect(await screen.alert.count(), 'the notice is back with the correction that failed').toBe(1);
     });
     await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop' }, async (screen) => {
       await screen.composer.fill('A note that fails.');
@@ -316,6 +319,12 @@ atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and
       await screen.composer.fill('A new note that was never sent.');
       expect(await screen.progress.text()).toContain(TEXT.saveState.unsent);
       expect(await screen.alert.count(), 'no notice stands over text that was never sent').toBe(0);
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'phone', pace: 'demo' }, async (screen) => {
+      await screen.composer.fill('Our night manager.');
+      await screen.composer.press();
+      await screen.chat.addOrCorrect(ROTA);
+      expect(await screen.alert.text(), 'the notice shows although a file is open').toMatch(/not sent/i);
     });
     await withDiscovery(ctx, { scenario: 'finish-tier-0', viewport: 'desktop' }, async (screen) => {
       await screen.review.ready();

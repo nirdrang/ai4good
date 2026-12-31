@@ -94,9 +94,12 @@ it.each([429, 500, null])('a provider failure with status %s settles as failed a
   log.mockRestore();
 });
 
+const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
+
 it.each([
   ['records nothing', { stopReason: 'tool_use', toolUse: null }],
   ['records an empty reply', { stopReason: 'tool_use', toolUse: { name: 'reply', input: {} } }],
+  ['says nothing and asks nothing', { stopReason: 'tool_use', toolUse: { name: 'reply', input: { text: ' ', questions: [], agreed: [], openQuestions: [] } } }],
   ['refuses', { stopReason: 'refusal', toolUse: null }],
 ])('an AI answer that %s settles as failed and gives the NGO no technical sentence', async (_what, answer) => {
   const reply = async () => ({ ok: true as const, text: '', model: 'test-model', usage: { inputTokens: 100, outputTokens: 20 }, ...answer });
@@ -108,12 +111,24 @@ it.each([
   const streamed = (value: unknown, given: DiscoveryReserveArgs) => discoveryStream(port)(value, given, () => {}, new AbortController().signal);
   for (const [act, brief] of [[discoveryAct(port), undefined], [discoveryAct(port), running], [streamed, running]] as const) {
     log.mockClear();
-    const acted = await act({ turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [], brief }, prepared.args);
+    const acted = await act({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: {}, context: [], brief, usage }, prepared.args);
     expect(acted.args).toMatchObject({ p_outcome: 'failed' });
     expect(JSON.parse(acted.failure!)).toEqual(AI_ANSWER_UNUSABLE);
     expect(log, 'the cause is in the log').toHaveBeenCalledWith(expect.stringMatching(/^discovery-message: .+/));
   }
   log.mockRestore();
+});
+
+it('takes null characters out of an AI answer, because the database refuses them', async () => {
+  const reply = async () => ({ ok: true as const, text: '', model: 'test-model', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 },
+    toolUse: { name: 'reply', input: { text: 'Than\u0000ks.', questions: [], agreed: [], openQuestions: [] } } });
+  const port: MessagesPort = { model: 'test-model', create: reply, stream: reply };
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: { title: 'Need' }, context: [], brief: { revision: 1, document: testOpening('Need').document }, usage }, prepared.args);
+  expect(acted.args).toMatchObject({ p_outcome: 'completed' });
+  expect(JSON.stringify(acted.args)).toContain('Thanks.');
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
 });
 
 it('has no token prices in reserve settings', () => {
@@ -211,7 +226,6 @@ it('sends the corrected digest to settle and reports the change, also after a se
   if (!prepared.ok) throw new Error(prepared.reason);
   expect(prepared.args.p_settings.about_file_digest).toEqual(rota.digest);
   const brief = await source.discoveryBriefOf(projectId);
-  const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} },
     need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value, usage }, prepared.args);
   expect(acted.failure).toBeNull();

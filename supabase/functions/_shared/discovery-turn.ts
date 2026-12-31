@@ -378,6 +378,10 @@ export function replyStreamHead(value: unknown, args: DiscoveryReserveArgs): {
   };
 }
 
+function storable<T>(answer: T): T {
+  return JSON.parse(JSON.stringify(answer), (_key, value: unknown) => typeof value === 'string' ? value.replaceAll('\u0000', '') : value) as T;
+}
+
 async function actReply(
   port: MessagesPort, value: unknown, args: DiscoveryReserveArgs,
   onDelta: ((text: string) => void) | null, signal: AbortSignal | undefined,
@@ -411,7 +415,7 @@ async function actReply(
   if (current === null && planning !== undefined) {
     const planned = await port.create({ ...planning.request, maxTokens: reservation.turn.max_output_tokens });
     if (!planned.ok) return providerFailed(planned.reason);
-    topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(planned.toolUse.input) : null;
+    topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(storable(planned.toolUse.input)) : null;
     if (topicPlan === null) return unusable('The model did not plan the Discovery topics.');
     requests.push(...planned.requestUsage ?? [planned.usage]);
     const openingTopics = plannedOpeningTopics(topicPlan);
@@ -431,7 +435,7 @@ async function actReply(
     toolInput, plan: topicPlan, topicIds: reply.topicIds, openingTitle: reply.opening ? reservation.need.title : null, discoveryFileCount: reply.discoveryFileCount,
     aboutFile: reply.about?.file,
   });
-  const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
+  const toolInput = answer.toolUse?.name === 'reply' ? storable(answer.toolUse.input) : null;
   let plan = planWith(toolInput);
   if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');
   requests.push(...answer.requestUsage ?? [answer.usage]);
@@ -443,7 +447,7 @@ async function actReply(
     });
     if (!followUp.ok) return providerFailed(followUp.reason);
     requests.push(...followUp.requestUsage ?? [followUp.usage]);
-    const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
+    const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(storable(followUp.toolUse.input)) : null;
     if (data === null) return unusable('The model did not report the data the tool will handle.');
     plan = planWith({ ...(toolInput as Record<string, unknown>), data });
     if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');

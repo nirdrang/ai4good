@@ -490,6 +490,7 @@ export function planReplyTurn(input: {
     tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
+  if (composed.text.trim() === '' && update.questions.length + update.agreed.length === 0 && update.fileFacts === undefined) return { ok: false, release: true };
   return {
     ok: true,
     text: composed.text,
