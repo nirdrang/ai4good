@@ -1,7 +1,6 @@
 import { expect } from 'vitest';
 import { atTest } from './_bind.ts';
-import { at00121, at00122, at00123, at00124, at00140, INTEGRATION_TIMEOUT_MS } from './_integration.ts';
-import { CapabilityPending } from '../../harness/registry.ts';
+import { at00121, at00122, at00123, at00140, INTEGRATION_TIMEOUT_MS } from './_integration.ts';
 import { tenantCatalogProblems } from './_policy-scan.ts';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import {
@@ -400,17 +399,5 @@ atTest(
       expect(tenantCatalogProblems(), 'the static catalog scan found a problem').toEqual([]);
     },
     integration: at00140,
-  },
-);
-
-atTest(
-  'AT-001.24',
-  'a logged-out visitor renders public surfaces only; authenticated surfaces redirect to sign-in',
-  { surface: 'ui', timeoutMs: { integration: INTEGRATION_TIMEOUT_MS } },
-  {
-    default: async () => {
-      throw new CapabilityPending(['ui.authenticated-surface-rendering']);
-    },
-    integration: at00124,
   },
 );

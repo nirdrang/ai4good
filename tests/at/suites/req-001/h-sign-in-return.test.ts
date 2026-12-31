@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import { ACKNOWLEDGMENT_IDENTITY_COPY } from '../../../../supabase/functions/_shared/acknowledgment-copy.ts';
 import { sqlClient, stackFromEnv } from '../../harness/live-stack.ts';
 import { eventually, useScreenDriver, type ScreenPage } from '../../harness/screen.ts';
 import { AtPending, atTest, TIER, type AtContext } from './_bind.ts';
+import { at00124 } from './_integration.ts';
 
 const PASSWORD = 'Harbor-2026-return';
 const SIGNER = {
@@ -14,8 +16,11 @@ const SIGNER = {
 const stack = TIER === 'integration' ? stackFromEnv() : null;
 const driver = useScreenDriver({
   viteConfig: 'design/astra/vite.config.ts',
-  enabled: stack !== null,
-  ...(stack ? { appEnv: { VITE_SUPABASE_URL: stack.apiUrl, VITE_SUPABASE_PUBLISHABLE_KEY: stack.anonKey } } : {}),
+  enabled: true,
+  appEnv: {
+    VITE_SUPABASE_URL: stack?.apiUrl ?? 'http://127.0.0.1:9',
+    VITE_SUPABASE_PUBLISHABLE_KEY: stack?.anonKey ?? 'no-stack',
+  },
 });
 
 type World = Awaited<ReturnType<AtContext['open']>>;
@@ -208,5 +213,78 @@ atTest(
         expect(await page.count([{ role: 'heading', name: card }])).toBe(1);
       });
     }
+  },
+);
+
+const SIGNED_OUT_ROUTES = {
+  '/': 'public',
+  '/sign-in': 'public',
+  '/projects/$organizationId': 'public',
+  '/projects/$organizationId/$projectId': 'public',
+  '/home': 'sign-in',
+  '/volunteer': 'sign-in',
+  '/invitations/$matchId': 'sign-in',
+  '/discovery/$organizationId/$projectId': 'sign-in',
+  '/prd/$organizationId/$projectId': 'sign-in',
+} as const;
+
+function appRoutes(): string[] {
+  const tree = readFileSync(new URL('../../../../src/routeTree.gen.ts', import.meta.url), 'utf8');
+  const fullPaths = /fullPaths:([^;]*?)\n  fileRoutesByTo/.exec(tree)?.[1] ?? '';
+  return [...fullPaths.matchAll(/'([^']+)'/g)].map((match) => match[1]!);
+}
+
+async function browseSignedOut(ids: { organizationId: string; projectId: string }, card: string | null): Promise<void> {
+  expect(appRoutes().sort(), 'every route is public or leads to sign-in').toEqual(Object.keys(SIGNED_OUT_ROUTES).sort());
+  const address = (route: string) =>
+    route
+      .replace('$organizationId', ids.organizationId)
+      .replace('$projectId', ids.projectId)
+      .replace('$matchId', crypto.randomUUID());
+
+  const signedIn = Object.entries(SIGNED_OUT_ROUTES).filter(([, leadsTo]) => leadsTo === 'sign-in').map(([route]) => address(route));
+  for (const path of [...signedIn, '/home?view=profile', '/volunteer?view=profile']) {
+    await opened((base) => `${base}${path}`, async (page) => {
+      const landed = await at(page, `${path} leads a signed-out visitor to sign-in`, (url) => url.pathname === '/sign-in');
+      if (path !== '/home') expect(landed.searchParams.get('return'), `sign-in returns to ${path}`).toBe(path);
+      await eventually(`${path} shows the sign-in form`, () => page.visible([{ testId: 'signin-form' }]), (visible) => visible, 15_000);
+      for (const text of ['Riverside Shelter', ...(card === null ? [] : [card])]) {
+        expect(await page.count([{ text }]), `${path} shows ${text} to a signed-out visitor`).toBe(0);
+      }
+    });
+  }
+
+  const list = address('/projects/$organizationId');
+  for (const path of [list, `${list}?view=form`]) {
+    await opened((base) => `${base}${path}`, async (page) => {
+      await eventually(`${path} shows the public list`, () => page.count([{ role: 'heading', name: 'Projects looking for help' }]), (count) => count === 1, 15_000);
+      expect(await page.count([{ testId: 'header-sign-in' }])).toBe(1);
+      expect(await page.count([{ testId: 'account-button' }])).toBe(0);
+      if (card !== null) await eventually(`${path} shows the card`, () => page.count([{ role: 'heading', name: card }]), (count) => count === 1, 15_000);
+      expect(new URL(await page.url()).pathname).toBe(list);
+    });
+  }
+}
+
+atTest(
+  'AT-001.24',
+  'a logged-out visitor renders public surfaces only; authenticated surfaces redirect to sign-in',
+  { surface: 'ui', timeoutMs: { loop: 180_000, integration: 300_000 } },
+  {
+    default: () => browseSignedOut({ organizationId: crypto.randomUUID(), projectId: crypto.randomUUID() }, null),
+    integration: async (ctx) => {
+      const ids = await at00124(await ctx.open());
+      const card = `Night shelter rota ${crypto.randomUUID().slice(0, 8)}`;
+      await postCard(ids.organizationId, card);
+      await browseSignedOut(ids, card);
+
+      const project = `/projects/${ids.organizationId}/${ids.projectId}`;
+      await opened((base) => `${base}${project}`, async (page) => {
+        await eventually('the public project page shows', () => page.count([{ role: 'heading', name: 'Riverside Shelter Website 24' }]), (count) => count === 1, 15_000);
+        expect(await page.count([{ testId: 'header-sign-in' }])).toBe(1);
+        expect(await page.count([{ testId: 'workspaces' }])).toBe(0);
+        expect(new URL(await page.url()).pathname).toBe(project);
+      });
+    },
   },
 );

@@ -28,6 +28,7 @@
         "AT-001.22",
         "AT-001.23",
         "AT-001.40",
+        "AT-001.24",
         "AT-001.25",
         "AT-001.26",
         "AT-001.27",
@@ -46,7 +47,6 @@
         "AT-001.49"
       ],
       "red": {
-        "AT-001.24": { "kind": "capability-pending", "capabilities": ["ui.authenticated-surface-rendering"] },
         "AT-001.18": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.30": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-revocation"] },
         "AT-001.31": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-reissue"] },
@@ -78,6 +78,7 @@
         "AT-001.22",
         "AT-001.23",
         "AT-001.40",
+        "AT-001.24",
         "AT-001.25",
         "AT-001.26",
         "AT-001.27",
@@ -94,7 +95,6 @@
         "AT-001.02": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithGithub"] },
         "AT-001.03": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithProvider"] },
         "AT-001.04": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithProvider"] },
-        "AT-001.24": { "kind": "capability-pending", "capabilities": ["ui.authenticated-surface-rendering"] },
         "AT-001.18": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.30": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-revocation"] },
         "AT-001.31": { "kind": "capability-pending", "capabilities": ["gateway.virtual-key-reissue"] },
