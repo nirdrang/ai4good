@@ -48,7 +48,7 @@ drafting --fail, or 3 interrupted tries--> failed --Retry--> drafting
 - Changes raise `snapshot_sequence`, so the live channel of the PRD tells both people without new channel code.
 
 ## The preview
-`supabase/functions/_shared/screens/`: the kit and its frame code are built once into `runtime.gen.ts`. A screen is read as a syntax tree and refused when it imports something else, uses an element outside the kit, leaves out a handle, or links to a screen that is not in the plan. The page and the locked frame `ScreenPreview` hold the protections that the trial listed. Model code never runs in an edge function.
+`supabase/functions/_shared/screens/`: the kit and its frame code are built once into `runtime.gen.ts`. A screen is read as a syntax tree and refused when it imports something else, uses an element outside the kit, leaves out a handle, or links to a screen that is not in the plan. The page and the locked frame `ScreenPreview` hold the protections that the trial listed. Model code never runs in an edge function. The check is a security boundary and not only a help for the model: it lists the names that a screen may use, and the page builder applies it again to the code that it puts in the page. The page has its own protections below that, so one gap does not open the frame.
 
 ## Throughput checkpoint
 - Blocking first steps: this contract.
