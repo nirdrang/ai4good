@@ -23,7 +23,7 @@ export const PASSWORD = "correct horse battery staple";
 export type Person = { accountId: string; email: string };
 export type Cast = Record<Exclude<ProjectPageWho, "public">, Person> & { organizationId: string };
 
-async function adminUser(stack: Stack, email: string): Promise<string> {
+export async function adminUser(stack: Stack, email: string): Promise<string> {
   const created = await fetch(`${stack.apiUrl.replace(/\/$/, "")}/auth/v1/admin/users`, {
     method: "POST",
     headers: {
