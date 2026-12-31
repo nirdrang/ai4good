@@ -1735,7 +1735,7 @@ body:has(.discovery-content) {
     scroll-behavior: auto !important;
   }
 }
-:is(.org-home-shell, .volunteer-invitation-shell, .project-page-shell, .volunteer-home-shell, [data-testid="account-dialog"]) :is(h1, h2, h3, p, a, button, :focus-visible) {
+:is(.org-home-shell, .volunteer-invitation-shell, .project-page-shell, .volunteer-home-shell, .coordinator-shell, [data-testid="account-dialog"]) :is(h1, h2, h3, p, a, button, :focus-visible) {
   margin: revert-layer;
   font-size: revert-layer;
   font-weight: revert-layer;
@@ -1746,6 +1746,9 @@ body:has(.discovery-content) {
   opacity: revert-layer;
   outline: revert-layer;
   outline-offset: revert-layer;
+}
+.coordinator-shell :is(input, textarea, select) {
+  font: revert-layer;
 }
 
 .auth-shell :is(p, h1, h2, a, button, summary) {

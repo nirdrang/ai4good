@@ -14,6 +14,7 @@ export const routeSchema = z.enum([
   "volunteer-home",
   "volunteer-invitation",
   "project-page",
+  "coordinator",
   "project-intake",
   "publish",
   "funding",
