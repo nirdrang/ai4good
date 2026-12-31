@@ -31,7 +31,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <span style="display: flex; flex-direction: column; line-height: 1.2; min-width: 0"><span style="font-size: 16px; font-weight: 700">ai4good</span><span style="font-size: 12px; color: #475569">Harbor Kitchen · Volunteer scheduling</span></span>
 </header>
 <sc-if value="{{ navOpen }}" hint-placeholder-val="{{ false }}">
-<button type="button" data-testid="nav-backdrop" onClick="{{ toggleNav }}" aria-label="Close menu" style="position: absolute; top: 56px; left: 0; right: 0; bottom: 0; z-index: 4; border: 0; background: rgba(15,23,42,.25); cursor: pointer"></button>
+<button type="button" data-testid="nav-backdrop" onClick="{{ toggleNav }}" onKeyDown="{{ navKey }}" aria-label="Close menu" style="position: absolute; top: 56px; left: 0; right: 0; bottom: 0; z-index: 4; border: 0; background: rgba(15,23,42,.25); cursor: pointer"></button>
 <nav data-testid="nav" aria-label="Pages" onKeyDown="{{ navKey }}" style="position: absolute; top: 56px; left: 0; right: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 16px rgba(15,23,42,.08)">
 <button type="button" class="nav" data-testid="nav-home" onClick="{{ goHome }}" aria-current="{{ homeCurrent }}" style="background: {{ homeBg }}; font-weight: {{ homeWeight }}">Questions and updates</button>
 <button type="button" class="nav" data-testid="nav-progress" onClick="{{ goProgress }}" aria-current="{{ progCurrent }}" style="background: {{ progBg }}; font-weight: {{ progWeight }}">Your app so far</button>
@@ -131,7 +131,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <button type="button" class="opt" data-testid="trial-report-keep" onClick="{{ pickKeep }}" aria-pressed="{{ keepOn }}" style="border-color: {{ keepBorder }}; background: {{ keepBg }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 8px; border: 2px solid {{ keepBorder }}; background: {{ keepDot }}; flex-shrink: 0"></span>Yes, we keep trying</button>
 <button type="button" class="opt" data-testid="trial-report-blocks" onClick="{{ pickBlocks }}" aria-pressed="{{ blocksOn }}" style="border-color: {{ blocksBorder }}; background: {{ blocksBg }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 8px; border: 2px solid {{ blocksBorder }}; background: {{ blocksDot }}; flex-shrink: 0"></span><span style="display: flex; flex-direction: column; gap: 2px"><span>No, we can't use it until this is fixed</span><span style="font-size: 12px; color: #9a3412">The app goes back to Priya with this report. You try it again when she sends it back.</span></span></button>
 </fieldset>
-<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="submit" class="btn pri" data-testid="trial-report-send" disabled="{{ cantSend }}">{{ sendLabel }}</button><button type="button" class="btn" data-testid="trial-report-cancel" onClick="{{ cancelReport }}">Cancel</button></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="submit" class="btn pri" data-testid="trial-report-send" disabled="{{ cantSend }}">{{ sendLabel }}</button><button type="button" class="btn" data-testid="trial-report-cancel" onClick="{{ cancelReport }}">Discard</button></div>
 <sc-if value="{{ cantSend }}" hint-placeholder-val="{{ true }}"><p data-testid="trial-report-missing" style="margin: 0; font-size: 13px; color: #475569">{{ missing }}</p></sc-if>
 </form>
 </sc-if>
@@ -163,7 +163,7 @@ class Component extends DCLogic {
       s.backAt = 'today at 11:20';
       s.backPart = 'Shift sign-up form';
       s.backNote = 'The sign-up button does nothing on my phone, so volunteers cannot sign up.';
-      s.reports = [{ id: 'r1', part: 'Shift sign-up form', text: s.backNote, when: 'Today 11:20', status: 'sent', blocks: true }];
+      s.reports = [{ id: 'r1', part: 'Shift sign-up form', text: s.backNote, when: 'Today 11:20', status: 'sent' }];
     }
     if (start === 'reports') {
       s.reports = [
@@ -207,7 +207,7 @@ class Component extends DCLogic {
     const textEmpty = f.text.trim() === '';
     const missing = !f.part && textEmpty ? 'Pick a part and say what happened to send.' : !f.part ? 'Pick a part to send.' : 'Say what happened to send.';
     const statusOf = { sent: ['Sent to Priya · not looked at yet', '#475569'], fixing: ['Priya is fixing it', '#6d28d9'], fixed: [isTrial ? 'Fixed · please try it again' : 'Fixed · check it when Priya sends the app back', '#15803d'], again: ['Fixed, but you said it still does not work · see your newer report', '#9a3412'], works: ['Fixed · you said it works now', '#166534'], notFix: ['Priya did not change the app', '#9a3412'] };
-    const order = (r) => (r.status === 'fixed' && isTrial ? 0 : 1);
+    const order = (r) => ((r.status === 'fixed' || (r.status === 'works' && r.byYou)) && isTrial ? 0 : 1);
     const reports = st.reports.slice().sort((a, b) => order(a) - order(b)).map((r) => ({
       id: r.id, part: r.part, text: r.text, when: r.when,
       status: statusOf[r.status][0], color: statusOf[r.status][1],
@@ -235,7 +235,7 @@ class Component extends DCLogic {
       const o = openOf(p.name);
       if (o && o.status === 'sent') return 'built · you reported a problem';
       if (o && o.status === 'fixing') return 'built · Priya is fixing a problem';
-      if (o && o.status === 'fixed') return 'built · fixed, try it again';
+      if (o && o.status === 'fixed') return isTrial ? 'built · fixed, try it again' : 'built · fixed, check it when Priya sends the app back';
       return isTrial ? 'built · ready to try' : 'built';
     };
     const openReports = st.reports.filter((x) => ['sent', 'fixing', 'fixed'].indexOf(x.status) >= 0);
@@ -256,7 +256,7 @@ class Component extends DCLogic {
       continueNew: () => this.setState({ page: 'report', editing: 'new', flash: '' }),
       discardFollow: () => this.setState({ follow: null }),
       discardNew: () => this.setState({ form: null }),
-      hasNewDraft: !!st.form && (st.form.text.trim() !== '' || !!st.form.part), hasFollowDraft: !!st.follow && st.follow.text.trim() !== '' && isTrial, followDraftPart: st.follow ? st.follow.part : '',
+      hasNewDraft: isTrial && !!st.form && (st.form.text.trim() !== '' || !!st.form.part || st.form.blocks), hasFollowDraft: isTrial && !!st.follow && (st.follow.text.trim() !== '' || st.follow.blocks), followDraftPart: st.follow ? st.follow.part : '',
       hasAbout: !!f.about, noAbout: !f.about, aboutPart: f.about ? f.about.part : '', aboutWhen: f.about ? f.about.when : '', aboutText: f.about ? f.about.text : '',
       hasFixReady: isTrial && st.page === 'home' && st.reports.some((x) => x.status === 'fixed'),
       fixReadyLabel: (() => { const n = st.reports.filter((x) => x.status === 'fixed').length; return n === 1 ? '1 fix is ready to try again' : n + ' fixes are ready to try again'; })(),
@@ -272,7 +272,7 @@ class Component extends DCLogic {
       confirmWorks: () => this.setState({ worked: 'Today 14:05', worksOpen: false, flash: 'Sent. Priya and ai4good see that the app works for you.' }),
       cancelWorks: () => this.setState({ worksOpen: false }),
       buildTitle: sentBack ? 'Back with Priya to fix' : 'Priya is building your app',
-      buildText: sentBack ? 'You sent your app back ' + st.backAt + '. Priya fixes it and sends it to you again to try.' : 'When the parts are ready, Priya sends the app to you to try. You will see it here.',
+      buildText: sentBack ? 'You sent your app back ' + st.backAt + '. Priya fixes it and sends it to you again to try. Nothing you made is lost.' : 'When the parts are ready, Priya sends the app to you to try. You will see it here.',
       hasBackNote: sentBack, backNote: st.backNote,
       hasReports: reports.length > 0, reports,
       partOpts, text: f.text,
@@ -283,7 +283,8 @@ class Component extends DCLogic {
       cantSend: textEmpty || !f.part, missing,
       cancelReport: () => { const back = f.about ? 'rep-' + f.about.id : ''; this.setState({ page: 'home', [slot]: null }); if (back) this.scrollTo(back); },
       sendReport: (e) => {
-        if (e && e.preventDefault) e.preventDefault();
+        e.preventDefault();
+        if (!isTrial) return;
         if (textEmpty || !f.part) return;
         this.seq += 1;
         const r = { id: 'n' + this.seq, part: f.part, text: f.text.trim(), when: 'Just now', status: 'sent' };

@@ -1,7 +1,7 @@
 # NGO trial: review record
 
 Requirement: REQ-026 (the NGO's coordinator pages) with the build stages of REQ-005.5 (d128). Screen: the NGO trial, as the NGO sees it on a phone while the build stage is `ngo_trial`.
-Canvas: https://claude.ai/artifact/JpQcu6FQEJHnBFGPLScPyq, version 1798720443-b1e2.
+Canvas: https://claude.ai/artifact/JpQcu6FQEJHnBFGPLScPyq, version 1798721132-c7e2.
 Copy for screen build: `design/canvas/ngo-trial/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
@@ -37,7 +37,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 5 | "No, we can't use it until this is fixed" is the NGO admin's `ngo_trial` to `building` move, with the report as its note. Any other report leaves the stage. | The stage table lets the NGO admin make this move with a note about the problem; the report is that note. | REQ-005.5, d128. | Boards, AT-026.44. PRD. |
 | 6 | "This works for us" records the NGO's statement with its time for the volunteer and platform admins, names the reports still open, and moves no stage. | Whether the NGO's OK is needed before online is an open founder decision; the button must not answer it. | Brief; rounds 2 and 5 (Codex). | Boards, AT-026.45. PRD. |
 | 7 | The NGO sees each report with its state, and on a fixed report says it works now or still does not; "still not working" keeps the part and marks the old report. | The NGO needs to know what happened to what it said. How a report becomes a fix is the volunteer's step, a later item. | Rounds 1 and 2 (Codex). | Boards, AT-026.46. PRD. |
-| 8 | "Your app so far" shows the four build stages and each part's state from its open report. | Round 2 found the progress page contradicting the reports. | round-2-codex-ngo defect 2. | Boards, AT-026.47. |
+| 8 | "Your app so far" adds the four build stages and each part's state from its open report to the coordinator's progress page, which keeps its percentage, counts, answers owed and weekly steps (AT-026.41). The boards show only the added part. | Round 2 found the progress page contradicting the reports; interrogate (Codex) found the boards dropping the existing measures. | round-2-codex-ngo defect 2; interrogate codex finding 5. | Boards, AT-026.47. |
 | 9 | Both Undo buttons last for the trial, not until the NGO leaves the page. | Gemini found that a visit to the progress page took Undo away; Codex asked how long Undo lasts. | round-5-agy-ngo defects 3 and 4; round-5-codex-ngo. | Boards, AT-026.45, AT-026.46. |
 | 10 | An unsent report survives leaving the page; a half-written "still not working" report does not lock a new report to its part. | Rounds 1 (Codex) and 5 (Gemini). | round-1-codex-ngo defect 3; round-5-agy-ngo defect 1. | Boards, AT-026.44. |
 | 11 | The stage line "With you to try · not online yet" and a link to "Your app so far" sit in the trial card. | Codex looked for the stage in the menu in rounds 1 and 2. | round-1, round-2 codex hints. | Boards, AT-026.43. |
@@ -46,6 +46,8 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 14 | The confirmation message is pinned under the header; the menu marks the current page; Escape and a tap outside close it. | Round 1 (Codex), round 5 (Gemini). | round-5-agy-ngo defect 5. | Boards. |
 | 16 | A new report and an unsent check of a fix are kept apart; the home page shows each unsent one with Continue and Discard. | Round 6 (Codex) lost a draft after Gemini's round 5 fix; one place for drafts served neither. | round-6-codex-ngo defect 1. | Boards, AT-026.44. |
 | 17 | "Neither answer puts your app online" sits under the two buttons; fixes waiting for a check come first; the part question says "Pick one". | Round 6 (Codex) hints. | round-6-codex-ngo. | Boards, AT-026.43, AT-026.46. |
+| 18 | No report can be sent or continued while the app is back in building; a draft that only says the team cannot continue still shows its Continue and Discard strip; Escape closes the menu from its backdrop too; the progress page says when a fix can be checked. | Interrogate (Codex) proved each with a run. | loop/items/item-636/interrogate/codex.md findings 1 to 4. | Boards, AT-026.44, AT-026.47. |
+| 19 | Cancel on the report form reads Discard; a report just marked "works now" stays first while its Undo applies; the sent-back card says nothing is lost. | Round 7 (Codex) hints. | round-7-codex-ngo. | Boards, AT-026.44, AT-026.46. |
 | 15 | During `building`, a fixed report says it can be checked when the app comes back; before the first trial, the progress page says that Priya checks the built parts first. | Rounds 5 (Codex and Gemini). | round-5 hints. | Boards, AT-026.46, AT-026.47. |
 
 ### Hints declined
@@ -56,6 +58,7 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Rename "This works for us" to "The parts we tried work for us". | Codex round 3 | The item names the label. The question under it now lists the open reports, which was the worry. |
 | Ask "is this the same problem?" when a second report names a part with a fix waiting. | Codex round 5 | A second report is harmless; the fixed report still asks for its own check. |
 | Make the header title go back to Questions and updates. | Gemini round 5 | The menu and the back button already do; the coordinator boards keep the title still. |
+| Rename "This doesn't work" to "Report a problem". | Codex round 7 | The item names the label. The form's second question already offers keep trying or send the app back. |
 | Ask for a confirm press before sending the app back. | Codex round 6 | The option says beforehand that the app goes back, and the button reads "Send the app back to Priya"; the volunteer sends it again after the fix. |
 | A screenshot with a report. | none (lead) | An upload brings the sensitive-data agreement into this screen; it is not needed for the pilot. Listed under Not done here. |
 
@@ -71,5 +74,6 @@ The prompt is in `loop/items/item-636/codex-review/prompt-ngo.md`; reports are b
 | 4 | Codex | 1 does not work | the works question scrolls into view; decisions 9 (first form), 15 |
 | 5 | Codex, Gemini (gemini-4-neon, high) | Codex ALL WORKS; Gemini 5 do not work | decisions 9, 10, 12 to 15 |
 | 6 | Codex; Gemini dropout (no allowance) | 1 does not work | decisions 16, 17 |
+| 7 | Codex; Gemini dropout | ALL WORKS | decision 19 |
 
 Gemini's weekly allowance was 2% at the start and ran out with round 5 (0% until 2 January 21:55 Israel time). From round 6 the Gemini lane is a recorded dropout, as the coordinator asked on 2026-12-31. The persona review file asks for every round to wait for Gemini (founder ruling, 2026-12-17); the pull request names this conflict for the founder.
