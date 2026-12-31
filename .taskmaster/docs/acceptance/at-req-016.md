@@ -24,6 +24,7 @@ Source: requirements/req-016.md (prd-mvp.md REQ-016, incl. d78 watchdog row). De
 - **AT-016.10 (P0)** — Given an event created while recipient X holds a role, When the role passes to Y BEFORE delivery (fixture), Then delivery goes to X and NOT to Y — recipients resolve at event creation, not at send time (a send-time re-resolver delivering to both would fail). [cx: the newly-eligible-excluded half added]
 - **AT-016.11 (P0)** — Given the provider rejects or fails to accept a critical send (sentinel failure), When delivery runs, Then the event is NOT marked sent, a retry occurs, and the notification is never silently dropped (the unconfirmed send is observable as pending/retrying); on provider acceptance, it is marked sent; and Given the ambiguous outcome — the provider ACCEPTED but its acknowledgment is lost before the durable sent mark commits (injected fault), Then the retry path preserves exactly ONE logical notification with no duplicate recipient-channel delivery — the retry/no-duplicate collision is resolved, not ignored. [cx: the lost-acknowledgment case is where retries mint duplicates]
 - **AT-016.12 (P0)** — Given an escalation-tier event (Lovable credits blocked — fixture), When it delivers, Then BOTH the NGO and the platform admin are notified.
+- **AT-016.13 (P0)** — Given an email queued by a real product action and no test sender, When the running backend's own delivery pass runs, Then the recipient receives exactly one email and the delivery is marked sent; and a send the mail server refuses stays unsent, is tried again later, and does not hold up other emails.
 
 ## Coverage map
 
@@ -42,3 +43,4 @@ Source: requirements/req-016.md (prd-mvp.md REQ-016, incl. d78 watchdog row). De
 | Recipients resolve at creation (old receives, new excluded) | 10 [cx] |
 | Sent only on provider acceptance; retry; never dropped; lost-ack retry mints no duplicate | 11 [cx] |
 | Escalation tier → NGO + platform admin | 12 |
+| The running backend sends what it queues; a refused send is tried again later and holds up no other email | 13 |

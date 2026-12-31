@@ -13,7 +13,7 @@ discovery-allowance.md).
 
 - Vet: 200 `{ok, organizationId, vetted: true, changed: true, notificationEventId}`. Writes
   `org_vetting`, one `audit_events` row (`org_vetting_changed`), one `notification_events` row
-  (`vetting.outcome`) and two `notification_deliveries` rows (`email`, `inapp`), both `pending`.
+  (`vetting.outcome`) and two `notification_deliveries` rows (`email`, `inapp`). Both start `pending`.
 - Unvet: same shape with `vetted: false`; the mandated fields stay on the row. Unvet takes
   `organizationId`, `action` and `note` only. An unvet on an organization that is not vetted is
   a no-op: 200 `changed: false`, `notificationEventId: null`, and no rows written.
@@ -27,9 +27,12 @@ discovery-allowance.md).
   recorded only for emailed registration documents"). Only metadata is stored, never a document.
 - Admin-only: an NGO or volunteer caller is refused 403 `not-a-platform-admin` by the write gate,
   with a reason that names platform administrators.
-- Nothing is delivered. No worker function is deployed (the functions under
-  `supabase/functions/` include none). So the two deliveries stay `pending` and no vetting email
-  reaches Mailpit.
+- Delivery: the `notification-sweep` cron job runs every minute and calls the `notification-pass`
+  function when a delivery is due. Within about a minute both deliveries are `sent`, with
+  `delivered_by_process` starting `notification-pass:`, and the vetting email is in Mailpit. A send
+  the mail server refuses is `retrying`, and `available_at` holds the time of the next try. Most
+  integration runs turn the job off. Turn it on again, or reset the database, before you check
+  delivery.
 - The grant high-water mark: a vet writes today's `discovery_spend` row with `granted = 30`
   (`greatest` of the stored value and the new tier). An unvet the same UTC day keeps 30 — the
   mark takes the higher of the tier before and after the action.
@@ -95,24 +98,25 @@ select utc_day, spent, granted from public.discovery_spend where org_id = '<orga
 
 Expect `audit_events.actor_label = 'platform_admin:<admin id>'` and `reason` equal to the
 note. Expect two `notification_deliveries` rows, channels `email` and `inapp`, both `state =
-'pending'`, `emitted_by = 'notifications.emitter'`. The email row's `recipient_address` is the
-seat holder's address. The subject is "Your organisation is vetted by ai4good" on a vet and "Your
+'pending'` until the next sweep and `'sent'` after it, `emitted_by = 'notifications.emitter'`. The
+email row's `recipient_address` is the seat holder's address. The subject is "Your organisation is vetted by ai4good" on a vet and "Your
 organisation is no longer vetted by ai4good" on an unvet.
 
-Mailpit: `GET /api/v1/search?query=to:<ngo address>` holds the signup confirmation only.
+Mailpit: `GET /api/v1/search?query=to:<ngo address>` holds the signup confirmation and, after the
+next sweep, one vetting email.
 
 The shipped drive `scripts/drive-vetting.ts` covers NGO signup, profile, allowance read and
 debit, and admin provisioning. It covers vet with `public_registry`, the vetted read (30), and
 unvet. It covers three refusals (`not-a-platform-admin`, `debit-exceeds-remaining`,
 `daily-allowance-exhausted`). It does NOT cover the emailed-documents arm, the
 identity-document (`invalid-evidence`) refusal, the idempotent second unvet, or
-`no-such-organisation`. It does NOT cover the delivery channels and `pending` state exactly (it
+`no-such-organisation`. It does NOT cover the delivery channels and states exactly (it
 asserts at least one delivery row).
 
 ## What proves it
 
 The 200 pair. The `org_vetting` row with `vetted_by_account_id` equal to the admin and the
-driven fields. The audit row with the note as `reason`. The event row and its two pending
+driven fields. The audit row with the note as `reason`. The event row and its two
 deliveries. The `discovery_spend` mark. For an unvet, a second audit row and a second event
 id. For a refusal, the 4xx pair, `kind`, and no new row in any of the five tables.
 
