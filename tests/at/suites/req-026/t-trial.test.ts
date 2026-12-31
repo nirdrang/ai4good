@@ -392,6 +392,16 @@ atTest("AT-026.47", "the build stages on the NGO progress page", UI, {
       await screen.none("not before the trial", "progressPretrial", "progressBack");
     });
 
+    await withTrial(ctx, { trial: "reports" }, async (screen) => {
+      await screen.page.click(t("fixedOk"));
+      await screen.shows(t("fixedUndo"), "the fix is marked as working");
+      await screen.page.click(t("seeProgress"));
+      await screen.shows(t("stage"), "the build stages show");
+      expect(await screen.text(t("parts")), "the part follows the NGO's answer").toContain(
+        "Shift sign-up form · built · you said it works now",
+      );
+    });
+
     await withTrial(ctx, { trial: "sentBack", start: "pm" }, async (screen) => {
       await screen.shows(t("stage"), "the build stages show");
       expect(await now(screen)).toBe("building");

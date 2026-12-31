@@ -80,7 +80,11 @@ export function partProgress(world: TrialWorld, part: Part): string {
         ? "built · fixed, try it again"
         : `built · fixed, check it when ${volunteer} sends the app back`;
     default:
-      return trial ? "built · ready to try" : "built";
+      return world.reports.some((r) => r.part === part.id && r.state.kind === "worksNow")
+        ? "built · you said it works now"
+        : trial
+          ? "built · ready to try"
+          : "built";
   }
 }
 

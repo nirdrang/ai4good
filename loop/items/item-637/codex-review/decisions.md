@@ -15,6 +15,9 @@
 | 3 | Codex | After a send-back, the green "you told Priya it works" line shows with no Undo. | Does not work | Behaviour kept, wording fixed: "Before you sent the app back, you told Priya it works for you". | The PRD keeps the statement on record after a send-back and allows Undo only during the trial; the line was the build's own (no board), and it read as current. |
 | 3 | Codex | After checking a fix the page jumps to the top. | Hint | Fixed: the message is pinned under the header, as the canvas has it, instead of scrolling to it. | Review record item 6. |
 | 3 | Codex | The chat, the menu name, who puts it online, and the two sample worlds' counts. | Does not work and hints | Declined, as rounds 1 and 2. | Open founder decision, coordinator code, sample-data limit carried to wiring. |
+| 4 | Codex | After "works now" on a fix, the progress page says the part is "ready to try". | Does not work | Fixed: the part says "built · you said it works now". | Design decision 8: the progress page takes each part's state from its reports and must not contradict them. |
+| 4 | Codex | A report that names Maya and Harbor Community Kitchen before and after as if they changed. | Does not work | Not a defect. | The report names the same values on both sides; nothing changed on the page. |
+| 4 | Codex | Two buttons both called Undo; a Menu label; reports near the top; the chat, who puts it online, the sample counts. | Hints and does not work | Declined. | Undo sits inside the answer it takes back on the canvas; the menu is coordinator code; the rest as rounds 1 to 3. |
 
 Gemini: a recorded dropout every round until 2 January 21:55 Israel time (no allowance), as the coordinator asked on 2026-12-31.
 
