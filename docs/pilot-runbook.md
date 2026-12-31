@@ -39,6 +39,16 @@ Whoever has this file can change everything in the pilot. Keep it on your comput
 
 Before each session, run `git pull` and `bun install`.
 
+## Put links in the emails
+
+Until you do this once, the emails go out without links to the app.
+
+1. On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then the **Variables** tab.
+2. Add a repository variable named `PREVIEW_APP_PUBLIC_URL`. Its value is the site's address, starting with `https://`, with nothing after the host name, such as `https://app.example.org`.
+3. Open **Actions**, then **Preview deploy**, and select **Run workflow**.
+
+If the address is not valid, the emails still go out, without links.
+
 ## Take an NGO to a match
 
 ### 1. Vet the NGO

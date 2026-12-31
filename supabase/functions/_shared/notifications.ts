@@ -1,4 +1,4 @@
-import { renderCopy } from './notification-copy.ts';
+import { emailBody, renderCopy } from './notification-copy.ts';
 import {
   channelsFor,
   documentedDefaults as documentedDefaultsOf,
@@ -162,6 +162,8 @@ export function prepareWriteSet(row: TaxonomyRow, request: EmitRequest, holders:
 export type PendingDelivery = {
   id: string;
   eventId: string;
+  event: string;
+  payload: Record<string, unknown>;
   recipientId: string;
   address: string | null;
   channel: Channel;
@@ -245,6 +247,7 @@ export type NotificationDeps = {
   directory: DirectoryPort;
   clock: ClockPort;
   process: ProcessPort;
+  appOrigin: string | null;
 };
 
 export type Notifications = {
@@ -263,11 +266,11 @@ export type Notifications = {
 
 export type DeliveryPass = Pick<Notifications, 'runPass' | 'drain'>;
 
-export type DeliveryPassDeps = Pick<NotificationDeps, 'provider' | 'clock' | 'process'> & {
+export type DeliveryPassDeps = Pick<NotificationDeps, 'provider' | 'clock' | 'process' | 'appOrigin'> & {
   outbox: Pick<OutboxPort, 'pending' | 'applyPassResults'>;
 };
 
-export function createDeliveryPass({ outbox, provider, clock, process: proc }: DeliveryPassDeps): DeliveryPass {
+export function createDeliveryPass({ outbox, provider, clock, process: proc, appOrigin }: DeliveryPassDeps): DeliveryPass {
   const runPassOver = async (pending: PendingDelivery[], claimedAt: number): Promise<{ attempted: number }> => {
     const results: PassResult[] = [];
     for (const delivery of pending) {
@@ -283,7 +286,7 @@ export function createDeliveryPass({ outbox, provider, clock, process: proc }: D
         key: delivery.idempotencyKey,
         to: delivery.address ?? '',
         subject: delivery.subject,
-        body: delivery.body,
+        body: emailBody(delivery, appOrigin),
         eventId: delivery.eventId,
         recipientId: delivery.recipientId,
         channel: delivery.channel,
@@ -322,7 +325,7 @@ export function createDeliveryPass({ outbox, provider, clock, process: proc }: D
 }
 
 export function createNotifications(deps: NotificationDeps): Notifications {
-  const { taxonomy, outbox, provider, directory, clock, process: proc } = deps;
+  const { taxonomy, outbox, provider, directory, clock, process: proc, appOrigin } = deps;
 
   return {
     senders: () => SENDER_DECLARATIONS.map((declaration) => ({ ...declaration })),
@@ -348,7 +351,7 @@ export function createNotifications(deps: NotificationDeps): Notifications {
       return { accepted: true, eventId };
     },
 
-    ...createDeliveryPass({ outbox, provider, clock, process: proc }),
+    ...createDeliveryPass({ outbox, provider, clock, process: proc, appOrigin }),
 
     events: (filter) => outbox.events(filter),
     deliveries: (filter) => outbox.deliveries(filter),
