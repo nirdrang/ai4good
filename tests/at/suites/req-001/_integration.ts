@@ -1261,8 +1261,7 @@ export async function at00140(ctx: Ctx): Promise<void> {
   await assertTenantCatalog(sut);
 }
 
-export async function at00124(ctx: Ctx): Promise<void> {
-  const { w, sut } = await ctx.open();
+export async function at00124({ w, sut }: Opened): Promise<{ organizationId: string; projectId: string }> {
 
   const ngo = await registerConfirmAndSignIn(sut, w.email('ngo-24'));
   const completion = await sut.completeSignup(
@@ -1273,7 +1272,7 @@ export async function at00124(ctx: Ctx): Promise<void> {
   expect(completion, 'the NGO could not complete signup, so the public page has no project').toMatchObject({
     ok: true,
   });
-  if (!completion.ok || completion.organizationId === null) return;
+  if (!completion.ok || completion.organizationId === null) throw new Error('unreachable: the assertion above fails first');
   const project = await sut.createProjectAsOperator(completion.organizationId, 'Riverside Shelter Website 24');
   const orgId = completion.organizationId;
 
@@ -1288,7 +1287,7 @@ export async function at00124(ctx: Ctx): Promise<void> {
     ['acknowledgments', anonAcks],
   ] as const) {
     expect(answer.ok, `anon on ${label} was not refused`).toBe(false);
-    if (answer.ok) return;
+    if (answer.ok) continue;
     expect(answer.kind, `anon on ${label} was not the privilege layer`).toBe('privilege-denied');
     expect(answer.answer.status, `anon on ${label} did not answer 401`).toBe(401);
     expect(answer.reason, `the anon refusal on ${label} does not name a permission denial`).toMatch(
@@ -1298,11 +1297,11 @@ export async function at00124(ctx: Ctx): Promise<void> {
 
   const page = await sut.publicProjectPage(project.id);
   expect(page.ok, 'the public project page was refused with no token').toBe(true);
-  if (!page.ok) return;
+  if (!page.ok) throw new Error('unreachable: the assertion above fails first');
   expect(page.answer.status).toBe(200);
   expect(publicPageKeys(page.answer.body)).toEqual(PUBLIC_PAGE_KEYS);
 
-  throw new CapabilityPending(['ui.authenticated-surface-rendering']);
+  return { organizationId: orgId, projectId: project.id };
 }
 
 type Opened = Awaited<ReturnType<Ctx['open']>>;
