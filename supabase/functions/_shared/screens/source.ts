@@ -1,5 +1,6 @@
 import {
   at,
+  exportedNames,
   languageProblems,
   moduleText,
   nodesOf,
@@ -23,41 +24,67 @@ const REFUSED_ATTRIBUTES = ["className", "style", "dangerouslySetInnerHTML", "re
 type Kind = "screen" | "data";
 
 function importProblems(nodes: Tree[], kind: Kind): string[] {
-  const allowed = kind === "screen" ? SCREEN_IMPORTS : {};
+  const allowed = kind === "screen" ? Object.keys(SCREEN_IMPORTS) : [];
   const rule =
     kind === "screen"
-      ? `Import only from ${Object.keys(allowed)
-          .map((name) => `"${name}"`)
-          .join(", ")}.`
+      ? `Import only from ${allowed.map((name) => `"${name}"`).join(", ")}.`
       : "This file imports nothing.";
   return nodes.flatMap((node) => {
     const from = node.source?.value;
-    if (node.type === "ImportDeclaration") {
-      if (!Object.hasOwn(allowed, from))
-        return [`${at(node)}: "${from}" cannot be imported. ${rule}`];
-      const names = allowed[from];
-      return !names || node.specifiers.every((one: Tree) => names.includes(one.imported?.name))
-        ? []
-        : [
-            `${at(node)}: "${from}" gives only these names, imported in braces: ${names.join(", ")}.`,
-          ];
-    }
+    if (node.type === "ImportDeclaration" && !allowed.includes(from))
+      return [`${at(node)}: "${from}" cannot be imported. ${rule}`];
+    if (node.type === "CallExpression" && node.callee.name === "require")
+      return [`${at(node)}: require cannot be used. ${rule}`];
     return /^Export(All|Named)Declaration$/.test(node.type) && from
       ? [`${at(node)}: "${from}" cannot be exported again from this file.`]
       : [];
   });
 }
 
-function checkEmitted(source: string, kind: Kind): { problems: string[]; module: string } {
+const importedName = (one: Tree): string | undefined =>
+  one.type === "ImportDefaultSpecifier" ? "default" : one.imported?.name;
+
+function importedNameProblems(nodes: Tree[]): string[] {
+  return nodes.flatMap((node) => {
+    const from = node.source?.value;
+    const names =
+      node.type === "ImportDeclaration" &&
+      Object.hasOwn(SCREEN_IMPORTS, from) &&
+      SCREEN_IMPORTS[from];
+    return !names || node.specifiers.every((one: Tree) => names.includes(importedName(one)!))
+      ? []
+      : [`${at(node)}: "${from}" gives only these names, imported in braces: ${names.join(", ")}.`];
+  });
+}
+
+function dataNameProblems(nodes: Tree[], dataSource: string): string[] {
+  const names = exportedNames(parseFile(dataSource, null).tree);
+  return nodes.flatMap((node) =>
+    node.type === "ImportDeclaration" && node.source.value === "./data"
+      ? (node.specifiers as Tree[])
+          .filter((one) => one.type !== "ImportNamespaceSpecifier")
+          .map((one) => importedName(one)!)
+          .filter((name) => !names.includes(name))
+          .map(
+            (name) =>
+              `${at(node)}: "./data" does not export "${name}". It exports ${names.join(", ") || "nothing"}.`,
+          )
+      : [],
+  );
+}
+
+function checkEmitted(
+  source: string,
+  kind: Kind,
+): { problems: string[]; nodes: Tree[]; module: string } {
   const { code, tree } = parseFile(source, kind === "screen" ? "automatic" : null);
+  const nodes = (tree.body as Tree[]).filter((node) => node.source?.value !== JSX_RUNTIME);
   const problems = [
     ...languageProblems(tree),
-    ...importProblems(
-      (tree.body as Tree[]).filter((node) => node.source?.value !== JSX_RUNTIME),
-      kind,
-    ),
+    ...importProblems(nodes, kind),
+    ...(kind === "screen" ? importedNameProblems(nodes) : []),
   ];
-  return { problems, module: moduleText(code, tree) };
+  return { problems, nodes, module: moduleText(code, tree) };
 }
 
 function checked(check: () => string[]): string[] {
@@ -126,23 +153,38 @@ function kitProblems(nodes: Tree[]): string[] {
   return problems;
 }
 
-function linkProblems(nodes: Tree[], links: readonly string[]): string[] {
+function linksIn(nodes: Tree[]): { node: Tree; to: string }[] {
   return nodes.flatMap((node) => {
     if (node.type !== "CallExpression") return [];
     const { callee } = node;
     const called = callee.type === "MemberExpression" ? callee.property.name : callee.name;
     const to = plainText(node.arguments[0]);
-    if (called !== "go" || to === null || links.includes(to)) return [];
-    return [
-      `${at(node)}: go("${to}") names no screen. The screens are ${links.map((key) => `"${key}"`).join(", ")}.`,
-    ];
+    return called === "go" && to !== null ? [{ node, to }] : [];
   });
 }
 
-export function screenProblems(source: string, links: readonly string[]): string[] {
+function linkProblems(nodes: Tree[], links: readonly string[]): string[] {
+  return linksIn(nodes)
+    .filter(({ to }) => !links.includes(to))
+    .map(
+      ({ node, to }) =>
+        `${at(node)}: go("${to}") names no screen. The screens are ${links.map((key) => `"${key}"`).join(", ")}.`,
+    );
+}
+
+export function linkedScreens(source: string): string[] {
+  const { tree } = parseFile(source, "preserve");
+  return [...new Set(linksIn(nodesOf(tree)).map(({ to }) => to))];
+}
+
+export function screenProblems(
+  source: string,
+  links: readonly string[],
+  dataSource: string,
+): string[] {
   return checked(() => {
-    const { problems } = checkEmitted(source, "screen");
-    const { tree } = parseFile(source, "preserve");
+    const { problems, nodes: emitted } = checkEmitted(source, "screen");
+    const { tree } = parseFile(source, "preserve", true);
     const nodes = nodesOf(tree);
     if (!isComponent(tree, defaultExport(tree)))
       problems.push(
@@ -151,6 +193,7 @@ export function screenProblems(source: string, links: readonly string[]): string
     return [
       ...problems,
       ...importProblems(nodes, "screen"),
+      ...dataNameProblems(emitted, dataSource),
       ...kitProblems(nodes),
       ...linkProblems(nodes, links),
     ];
@@ -158,7 +201,10 @@ export function screenProblems(source: string, links: readonly string[]): string
 }
 
 export function dataProblems(source: string): string[] {
-  return checked(() => checkEmitted(source, "data").problems);
+  return checked(() => [
+    ...checkEmitted(source, "data").problems,
+    ...importProblems(nodesOf(parseFile(source, null, true).tree), "data"),
+  ]);
 }
 
 export function moduleOf(source: string, kind: Kind): string | null {

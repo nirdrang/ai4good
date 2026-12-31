@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   dataProblems,
+  linkedScreens,
   screenProblems,
 } from "../../../supabase/functions/_shared/screens/source.ts";
 
@@ -13,6 +14,10 @@ export default function Shifts() {
   const nav = useNav();
   return <Screen el="shifts" title="Shifts">${body}</Screen>;
 }`;
+
+const DATA = `export type Shift = { id: string; name: string };
+export const shifts: Shift[] = [];
+export function free() { return 1; }`;
 
 it("accepts a normal screen", () => {
   const source = `import { Fragment, useState, type ReactNode } from "react";
@@ -44,7 +49,7 @@ export default function Shifts() {
     </Screen>
   );
 }`;
-  expect(screenProblems(source, ["shifts", "details"])).toEqual([]);
+  expect(screenProblems(source, ["shifts", "details"], DATA)).toEqual([]);
 });
 
 it.each([
@@ -104,7 +109,7 @@ it.each([
     /Line 6: go\("gone"\)/,
   ],
 ])("refuses %s", (_name, source, problem) => {
-  expect(screenProblems(source, ["shifts"]).join("\n")).toMatch(problem);
+  expect(screenProblems(source, ["shifts"], DATA).join("\n")).toMatch(problem);
 });
 
 it.each([
@@ -126,7 +131,7 @@ it.each([
   ["a computed use of Object", `const keys = "assign"; Object[keys]({});`, "Object"],
   ["the name of the page tools", `const $ = 1;`, "$"],
 ])("refuses %s", (_name, code, name) => {
-  expect(screenProblems(screen("", code), []).join("\n")).toContain(
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain(
     `Line 2: "${name}" cannot be used here.`,
   );
 });
@@ -157,7 +162,7 @@ it.each([
   ["a refused key in a pattern", `const { constructor: a } = [];`, /name "constructor" is not/],
   ["a hidden setter", `[].__defineSetter__("a", () => {});`, /name "__defineSetter__" is not/],
 ])("refuses %s in a screen and in the sample data", (_name, code, problem) => {
-  expect(screenProblems(screen("", code), []).join("\n")).toMatch(problem);
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toMatch(problem);
   expect(dataProblems(code).join("\n")).toMatch(problem);
 });
 
@@ -182,7 +187,7 @@ outer: for (const key in rest) { for (const [at, one] of Object.entries(names)) 
 const all = [Math.max(0, NaN, Infinity), JSON.stringify(data[b as keyof typeof data] ?? undefined), new Date(0).getTime(), isNaN(parseInt("1")), isFinite(parseFloat("1")), new Map(Object.entries(names)), new Set(Object.keys(names)), Array.from({ length: 2 }, (_, index) => index), Boolean(document), Object.values(names), Object.fromEntries([]), new Intl.NumberFormat("en").format(1), "a (b) c".replace(/\\(/g, ""), State.Open];
 const uses = [useCallback, useEffect, useMemo, useReducer, useRef, count, named, wait, each, all];
 uses.length;`;
-  expect(screenProblems(screen("", code), [])).toEqual([]);
+  expect(screenProblems(screen("", code), [], DATA)).toEqual([]);
 });
 
 it.each([
@@ -197,20 +202,60 @@ it.each([
   ["a link to a source map", `//# sourceMappingURL=a.map`],
 ])("refuses %s, and soon", (_name, code) => {
   const start = performance.now();
-  expect(screenProblems(screen("", code), []).join("\n")).toMatch(/cannot be read: it|call stack/);
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toMatch(
+    /cannot be read: it|call stack/,
+  );
   expect(dataProblems(code).join("\n")).toMatch(/cannot be read: it|call stack/);
   expect(performance.now() - start).toBeLessThan(10_000);
+});
+
+it.each([
+  [`import other from "other";`, '"other" cannot be imported'],
+  [`import { a } from "https://other.example/a.js";`, "cannot be imported"],
+  [`import other = require("other");`, "require cannot be used"],
+])("refuses %s when nothing uses it, in a screen and in the sample data", (code, problem) => {
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain(`Line 2: `);
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain(problem);
+  expect(dataProblems(code).join("\n")).toContain(problem);
+});
+
+it("accepts a type that is imported without the word type", () => {
+  const code = `import { ReactNode } from "react";
+import { ScreenProps } from "./kit";
+import { Shift } from "./data";
+const row = (shift: Shift, props: ScreenProps): ReactNode => shift.name + props.title;
+row;`;
+  expect(screenProblems(screen("", code), [], DATA)).toEqual([]);
+});
+
+it("refuses a name that the sample data does not export, and lists what it does", () => {
+  const code = `import other, { shifts, bookings as mine, free } from "./data"; [other, shifts, mine, free];`;
+  expect(screenProblems(screen("", code), [], DATA)).toEqual([
+    'Line 2: "./data" does not export "default". It exports shifts, free.',
+    'Line 2: "./data" does not export "bookings". It exports shifts, free.',
+  ]);
+  const every = `const a = 1; export { a as b }; export const [c, { d }] = [1, { d: 2 }]; export default a;`;
+  const used = `import e, { b, c, d } from "./data"; [b, c, d, e];`;
+  expect(screenProblems(screen("", used), [], every)).toEqual([]);
+});
+
+it("reads the screens that a source links to", () => {
+  const code = `const { go } = nav; const key = "week"; go("details"); go(\`rota\`); go(key); // go("old")`;
+  const button = `<Button el="a" onTap={() => nav.go("details", { id: "go" })}>Go</Button>`;
+  expect(linkedScreens(screen(button, code))).toEqual(["details", "rota"]);
 });
 
 it.each([
   `const A = () => null; export default A;`,
   `function A() { return null; } export { A as default };`,
 ])("accepts another way to export a component", (source) => {
-  expect(screenProblems(source, [])).toEqual([]);
+  expect(screenProblems(source, [], DATA)).toEqual([]);
 });
 
 it("answers for a component that names itself", () => {
-  expect(screenProblems(`const A = A; export default A;`, []).join()).toMatch(/no default export/);
+  expect(screenProblems(`const A = A; export default A;`, [], DATA).join()).toMatch(
+    /no default export/,
+  );
 });
 
 it("accepts sample data and refuses an import in it", () => {

@@ -48,7 +48,11 @@ class Metered extends String {
   }
 }
 
-export function parseFile(source: string, jsxRuntime: "automatic" | "preserve" | null) {
+export function parseFile(
+  source: string,
+  jsxRuntime: "automatic" | "preserve" | null,
+  keepUnusedImports = false,
+) {
   if (source.length > MAX_LENGTH)
     throw new Error(`it is longer than ${MAX_LENGTH} characters. Write less`);
   if (/[\0\p{Cs}]/u.test(source)) throw new Error("it has a character that is not text");
@@ -59,6 +63,7 @@ export function parseFile(source: string, jsxRuntime: "automatic" | "preserve" |
     jsxRuntime: jsxRuntime ?? undefined,
     production: true,
     disableESTransforms: true,
+    keepUnusedImports,
   });
   const code = made.code.replace(/<(?=!--|\/script)/gi, "\\x3c").replace(/\r\n?/g, "\n");
   const tree: Tree = (jsxRuntime === "preserve" ? JsxParser : Parser).parse(code, {
@@ -113,6 +118,19 @@ function boundNames(node: Tree | null): string[] {
     default:
       return [];
   }
+}
+
+export function exportedNames(tree: Tree): string[] {
+  return (tree.body as Tree[]).flatMap((node) =>
+    node.type === "ExportDefaultDeclaration"
+      ? ["default"]
+      : node.type === "ExportNamedDeclaration"
+        ? [
+            ...boundNames(node.declaration),
+            ...node.specifiers.map((one: Tree) => one.exported.name),
+          ]
+        : [],
+  );
 }
 
 function declaredIn(statements: Tree[]): string[] {

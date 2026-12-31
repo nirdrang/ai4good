@@ -178,6 +178,7 @@ async function saveDraw(job: Job, claim: DrawClaim, answer: string): Promise<str
   const problems = screenProblems(
     source,
     claim.screens.map((screen) => screen.key),
+    claim.dataSource,
   );
   if (problems.length > 0) return problems;
   return saved(job, "screen_draw_save", {

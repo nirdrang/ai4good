@@ -171,7 +171,9 @@ describe("the preview", () => {
   });
 
   it("moves between screens and keeps shared state", async () => {
-    expect(screenProblems(LIST, ["list", "details", "old", "next", "broken"])).toEqual([]);
+    expect(
+      screenProblems(LIST, ["list", "details", "old", "next", "broken"], FLOW.dataSource),
+    ).toEqual([]);
     const { page, frame, told } = await open(await previewPage(FLOW));
     await frame.getByLabel("Your name").fill("Dana");
     await frame.getByRole("button", { name: "Evening" }).press("Enter");
