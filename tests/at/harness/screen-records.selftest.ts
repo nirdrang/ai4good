@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { STACK_ENV, sqlClient, stackFromEnv, type Stack } from "./live-stack.ts";
 import { creditProject } from "./prd-credit.ts";
-import { madeSha } from "./prd-git.ts";
+import { addScope, madeSha } from "./prd-git.ts";
 import { jsonValue, micros, one, refusal, world, type World } from "./prd-money-world.ts";
 
 type Sql = ReturnType<typeof sqlClient>;
@@ -141,25 +141,7 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
   ): Promise<World> {
     const w = await world(stack, sql);
     if (credit > 0n) await creditProject(stack, sql, w.project, credit);
-    if (stories) {
-      const document = { statements: [], decisions: [], technicalScope: { userStories: stories } };
-      const sha = madeSha(`${w.project}:scope`);
-      await sql`with version as (
-          insert into public.prd_section_versions
-            (project_id, section_id, commit_sha, blob_sha, author_kind, variant, document)
-          select project_id, id, ${sha}, ${sha}, 'ai', 'readable', ${JSON.stringify(document)}::text::jsonb
-            from public.prd_sections
-           where project_id = ${w.project}::uuid and stable_key = 'technical-scope'
-          returning id
-        )
-        insert into public.prd_revisions (project_id, revision, discovery_revision, manifest, commit_sha)
-        select r.project_id, r.revision + 1, r.discovery_revision,
-               r.manifest || jsonb_build_object('technical-scope', version.id), ${sha}
-          from public.prd_revisions r, version
-         where r.project_id = ${w.project}::uuid`;
-      await sql`update public.prd_records set current_revision = current_revision + 1
-        where project_id = ${w.project}::uuid`;
-    }
+    if (stories) await addScope(sql, w.project, stories);
     await close(w);
     return w;
   }

@@ -107,3 +107,28 @@ export async function openWithoutGithub(
     ${JSON.stringify(commits)}::text::jsonb
   )`;
 }
+
+/** Adds a revision with these stories as the technical scope. */
+export async function addScope(
+  sql: Sql,
+  project: string,
+  stories: { story: string; acceptanceCriteria: string[] }[],
+): Promise<void> {
+  const document = { statements: [], decisions: [], technicalScope: { userStories: stories } };
+  const sha = madeSha(`${project}:scope`);
+  await sql`with version as (
+      insert into public.prd_section_versions
+        (project_id, section_id, commit_sha, blob_sha, author_kind, variant, document)
+      select project_id, id, ${sha}, ${sha}, 'ai', 'readable', ${JSON.stringify(document)}::text::jsonb
+        from public.prd_sections
+       where project_id = ${project}::uuid and stable_key = 'technical-scope'
+      returning id
+    )
+    insert into public.prd_revisions (project_id, revision, discovery_revision, manifest, commit_sha)
+    select r.project_id, r.revision + 1, r.discovery_revision,
+           r.manifest || jsonb_build_object('technical-scope', version.id), ${sha}
+      from public.prd_revisions r, version
+     where r.project_id = ${project}::uuid`;
+  await sql`update public.prd_records set current_revision = current_revision + 1
+    where project_id = ${project}::uuid`;
+}
