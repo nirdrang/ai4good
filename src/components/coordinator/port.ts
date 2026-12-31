@@ -37,6 +37,7 @@ export type MemoryLine = { readonly text: string; readonly when: string };
 export type Command =
   | { readonly type: "push"; readonly on: boolean; readonly from: "header" | "card" | "memory" }
   | { readonly type: "running-threads"; readonly action: "pause" | "resume" }
+  | { readonly type: "everything"; readonly action: "pause" | "resume" }
   | { readonly type: "thread-pause"; readonly tid: ThreadId; readonly paused: boolean }
   | { readonly type: "stop"; readonly tid: ThreadId }
   | { readonly type: "merge"; readonly tid: ThreadId }
@@ -49,7 +50,7 @@ export type Command =
       readonly about?: string;
       readonly confirming?: "stop" | "merge";
     }
-  | { readonly type: "check"; readonly answer: "yes" | "no" }
+  | { readonly type: "check"; readonly answer: "yes" | "no"; readonly choice?: string }
   | { readonly type: "pull"; readonly item: string; readonly title: string }
   | { readonly type: "invite"; readonly tid: ThreadId }
   | { readonly type: "ask-ngo"; readonly text: string }
@@ -235,6 +236,18 @@ export type TypedCheck = {
   readonly place: Place;
   readonly text: string;
   readonly yesLabel: string;
+  readonly choices: readonly string[];
+};
+
+export type Delivery = { readonly audience: string; readonly when: string };
+
+export type Outgoing = Delivery & { readonly words: string };
+
+export type Outbox = {
+  readonly remind: Outgoing | null;
+  readonly post: Delivery | null;
+  readonly invite: Readonly<Record<ThreadId, Outgoing>>;
+  readonly accept: Readonly<Record<string, Outgoing>>;
 };
 
 export type OverviewGroup = {
@@ -390,6 +403,7 @@ export type CoordinatorWorld = {
   readonly threads: readonly Thread[];
   readonly chat: Chat;
   readonly check: TypedCheck | null;
+  readonly outbox: Outbox;
   readonly overview: readonly OverviewGroup[];
   readonly questions: readonly QuestionGroup[];
   readonly memory: Memory;

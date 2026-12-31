@@ -3,7 +3,9 @@ import { Brain, MessageCircle, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { CheckStrip, SendBox, useSend } from "../parts";
 import type { ChatEntry, LogTag, RichPart, Speaker, ThreadState } from "../port";
 import { useCoordinator } from "../state";
 import { testIds } from "../testids";
@@ -46,6 +48,7 @@ const CHIP =
 
 export function ProjectChat() {
   const { world, client, patch } = useCoordinator();
+  const phone = useIsMobile();
   const days = world.chat.history.flatMap((entry) =>
     entry.kind === "day" ? [entry.text.replace(/^\w+, /, "")] : [],
   );
@@ -88,8 +91,9 @@ export function ProjectChat() {
       >
         <Parts parts={world.chat.welcome} icon />
       </div>
+      {phone && <Tonight />}
       <BoardPush />
-      <Tonight />
+      {!phone && <Tonight />}
       <Entries entries={world.chat.feed} />
       <div className="grow" />
       <Composer />
@@ -270,7 +274,8 @@ function BoardPush() {
 }
 
 function Tonight() {
-  const { world, run } = useCoordinator();
+  const { world } = useCoordinator();
+  const send = useSend();
   const { plan } = world;
   return (
     <Card
@@ -288,7 +293,7 @@ function Tonight() {
             key={item.key + index}
             data-testid={testIds.planItem}
             data-testkey={item.key}
-            className="flex items-center gap-3 border-t border-slate-100 py-2"
+            className="flex flex-wrap items-center gap-3 border-t border-slate-100 py-2"
           >
             <span
               className={cn(
@@ -308,12 +313,13 @@ function Tonight() {
               <Button
                 variant={item.primary ? "default" : "outline"}
                 data-testid={testIds.planAction}
-                onClick={() => item.action && run(item.action)}
+                onClick={() => item.action && send("plan-" + item.key, item.action)}
                 className="shrink-0"
               >
                 {item.cta}
               </Button>
             )}
+            {item.action && <SendBox box={"plan-" + item.key} action={item.action} />}
           </li>
         ))}
       </ol>
@@ -327,7 +333,8 @@ function Entries({ entries }: { entries: readonly ChatEntry[] }) {
 }
 
 function Entry({ entry }: { entry: ChatEntry }) {
-  const { world, run, go } = useCoordinator();
+  const { world, go } = useCoordinator();
+  const send = useSend();
   switch (entry.kind) {
     case "day":
       return (
@@ -394,10 +401,13 @@ function Entry({ entry }: { entry: ChatEntry }) {
               data-testid={testIds.chatAction}
               data-testkey={item.key}
               disabled={item.disabled}
-              onClick={() => run(item.action)}
+              onClick={() => send("chat-" + item.key, item.action)}
             >
               {item.label}
             </Button>
+          ))}
+          {world.chat.actions.map((item) => (
+            <SendBox key={item.key} box={"chat-" + item.key} action={item.action} />
           ))}
         </div>
       );
@@ -517,38 +527,7 @@ function Composer() {
       onSubmit={send}
       className="sticky -bottom-3 mt-1.5 flex flex-wrap gap-2 border-t border-slate-100 bg-background pt-3 pb-5 md:-bottom-5"
     >
-      {check && (
-        <div
-          role="status"
-          data-testid={testIds.typedCheck}
-          className="flex basis-full flex-col gap-2 rounded-[10px] border border-violet-300 bg-purple-50 px-3 py-2.5 text-[13px]"
-        >
-          <span>{check.text}</span>
-          <span className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              data-testid={testIds.typedCheckYes}
-              onClick={() => {
-                scrollToEnd();
-                void act({ type: "check", answer: "yes" });
-              }}
-            >
-              {check.yesLabel}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid={testIds.typedCheckNo}
-              onClick={() => {
-                scrollToEnd();
-                void act({ type: "check", answer: "no" });
-              }}
-            >
-              No, do nothing
-            </Button>
-          </span>
-        </div>
-      )}
+      {check && <CheckStrip check={check} onAnswer={scrollToEnd} />}
       {client.chatAbout && (
         <div
           data-testid={testIds.chatAbout}

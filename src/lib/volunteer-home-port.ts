@@ -12,6 +12,7 @@ import {
   type ProfileInput,
 } from "../components/volunteer-home/model";
 import { answerReadsSettled } from "./answer-reads";
+import { openSession, refuseOrganisationAccount, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 export type HomeLinks = { matchId: string | null; organizationId: string };
@@ -67,6 +68,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     if (response === null || response.status === 401) return SIGNED_OUT;
+    if (response.status === 403) await refuseOrganisationAccount();
     const body = (await response.json().catch(() => null)) as (Answer & { ok: true }) | null;
     if (!response.ok || body?.ok !== true)
       throw new Error(`volunteer-home answered ${response.status}`);
@@ -93,6 +95,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
   }
 
   return {
+    session: openSession("volunteer-profile"),
     links: (projectId) => links.get(projectId) ?? null,
     load,
     async saveProfile(input: ProfileInput) {
@@ -102,10 +105,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
         availabilityHoursPerWeek: input.hours,
         bio: input.bio.trim() === "" ? null : input.bio,
       });
-      if (response === null || response.status === 401)
-        throw new ProfileNotSaved(
-          "you are signed out. Sign in again in another tab, then press Save",
-        );
+      if (response === null || response.status === 401) return SIGNED_OUT;
       if (response.status >= 400 && response.status < 500) {
         const refusal = (await response.json().catch(() => null)) as { reason?: unknown } | null;
         if (typeof refusal?.reason === "string") throw new ProfileNotSaved(refusal.reason);
@@ -114,7 +114,7 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
       return load();
     },
     async signOut() {
-      await getSupabase().auth.signOut();
+      await signOutHere();
       links.clear();
       return SIGNED_OUT;
     },

@@ -46,8 +46,8 @@ const NAMED: Readonly<Record<string, (payload: Record<string, unknown>) => Copy>
     body: `A project match is ready. ${text(payload, 'consentCta')}`,
   }),
   'match.consented': (payload) => ({
-    subject: 'Your match consented',
-    body: `The volunteer consented. ${text(payload, 'fundToKickOff')}`,
+    subject: `A volunteer accepted your project: ${text(payload, 'project')}`,
+    body: `${text(payload, 'volunteer')}, a volunteer developer, accepted your project "${text(payload, 'project')}".\n\n${text(payload, 'nextStep')}`,
   }),
   'access.key_revoked': (payload) => ({
     subject: 'Your virtual key was revoked',

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PageHeading } from "../parts";
-import type { Board as BoardData, BoardCard, Tone } from "../port";
+import { PageHeading, SendBox, useSend } from "../parts";
+import type { Action, Board as BoardData, BoardCard, Tone } from "../port";
 import { useCoordinator } from "../state";
 import { testIds } from "../testids";
 
@@ -67,6 +67,13 @@ export function Board({ board }: { board: BoardData }) {
 
 function Card({ card, marked }: { card: BoardCard; marked: boolean }) {
   const { run, act } = useCoordinator();
+  const send = useSend();
+  const accept: Action | null = card.suggestion
+    ? {
+        kind: "command",
+        command: { type: "suggestion", id: card.suggestion.id, action: "accept" },
+      }
+    : null;
   return (
     <div
       data-testid={testIds.boardCard}
@@ -110,15 +117,12 @@ function Card({ card, marked }: { card: BoardCard; marked: boolean }) {
           Start a thread now
         </Button>
       )}
-      {card.suggestion?.open && (
-        <div className="flex gap-1.5">
+      {card.suggestion?.open && accept && (
+        <div className="flex flex-wrap gap-1.5">
           <Button
             size="sm"
             data-testid={testIds.suggestionAccept}
-            onClick={() =>
-              card.suggestion &&
-              void act({ type: "suggestion", id: card.suggestion.id, action: "accept" })
-            }
+            onClick={() => send("accept-" + card.id, accept)}
           >
             Accept
           </Button>
@@ -133,6 +137,7 @@ function Card({ card, marked }: { card: BoardCard; marked: boolean }) {
           >
             Dismiss
           </Button>
+          <SendBox box={"accept-" + card.id} action={accept} />
         </div>
       )}
     </div>

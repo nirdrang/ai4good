@@ -55,6 +55,11 @@ export function Credits() {
         className="flex flex-col gap-1 px-4 py-3.5 shadow-none"
       >
         <h2 className="m-0 mb-1 text-[15px] font-semibold">What used the credits</h2>
+        {world.viewer === "ngo" && (
+          <p data-testid={testIds.creditsOrder} className="m-0 mb-1 text-[13px] text-slate-700">
+            Most first. A longer bar means that it used more credits.
+          </p>
+        )}
         {credits.rows.map((row) => {
           const cells = (
             <>

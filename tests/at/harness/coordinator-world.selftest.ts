@@ -114,6 +114,7 @@ describe("the coordinator sample world does what the canvas does", () => {
       place: "chat",
       text: 'I read that as your answer: "Warn, then let the volunteer choose". Record it? The thread then resumes and uses credits.',
       yesLabel: "Record this answer",
+      choices: ["Block the second sign-up", "Allow it with no warning"],
     });
     expect(read.decision.open).toBe(true);
     const done = s.act({ type: "check", answer: "yes" });
@@ -121,6 +122,54 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(done.decision.open).toBe(false);
     expect(done.threads.find((t) => t.id === "t1")?.status).toBe("working");
     expect(s.say("maybe block, not sure").check).toBeNull();
+  });
+
+  it("records another choice from the check in one press, and only a listed one", () => {
+    const s = sample();
+    s.say("warn them");
+    expect(s.act({ type: "check", answer: "yes", choice: "Maybe later" }).check).not.toBeNull();
+    const done = s.act({ type: "check", answer: "yes", choice: "Allow it with no warning" });
+    expect(done.check).toBeNull();
+    expect(done.decision.result).toBe("You chose: Allow it with no warning. The thread resumed.");
+  });
+
+  it("pauses everything in one press and resumes both, as stop all and resume all do", () => {
+    const typed = sample();
+    typed.say("stop all");
+    const s = sample();
+    const paused = s.act({ type: "everything", action: "pause" });
+    expect(paused.push).toEqual(typed.view().push);
+    expect(lastReply(paused)).toBe(lastReply(typed.view()));
+    expect(paused.push.running).toEqual([]);
+    typed.say("resume all");
+    const resumed = s.act({ type: "everything", action: "resume" });
+    expect(resumed.push).toEqual(typed.view().push);
+    expect(lastReply(resumed)).toBe(lastReply(typed.view()));
+  });
+
+  it("shows what goes to Maya, who sees it and when, before it is sent", () => {
+    const s = sample();
+    expect(s.view().outbox.remind).toEqual({
+      words:
+        'Priya sent you a reminder about her question: "When a volunteer signs up, do they pick a role (cook, driver, server), or does the coordinator assign it later?"',
+      audience: "Only Maya sees it, in her Questions and updates.",
+      when: "Maya gets it now, at 19:10 Toronto time.",
+    });
+    expect(s.view().outbox.invite.t3?.words).toBe(
+      "Priya invited you to a discussion: Who is coming page",
+    );
+    s.act({ type: "memory-add", text: "Never message Maya after 19:00" });
+    expect(s.view().outbox.post?.when).toBe(
+      "Maya gets it at 08:00 tomorrow, Toronto time, because nothing goes to Maya after 19:00.",
+    );
+    s.act({ type: "memory-add", text: "Never message Maya" });
+    expect(s.view().outbox.remind?.when).toBe(
+      'Your rule "Never message Maya" holds it. If you send, I ask you first to make one exception. Then Maya gets it at 08:00 tomorrow, Toronto time, because nothing goes to Maya after 19:00.',
+    );
+    s.act({ type: "remind" });
+    expect(s.view().outbox.remind?.when).toMatch(
+      /Sending makes one exception\. Maya gets it at 08:00/,
+    );
   });
 
   it("asks for the confirm press before a typed stop, then stops on the press", () => {

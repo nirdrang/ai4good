@@ -106,7 +106,7 @@ function expectReply(reply: Reply, ...accepted: number[]): Reply {
 }
 
 function encodedHeader(value: string): string {
-  return /^[\x20-\x7e]*$/.test(value) ? value : `=?utf-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
+  return /^[\x20-\x7e]*$/.test(value) && !value.includes('=?') ? value : `=?utf-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
 }
 
 function messageIdFor(key: string): string {

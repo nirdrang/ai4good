@@ -16,7 +16,6 @@ vi.mock("../../../src/lib/supabase", () => ({
 
 import { volunteerHomePort } from "../../../src/lib/volunteer-home-port.ts";
 import { ProfileNotSaved } from "../../../src/components/volunteer-home/port.ts";
-import { initialState, reduce } from "../../../src/components/volunteer-home/navigation.ts";
 import {
   draftFromProfile,
   profileInput,
@@ -66,30 +65,17 @@ describe("the real volunteer home port", () => {
     session.token = "token";
   });
 
-  it("keeps the unsaved edits and says why when the session ended before Save", async () => {
+  it("answers signed-out when the session ended before Save", async () => {
     session.token = "token";
-    answering({ "volunteer-home": { status: 200, body: HOME } });
-    const port = volunteerHomePort({ onSignIn: () => {} });
-    let state = reduce(initialState, {
-      type: "loaded",
-      snapshot: await port.load(),
-      page: "profile",
-      focusHeading: false,
+    answering({
+      "volunteer-home": { status: 200, body: HOME },
+      "set-volunteer-profile": { status: 401, body: { ok: false } },
     });
-    state = reduce(state, { type: "draft", patch: { bio: INPUT.bio } });
-    state = reduce(state, { type: "save-started", draft: state.form!.draft, duplicate: null });
+    const port = volunteerHomePort({ onSignIn: () => {} });
+    await port.load();
+    expect(await port.saveProfile(INPUT)).toEqual({ kind: "signed-out" });
     session.token = null;
-    const saved = await port.saveProfile(INPUT).then(
-      (snapshot) => reduce(state, { type: "saved", snapshot }),
-      (error) =>
-        reduce(state, {
-          type: "save-failed",
-          reason: error instanceof ProfileNotSaved ? error.reason : null,
-        }),
-    );
-    expect(saved.page).toBe("profile");
-    expect(saved.form?.draft.bio).toBe("my unsaved bio");
-    expect(saved.form?.failed).toContain("signed out");
+    expect(await port.saveProfile(INPUT)).toEqual({ kind: "signed-out" });
   });
 
   it("saves the causes the editor does not show along with the ones it does", async () => {

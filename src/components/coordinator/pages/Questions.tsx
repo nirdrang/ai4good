@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageHeading } from "../parts";
-import type { QuestionRow } from "../port";
+import { PageHeading, SendBox, useSend } from "../parts";
+import type { Action, QuestionRow } from "../port";
 import { useCoordinator } from "../state";
 import { testIds } from "../testids";
 
@@ -38,8 +38,12 @@ export function Questions() {
 }
 
 function Row({ row }: { row: QuestionRow }) {
-  const { act, go, run, busy } = useCoordinator();
+  const { act, go, busy } = useCoordinator();
+  const send = useSend();
   const { thread, suggestion, act: next } = row;
+  const accept: Action | null = suggestion
+    ? { kind: "command", command: { type: "suggestion", id: suggestion, action: "accept" } }
+    : null;
   return (
     <div data-testid={testIds.questionRow} className="flex flex-col gap-1 border-t pt-2">
       <span className="text-[11px] text-muted-foreground">{row.meta}</span>
@@ -74,18 +78,18 @@ function Row({ row }: { row: QuestionRow }) {
             variant={suggestion ? "outline" : "default"}
             size="sm"
             data-testid={testIds.questionAct}
-            onClick={() => run(next.action)}
+            onClick={() => send("question-" + row.key, next.action)}
           >
             {next.label}
           </Button>
         )}
-        {suggestion && (
+        {suggestion && accept && (
           <>
             <Button
               size="sm"
               data-testid={testIds.suggestionAccept}
               disabled={busy}
-              onClick={() => void act({ type: "suggestion", id: suggestion, action: "accept" })}
+              onClick={() => send("accept-" + row.key, accept)}
             >
               Accept
             </Button>
@@ -100,6 +104,8 @@ function Row({ row }: { row: QuestionRow }) {
             </Button>
           </>
         )}
+        {next && <SendBox box={"question-" + row.key} action={next.action} />}
+        {accept && <SendBox box={"accept-" + row.key} action={accept} />}
       </div>
     </div>
   );

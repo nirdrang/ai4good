@@ -61,6 +61,9 @@ async function pausedEverywhere(screen: CoordinatorScreen, running: string[]): P
       `${running.length} running`,
     );
   else expect(pill).not.toContain("running");
+  expect(await screen.text(id(testIds.headAll)), "the header offers one press for all").toBe(
+    running.length ? `Pause everything · ${running.length} running` : "Resume all",
+  );
   await screen.contains(
     id(testIds.pushToggle),
     "Resume the push",
@@ -73,6 +76,9 @@ async function onEverywhere(screen: CoordinatorScreen): Promise<void> {
     "the header pill shows the push on",
     () => screen.pushPill(),
     (t) => t === "Push on",
+  );
+  expect(await screen.text(id(testIds.headAll)), "the header offers to pause everything").toMatch(
+    /^Pause everything/,
   );
   await screen.contains(
     id(testIds.pushToggle),
@@ -291,6 +297,28 @@ atTest("AT-026.32", "pausing the push shows everywhere and warns about running t
       });
     }
 
+    for (const viewport of SIZES)
+      await withCoordinator(ctx, { viewport }, async (screen) => {
+        const row = screen.phone ? id(testIds.headRow) : [{ role: "banner" }];
+        await screen.shows(
+          within(row, { testId: testIds.headAll }),
+          `${viewport}: Pause everything sits with the push pill`,
+        );
+        if (screen.phone)
+          expect(
+            await screen.top(id(testIds.headRow)),
+            "on the phone the push buttons get their own row under the header",
+          ).toBeGreaterThan(await screen.top(id(testIds.creditsChip)));
+        await screen.page.click(id(testIds.headAll));
+        await screen.says("I paused every running thread", "one press pauses the push and all");
+        await pausedEverywhere(screen, []);
+        await screen.page.click(id(testIds.headAll));
+        await screen.says("Push is on and I resumed", "Resume all brings both back");
+        await onEverywhere(screen);
+        await screen.toThreads();
+        await screen.gone(id(testIds.threadsGroup, { text: "Paused" }), "no thread is left paused");
+      });
+
     await withCoordinator(ctx, { viewport: "desktop", scenario: "push" }, async (screen) => {
       await screen.say("Resume all paused threads");
       await screen.says(
@@ -355,6 +383,28 @@ atTest("AT-026.33", "answering a paused thread resumes it", UI, {
         await screen.contains(id(testIds.threadHeader), "Working", "and resumes");
       },
     );
+
+    for (const [viewport, start] of [
+      ["desktop", "chat"],
+      ["phone", "thread"],
+    ] as const)
+      await withCoordinator(ctx, { viewport, start, tid: "t1" }, async (screen) => {
+        if (start === "chat") await screen.say("warn them");
+        else await screen.steer("warn them");
+        await screen.checkReads(`I read that as your answer: "${WARN}"`);
+        expect(
+          await screen.texts(id(testIds.typedCheckChoice)),
+          `${viewport}: the check offers the other choices`,
+        ).toEqual([BLOCK, ALLOW]);
+        await screen.page.click(id(testIds.typedCheckChoice, { text: ALLOW }));
+        await screen.noCheck("one tap on another choice closes the check");
+        await screen.nav("questions");
+        await screen.contains(
+          id(testIds.questionsGroup, { text: "Settled" }),
+          ALLOW,
+          "one tap records the corrected answer",
+        );
+      });
 
     await withCoordinator(ctx, { viewport: "desktop" }, async (screen) => {
       const rows = await pushRows(screen);
@@ -474,7 +524,7 @@ atTest("AT-026.33", "answering a paused thread resumes it", UI, {
         await screen.steer("warn them");
         await screen.checkReads(WARN);
         await screen.page.click(id(testIds.askNgoFromThread));
-        await screen.page.click(id(testIds.ngoQuestionPost));
+        await screen.sendToNgo(id(testIds.ngoQuestionPost));
         await screen.contains(
           id(testIds.threadHeader),
           "Waiting on Maya",
@@ -638,6 +688,19 @@ atTest("AT-026.35", "the thread page step badges and confirm presses", UI, {
           4,
         );
         expect(await screen.count(id(testIds.threadStep))).toBe(4);
+        expect(
+          await screen.text(id(testIds.stepBadge, { position: 0 })),
+          "a badge carries the full step name",
+        ).toContain("Read the requirement and acceptance checks");
+        expect(
+          await screen.text(id(testIds.projectName)),
+          "the header carries the full project name",
+        ).toBe("Harbor Community Kitchen · Volunteer scheduling");
+        if (screen.phone)
+          expect(
+            await screen.page.style(id(testIds.projectName), "text-overflow"),
+            "on the phone the project name is never cut",
+          ).not.toBe("ellipsis");
         await screen.scrollMain(100_000);
         const pinned = await screen.page.box(id(testIds.stepBadges));
         expect(pinned?.y ?? -1, "the step badges stay pinned at the top").toBeGreaterThanOrEqual(0);
@@ -811,7 +874,7 @@ atTest("AT-026.35", "the thread page step badges and confirm presses", UI, {
       { viewport: "desktop", start: "thread", tid: "t3" },
       async (screen) => {
         await screen.absent("before the invitation", testIds.threadPeople);
-        await screen.page.click(id(testIds.threadInvite));
+        await screen.sendToNgo(id(testIds.threadInvite));
         await screen.contains(id(testIds.threadPeople), "Maya", "the thread names who is in it");
         await screen.absent("after the invitation", testIds.threadInvite);
       },
@@ -889,6 +952,20 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         ).toBe(words);
 
         await screen.page.click(id(testIds.ngoQuestionPost));
+        const box = await screen.contains(
+          id(testIds.sendBox),
+          words,
+          `${viewport}: the first press shows the exact words before they go`,
+        );
+        expect(box, "who can see them").toContain("Maya sees it");
+        expect(box, "and when Maya gets them, in her time zone").toContain(
+          "Maya gets it now, at 19:10 Toronto time",
+        );
+        await screen.page.click(id(testIds.sendBoxCancel));
+        await screen.gone(id(testIds.sendBox), "Cancel closes the box");
+        await screen.contains(id(testIds.threadHeader), "Waiting on you", "and sends nothing");
+
+        await screen.sendToNgo(id(testIds.ngoQuestionPost));
         await screen.contains(
           id(testIds.threadHeader),
           "Waiting on Maya",
@@ -971,13 +1048,13 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         },
         async (screen) => {
           await screen.page.click(id(testIds.askNgoFromThread));
-          await screen.page.click(id(testIds.ngoQuestionPost));
+          await screen.sendToNgo(id(testIds.ngoQuestionPost), "at 08:00 tomorrow, Toronto time");
           await screen.says(
             "she sees it at 08:00 tomorrow",
             `"${rule}": the post waits until the morning and says so`,
           );
           await screen.toChat();
-          await screen.page.click(
+          await screen.sendToNgo(
             within(id(testIds.planItem, { text: "Maya has not answered" }), {
               testId: testIds.planAction,
             }),
@@ -997,13 +1074,13 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         { viewport: "desktop", start: "thread", tid: "t1", given },
         async (screen) => {
           await screen.page.click(id(testIds.askNgoFromThread));
-          await screen.page.click(id(testIds.ngoQuestionPost));
+          await screen.sendToNgo(id(testIds.ngoQuestionPost), "at 19:30 today, Toronto time");
           await screen.says(
             "she sees it at 19:30 today",
             `"${rule}": the post waits until the hour and says so`,
           );
           await screen.toChat();
-          await screen.page.click(
+          await screen.sendToNgo(
             within(id(testIds.planItem, { text: "Maya has not answered" }), {
               testId: testIds.planAction,
             }),
@@ -1019,7 +1096,7 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         ctx,
         { viewport: "desktop", start: "thread", tid: "t3", given },
         async (screen) => {
-          await screen.page.click(id(testIds.threadInvite));
+          await screen.sendToNgo(id(testIds.threadInvite));
           await screen.says(
             "she gets the invitation at 19:30 today",
             `"${rule}": the invitation waits until the hour and says so`,
@@ -1033,10 +1110,10 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       ctx,
       { viewport: "desktop", start: "thread", tid: "t3", given: [never] },
       async (screen) => {
-        await screen.page.click(id(testIds.threadInvite));
+        await screen.sendToNgo(id(testIds.threadInvite), "If you send, I ask you first");
         await screen.says("so I did not invite her", "the invitation is held with the reason");
         await screen.absent("a held invitation", testIds.threadPeople);
-        await screen.page.click(id(testIds.threadInvite));
+        await screen.sendToNgo(id(testIds.threadInvite), "Sending makes one exception");
         await screen.shows(id(testIds.threadPeople), "a second press makes one exception");
       },
     );
@@ -1050,13 +1127,13 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
           given: [asVolunteer({ type: "memory-add", text: "Never invite Maya to a thread" })],
         },
         async (screen) => {
-          await screen.page.click(id(testIds.threadInvite));
+          await screen.sendToNgo(id(testIds.threadInvite));
           await screen.says(
             "not to invite Maya, so I did not invite her",
             `${viewport}: a rule against inviting the NGO holds the invitation with the reason`,
           );
           await screen.absent("a held invitation", testIds.threadPeople);
-          await screen.page.click(id(testIds.threadInvite));
+          await screen.sendToNgo(id(testIds.threadInvite));
           await screen.shows(id(testIds.threadPeople), "a second press makes one exception");
         },
       );
@@ -1065,7 +1142,7 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       { viewport: "phone", start: "thread", tid: "t1", given: [never] },
       async (screen) => {
         await screen.page.click(id(testIds.askNgoFromThread));
-        await screen.page.click(id(testIds.ngoQuestionPost));
+        await screen.sendToNgo(id(testIds.ngoQuestionPost));
         await screen.says("so I did not post it", "the post is held with the reason");
         await screen.contains(
           id(testIds.threadHeader),
@@ -1075,7 +1152,7 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       },
     );
     await withCoordinator(ctx, { viewport: "desktop", given: [never] }, async (screen) => {
-      await screen.page.click(
+      await screen.sendToNgo(
         within(id(testIds.planItem, { text: "Maya has not answered" }), {
           testId: testIds.planAction,
         }),
@@ -1096,7 +1173,7 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       },
       async (screen) => {
         const idea = await screen.keyed(testIds.boardCard, "S-1");
-        await screen.page.click(within(idea, { testId: testIds.suggestionAccept }));
+        await screen.sendToNgo(within(idea, { testId: testIds.suggestionAccept }));
         await screen.contains(
           idea,
           "Not accepted yet",
@@ -1394,7 +1471,7 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
       await screen.page.click(id(testIds.ruleRemove, { position: 2 }));
       await screen.lacks(id(testIds.memoryRules), "20:00", "the time rule is removed");
       await screen.toChat();
-      await screen.page.click(
+      await screen.sendToNgo(
         within(id(testIds.planItem, { text: "Maya has not answered" }), {
           testId: testIds.planAction,
         }),
@@ -1413,13 +1490,13 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
         const remind = within(id(testIds.planItem, { text: "Maya has not answered" }), {
           testId: testIds.planAction,
         });
-        await screen.page.click(remind);
+        await screen.sendToNgo(remind);
         await screen.says("so I did not send it", "a never-remind rule holds the reminder");
-        await screen.page.click(remind);
+        await screen.sendToNgo(remind);
         await screen.says("Done. I sent Maya a reminder", "a second press makes one exception");
         await screen.openThread("t1", SIGN_UP);
         await screen.page.click(id(testIds.askNgoFromThread));
-        await screen.page.click(id(testIds.ngoQuestionPost));
+        await screen.sendToNgo(id(testIds.ngoQuestionPost));
         await screen.contains(
           id(testIds.threadHeader),
           "Waiting on Maya",
@@ -1530,6 +1607,10 @@ atTest("AT-026.38", "the credits page is one project-wide bar", UI, {
           if (viewer === "ngo") {
             expect(used, "per requirement for the NGO").toContain("Volunteers sign up for shifts");
             expect(used, "never finer").not.toContain(SIGN_UP);
+            expect(
+              await screen.text(id(testIds.creditsOrder)),
+              "the NGO reads how the list is ordered",
+            ).toBe("Most first. A longer bar means that it used more credits.");
           } else {
             for (const title of [SIGN_UP, REMINDERS, WHO, HOURS])
               expect(used, "per piece of work for the volunteer").toContain(title);
@@ -1654,7 +1735,7 @@ atTest("AT-026.39", "the Questions page and PM board suggestions", UI, {
 
         await screen.nav("pm");
         const card = await screen.keyed(testIds.boardCard, "S-1");
-        await screen.page.click(within(card, { testId: testIds.suggestionAccept }));
+        await screen.sendToNgo(within(card, { testId: testIds.suggestionAccept }));
         await screen.contains(
           card,
           "Accepted by Priya",
@@ -1693,13 +1774,13 @@ atTest("AT-026.39", "the Questions page and PM board suggestions", UI, {
       },
       async (screen) => {
         const card = await screen.keyed(testIds.boardCard, "S-1");
-        await screen.page.click(within(card, { testId: testIds.suggestionAccept }));
+        await screen.sendToNgo(within(card, { testId: testIds.suggestionAccept }));
         await screen.contains(
           card,
           "Not accepted yet. Your rule in Memory says not to message Maya",
           "the first press accepts nothing and says why",
         );
-        await screen.page.click(within(card, { testId: testIds.suggestionAccept }));
+        await screen.sendToNgo(within(card, { testId: testIds.suggestionAccept }));
         await screen.contains(card, "Accepted by Priya", "a second press makes one exception");
       },
     );
@@ -1737,7 +1818,8 @@ atTest("AT-026.40", "the NGO phone home", UI, {
   default: async (ctx) => {
     await withCoordinator(ctx, { viewer: "ngo", viewport: "phone" }, async (screen) => {
       await screen.shows(id(testIds.ngoQuestion), "the NGO's home page opens");
-      await screen.absent("the NGO has no push", testIds.headPush);
+      await screen.absent("the NGO has no push", testIds.headPush, testIds.headAll);
+      expect(await screen.text(id(testIds.menu)), "the menu button says Menu").toContain("Menu");
       expect(await ngoBadge(screen), "the menu button counts the open questions").toBe("1");
       expect(await screen.page.attribute(id(testIds.menu), "aria-label")).toContain(
         "1 question from Priya waits for you",
@@ -1908,6 +1990,10 @@ atTest("AT-026.41", "the NGO progress card", UI, {
         expect(r1, "each part says whose answer it waits on").toContain(
           "waiting on your answer and on Priya",
         );
+        expect(
+          await screen.text(id(testIds.ngoProgressQuestions)),
+          "the answer button sits beside the count",
+        ).toBe("Answer Priya’s question");
         await screen.page.click(id(testIds.ngoProgressQuestions));
         await screen.shows(id(testIds.ngoQuestion), "the NGO's count links to its questions");
       },
@@ -1920,7 +2006,7 @@ atTest("AT-026.41", "the NGO progress card", UI, {
         const card = await screen.contains(
           id(testIds.ngoProgress),
           "0 from you",
-          "no link once no question is open",
+          "no answer button once no question is open",
         );
         await screen.absent("no open question", testIds.ngoProgressQuestions);
         expect(card, "the 100% stays fixed while the work moves").toContain("of 25 steps done");

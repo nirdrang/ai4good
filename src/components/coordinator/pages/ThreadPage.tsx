@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PageHeading, PrChip, StepRing } from "../parts";
-import type { Message, Step, Thread, ThreadId } from "../port";
+import { CheckStrip, PageHeading, PrChip, SendBox, StepRing, useSend } from "../parts";
+import type { Action, Message, Step, Thread, ThreadId } from "../port";
 import { useCoordinator } from "../state";
 import { testIds } from "../testids";
 import { STATE_TEXT, stepText } from "../view";
@@ -95,10 +95,9 @@ export function ThreadPage({ tid }: { tid: ThreadId }) {
               key={step.label}
               type="button"
               data-testid={testIds.stepBadge}
-              title={step.label}
               onClick={() => pick(index, step)}
               className={cn(
-                "inline-flex max-w-[150px] items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-[11px]",
+                "inline-flex items-center gap-1.5 rounded-xl border py-0.5 pr-2.5 pl-0.5 text-left text-[11px]",
                 BADGE[step.state].pill,
               )}
             >
@@ -110,7 +109,7 @@ export function ThreadPage({ tid }: { tid: ThreadId }) {
               >
                 {step.state === "done" ? "✓" : step.state === "wait" ? "?" : index + 1}
               </span>
-              <span className="truncate">{step.label}</span>
+              <span>{step.label}</span>
             </button>
           ))}
           <span className="ml-auto text-xs font-bold whitespace-nowrap text-slate-700">
@@ -187,6 +186,8 @@ export function ThreadPage({ tid }: { tid: ThreadId }) {
 
 function Header({ thread }: { thread: Thread }) {
   const { world, client, patch, act } = useCoordinator();
+  const send = useSend();
+  const invite: Action = { kind: "command", command: { type: "invite", tid: thread.id } };
   const confirming = client.confirm?.tid === thread.id ? client.confirm.kind : null;
   const people = [world.project.volunteer, world.project.ngo + " (NGO)", "AI"].join(" · ");
   const stop = () => {
@@ -244,7 +245,7 @@ function Header({ thread }: { thread: Thread }) {
         <Button
           variant="outline"
           data-testid={testIds.threadInvite}
-          onClick={() => void act({ type: "invite", tid: thread.id })}
+          onClick={() => send("invite-" + thread.id, invite)}
           className="border-amber-300 bg-amber-50 hover:bg-amber-100"
         >
           Invite {world.project.ngo} (NGO)
@@ -289,6 +290,7 @@ function Header({ thread }: { thread: Thread }) {
           Cancel
         </Button>
       )}
+      <SendBox box={"invite-" + thread.id} action={invite} />
     </div>
   );
 }
@@ -408,9 +410,11 @@ function Ask() {
 }
 
 function AskNgoDraft() {
-  const { world, client, patch, act } = useCoordinator();
+  const { world, client, patch } = useCoordinator();
+  const send = useSend();
   const ngo = world.project.ngo;
   const text = client.askDraft ?? world.decision.draft;
+  const post: Action = { kind: "command", command: { type: "ask-ngo", text: text.trim() } };
   return (
     <div
       data-testid={testIds.ngoQuestionDraft}
@@ -437,7 +441,7 @@ function AskNgoDraft() {
         <Button
           data-testid={testIds.ngoQuestionPost}
           disabled={!text.trim()}
-          onClick={() => void act({ type: "ask-ngo", text: text.trim() })}
+          onClick={() => send("post", post)}
         >
           Post to {ngo}
         </Button>
@@ -445,6 +449,7 @@ function AskNgoDraft() {
           Cancel
         </Button>
       </div>
+      <SendBox box="post" action={post} />
     </div>
   );
 }
@@ -482,32 +487,7 @@ function Steer({ thread }: { thread: Thread }) {
       onSubmit={send}
       className="sticky -bottom-3 flex flex-wrap gap-2 border-t border-slate-100 bg-background pt-3 pb-5 md:-bottom-5"
     >
-      {check && (
-        <div
-          role="status"
-          data-testid={testIds.typedCheck}
-          className="flex basis-full flex-col gap-2 rounded-[10px] border border-violet-300 bg-violet-50/60 px-3 py-2.5 text-[13px]"
-        >
-          <span>{check.text}</span>
-          <span className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              data-testid={testIds.typedCheckYes}
-              onClick={() => void act({ type: "check", answer: "yes" })}
-            >
-              {check.yesLabel}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              data-testid={testIds.typedCheckNo}
-              onClick={() => void act({ type: "check", answer: "no" })}
-            >
-              No, do nothing
-            </Button>
-          </span>
-        </div>
-      )}
+      {check && <CheckStrip check={check} />}
       <label htmlFor="steer-input" className="sr-only">
         Reply in this thread
       </label>
