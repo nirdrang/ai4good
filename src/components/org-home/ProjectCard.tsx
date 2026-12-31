@@ -103,15 +103,15 @@ function matchedLine({ volunteer, work }: MatchedProject): string {
   const Name = volunteer === null ? "The volunteer" : name;
   switch (work.kind) {
     case "not-started":
-      return `Nothing to do now. ${Name} accepted your project and starts the requirements next.`;
+      return `Nothing to do now. ${Name} accepted your project. Next, ${name} writes the requirements, the list of what the tool must do.`;
     case "brief-changed":
-      return `Next: finish the planning chat again. You changed your brief, and ${name} starts from the last version you finished.`;
+      return `Next: finish the planning chat again. You changed your brief. Finish before ${name} starts the requirements, or your change is left out of them.`;
     case "writing":
       return work.waiting > 0
         ? `Next: answer ${name}. ${questions(work.waiting)} ${work.waiting === 1 ? "waits" : "wait"} for your answer in the requirements.`
         : `Nothing to do now. ${Name} is writing the requirements, the list of what the tool must do. No question waits for your answer.`;
     case "screens":
-      return `Nothing to do now. ${Name} closed the requirements and works on the screens next.`;
+      return `Nothing to do now. ${Name} finished the requirements, the list of what the tool must do. Next, ${name} designs the screens of your tool.`;
   }
 }
 
@@ -272,6 +272,20 @@ export function ProjectCard(props: ProjectCardProps) {
           >
             {ui.actionLabel}
           </Button>
+          {project.stage === "matched" &&
+          !project.briefPublished &&
+          project.work.kind !== "brief-changed" ? (
+            <Button
+              type="button"
+              variant="outline"
+              data-testid={testIds.projectReadBrief}
+              aria-describedby={headId}
+              onClick={() => props.onOpen("brief", project, back(testIds.projectReadBrief))}
+              className={cn(ACTION, OUTLINE)}
+            >
+              Read the brief
+            </Button>
+          ) : null}
           {project.stage === "draft" ? (
             <Button
               type="button"

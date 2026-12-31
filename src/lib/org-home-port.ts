@@ -82,9 +82,13 @@ function projectSummary(value: unknown): ProjectSummary | null {
       return {
         ...base,
         stage: "matched",
-        when: `Planning chat finished ${onDay(value.finishedAt)}`,
+        when:
+          work.kind === "brief-changed"
+            ? `Public card posted ${onDay(value.submittedAt)}`
+            : `Planning chat finished ${onDay(value.finishedAt)}`,
         volunteer: optionalText(match.volunteer),
         work,
+        briefPublished: value.briefPublished === true,
       };
     }
     case "declined":

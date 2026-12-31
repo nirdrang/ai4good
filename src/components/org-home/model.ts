@@ -37,6 +37,7 @@ export type ProjectSummary =
       readonly stage: "matched";
       readonly volunteer: string | null;
       readonly work: VolunteerWork;
+      readonly briefPublished: boolean;
     })
   | (ProjectBase & {
       readonly stage: "declined";

@@ -27,17 +27,27 @@ export function orgHomeSelection(search = location.search): {
   return { scenario, pace };
 }
 
+const POSTED = "Public card posted 1 November";
+
 function projectsOf(given: OrgHomeGiven): ProjectSummary[] {
   if (!given.withProjects) return [];
   const projects = ORG_HOME_PROJECTS.map((project): ProjectSummary => {
     if (project.stage !== "brief-ready") return project;
     const { id, title, when } = project;
-    if (given.match) return { id, title, when, stage: "matched", ...given.match };
+    if (given.match)
+      return {
+        id,
+        title,
+        when: given.match.work.kind === "brief-changed" ? POSTED : when,
+        stage: "matched",
+        briefPublished: !given.matchedUnpublished,
+        ...given.match,
+      };
     if (given.publishedBriefChanged)
       return {
         id,
         title,
-        when: "Public card posted 1 November",
+        when: POSTED,
         stage: "discovery",
         waitingQuestions: 0,
         publishedBriefChanged: true,
@@ -45,7 +55,15 @@ function projectsOf(given: OrgHomeGiven): ProjectSummary[] {
     return { ...project, brief: given.brief ?? project.brief };
   });
   return given.secondMatch
-    ? [{ ...ORG_HOME_SECOND_MATCHED, stage: "matched", ...given.secondMatch }, ...projects]
+    ? [
+        {
+          ...ORG_HOME_SECOND_MATCHED,
+          stage: "matched",
+          briefPublished: true,
+          ...given.secondMatch,
+        },
+        ...projects,
+      ]
     : projects;
 }
 
