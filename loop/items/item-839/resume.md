@@ -1,0 +1,8 @@
+# Resume note for item 839 (PRD tests match again)
+
+- Done: the runner passes proxy and certificate settings to its tests (`local-stack.ts`); `open()` checks that this machine can use the GitHub test organization before it opens a PRD (`github.ts`, `_record.ts`); the board checks compare rows in `board_items` and `board_item_blockers` before and after; `closeFlow` and `closePassedFlow` wait their full time for the closed banner.
+- AT-036.18: a close slower than 5 seconds gives the reported error, word for word. Reproduced with a 7-second delay in the sample data (2 failed), and passes after the fix (2 passed). The step that failed in the live run of PR 786 was not recorded, so the link to it is inferred. The phone badge and the read-only banner were ruled out.
+- Open: the live integration run. A cloud session may not use the organization `ai4good-prd`: its proxy answers 403, "sessions are bound to their configured repositories". Do not run it around the proxy, and do not put the PRD GitHub settings in the function containers here, because they do not use the proxy.
+- Checks on a764d447, 2026-12-31: selftest exit 0, 993 passed; req-036 loop exit 0, 18 green as declared; req-036 integration exit 1, stops with "PRD_GITHUB_ORG is missing" before it creates anything.
+- Reviews: Codex (gpt-6.2-sol, xhigh) gave two findings, both dropped: access that changes between two opens of one run, and an App without create rights, where GitHub refuses the creation itself. Gemini is a dropout: no allowance until 2 January 21:55 Israel time. Opus and the comment audit are next.
+- Pull request: draft until the live run is settled.
