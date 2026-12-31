@@ -13,7 +13,7 @@ import type { Credit, CreditPort, MoveAnswer } from "./port";
 export type Load =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
-  | { readonly kind: "ready"; readonly credit: Credit };
+  | { readonly kind: "ready"; readonly credit: Credit; readonly stale: boolean };
 
 export type Move =
   | { readonly kind: "idle" }
@@ -36,17 +36,24 @@ type Action =
 const START: State = { load: { kind: "loading" }, move: { kind: "idle" } };
 
 function reduce(state: State, action: Action): State {
+  const known = state.load.kind === "ready" ? state.load : null;
   switch (action.type) {
     case "reading":
-      return state.load.kind === "failed" ? { ...state, load: { kind: "loading" } } : state;
+      return { ...state, load: known ? { ...known, stale: false } : { kind: "loading" } };
     case "read":
-      return { ...state, load: { kind: "ready", credit: action.credit } };
+      return {
+        load: { kind: "ready", credit: action.credit, stale: false },
+        move:
+          state.move.kind === "unchanged" && known && !sameAmounts(known.credit, action.credit)
+            ? { ...state.move, kind: "changed" }
+            : state.move,
+      };
     case "read-failed":
-      return { ...state, load: { kind: "failed" } };
+      return { ...state, load: known ? { ...known, stale: true } : { kind: "failed" } };
     case "waiting":
       return { ...state, move: { kind: action.kind, order: action.order } };
     case "answered":
-      return { load: { kind: "ready", credit: action.credit }, move: action.outcome };
+      return { load: { kind: "ready", credit: action.credit, stale: false }, move: action.outcome };
     case "unconfirmed":
       return { ...state, move: { kind: "unknown", order: action.order } };
     case "dismissed":

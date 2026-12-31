@@ -226,6 +226,7 @@ The real components stand in `src/components/ngo-credit/`, on sample data. Promp
 | While the credit loads, one line says so. When it does not load, a line says so with a "Try again" button | The boards have no loading |
 | When a move back is refused, the message names what can move back now and any held credit | The judge's first rule |
 | A move that cannot be confirmed keeps its message in Settings and on each credit page, with a "Check again" button. No other credit can move until the app knows what happened | The judge's second rule, and persona round 1 |
+| When the app cannot update credit it already shows, the amounts stay, with a line in Settings that they may be old and a "Try again" button. A credit page that is open keeps its typed amount and does not show the line: the server checks each amount again | Interrogate |
 | After a move back for another project, the button to that project fills in the moved amount. Nothing moves before the press | Persona round 1 |
 
 For screen wiring: the port's `settle` says whether an order moved credit, and also ends that order. The server must keep that promise, because then a request that arrives late cannot move the credit a second time.
@@ -252,3 +253,18 @@ Early feedback only. Gemini did not run, so this round does not count as a compl
 | An example amount in the field | Codex | Declined: the field shows 0.00 |
 | Say that a declined project cannot hold credit | Claude | Declined: the declined card on the home page says what comes next |
 | Soften the button; link to the draft; how many replies are free and what $5 buys | Claude | Declined, as in the design rounds |
+
+### Interrogate, Claude and Codex lanes
+
+Both lanes tried to break the build at commit `2b41db21`. No run moved credit twice or moved a wrong amount.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The result of a move was lost when the read on the next opening failed | Claude, Codex | Fixed: known amounts and the result stay |
+| "Your amounts are unchanged" stayed beside amounts that a later read had changed | Claude, Codex | Fixed: the message follows the new amounts |
+| A failed read in the background closed the credit page and dropped the typed amount | Claude | Fixed |
+| In the planning chat on a phone, the browser's Forward closed Settings | Claude | Fixed in the shared Back handling |
+| A second Enter just after a move put "Enter an amount." in place of the result | Claude | Fixed: the result stays |
+| Credit held below one cent was not named when it kept the last cent from moving | Claude | Fixed |
+| When a reply starts to hold the full balance, the form goes away with the typed amount | Codex | Kept: nothing can move, so AT-007.49's "replaces the form" applies. AT-007.51 keeps the typed amount for a smaller amount that can still move. The message names the refused amount and the held credit |
+| Five breaks that no test caught: opening Settings during a move, an old read that arrives after a move, rounding of donated and held credit, the amounts after an amount that is too big, and bought credit | Claude, Codex | Tests added. Each break now fails its test |

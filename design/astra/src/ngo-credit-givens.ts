@@ -5,6 +5,7 @@ export const CREDIT_SCENARIOS = [
   "none-donated",
   "held",
   "part-cent",
+  "part-cent-held",
   "fails",
   "changed",
   "held-late",
@@ -13,6 +14,9 @@ export const CREDIT_SCENARIOS = [
   "offline",
   "offline-dropped",
   "load-fails",
+  "reread-late",
+  "reread-fails",
+  "fails-then-changed",
   "no-projects",
   "no-credit",
 ] as const;
@@ -26,11 +30,14 @@ export type FirstMove =
   | "applied-answer-lost"
   | "lost-before-applied";
 
+export type Reread = "answered" | "late" | "fails" | "changed";
+
 export type CreditGiven = {
   readonly credit: Credit;
   readonly firstMove: FirstMove;
   readonly firstSettleFails: boolean;
   readonly firstReadFails: boolean;
+  readonly reread: Reread;
 };
 
 export const CREDIT_MOVE_MS = { test: 300, demo: 900 } as const;
@@ -42,12 +49,13 @@ const REPLY_COST_MICROS = 12_235;
 
 function sample(input: {
   donated?: number;
+  bought?: number;
   scheduling?: Partial<ProjectCredit>;
-  mealCountsLeft?: number;
+  mealCounts?: Partial<ProjectCredit>;
 }): Credit {
   return {
     donatedMicros: input.donated ?? 180 * DOLLAR,
-    boughtMicros: 0,
+    boughtMicros: input.bought ?? 0,
     projects: [
       {
         id: "volunteer-scheduling",
@@ -59,8 +67,9 @@ function sample(input: {
       {
         id: "weekly-meal-counts",
         title: "Weekly meal counts report",
-        leftMicros: input.mealCountsLeft ?? 0,
+        leftMicros: 0,
         heldMicros: 0,
+        ...input.mealCounts,
       },
     ],
     drafts: ["Food donation log"],
@@ -72,6 +81,7 @@ const NORMAL: CreditGiven = {
   firstMove: "answered",
   firstSettleFails: false,
   firstReadFails: false,
+  reread: "answered",
 };
 
 export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
@@ -81,13 +91,22 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
     credit: sample({
       donated: 0,
       scheduling: { leftMicros: 165 * DOLLAR },
-      mealCountsLeft: 20 * DOLLAR,
+      mealCounts: { leftMicros: 20 * DOLLAR },
     }),
   },
   held: { ...NORMAL, credit: sample({ scheduling: { heldMicros: HELD_MICROS } }) },
   "part-cent": {
     ...NORMAL,
     credit: sample({ scheduling: { leftMicros: 5 * DOLLAR - REPLY_COST_MICROS } }),
+  },
+  "part-cent-held": {
+    ...NORMAL,
+    credit: sample({
+      donated: 180 * DOLLAR + 9_999,
+      bought: 12_897_765,
+      scheduling: { heldMicros: HELD_MICROS + 9_999 },
+      mealCounts: { leftMicros: 10_000, heldMicros: 5_000 },
+    }),
   },
   fails: { ...NORMAL, firstMove: "refused" },
   changed: { ...NORMAL, firstMove: "other-moves-first" },
@@ -97,6 +116,9 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
   offline: { ...NORMAL, firstMove: "applied-answer-lost", firstSettleFails: true },
   "offline-dropped": { ...NORMAL, firstMove: "lost-before-applied", firstSettleFails: true },
   "load-fails": { ...NORMAL, firstReadFails: true },
+  "reread-late": { ...NORMAL, reread: "late" },
+  "reread-fails": { ...NORMAL, reread: "fails" },
+  "fails-then-changed": { ...NORMAL, firstMove: "refused", reread: "changed" },
   "no-projects": { ...NORMAL, credit: { ...sample({}), projects: [] } },
   "no-credit": { ...NORMAL, credit: sample({ donated: 0, scheduling: { leftMicros: 0 } }) },
 };

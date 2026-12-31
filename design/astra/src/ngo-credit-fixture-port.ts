@@ -37,6 +37,7 @@ export function creditFixturePort(selection: {
   let late: MoveOrder | null = null;
   let credit: Credit = given.credit;
   let { firstMove, firstSettleFails, firstReadFails } = given;
+  let reads = 0;
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, selection.moveMs));
 
@@ -49,11 +50,14 @@ export function creditFixturePort(selection: {
     };
   }
 
+  function otherAdds() {
+    credit = { ...credit, donatedMicros: 800 * CENT };
+    change("weekly-meal-counts", () => ({ leftMicros: 17_200 * CENT }));
+  }
+
   function otherMovesFirst(order: MoveOrder) {
-    if (order.direction === "add") {
-      credit = { ...credit, donatedMicros: 800 * CENT };
-      change("weekly-meal-counts", () => ({ leftMicros: 17_200 * CENT }));
-    } else {
+    if (order.direction === "add") otherAdds();
+    else {
       credit = { ...credit, donatedMicros: credit.donatedMicros + 200 * CENT };
       change(order.projectId, () => ({ leftMicros: 300 * CENT }));
     }
@@ -81,7 +85,14 @@ export function creditFixturePort(selection: {
         firstReadFails = false;
         throw new Error("the sample read failed");
       }
-      return credit;
+      reads += 1;
+      if (reads !== 2 || given.reread === "answered") return credit;
+      if (given.reread === "changed") otherAdds();
+      const read = credit;
+      await pause();
+      if (given.reread === "fails") throw new Error("the sample read failed");
+      if (given.reread === "late") await pause();
+      return read;
     },
     async move(order) {
       const fault = firstMove;

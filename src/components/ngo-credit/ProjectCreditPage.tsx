@@ -108,9 +108,10 @@ export function ProjectCreditPage({
     event.preventDefault();
     if (locked) return;
     if (valid === null) {
+      amountRef.current?.focus();
+      if (current.kind === "moved" && !text) return;
       setSubmitted(true);
       dismiss();
-      amountRef.current?.focus();
       return;
     }
     setSubmitted(false);

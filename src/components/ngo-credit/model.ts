@@ -137,9 +137,9 @@ export function nothingToMoveText(
   direction: Direction,
 ): string {
   if (direction === "back") {
-    const held = wholeCents(project.heldMicros);
-    return held > 0
-      ? `Nothing can move back now. The ${money(wholeCents(project.leftMicros))} left is held until the reply is finished.`
+    const left = wholeCents(project.leftMicros);
+    return left > 0 && project.heldMicros > 0
+      ? `Nothing can move back now. The ${money(left)} left is held until the reply is finished.`
       : "This project has no credit to move back.";
   }
   if (sourceProjects(credit, project.id).length > 0)

@@ -28,29 +28,39 @@ export function CreditSections({
         </p>
       );
     case "failed":
-      return (
-        <div className="flex flex-col items-start gap-2 px-1">
-          <p data-testid={testIds.loadFailed} role="alert" className="m-0! text-[15px]">
-            Your credit did not load.
-          </p>
-          <button
-            type="button"
-            data-testid={testIds.loadRetry}
-            onClick={book.open}
-            className={cn(SECONDARY_BUTTON, FOCUS)}
-          >
-            <span className="text-[15px] font-semibold">Try again</span>
-          </button>
-        </div>
-      );
+      return <LoadFailed text="Your credit did not load." onRetry={book.open} />;
     case "ready":
       return (
         <>
+          {book.load.stale ? (
+            <LoadFailed
+              text="Your credit did not update. The amounts below may be old."
+              onRetry={book.open}
+            />
+          ) : null}
           <OrganisationCredit credit={book.load.credit} />
           <ProjectsCredit book={book} credit={book.load.credit} onOpenProject={onOpenProject} />
         </>
       );
   }
+}
+
+function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-2 px-1">
+      <p data-testid={testIds.loadFailed} role="alert" className="m-0! text-[15px]">
+        {text}
+      </p>
+      <button
+        type="button"
+        data-testid={testIds.loadRetry}
+        onClick={onRetry}
+        className={cn(SECONDARY_BUTTON, FOCUS)}
+      >
+        <span className="text-[15px] font-semibold">Try again</span>
+      </button>
+    </div>
+  );
 }
 
 function Section({ label, children }: { label: string; children: ReactNode }) {

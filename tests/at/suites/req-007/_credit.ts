@@ -197,6 +197,7 @@ type Given = {
   credit: CreditScenario;
   viewport: Viewport;
   movesWaitForAnswer?: boolean;
+  inPlanningChat?: boolean;
 };
 
 function useCreditScreens() {
@@ -215,14 +216,20 @@ function useCreditScreens() {
     const opened = await driver.open({
       viewport: given.viewport,
       url: (base) =>
-        shellUrl(base, "home-projects", "org-home", "test", {
-          credit: given.credit,
-          ...(given.movesWaitForAnswer ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
-        }),
+        shellUrl(
+          base,
+          given.inPlanningChat ? "mid-interview" : "home-projects",
+          given.inPlanningChat ? "discovery" : "org-home",
+          "test",
+          {
+            credit: given.credit,
+            ...(given.movesWaitForAnswer ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
+          },
+        ),
     });
     try {
       const screen = new CreditScreen(opened.page, given.viewport);
-      await screen.shows(id(testIds.accountButton), "the home screen loads");
+      await screen.shows(id(testIds.accountButton), "the screen loads");
       if (given.movesWaitForAnswer) await screen.holdAnswers();
       await screen.openSettings();
       await body(screen);

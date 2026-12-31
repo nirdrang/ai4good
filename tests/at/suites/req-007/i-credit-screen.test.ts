@@ -110,6 +110,36 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
       await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
       await screen.absent(testIds.loadFailed);
     });
+    await withCredit(ctx, { credit: "part-cent-held", viewport: "phone" }, async (screen) => {
+      await screen.reads(testIds.donated, "Donated by ai4good\n$180.00 not yet given to a project");
+      await screen.reads(
+        testIds.bought,
+        "Credit you bought\n$12.89 · you can buy credit here once payments open",
+      );
+    });
+    await withCredit(
+      ctx,
+      { credit: "reread-fails", viewport: "phone", movesWaitForAnswer: true },
+      async (screen) => {
+        await screen.shows(id(testIds.projectList), "the first read answers");
+        await screen.closeSettings();
+        await screen.openSettings();
+        await screen.openProject(SCHEDULING);
+        await screen.type("12.50");
+        await screen.answer();
+        await screen.reads(testIds.afterProject, "$17.50");
+        expect(await screen.typed(), "a failed read keeps the typed amount").toBe("12.50");
+        await screen.back(SCHEDULING);
+        await screen.reads(
+          testIds.loadFailed,
+          "Your credit did not update. The amounts below may be old.",
+        );
+        await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
+        await screen.controlsFit("a failed update");
+        await screen.page.click(id(testIds.loadRetry));
+        await screen.gone(id(testIds.loadFailed), "Try again updates the credit");
+      },
+    );
   },
 });
 
@@ -158,6 +188,9 @@ atTest("AT-007.48", "adding donated credit to a project", UI, {
             "You have $170.00 of donated credit. Unused credit can move back later.",
           );
           expect(await screen.typed(), "a move that worked clears the amount").toBe("");
+          await screen.enter();
+          await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+          await screen.absent(testIds.amountError);
 
           await screen.type("2");
           await screen.absent(testIds.moved);
@@ -194,6 +227,23 @@ atTest("AT-007.48", "adding donated credit to a project", UI, {
       await screen.page.click(id(testIds.moveSubmit));
       await screen.reads(testIds.projectLeft, "$180.00");
     });
+    await withCredit(
+      ctx,
+      { credit: "reread-late", viewport: "phone", movesWaitForAnswer: true },
+      async (screen) => {
+        await screen.shows(id(testIds.projectList), "the first read answers");
+        await screen.closeSettings();
+        await screen.openSettings();
+        await screen.openProject(SCHEDULING);
+        await screen.move("10");
+        await screen.answer();
+        await screen.reads(testIds.projectLeft, "$15.00");
+        await screen.answer();
+        await screen.answer();
+        await screen.back(SCHEDULING);
+        await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
+      },
+    );
   },
 });
 
@@ -285,6 +335,31 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
       await screen.reads(testIds.projectLeft, "$0.00");
       await screen.reads(testIds.nothingToMove, "This project has no credit to move back.");
     });
+    await withCredit(ctx, { credit: "part-cent-held", viewport: "phone" }, async (screen) => {
+      await screen.shows(id(testIds.projectList), "the projects show");
+      expect(await screen.leftInList(SCHEDULING)).toBe("$5.00 left, $0.60 of it held for a reply");
+      await screen.openProject(SCHEDULING);
+      await screen.reads(
+        testIds.held,
+        "$0.60 is held for a reply that is being written now. $4.39 can move back.",
+      );
+      await screen.reads(
+        testIds.available,
+        "You have $180.00 of donated credit. Unused credit can move back later.",
+      );
+      await screen.type("180.01");
+      await screen.reads(
+        testIds.amountError,
+        "You have $180.00 of donated credit. Enter that or less.",
+      );
+      await screen.back(SCHEDULING);
+      await screen.openProject(MEAL_COUNTS);
+      await screen.page.click(id(testIds.backTab));
+      await screen.reads(
+        testIds.nothingToMove,
+        "Nothing can move back now. The $0.01 left is held until the reply is finished.",
+      );
+    });
   },
 });
 
@@ -340,6 +415,8 @@ atTest("AT-007.50", "amounts that cannot move are refused with a reason", UI, {
             await page.press(id(testIds.moveSubmit), "Enter");
             await screen.reads(testIds.amountError, reason);
             await screen.absent(testIds.available, testIds.moved, testIds.moveFailed);
+            await screen.reads(testIds.afterProject, "–");
+            await screen.reads(testIds.afterDonated, "–");
             expect(await places(), `"${typed}": no button changes place`).toEqual(before);
             await screen.isFocused(id(testIds.amount), `"${typed}": focus is on the amount`);
             expect(await screen.typed()).toBe(typed);
@@ -400,6 +477,7 @@ atTest("AT-007.51", "a running or failed move is never silent", UI, {
   default: async (ctx) => {
     await runningIsLocked(ctx);
     await failuresSayWhatHappened(ctx);
+    await resultWaitsForTheNextOpening(ctx);
     await changedAmounts(ctx);
     await lostAnswers(ctx);
   },
@@ -462,6 +540,16 @@ async function runningIsLocked(ctx: Ctx): Promise<void> {
         await screen.openSettings();
         await screen.shows(id(testIds.projectList), "the projects show");
         await screen.absent(testIds.moved);
+
+        await screen.openProject(SCHEDULING);
+        await screen.move("30");
+        await screen.back(SCHEDULING);
+        await screen.closeSettings();
+        await screen.openSettings();
+        await screen.reads(testIds.moving, `Adding credit to ${SCHEDULING}…`);
+        await screen.answer();
+        await screen.reads(testIds.moved, `$30.00 added to ${SCHEDULING}.`);
+        await screen.inSettings({ donated: "$120.00", projects: { [SCHEDULING]: "$65.00 left" } });
       },
     );
   }
@@ -494,6 +582,44 @@ async function failuresSayWhatHappened(ctx: Ctx): Promise<void> {
         `$2.00 was not moved back from ${SCHEDULING}. Your amounts are unchanged. Try again.`,
       );
       await screen.inSettings({ donated: "$180.00", projects: { [SCHEDULING]: "$5.00 left" } });
+    },
+  );
+}
+
+async function resultWaitsForTheNextOpening(ctx: Ctx): Promise<void> {
+  const leaveDuringMove = async (screen: CreditScreen) => {
+    await screen.openProject(SCHEDULING);
+    await screen.move("10");
+    await screen.back(SCHEDULING);
+    await screen.closeSettings();
+    await screen.answer();
+    await screen.openSettings();
+  };
+  await withCredit(
+    ctx,
+    { credit: "reread-fails", viewport: "phone", movesWaitForAnswer: true },
+    async (screen) => {
+      await leaveDuringMove(screen);
+      await screen.answer();
+      await screen.shows(id(testIds.loadFailed), "the read on opening fails");
+      await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
+      await screen.inSettings({ donated: "$170.00", projects: { [SCHEDULING]: "$15.00 left" } });
+    },
+  );
+  await withCredit(
+    ctx,
+    { credit: "fails-then-changed", viewport: "phone", movesWaitForAnswer: true },
+    async (screen) => {
+      await leaveDuringMove(screen);
+      await screen.answer();
+      await screen.reads(
+        testIds.moveFailed,
+        `$10.00 was not added to ${SCHEDULING}. Your amounts changed after you opened this page. You now have $8.00 of donated credit. Check the amount and try again.`,
+      );
+      await screen.inSettings({
+        donated: "$8.00",
+        projects: { [SCHEDULING]: "$5.00 left", [MEAL_COUNTS]: "$172.00 left" },
+      });
     },
   );
 }
@@ -810,6 +936,23 @@ atTest("AT-007.53", "the browser Back button and the keyboard on the credit page
         await screen.isFocused(row(SCHEDULING), "Enter on Back returns to the row");
       });
     }
+    await withCredit(
+      ctx,
+      { credit: "normal", viewport: "phone", inPlanningChat: true },
+      async (screen) => {
+        const { page } = screen;
+        await screen.openProject(SCHEDULING);
+        await page.back();
+        await screen.isFocused(row(SCHEDULING), "the browser's Back shows Settings");
+        await page.forward();
+        await page.press(row(SCHEDULING), "Enter");
+        await screen.onProject(SCHEDULING);
+        await page.back();
+        await screen.isFocused(row(SCHEDULING), "Settings stays after the browser's Forward");
+        await page.back();
+        await screen.gone(id(testIds.accountDialog), "the browser's Back closes Settings");
+      },
+    );
     for (const viewport of ["phone", "narrow"] as const) {
       await withCredit(ctx, { credit: "none-donated", viewport }, async (screen) => {
         const { page } = screen;
