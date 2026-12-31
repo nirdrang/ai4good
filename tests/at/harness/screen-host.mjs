@@ -208,8 +208,22 @@ const ops = {
   async modelCalls({ page }) {
     return entry(page).calls.slice();
   },
-  async reload({ page }) {
-    await entry(page).page.reload({ waitUntil: 'load' });
+  async reload({ page, after }) {
+    const target = entry(page).page;
+    const waits = [];
+    if (after) {
+      let left = Infinity;
+      target.once('framenavigated', () => {
+        left = after.responses;
+      });
+      waits.push(
+        target.waitForResponse(
+          (response) => response.request().method() === 'POST' && response.url().endsWith(after.path) && --left === 0,
+          { timeout: 15_000 },
+        ),
+      );
+    }
+    await Promise.all([...waits, target.reload({ waitUntil: 'load' })]);
     return null;
   },
   async back({ page }) {
