@@ -171,11 +171,11 @@ Never delete or change a row here.
 
 ### The AI is down, or a spending cap is reached
 
-Both look the same to an NGO. In the planning chat, it sees a line such as `the provider answered 429`. Its message goes back into the box, and it loses no free reply. In a new planning chat, it sees "You can't open this planning chat" and a sentence about a wrong link. If the NGO uses its own account and the right link, the AI is the likely cause.
+Both look the same to an NGO. In a chat under way, it sees "Your answer was not sent, because the AI isn't available right now." Its message goes back into the box, and it loses no free reply. In a new planning chat, it sees "The planning chat can't start right now" and a **Try again** button.
 
 If the screen says **No free replies left today**, nothing is broken. The NGO waits for the next day (UTC), or you move credit to its project.
 
-The number narrows down the cause. A new planning chat shows no number, and neither does a lost connection. Then check your OpenAI account and the OpenAI status page.
+The NGO's screen does not show the cause. In the Supabase dashboard, open **Edge Functions**, then `discovery-message`, then **Logs**. Look for a line such as `discovery-message: the provider answered 429`. If the line has no number, the app got no usable answer. Then check your OpenAI account and the OpenAI status page.
 
 | Number | Cause | What to do |
 |---|---|---|
