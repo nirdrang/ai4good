@@ -742,6 +742,8 @@ atTest(
           expect(under.y, `${viewport}: the note is under the heading`).toBeGreaterThanOrEqual(title.y + title.height);
           expect(under.y + under.height, `${viewport}: the note is above the title field`).toBeLessThanOrEqual(field.y);
 
+          expect(await screen.count(testIds.urgencyOption), `${viewport}: no question about the urgency`).toBe(0);
+
           await screen.click(testIds.projectDelete);
           expect(await screen.text(testIds.projectDeleteConfirm), `${viewport}: what a delete removes`).toContain(
             'The public project page and the planning chat are deleted.',
