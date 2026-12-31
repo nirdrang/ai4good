@@ -855,11 +855,15 @@ function applyModelOpen(document: BriefDocument, item: ReplyOpenUpdate, round: n
 const UNSURE_REPORT: ReplyDataReport = { kinds: ['unsure'], reason: 'The NGO is not sure what data the tool will handle.' };
 const UNRATED_REPORT: ReplyDataReport = { kinds: ['unsure'], reason: 'The latest answer about data is not rated yet.' };
 
+function dataWithdrawn(document: BriefDocument): boolean {
+  const topic = document.topics[DATA_TOPIC_ID];
+  return topic?.state.kind === 'agreed' && topic.needsReview === true && topic.reviewBecause === undefined;
+}
+
 export function dataAnswer(document: BriefDocument): string | null {
   const topic = document.topics[DATA_TOPIC_ID];
   if (topic === undefined) return null;
-  const withdrawn = topic.state.kind === 'agreed' && topic.needsReview === true && topic.reviewBecause === undefined;
-  return withdrawn ? NOT_SURE : answerOf(topic);
+  return dataWithdrawn(document) ? NOT_SURE : answerOf(topic);
 }
 
 function dataUnsure(document: BriefDocument): boolean {
@@ -872,7 +876,7 @@ function rateData(document: BriefDocument, report: ReplyDataReport): void {
     kinds: [...report.kinds],
     reason: report.reason,
     responsibility: 'ngo',
-    ...(report === UNRATED_REPORT ? { awaitingReport: true as const } : {}),
+    ...(report === UNRATED_REPORT || report === UNSURE_REPORT ? { awaitingReport: true as const } : {}),
   };
 }
 
@@ -896,14 +900,14 @@ function applyDataReport(document: BriefDocument, previous: BriefDocument, repor
   if (dataAnswer(document) === null) return;
   const asked = dataAsked(previous);
   const outdated = ratingOutdated(document, previous);
-  if (asked && report?.kinds.length) {
+  if (asked && report?.kinds.length && !dataWithdrawn(document)) {
     if (outdated || tierFor(report.kinds, false) >= (document.dataTier?.tier ?? 0)) rateData(document, report);
   } else if (outdated && dataUnsure(document)) rateData(document, UNSURE_REPORT);
   else if (outdated && !asked) rateData(document, UNRATED_REPORT);
 }
 
 export function dataReportMissing(document: BriefDocument, previous: BriefDocument, report: ReplyDataReport | undefined): boolean {
-  if (dataAnswer(document) === null || !dataAsked(previous)) return false;
+  if (dataAnswer(document) === null || dataWithdrawn(document) || !dataAsked(previous)) return false;
   if (report !== undefined) return report.kinds.length === 0;
   return !dataUnsure(document) && ratingOutdated(document, previous);
 }
@@ -950,7 +954,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
     const before = current.document.topics[open.topicId];
     if (onlyKeepsOpen && before && topicSettled(before)) continue;
     applyModelOpen(document, open, input.round);
-    if (open.topicId === DATA_TOPIC_ID && before && topicSettled(before)) delete document.topics[DATA_TOPIC_ID]?.reviewBecause;
+    if (open.topicId === DATA_TOPIC_ID) delete document.topics[DATA_TOPIC_ID]?.reviewBecause;
   }
   if (input.aboutFile && input.update.fileFacts) reviseFileFacts(document, input.aboutFile, input.update.fileFacts);
   if (input.update.causeLabels !== undefined) {
