@@ -2,9 +2,8 @@
 
 This page is public. Never write a password, a key, a person's name, or a private link in it.
 
-Three sections wait for something else:
+Two sections wait for something else:
 
-- **Read a new brief** needs `scripts/read-briefs.ts`, which is not on main yet.
 - **An email does not arrive** needs a mail service for the hosted site.
 - **Delete a person's data** needs the privacy text.
 
@@ -27,10 +26,14 @@ FOUNDER_EMAIL=
 FOUNDER_PASSWORD=
 ```
 
-- The first three values are in the Supabase dashboard, in the project's API settings.
-- `SUPABASE_DB_URL` is the connection string in the dashboard's **Connect** window. Take the session pooler string, and put the database password in it.
+- Open the Supabase project whose ID stands after `PROJECT_REF` in `.github/workflows/preview.yml`. All Supabase steps on this page use that project.
+- `SUPABASE_URL` is the project URL in the dashboard's **Connect** window.
+- For the two keys, open **Settings**, then **API Keys**. Copy the legacy `anon` key and the legacy `service_role` key.
+- `SUPABASE_DB_URL` is the session pooler string in the **Connect** window, with the database password in it. The dashboard does not show the password again. If you do not have it, ask a project thread before you reset it, because the deploy uses it too.
 - `PILOT_ADMIN_EMAIL` and `PILOT_ADMIN_PASSWORD` are your admin account. Choose an email address that has no ai4good account. The first `pilot-admin.ts` command creates the account.
 - `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` are the same email and password again. The other scripts read these names.
+
+Use only letters and digits in the passwords in this file. A `$` or a `#` cuts off the rest of the line without a warning.
 
 Whoever has this file can change everything in the pilot. Keep it on your computer only.
 
@@ -63,7 +66,7 @@ bun --env-file=pilot.local scripts/pilot-admin.ts "Example Food Bank" vet.local
 
 You see `vetted now`. Delete `vet.local`, because it holds a person's name. The NGO gets an email, and its free replies go up from 10 to 30 a day.
 
-`evidenceType` is `public_registry`, `organization_website`, `ein`, or `emailed_registration_documents`. For emailed documents, delete your copies first. Then add these three fields:
+`evidenceType` is `public_registry`, `organization_website`, `ein`, or `emailed_registration_documents`. For emailed documents, delete your copies first. Then put a comma after the `note` line and add these three fields:
 
 ```json
 	"registrationReceivedAt": "2027-01-15T09:00:00Z",
@@ -85,7 +88,7 @@ bun --env-file=pilot.local scripts/read-briefs.ts
 bun --env-file=pilot.local scripts/read-briefs.ts <project ID>
 ```
 
-Projects under **No match yet** wait for you, the longest wait first.
+Projects under **No match yet** wait for you, the longest wait first. **Already matched** means that an invitation is open or that a volunteer accepted.
 
 ### 3. Give credit
 
@@ -103,33 +106,35 @@ bun --env-file=pilot.local scripts/pilot-admin.ts credit "Example Food Bank" 50 
 bun --env-file=pilot.local scripts/pilot-admin.ts allocate "Example Food Bank" "Volunteer shift scheduling" 20
 ```
 
-You see both balances after each move. To move dollars back to the organisation, use a negative number, such as `-5`.
+After `allocate` you see both balances. `donation credit` is what the organisation still holds. To move dollars back to the organisation, use a negative number, such as `-5`.
 
 Run `credit` once for each gift. A second run gives the money again.
 
 ### 4. Match a volunteer
 
-1. In the Supabase dashboard, open **Authentication**, then **Users**. Find the volunteer by email address and copy the user ID.
+1. In the Supabase dashboard, open **Authentication**, then **Users**. Find the volunteer by email address and copy the value under **UID**.
 2. Run the command with the project ID, the user ID, and your reason. Put nothing private in the reason.
 
 ```sh
-bun --env-file=pilot.local scripts/match-volunteer.ts <project ID> <user ID> "Why this volunteer fits"
+bun --env-file=pilot.local scripts/match-volunteer.ts <project ID> <UID> "Why this volunteer fits"
 ```
 
-You see `"state": "invited"`. The volunteer gets an email and has 7 days to answer.
+You see `"state": "invited"`. The volunteer gets an email and has 7 days to answer. If you also see `"changed": false`, the invitation was already open and no new email went out.
 
-You get no message about the answer. List the briefs again after a few days. If the project is back under **No match yet**, the volunteer declined or the 7 days passed. Then invite someone.
+You get no message about the answer. To see it, open **Table Editor** in the Supabase dashboard, then `volunteer_matches`, and find the newest row with the project ID. In `state`, `invited` means that the volunteer has not answered, and `consented` means that they accepted. After a decline or after 7 days, the project is back under **No match yet**. Then invite someone.
 
 If the command refuses, `kind` in the answer says why:
 
 | `kind` | What to do |
 |---|---|
-| `not-confirmed` | Ask the NGO to finish its planning chat. |
+| `not-confirmed` | Ask the NGO to finish its planning chat. If it changed the brief afterwards, it must tick the boxes and press **Finish chat** again. |
 | `no-project-credit` | Move credit to the project first. |
 | `already-matched` | Another volunteer holds an open invitation. Wait for the answer. |
 | `already-assigned` | The project has its volunteer. |
 | `volunteer-not-linked` | Ask the volunteer to link GitHub. |
-| `not-a-volunteer` | Check that you copied the volunteer's user ID. |
+| `not-a-volunteer` | Check the UID. If it is right, the person has not finished signing up. Ask them to sign in, link GitHub, and finish. |
+
+For any other `kind`, read `reason` in the answer.
 
 If a script answers `signing in answered 400`, the email or password in `pilot.local` is wrong, or the admin account does not exist yet. Vet an NGO first, because that creates the account.
 
@@ -140,16 +145,18 @@ When these steps do not help, ask a project thread. Give it the link to the fail
 ### The deploy fails
 
 1. On GitHub, open **Actions**, then **Preview deploy**, then the newest run.
-2. Read the run's summary, even when the run is green. If it says `nothing deployed`, a secret is missing and nothing changed on the site.
+2. Read the run's summary, even when the run is green. If it says `nothing deployed`, one of the three secrets that it names is missing. Add it on GitHub under **Settings**, **Secrets and variables**, **Actions**. Then open **Preview deploy** again and select **Run workflow**.
 3. If a step is red, select **Re-run failed jobs** once.
-4. If it fails again, stop. Give a project thread the link to the run. Say that the database can already be newer than the rest of the site.
+4. If it fails again, stop. Give a project thread the link to the run.
+
+This run deploys the database and the functions. The web pages deploy separately, through Vercel. After a failed run, the parts of the site can be at different versions.
 
 ### An email does not arrive
 
 1. Ask the person to look in the spam folder.
 2. For a sign-up or password email, go to [A person cannot sign in](#a-person-cannot-sign-in). The steps below are for all other emails.
 3. In the Supabase dashboard, open **Table Editor**, then `notification_deliveries`. Filter `recipient_address` by the person's email address.
-4. Look at the row with `email` under `channel`:
+4. Find the row with `email` under `channel` and the right `subject`:
 
 | `state` | What it means |
 |---|---|
@@ -164,12 +171,12 @@ Never delete or change a row here.
 
 Both look the same to an NGO. In the planning chat, it sees a line such as `the provider answered 429`. Its message stays in the box, and it loses no free reply. In a new planning chat, it sees "You can't open this planning chat" and a sentence about a wrong link. The link is fine.
 
-The number tells you the cause:
+The number tells you the cause. A new planning chat shows no number, and neither does a lost connection. Then check your OpenAI account and the OpenAI status page.
 
 | Number | Cause | What to do |
 |---|---|---|
 | 429 | The spending cap is reached, the prepaid credit is used up, or too many calls came at once. | Look at the usage and the limits in your OpenAI account. Raise the cap, or decide to wait. |
-| 401 | The key is wrong or switched off. | Replace the key in the repository secrets, then run the deploy again. |
+| 401 | The key is wrong or switched off. | On GitHub, replace `PREVIEW_OPENAI_API_KEY` under **Settings**, **Secrets and variables**, **Actions**. Then open **Actions**, **Preview deploy**, and select **Run workflow**. |
 | 500 or higher | OpenAI has a problem. | Look at the OpenAI status page and wait. |
 
 Then write to the NGOs that are in a planning chat. Tell them that the AI is not available, that their answers are saved, and when to try again. After it works again, they reload the page and press **Send**.
@@ -181,7 +188,8 @@ Ask what the screen says. Never ask for a password.
 | What happens | What to do |
 |---|---|
 | The email and password do not match. | They select **Forgot password?** on the sign-in page. If they signed up with Google or GitHub, they use that button instead. |
-| The screen asks them to confirm their email. | They open the link in the sign-up email. The link works for 1 hour. For a new link, they select **Resend the email**. |
+| The screen asks them to confirm their email. | They open the link in the sign-up email. The link works for 1 hour. For a new link, they select **Send the confirmation link again** on the sign-in page, or **Resend the email** on the page after sign-up. |
+| The screen says to check the email, but nothing comes. | Look for the address in **Authentication**, then **Users**. If it is confirmed, they already have an account. They sign in, or select **Forgot password?**. If a new link does not arrive either, look in the mail service's own log. |
 | A volunteer is asked to link GitHub. | They select **Link GitHub**. A volunteer account needs GitHub. |
 | GitHub is already linked to another account. | They sign in with **Sign in with GitHub**. |
 | Sign-in is refused after many tries. | They wait 5 minutes and try once. |
