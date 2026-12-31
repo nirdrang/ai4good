@@ -17,7 +17,7 @@ The model is `gpt-6-luna`, the model the product uses, at medium effort. Each st
 | Step | Seconds | Cents |
 |---|---|---|
 | First draft of two linked screens | 34 (29 to 44) | 0.36 (0.31 to 0.45) |
-| Preview build in an edge worker (20 calls) | 0.003 (0.02 to 0.1 on a first call) | 0 |
+| Preview build in an edge worker (10 calls) | 0.003 (0.02 on the first call) | 0 |
 | One revision | 7 (6 to 11) | 0.13 (0.13 to 0.19) |
 | NGO request with a drawing | 10 (8 to 12) | 0.17 (0.16 to 0.18) |
 | The same request in words only | 3 (2 to 4) | 0.09 (0.08 to 0.09) |
@@ -25,22 +25,28 @@ The model is `gpt-6-luna`, the model the product uses, at medium effort. Each st
 
 At medium effort no persona run led to a drawing. Add about 0.13 cents for each fix that is drawn, the cost of a revision.
 
-What limits the time is the model. It takes 94% to 100% of every step. The full tables, with low effort beside medium, are in `results/summary.md`, and each run is one line in `results/*.jsonl`. The whole trial cost about 11 cents.
+What limits the time is the model. At medium effort it takes 94% to 100% of every step that calls it. The full tables, with low effort beside medium, are in `results/summary.md`, and each run is one line in `results/*.jsonl`. The recorded runs cost 11 cents, and the runs that tested the code about 3 cents more. The costs include the tokens that the provider wrote to its cache, but the saved lines do not list that count.
 
-**Use medium effort for screens.** Low effort drew the first draft in 8 seconds for 0.13 cents. But after a volunteer claimed a shift, the places left did not go down in any of its 5 first drafts, and 3 of 5 covered more than the two weeks that the PRD asks for. At medium effort all 5 were right on both.
+**Use medium effort for screens.** Low effort drew the first draft in 8 seconds for 0.13 cents. But none of its 5 first drafts showed the right 14 shifts for the two weeks in the PRD, and in none did the places left go down after a volunteer claimed a shift. At medium effort all 5 were right on both.
 
 ## How the preview works
 
 1. The AI writes files in `screens/`. It may use only the parts in `kit.tsx`, which are grey boxes, and React. Every part has a handle, `el`.
-2. A check reads the files without running them: the syntax, the imports, and links to screens that do not exist.
+2. A check reads the files without running them: the syntax, the imports, and links to screens that do not exist. It reads text, so unusual code can pass it.
 3. `assemble.ts` turns the files into plain JavaScript and puts them in one page with React and the kit. React and the kit are built once for each kit version.
 4. The platform puts the page in an `<iframe sandbox="allow-scripts" srcdoc>`.
 
-A Vite build of the same repository also works. It takes 0.7 seconds, but it peaked at 293 MB, and an edge worker has 256 MB. So Vite would need a separate build machine. The repository keeps its Vite setup, so another tool can still import and build it.
+A Vite build of the same repository also works. It takes 0.7 seconds and peaks at about 230 MB under Node and 290 MB under Bun. An edge worker has 256 MB. We did not try Vite in one, because `assemble.ts` makes it unnecessary. The repository keeps its Vite setup, so another tool can still import and build it.
 
-**Pointing at a part works.** The platform sends the frame a message, the person taps, and the frame answers with the screen and the handle. It gave the right handle in all 32 previews. One of 10 changes at medium effort renamed a handle, so the server must compare the handles before and after each change.
+**Pointing at a part works.** The platform sends the frame a message, the person taps, and the frame answers with the screen and the handle. It gave the right handle in all 32 previews. None of the 22 changes lost a handle. Nothing forces the model to keep them, so the server should still compare the handles before and after each change. It must compare the drawn page, because the source text can change while the handle stays the same.
 
-**A hostile screen cannot reach out,** with one condition. In `results/hostile.jsonl` a screen tried to send data, load a picture, read the platform page, read the browser storage and move the platform page. The browser refused all of them. A screen could still move its own frame to another site. The rule `frame-src 'none'` in the content security policy of the platform page stops that. If the platform page must show other frames, list only those.
+**No attack that we tried got data out or moved the platform page.** `hostile.ts` runs eight attacks and `results/hostile.jsonl` has the results. This protection has three parts, and the product needs all of them:
+
+- The locked frame and the preview's own content security policy stop requests, pictures, storage and access to the platform page.
+- The assembly deletes the browser's video call feature (WebRTC) before a screen runs. Without this step a screen could send data out in a call. The policy rule for calls, `webrtc 'block'`, had no effect in this Chromium.
+- The platform page has `frame-src 'none'` in its own policy. Without it, a screen can move its frame to another site. If the platform page must show other frames, list only those.
+
+Eight attacks are not a security review. Keep secrets and real personal data out of the preview.
 
 ## Test users
 
@@ -50,7 +56,7 @@ Three personas tapped through a real browser at phone size. On the normal screen
 |---|---|
 | The claim button does nothing | 10 of 10 walks that used it |
 | The details show no date and no place | 1 of 15 walks |
-| The claim button says "Submit" | 0 of 15 walks |
+| The claim button says "Submit" | 0 of 10 walks that used it |
 
 So with these instructions a persona run finds a dead end, and misses the usability problems that the founder asked for. Money is not the limit: a whole run costs 0.25 cents. The persona item must first find instructions, or a stronger model, that catch planted faults like the last two.
 
@@ -67,7 +73,7 @@ A walk also needs a real browser, and an edge function cannot run one. The perso
 - Only two screens and one PRD, written for this trial from the design shell's volunteer scheduling sample. The prompt carries the whole PRD and every screen, so cost grows with both.
 - Only Chromium. Safari on an iPhone was not tested.
 - Only `gpt-6-luna`.
-- The check does not run the screens, so it cannot see a crash. None of the 32 previews crashed.
+- The check does not run the screens, so it cannot see a crash or a blank page. None of the 32 previews had either.
 
 ## Files
 

@@ -76,19 +76,6 @@ function repository(run: number) {
   return { dir, git, read, commit };
 }
 
-const handlesIn = (files: Files) =>
-  new Set(
-    Object.entries(files).flatMap(([path, text]) =>
-      path.endsWith(".tsx") && path !== "screens/kit.tsx"
-        ? [...text.matchAll(/\bel=(?:"([^"]+)"|\{`([^`]+)`\})/g)].map(
-            (match) => match[1] ?? match[2]!,
-          )
-        : [],
-    ),
-  );
-const lost = (before: Files, after: Files) =>
-  [...handlesIn(before)].filter((el) => !handlesIn(after).has(el));
-
 async function inspect(browser: Browser, html: string, shots: string) {
   const phone = await openPhone(browser, html);
   const handles = () =>
@@ -194,7 +181,7 @@ for (let run = from; run <= to; run += 1) {
   const second = await steps.revise(revised);
   const changed = repo.commit(revised, "main", "Add a filter to the calendar");
   const two = await preview(revised, "2-revision");
-  row("revision", second, { changed, preview: two.report, lostHandles: lost(draft, revised) });
+  row("revision", second, { changed, preview: two.report });
 
   const arms = run % 2 === 0 ? [false, true] : [true, false];
   for (const withDrawing of arms) {
@@ -210,7 +197,6 @@ for (let run = from; run <= to; run += 1) {
       request: asked.request,
       changed: drew,
       preview: three.report,
-      lostHandles: lost(revised, files),
     });
   }
 
@@ -248,7 +234,6 @@ for (let run = from; run <= to; run += 1) {
       row("persona fix drawing", fix, {
         title: suggestion.title,
         preview: look.report,
-        lostHandles: lost(revised, files),
       });
     }),
   );

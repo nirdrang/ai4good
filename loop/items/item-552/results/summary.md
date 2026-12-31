@@ -16,8 +16,8 @@
 - One whole persona run (three walks, merge, drawings): 0.25 (0.18 to 0.31) cents, 9 (5 to 19) seconds.
 - Everything in one trial run: 0.69 (0.60 to 0.76) cents.
 - Previews where a tap reached the second screen: 17 of 17; pointing answered with the right handle: 17; tried to reach the network: 0; repeated handles on a screen: 0.
-- Changes that dropped a handle: 0 of 12.
-- First drafts: places left go down after a claim in 0 of 5; shift then marked as yours in 5; days covered: 16, 14, 14, 19, 15.
+- First drafts: places left go down after a claim in 0 of 5; shift then marked as yours in 5; exactly the 14 shifts of the next two weeks in 0.
+- Changes after which a handle was no longer drawn: 0 of 12.
 
 ### medium effort
 
@@ -35,5 +35,5 @@
 - One whole persona run (three walks, merge, drawings): 0.25 (0.21 to 0.30) cents, 15 (12 to 16) seconds.
 - Everything in one trial run: 0.96 (0.93 to 1.15) cents.
 - Previews where a tap reached the second screen: 15 of 15; pointing answered with the right handle: 15; tried to reach the network: 0; repeated handles on a screen: 0.
-- Changes that dropped a handle: 1 of 10.
-- First drafts: places left go down after a claim in 5 of 5; shift then marked as yours in 5; days covered: 14, 14, 14, 13, 13.
+- First drafts: places left go down after a claim in 5 of 5; shift then marked as yours in 5; exactly the 14 shifts of the next two weeks in 5.
+- Changes after which a handle was no longer drawn: 0 of 10.

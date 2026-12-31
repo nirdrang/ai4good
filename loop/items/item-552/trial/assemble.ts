@@ -33,11 +33,11 @@ export function problems(files: Files): string[] {
     } catch (error) {
       found.push(`${path}: ${(error as Error).message}`);
     }
-    for (const [, from] of text.matchAll(/^\s*import\s[^"']*["']([^"']+)["']/gm)) {
+    for (const [, from] of text.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
       if (!ALLOWED.has(from!) && !local.has(from!))
         found.push(`${path}: "${from}" cannot be imported.`);
     }
-    for (const [, to] of text.matchAll(/\bgo\(\s*["']([^"']+)["']/g)) {
+    for (const [, to] of text.matchAll(/\bgo\s*\(\s*["']([^"']+)["']/g)) {
       if (!ids.includes(to!))
         found.push(`${path}: go("${to}") points to a screen that does not exist.`);
     }
@@ -51,7 +51,7 @@ export function page(js: string, css: string): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1"><style>${css.replaceAll("</style", "<\\/style")}</style></head>
-<body><div id="root"></div><script type="module">${js.replaceAll("</script", "<\\/script")}</script></body></html>
+<body><script>for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) delete window[name];</script><div id="root"></div><script type="module">${js.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--")}</script></body></html>
 `;
 }
 

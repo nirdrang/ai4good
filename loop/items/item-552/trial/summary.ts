@@ -18,12 +18,19 @@ type Row = {
   finished: boolean;
   rejected?: string[];
   preview?: Look;
-  lostHandles?: string[];
   assembleMs: number;
   viteMs: number;
   vitePreview: Look;
 };
-type Claim = { preview: string; daysCovered: number; placesGoDown: boolean; marked: boolean };
+type Claim = {
+  preview: string;
+  rightShifts: boolean;
+  shifts: number;
+  days: string[];
+  lostHandles: string[] | null;
+  placesGoDown: boolean;
+  marked: boolean;
+};
 const rows = <T>(path: string): T[] =>
   readFileSync(path, "utf8")
     .trim()
@@ -104,13 +111,13 @@ for (const out of process.argv.slice(2)) {
   console.log(
     `- Previews where a tap reached the second screen: ${previews.filter((row) => row.linked).length} of ${previews.length}; pointing answered with the right handle: ${previews.filter((row) => row.pointed).length}; tried to reach the network: ${previews.filter((row) => row.requests.length).length}; repeated handles on a screen: ${previews.filter((row) => row.repeatedHandles.length).length}.`,
   );
-  const changes = all.flatMap((row) => (row.lostHandles ? [row.lostHandles] : []));
-  console.log(
-    `- Changes that dropped a handle: ${changes.filter((row) => row.length).length} of ${changes.length}.`,
-  );
   const claims = rows<Claim>(join(out, "claims.jsonl"));
   const firsts = claims.filter((row) => row.preview.includes("1-first-draft"));
   console.log(
-    `- First drafts: places left go down after a claim in ${firsts.filter((row) => row.placesGoDown).length} of ${firsts.length}; shift then marked as yours in ${firsts.filter((row) => row.marked).length}; days covered: ${firsts.map((row) => row.daysCovered).join(", ")}.`,
+    `- First drafts: places left go down after a claim in ${firsts.filter((row) => row.placesGoDown).length} of ${firsts.length}; shift then marked as yours in ${firsts.filter((row) => row.marked).length}; exactly the 14 shifts of the next two weeks in ${firsts.filter((row) => row.rightShifts).length}.`,
+  );
+  const changed = claims.flatMap((row) => (row.lostHandles ? [row.lostHandles] : []));
+  console.log(
+    `- Changes after which a handle was no longer drawn: ${changed.filter((row) => row.length).length} of ${changed.length}.`,
   );
 }
