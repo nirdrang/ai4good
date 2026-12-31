@@ -2,7 +2,7 @@ import type { PublicProjectView } from './public-project.ts';
 import type { ComplexityTier } from './scope.ts';
 
 export type PageViewer = 'ngo-admin' | 'volunteer' | 'platform-admin' | 'public';
-export type PageStage = 'chat' | 'brief-written' | 'looking' | 'prd' | 'design';
+export type PageStage = 'chat' | 'not-going-ahead' | 'brief-written' | 'looking' | 'prd' | 'design';
 export type BuildStage = 'building' | 'ngo_trial' | 'online' | 'complete';
 export type PageWaiting = { count: number; oldestAskedAt: string } | null;
 
@@ -68,6 +68,7 @@ export type ProjectPageFacts = {
   need: { description: string; urgency: string; postedAt: string | null };
   briefPublished: boolean;
   briefConfirmed: boolean;
+  declined: boolean;
   volunteerAssignedAt: string | null;
   adminName: string | null;
   caller: {
@@ -102,6 +103,7 @@ const SIZE_WORDS: Readonly<Record<ComplexityTier, string>> = {
 function stageOf(status: PublicProjectView['status'], facts: ProjectPageFacts): PageStage {
   switch (status) {
     case 'planning_chat':
+      if (facts.declined) return 'not-going-ahead';
       if (facts.briefPublished) return 'looking';
       return facts.briefConfirmed ? 'brief-written' : 'chat';
     case 'volunteer_matched':

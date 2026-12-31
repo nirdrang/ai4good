@@ -404,6 +404,14 @@ atTest(
         expect(await screen.text(testIds.publicScopeNote), `${viewport} declined: scope note`).toBe(
           "This page is public. Anyone can see it, except the note about your next step and opening the files.",
         );
+        await screen.page.click(id(testIds.accountButton));
+        await screen.shows(id(testIds.accountDialog), `${viewport} declined: Account opens`);
+        await screen.page.click(id(testIds.accountSignOut));
+        await screen.shows(id(testIds.signedOutNotice), `${viewport} declined: signed out`);
+        expect(
+          await screen.text(testIds.signedOutNotice),
+          `${viewport} declined: the notice promises no workspaces`,
+        ).not.toContain("workspaces");
       });
     }
     await withPage(ctx, { scenario: "ngo-prd", viewport: "phone" }, async (screen) => {
