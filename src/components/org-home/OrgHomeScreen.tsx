@@ -121,6 +121,10 @@ export function OrgHomeScreen({
     port.load().then(
       (snapshot) => {
         if (!live) return;
+        if (snapshot.kind === "signed-out") {
+          void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
+          return;
+        }
         dispatch({ type: "loaded", snapshot, resume });
         if (startOn === "profile") dispatch({ type: "open-edit" });
       },

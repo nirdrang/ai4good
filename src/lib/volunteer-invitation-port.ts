@@ -198,13 +198,8 @@ export function volunteerInvitationPort(opts: {
     return snapshot.match;
   }
 
-  function signIn(): Promise<InvitationSnapshot> {
-    opts.onSignIn();
-    return new Promise(() => {});
-  }
-
   return {
-    load: () => load().then((snapshot) => (snapshot.kind === "signed-out" ? signIn() : snapshot)),
+    load,
     accept: ({ agreedTermsVersion }) =>
       answer({
         answer: "accept",
@@ -216,6 +211,9 @@ export function volunteerInvitationPort(opts: {
       await getSupabase().auth.signOut();
       return SIGNED_OUT;
     },
-    signIn,
+    signIn() {
+      opts.onSignIn();
+      return new Promise<InvitationSnapshot>(() => {});
+    },
   };
 }

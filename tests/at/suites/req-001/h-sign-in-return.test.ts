@@ -245,12 +245,14 @@ async function browseSignedOut(ids: { organizationId: string; projectId: string 
   const signedIn = Object.entries(SIGNED_OUT_ROUTES).filter(([, leadsTo]) => leadsTo === 'sign-in').map(([route]) => address(route));
   for (const path of [...signedIn, '/home?view=profile', '/volunteer?view=profile']) {
     await opened((base) => `${base}${path}`, async (page) => {
-      const landed = await at(page, `${path} leads a signed-out visitor to sign-in`, (url) => url.pathname === '/sign-in');
-      if (path !== '/home') expect(landed.searchParams.get('return'), `sign-in returns to ${path}`).toBe(path);
+      const landed = await eventually(`${path} leads a signed-out visitor to sign-in`, async () => {
+        const headings = await page.count([{ role: 'heading' }]);
+        const url = new URL(await page.url());
+        if (url.pathname !== '/sign-in') expect(headings, `${path} shows a page to a signed-out visitor`).toBe(0);
+        return url;
+      }, (url) => url.pathname === '/sign-in', 15_000);
+      expect(landed.searchParams.get('return'), `the return address of ${path}`).toBe(path === '/home' ? null : path);
       await eventually(`${path} shows the sign-in form`, () => page.visible([{ testId: 'signin-form' }]), (visible) => visible, 15_000);
-      for (const text of ['Riverside Shelter', ...(card === null ? [] : [card])]) {
-        expect(await page.count([{ text }]), `${path} shows ${text} to a signed-out visitor`).toBe(0);
-      }
     });
   }
 

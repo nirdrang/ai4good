@@ -92,14 +92,9 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
     };
   }
 
-  function signIn(): Promise<HomeSnapshot> {
-    opts.onSignIn();
-    return new Promise(() => {});
-  }
-
   return {
     links: (projectId) => links.get(projectId) ?? null,
-    load: () => load().then((snapshot) => (snapshot.kind === "signed-out" ? signIn() : snapshot)),
+    load,
     async saveProfile(input: ProfileInput) {
       const response = await post("set-volunteer-profile", {
         skills: input.skills,
@@ -123,6 +118,9 @@ export function volunteerHomePort(opts: { onSignIn: () => void }): RealVolunteer
       links.clear();
       return SIGNED_OUT;
     },
-    signIn,
+    signIn() {
+      opts.onSignIn();
+      return new Promise<HomeSnapshot>(() => {});
+    },
   };
 }

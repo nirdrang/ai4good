@@ -158,14 +158,9 @@ export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
     return load();
   }
 
-  function signIn(): Promise<HomeSnapshot> {
-    opts.onSignIn();
-    return new Promise(() => {});
-  }
-
   return {
     organizationId: () => organizationId,
-    load: () => load().then((snapshot) => (snapshot.kind === "signed-out" ? signIn() : snapshot)),
+    load,
     saveProfile: (input) =>
       write("set-organization-profile", {
         name: input.name,
@@ -180,6 +175,9 @@ export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
       organizationId = null;
       return SIGNED_OUT;
     },
-    signIn,
+    signIn() {
+      opts.onSignIn();
+      return new Promise<HomeSnapshot>(() => {});
+    },
   };
 }
