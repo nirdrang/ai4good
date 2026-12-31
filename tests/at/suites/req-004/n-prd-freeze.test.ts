@@ -371,24 +371,28 @@ function confirmedBrief(): BriefVersion {
   } };
 }
 
-function expectBrief(received: Record<string, string>, brief: DiscoveryState['brief']): void {
-  const fields = {
-    need: brief.need.text,
-    'users today': brief.usersToday?.text,
-    'success measure': brief.successMeasure?.text,
-    'data handling': brief.dataTier?.reason,
-    constraint: brief.fit?.reason,
+function expectBrief(received: Record<'PRD chat' | 'completion check', string>, brief: DiscoveryState['brief']): void {
+  const { dataTier, fit, usersToday, successMeasure } = brief;
+  if (!dataTier || !fit || !usersToday || !successMeasure) throw new Error('the confirmed brief is not complete');
+  const texts = { need: brief.need.text, 'users today': usersToday.text, 'success measure': successMeasure.text, constraint: fit.reason };
+  const lines: Record<string, string[]> = {
+    'data handling': [`tier ${dataTier.tier}`, 'ordinary-pii', dataTier.reason],
   };
+  for (const { title, state } of brief.topics) {
+    if (state.kind === 'agreed') lines[`answer for ${title}`] = [title, state.answer];
+  }
   for (const [reader, text] of Object.entries(received)) {
-    for (const [field, value] of Object.entries(fields)) {
-      if (!value) throw new Error(`the confirmed brief has no ${field}`);
-      expect(text, `the ${reader} receives the confirmed ${field}`).toContain(value);
+    for (const [field, value] of Object.entries(texts)) expect(text, `the ${reader} receives the confirmed ${field}`).toContain(value);
+    for (const [fact, parts] of Object.entries(lines)) {
+      expect(text.split('\n').some((line) => parts.every((part) => line.includes(part))), `the ${reader} receives the confirmed ${fact}`).toBe(true);
     }
-    for (const { title, state } of brief.topics) {
-      if (state.kind !== 'agreed') continue;
-      expect(text.split('\n').filter((line) => line.includes(title) && line.includes(state.answer)),
-        `the ${reader} receives the agreed answer for ${title}`).not.toHaveLength(0);
-    }
+  }
+  const open = brief.topics.filter((topic) => topic.state.kind !== 'agreed');
+  expect(open.length, 'the confirmed brief keeps an open question').toBeGreaterThan(0);
+  for (const { id, title } of open) {
+    expect(received['PRD chat'], `the PRD chat receives the open topic ${title}`).toContain(title);
+    expect(received['completion check'], `the completion check receives the open question for ${title}`)
+      .toContain(brief.questions.find((question) => question.topicId === id)!.text);
   }
 }
 
@@ -437,9 +441,6 @@ atTest(
       const confirmed = snapshotOf(brief);
       expect(confirmed.topics.filter((topic) => topic.state.kind === 'agreed')).toHaveLength(Object.keys(CONFIRMED.answers).length);
       expectBrief(received, confirmed);
-      const rules = brief.document.topics.rules!;
-      expect(received['PRD chat'], 'the PRD chat receives the open topic').toContain(`${rules.title} (still open)`);
-      expect(received['completion check'], 'the completion check receives the open question').toContain(brief.document.questions.rules!.text);
     },
     integration: async (ctx) => {
       const { w, sut } = await ctx.open();
