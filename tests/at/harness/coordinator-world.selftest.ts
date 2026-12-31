@@ -77,6 +77,21 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(w.push.running).toEqual([]);
   });
 
+  it("changes nothing when told not to stop all", () => {
+    const w = sample().say("Don't stop all threads");
+    expect(w.push.state).toBe("on");
+    expect(w.push.running.length).toBe(2);
+    expect(lastReply(w)).toMatch(/^I changed nothing\./);
+  });
+
+  it("tells what it did from the board log before the first push", () => {
+    const s = sample("push");
+    s.act({ type: "pull", item: "D-9", title: "Hours export" });
+    const reply = lastReply(s.say("What did you do on my boards?"));
+    expect(reply).not.toMatch(/06:1[12]/);
+    expect(reply).toMatch(/your push was off, so I started nothing/);
+  });
+
   it("records a decision picked on the card and resumes the thread", () => {
     const w = sample().act({ type: "decide", option: "Warn, then let the volunteer choose" });
     expect(w.threads.find((t) => t.id === "t1")?.status).toBe("working");

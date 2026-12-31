@@ -1849,6 +1849,18 @@ function session(s: ServerState, viewer: Viewer) {
       }
     }
     if (/while i was away|what did you do|what happened/i.test(t)) {
+      if (s.fresh) {
+        const done = s.pushLog.map((r) => `At ${r[0]}: ${r[3]}`).concat(s.log.map((r) => r[2]));
+        chatWith(
+          t,
+          "At 19:02 I checked the boards: D-9 Hours export was unblocked and waited for you, and your push was off, so I started nothing." +
+            (done.length ? " Since then: " + done.join(" ") : "") +
+            " Now: " +
+            standing +
+            " Every action is in What I did on your boards.",
+        );
+        return;
+      }
       chatWith(
         t,
         "While you were away: at 06:11 I filed D-9 Hours export under R-5, which you accepted yesterday, and at 06:12 I started a thread for it under your push. At 06:40 the Shift sign-up form paused on a question for you. Now: " +
@@ -1905,6 +1917,18 @@ function session(s: ServerState, viewer: Viewer) {
       return;
     }
     if (/^why\b/i.test(t) && /hours|start/i.test(t)) {
+      if (s.fresh) {
+        const d9 = s.extra[0];
+        chatWith(
+          t,
+          !d9
+            ? "I started nothing. D-9 Hours export is unblocked and waits for you, because your push is off."
+            : d9.byCoordinator
+              ? "You turned the push on, and D-9 Hours export was unblocked, so I started it. It is in What I did on your boards."
+              : "You started D-9 Hours export yourself with Pull and start. Your push did not start it.",
+        );
+        return;
+      }
       chatWith(
         t,
         "Because your push was on, you accepted R-5 yesterday, and nothing blocked it. I filed D-9 Hours export at 06:11 and started it at 06:12. Both are in What I did on your boards.",
@@ -2173,6 +2197,19 @@ function session(s: ServerState, viewer: Viewer) {
       return;
     }
     if (stopsAll.test(t)) {
+      if (/(\bnot|n't|n’t|\bnever|\bdont)\b.*\b(stop|pause)/i.test(t)) {
+        chatWith(
+          t,
+          "I changed nothing. " +
+            (s.handoff === "auto" ? "The push is on" : "The push is paused") +
+            (running.length
+              ? " and these threads keep running: " +
+                running.map((id) => tname(id)).join(", ") +
+                "."
+              : "."),
+        );
+        return;
+      }
       if (/too much|(more|less) than|half|at most|\d+ ?%|limit|budget/i.test(t)) {
         chatWith(
           t,
