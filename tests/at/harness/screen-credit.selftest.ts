@@ -4,6 +4,7 @@ import { creditProject } from "./prd-credit.ts";
 import {
   micros,
   one,
+  record,
   refusal,
   roundedDivide,
   tokenCost,
@@ -210,6 +211,43 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await call(work.workId, `${work.workId}:2`)).toBe(false);
     await settle(work.workId, allowed, USAGE);
     expect(await call(work.workId, `${work.workId}:2`)).toBe(true);
+  });
+
+  it("stops other open work when one request overruns the project credit", async () => {
+    const w = await closedProject(2n * hold);
+    const first = await start(w.project, "screen-1");
+    const second = await start(w.project, "screen-2");
+    const usage = { ...usageOverHold(), output: 3 * usageOverHold().output };
+    await call(first.workId, `${first.workId}:0`);
+    await settle(first.workId, `${first.workId}:0`, usage);
+    expect(await balance(w.project)).toBeLessThan(0n);
+    expect(await call(second.workId, `${second.workId}:0`)).toBe(false);
+    expect(await end(second.workId)).toMatchObject({ state: "ended", spentMicros: 0 });
+  });
+
+  it("keeps the funds on the closed PRD adding up to the same total", async () => {
+    const credit = 4n * hold;
+    const w = await closedProject(credit);
+    const funds = async () =>
+      record(
+        (await one(sql`select public.prd_facts(${w.dev}::uuid, ${w.project}::uuid) as r`)).funds,
+      );
+    const work = await start(w.project, "screen-1");
+    expect(await funds()).toMatchObject({
+      allocationMicros: Number(credit),
+      settledMicros: 0,
+      pendingMicros: Number(hold),
+      availableMicros: Number(credit - hold),
+    });
+    await call(work.workId, `${work.workId}:0`);
+    await settle(work.workId, `${work.workId}:0`, USAGE);
+    await end(work.workId);
+    expect(await funds()).toMatchObject({
+      allocationMicros: Number(credit),
+      settledMicros: Number(charge(USAGE)),
+      pendingMicros: 0,
+      availableMicros: Number(credit - charge(USAGE)),
+    });
   });
 
   it("charges the rest of the hold when a request is pending at the end, and ignores a late settle", async () => {

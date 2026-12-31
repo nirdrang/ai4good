@@ -19,13 +19,13 @@ The settled request row is the ledger entry, so no second table can drift from i
 | Function | What it does |
 |---|---|
 | `screen_work_start(project, kind, request_id, model)` | Locks the project's `prd_records` row. Needs a closed PRD and a project that is not deleted. Refuses with detail `funds` when the credit minus everything held is less than the hold. A repeat of the same request returns the same work and holds nothing more. |
-| `screen_work_call(work, event_id)` returns boolean | Asks to make one model request. True at most once per event id, and only while the work is open, has spent less than its hold and has no other request pending. Without that last rule, several open requests could share one hold. It records the request as pending. |
+| `screen_work_call(work, event_id)` returns boolean | Asks to make one model request. True at most once per event id, and only while the work is open, has spent less than its hold and has no other request pending. Without that last rule, several open requests could share one hold. It also refuses when the project credit is at or below zero, because other work can cost more than its own hold. It records the request as pending. |
 | `screen_work_settle(work, event_id, usage)` | Charges the tokens of a request that `screen_work_call` allowed, once. Ignored after the work has ended, because the end already charged an estimate. |
 | `screen_work_end(work)` | Ends the work once and frees the rest of the hold. If a request is still pending, it charges what is left of the hold as an estimate. |
 
 Start, settle and end return the same record: `workId`, `kind`, `state`, `holdMicros`, `spentMicros`.
 
-Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_project_held(project)`, and `project_credit_held_micros(project)`, which adds the open planning-chat holds, the PRD holds and the screen holds. It reads the PRD reservations itself and not `prd_funds`, so that `prd_funds` can later subtract this total without calling itself.
+Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_project_held(project)`, and `project_credit_held_micros(project)`, which adds the open planning-chat holds, the PRD holds and the screen holds. It reads the PRD reservations itself and not `prd_funds`, because `prd_funds` also counts the screen holds.
 
 `prd_request_price(...)` is taken out of `prd_settle_event`, so the price of a request, with its rate card limit, is written once for PRD and screens.
 
@@ -34,7 +34,7 @@ Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_pr
 - `allocate_project_credit` checks a move back against `project_credit_held_micros`. Nothing else in it changes.
 - `ngo_credit`, which feeds the NGO credit screen, shows `project_credit_held_micros` as held. It counted planning-chat holds only, so it offered credit that a move back would then refuse.
 - Start, call, settle and end lock `prd_records` first, as PRD turns and credit moves do. So a move back never reads a balance from before a charge and a hold from after it.
-- `prd_funds` stays as item 611 leaves it. Screen work needs a closed PRD, and a closed PRD takes no turn and never reopens, so a PRD turn cannot be admitted while a screen hold is open.
+- `prd_funds` counts screen spend as settled and screen holds as pending, so the funds card on a closed PRD keeps the same total. PRD admission needs nothing more: screen work needs a closed PRD, and a closed PRD takes no turn and never reopens.
 
 ## What the caller owns
 Item 554 (screens and first drafts) and the screen chats call this layer.

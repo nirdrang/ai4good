@@ -206,6 +206,56 @@ returns bigint language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.project_fuel_available_micros(uuid) from public, anon, authenticated, service_role;
 
+create or replace function public.prd_funds(p_project uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_credited numeric;
+  v_settled numeric;
+  v_held numeric;
+  v_overrun numeric;
+  v_hold numeric;
+  v_available numeric;
+begin
+  v_settled := public.prd_project_spend(p_project) + public.screen_project_spend(p_project);
+  v_credited := public.project_fuel_available_micros(p_project)::numeric / 1000000 + v_settled;
+  select coalesce(sum(amount), 0) into v_overrun
+    from public.prd_ledger_entries
+   where project_id = p_project
+     and component = 'adjustment'
+     and source_key not like 'estimate:%';
+  select coalesce(sum(greatest(r.amount - public.prd_turn_spend(r.turn_id), 0)), 0) into v_held
+    from public.prd_reservations r
+   where r.project_id = p_project
+     and r.released_at is null;
+  v_held := v_held + public.screen_project_held(p_project);
+  v_hold := public.prd_money_value('turn-reservation-usd');
+  v_available := v_credited - v_settled - v_held;
+  return jsonb_build_object(
+    'allocationMicros', public.prd_micros(v_credited),
+    'settledMicros', public.prd_micros(v_settled),
+    'pendingMicros', public.prd_micros(v_held),
+    'replyHoldMicros', public.prd_micros(v_hold),
+    'availableMicros', public.prd_micros(v_available),
+    'overrunMicros', public.prd_micros(v_overrun),
+    'band', case
+      when v_credited = 0 then 'red'
+      when v_settled * 100 < v_credited * 80 then 'green'
+      when v_settled * 100 <= v_credited * 95 then 'yellow'
+      else 'red'
+    end,
+    'replyFunded', v_available >= v_hold
+  );
+end;
+$$;
+
+revoke execute on function public.prd_funds(uuid)
+  from public, anon, authenticated, service_role;
+
 create or replace function public.allocate_project_credit(
   p_account_id uuid, p_project_id uuid, p_amount_micros bigint
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -421,6 +471,7 @@ begin
   v_work := public.screen_work_locked(p_work);
   if v_work.ended_at is null
     and public.screen_work_spend(p_work) < v_work.hold_usd
+    and public.project_fuel_available_micros(v_work.project_id) > 0
     and not exists (select 1 from public.screen_work_requests where work_id = p_work and settled_at is null) then
     insert into public.screen_work_requests (event_id, work_id)
     values (v_event, p_work)
