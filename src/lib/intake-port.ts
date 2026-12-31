@@ -333,7 +333,7 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
         id,
         title: text(saved.title),
         description: text(saved.description),
-        urgency: urgency(saved.urgency) ?? input.urgency,
+        urgency: urgency(saved.urgency) ?? input.urgency ?? "flexible",
       });
     },
     async deleteProject(id) {

@@ -49,10 +49,10 @@ export interface IntakePort {
     description: string;
     urgency: Urgency;
   }): Promise<Result<PostedProject>>;
-  /** Rewrites a posted project's public card. Refuses contact details. */
+  /** Rewrites a posted project's public card. No urgency keeps the stored one. Refuses contact details. */
   updateCard(
     id: ProjectId,
-    input: { title: string; description: string; urgency: Urgency },
+    input: { title: string; description: string; urgency?: Urgency },
   ): Promise<Result<PostedProject>>;
   /** Deletes the project, its public card and its planning chat. */
   deleteProject(id: ProjectId): Promise<Result<null>>;

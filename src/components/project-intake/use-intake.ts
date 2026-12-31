@@ -87,7 +87,8 @@ type Event =
   | { type: "open-project"; id: ProjectId }
   | { type: "edit-card"; id: ProjectId }
   | { type: "card-text"; text: DraftText }
-  | { type: "card-saved"; project: PostedProject }
+  | { type: "card-saved"; project: PostedProject; projects: ListedProject[] | null }
+  | { type: "projects"; projects: ListedProject[] }
   | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
   | { type: "back-to-discovery" }
@@ -286,17 +287,25 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     }
     case "card-text":
       return { ...state, cardText: event.text };
-    case "card-saved":
+    case "projects":
+      return state.viewer === null ? state : { ...state, projects: event.projects };
+    case "card-saved": {
       if (state.viewer === null) return state;
-      return {
+      const saved: IntakeState = {
         ...state,
-        projects: state.projects.map((project) =>
-          project.id === event.project.id ? { ...project, ...event.project } : project,
-        ),
+        projects:
+          event.projects ??
+          state.projects.map((project) =>
+            project.id === event.project.id ? { ...project, ...event.project } : project,
+          ),
+      };
+      return {
+        ...saved,
         view: "home",
         posting: false,
-        homeNotice: `Saved. The ${placeOf(state, event.project.id)} for “${event.project.title}” is updated.`,
+        homeNotice: `Saved. The ${placeOf(saved, event.project.id)} for “${event.project.title}” is updated.`,
       };
+    }
     case "project-deleted":
       if (state.viewer === null) return state;
       return {
@@ -448,16 +457,23 @@ export function useIntake(port: IntakePort, start: StartView) {
   }, [port, state.view, state.cards]);
 
   const current = state.current;
+  const readProjects = useCallback(async () => {
+    const result = await send(() => port.load());
+    return result.ok && result.value.viewer?.kind === "member" ? result.value.projects : null;
+  }, [port, send]);
+
   const askOpening = useCallback(
     (id: ProjectId) => {
       dispatch({ type: "opening", id, opening: undefined });
-      void port.discoveryOpening(id).then((result) => {
+      void port.discoveryOpening(id).then(async (result) => {
+        const projects = await readProjects();
+        if (projects) dispatch({ type: "projects", projects });
         if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
         else if (result.refusal.kind === "ai-unavailable")
           dispatch({ type: "opening", id, opening: { kind: "ai-unavailable" } });
       });
     },
-    [port],
+    [port, readProjects],
   );
   useEffect(() => {
     if (state.view !== "discovery" || current === null || openingAsked.current.has(current)) return;
@@ -523,12 +539,14 @@ export function useIntake(port: IntakePort, start: StartView) {
       cardText: (text: DraftText) => dispatch({ type: "card-text", text }),
       saveCard: async (
         id: ProjectId,
-        input: { title: string; description: string; urgency: Urgency },
+        input: { title: string; description: string; urgency?: Urgency },
       ) => {
         dispatch({ type: "posting" });
         const result = await send(() => port.updateCard(id, input));
         dispatch(
-          result.ok ? { type: "card-saved", project: result.value } : { type: "post-failed" },
+          result.ok
+            ? { type: "card-saved", project: result.value, projects: await readProjects() }
+            : { type: "post-failed" },
         );
         return result;
       },
@@ -554,7 +572,7 @@ export function useIntake(port: IntakePort, start: StartView) {
         dispatch({ type: "signed-out" });
       },
     }),
-    [port, edit, enqueue, send],
+    [port, edit, enqueue, send, askOpening, readProjects],
   );
 
   return { state, actions };

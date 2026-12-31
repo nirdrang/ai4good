@@ -168,12 +168,13 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       const at = projects.findIndex((item) => item.id === id);
       if (at < 0) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-late-decline") declinedId = id;
-      if (hasProblems(formProblems(input)))
+      const next = { ...projects[at], ...input };
+      if (hasProblems(formProblems(next)))
         return refuse("invalid", "The title, description and urgency are all needed.");
-      const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
+      const notice = reviewNotice(fieldCheck(next.title), fieldCheck(next.description));
       if (notice?.kind === "block")
         return refuse("personal-details", `Remove ${notice.what} before you save`);
-      projects[at] = { id, ...input };
+      projects[at] = next;
       return ok(projects[at]);
     },
     async deleteProject(id) {

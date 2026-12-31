@@ -17,4 +17,7 @@
 - The writer's task is /tmp/lead/writer-1.md, its result /tmp/lead/writer-1.out.md. It commits failing tests, then the fix.
 - Noticed, not done here: both lists also show a published or matched project as "New request" or "Planning chat in progress".
 - Main is merged in. The migration is 20261231200000_lists_after_decline.sql and the decision is d133.
-- Next: no-comments, interrogate (Claude and Codex; Gemini has no allowance), the final test runs, CI, merge.
+- First review at 8c8bb405: a decline that came while the screen was open stayed hidden, and a save sent the hidden urgency.
+  Both are fixed. The header of the past planning chat and `decline: null` for other requests stay as they are.
+- Another open branch uses the same migration number. Check main just before the merge.
+- Next: second review of the new commits, the final test runs, CI, merge.

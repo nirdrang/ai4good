@@ -80,7 +80,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
     const result = await actions.saveCard(project.id, {
       title: text.title.trim(),
       description: text.description.trim(),
-      urgency: text.urgency,
+      ...(declined ? {} : { urgency: text.urgency }),
     });
     if (!result.ok) {
       setRefusal(result.refusal.message);

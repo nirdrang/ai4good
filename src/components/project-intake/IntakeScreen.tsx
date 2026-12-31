@@ -268,7 +268,9 @@ export function IntakeScreen({
               {view === "home" ? <ProjectsHome {...props} onPastChat={onPastChat} /> : null}
               {view === "form" ? <IntakeForm {...props} /> : null}
               {view === "review" ? <CardPreview {...props} /> : null}
-              {view === "discovery" ? <DiscoveryStart {...props} chat={discoveryChat} /> : null}
+              {view === "discovery" ? (
+                <DiscoveryStart {...props} chat={discoveryChat} onPastChat={onPastChat} />
+              ) : null}
               {view === "list" ? <PublicList {...props} /> : null}
               {view === "edit-card" ? <CardEdit {...props} /> : null}
               {view === "signed-out" ? <SignedOut {...props} onSignIn={onSignIn} /> : null}
