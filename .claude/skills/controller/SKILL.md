@@ -353,7 +353,10 @@ On `/controller done <id>`, you do the board:
 4. Read the pull request's "Not done here" list. Apply the four filing checks (section
    "Filing candidates"). Recommend; the founder files.
 5. Print `session is free`, list the open siblings with short labels, and suggest the next
-   `/controller`.
+   `/controller`. After a screen design, its screen build does not wait for the founder
+   (founder 2026-12-31: "No, don't wait for me"): when it is open and unblocked, a project
+   thread or a cloud session runs `/controller` on it at once. In a reused thread, the lead names
+   it in its `DONE` line and the host starts it. A local session suggests it.
 
 After `session is free`, the session is in the main folder on `main`. The next item starts
 with `/controller <id>` in the same session, or in a new one.
