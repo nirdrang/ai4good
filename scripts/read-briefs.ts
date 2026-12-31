@@ -49,7 +49,11 @@ async function call(label: string, path: string, bearer: string, body?: unknown)
 }
 
 function print(line = '') {
-  console.log(line.replace(/[^\P{Cc}\n\t]/gu, ''));
+  console.log(line.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, ''));
+}
+
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, ' ');
 }
 
 function when(iso: string): string {
@@ -96,6 +100,7 @@ const query = new URLSearchParams({
   select: 'id,name,assigned_volunteer_id,organizations(name),open_invitations:volunteer_matches(id),latest:brief_revisions(revision),'
     + `confirmed:brief_revisions!inner(revision,${projectId ? 'document,' : ''}discovery_confirmations!inner(actor_name,confirmed_at))`,
   deleted_at: 'is.null',
+  order: 'id',
   'open_invitations.state': 'eq.invited',
   'open_invitations.answer_by': `gt.${new Date().toISOString()}`,
   'latest.order': 'revision.desc',
@@ -104,13 +109,19 @@ const query = new URLSearchParams({
   'confirmed.limit': '1',
 });
 if (projectId) query.set('id', `eq.${projectId}`);
-const rows = await call('reading the briefs', `/rest/v1/projects?${query}`, bearer) as BriefRow[];
+const rows: BriefRow[] = [];
+let page: BriefRow[];
+do {
+  query.set('offset', String(rows.length));
+  page = await call('reading the briefs', `/rest/v1/projects?${query}`, bearer) as BriefRow[];
+  rows.push(...page);
+} while (page.length > 0);
 
 function printHeader(row: BriefRow) {
   const [{ revision, discovery_confirmations: confirmation }] = row.confirmed;
-  print(`${row.name} · ${row.organizations.name}`);
+  print(`${oneLine(row.name)} · ${oneLine(row.organizations.name)}`);
   print(`  project ${row.id}`);
-  print(`  confirmed by ${confirmation.actor_name} on ${when(confirmation.confirmed_at)}`);
+  print(`  confirmed by ${oneLine(confirmation.actor_name)} on ${when(confirmation.confirmed_at)}`);
   if (row.latest[0].revision !== revision) print('  the NGO has changed the brief since then and has not confirmed the change');
 }
 

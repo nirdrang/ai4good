@@ -16,6 +16,9 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
   let admin: Account;
   let volunteer: Account;
   let waiting: Project;
+  let second: Project;
+  let expired: Project;
+  let declined: Project;
   let invited: Project;
   let assigned: Project;
   let unconfirmed: Project;
@@ -37,6 +40,13 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
   async function revise(project: Project, revision: number, need: string, confirmedAt: string | null) {
     const { document } = testOpening(need);
     document.topics.booking.state = { kind: 'agreed', answer: `Coordinators book the shifts ${tag}`, source: { kind: 'intake' }, answerMessageId: null };
+    document.topics.rules.needsReview = true;
+    document.usersToday = { text: `Coordinators use a paper sheet ${tag}`, source: { kind: 'intake' } };
+    document.successMeasure = { text: `Two hours a week ${tag}\rNo empty shifts`, source: { kind: 'intake' } };
+    document.dataTier = { tier: 1, kinds: ['ordinary-pii'], reason: `Names and phones ${tag}`, responsibility: 'ngo' };
+    document.fit = { verdict: 'fits', reason: `A small web tool ${tag}` };
+    document.causeLabels = ['food security', `kitchens ${tag}`];
+    document.fileFacts = [{ text: `Three shifts at most ${tag}`, sectionId: 'rules', source: { kind: 'file', fileId: crypto.randomUUID(), fileName: 'rota.pdf' } }];
     document.topics.measure.state = { kind: 'not-sure', questionId: 'measure', help: '', note: `Ask the board ${tag}` };
     await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
       values (${project.id}::uuid, ${revision}, ${JSON.stringify(document)}::text::jsonb, ${project.ngo.id}::uuid)`;
@@ -70,13 +80,20 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
     sql = sqlClient(stack);
     admin = await account('platform_admin', 'admin');
     volunteer = await account('volunteer', 'volunteer');
+    second = await project('second', '2026-01-03T09:00:00Z');
     waiting = await project('waiting', '2026-01-02T10:00:00Z');
+    expired = await project('expired', '2026-01-03T09:30:00Z');
+    declined = await project('declined', '2026-01-03T09:40:00Z');
     invited = await project('invited', '2026-01-03T10:00:00Z');
     assigned = await project('assigned', '2026-01-04T10:00:00Z');
     unconfirmed = await project('unconfirmed', null);
     deleted = await project('deleted', '2026-01-05T10:00:00Z');
-    await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
-      values (${invited.id}::uuid, ${volunteer.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match')`;
+    for (const { id } of [invited, expired, declined]) {
+      await sql`insert into public.volunteer_matches (project_id, volunteer_id, state, matched_by, reason)
+        values (${id}::uuid, ${volunteer.id}::uuid, 'invited', ${admin.id}::uuid, 'pilot match')`;
+    }
+    await sql`update public.volunteer_matches set answer_by = now() - interval '1 minute' where project_id = ${expired.id}::uuid`;
+    await sql`update public.volunteer_matches set state = 'declined', answered_at = now(), decline_reason = 'skills' where project_id = ${declined.id}::uuid`;
     await sql`update public.projects set assigned_volunteer_id = ${volunteer.id}::uuid where id = ${assigned.id}::uuid`;
     await sql`update public.projects set deleted_at = now() where id = ${deleted.id}::uuid`;
   }, 60_000);
@@ -89,7 +106,9 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
     const [open, matched] = run.stdout.split('Already matched');
     expect(open).toContain('No match yet');
     expect(open).toContain(`waiting project ${tag} · waiting org ${tag}`);
-    expect(open).toContain(waiting.id);
+    const places = [waiting, second, expired, declined].map(({ id }) => open!.indexOf(id));
+    expect(places, 'each unmatched brief is listed').not.toContain(-1);
+    expect(places, 'the oldest confirmation comes first').toEqual([...places].sort((a, b) => a - b));
     expect(open).toContain('confirmed by Maya Levi on 2 Jan 2026');
     expect(open).not.toContain(invited.id);
     expect(open).not.toContain(assigned.id);
@@ -106,6 +125,13 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
     expect(run.stdout).toContain(`Who books shifts\nCoordinators book the shifts ${tag}`);
     expect(run.stdout).toContain(`Success measure\nThe NGO is not sure yet. Ask the board ${tag}`);
     expect(run.stdout).toContain('Maintenance owner\nNot decided. Question: Who will look after the tool?');
+    expect(run.stdout).toContain('Booking rules (needs another look)');
+    expect(run.stdout).toContain(`Coordinators use a paper sheet ${tag}`);
+    expect(run.stdout, 'a lone carriage return stays a line break').toContain(`Two hours a week ${tag}\nNo empty shifts`);
+    expect(run.stdout).toContain(`Tier 1 (ordinary-pii). Names and phones ${tag}`);
+    expect(run.stdout).toContain(`A small web tool ${tag}`);
+    expect(run.stdout).toContain(`food security, kitchens ${tag}`);
+    expect(run.stdout).toContain(`rota.pdf: Three shifts at most ${tag}`);
     expect(run.stdout).not.toContain('invited need');
   });
 
@@ -113,7 +139,10 @@ describe.skipIf(!live)('the script that reads the confirmed briefs, on the local
     const changed = await project('changed', '2026-01-06T10:00:00Z');
     expect(read(admin, changed.id).stdout).not.toContain('has changed the brief');
     await revise(changed, 2, `later need \u001b[31m${tag}`, null);
+    await sql`update public.projects set name = ${`changed\nproject ${tag}`} where id = ${changed.id}::uuid`;
+    expect(read(admin).stdout.split(changed.id)[1]!.split('\n\n')[0]).toContain('the NGO has changed the brief since then');
     const before = read(admin, changed.id);
+    expect(before.stdout, 'a title stays on one line').toContain(`changed project ${tag} · changed org ${tag}`);
     expect(before.stdout).toContain(`changed need ${tag}`);
     expect(before.stdout).not.toContain('later need');
     expect(before.stdout).toContain('the NGO has changed the brief since then');
