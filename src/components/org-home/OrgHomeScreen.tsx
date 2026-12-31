@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
 import { NgoSettings } from "@/components/account/NgoSettings";
+import { OrganisationsOnly } from "@/components/account/OrganisationsOnly";
+import { VolunteerAccount } from "@/components/account/session";
 import { Header } from "./Header";
 import { HomeView } from "./HomeView";
 import { readLogo } from "./logo";
@@ -111,7 +113,7 @@ export function OrgHomeScreen({
   onProfileDone,
 }: OrgHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ volunteer: string | null } | null>(null);
   const phone = useIsPhone();
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -125,7 +127,7 @@ export function OrgHomeScreen({
     const form = formOf(view);
     if (form && formDirty(view) && snapshot && snapshot.kind !== "signed-out")
       port.session?.keep(snapshot.person.email, form.draft);
-    setFailed(false);
+    setFailed(null);
     dispatch({ type: "signed-out", snapshot: { kind: "signed-out" } });
   }, [port]);
 
@@ -146,8 +148,9 @@ export function OrgHomeScreen({
         dispatch({ type: "loaded", snapshot, resume, kept });
         if (startOn === "profile") dispatch({ type: "open-edit" });
       },
-      () => {
-        if (live) setFailed(true);
+      (error) => {
+        if (live)
+          setFailed({ volunteer: error instanceof VolunteerAccount ? error.volunteer : null });
       },
     );
     return () => {
@@ -225,6 +228,7 @@ export function OrgHomeScreen({
 
   const signIn = () => void after(port.signIn(), (next) => ({ type: "signed-in", snapshot: next }));
 
+  if (failed?.volunteer) return <OrganisationsOnly volunteer={failed.volunteer} />;
   if (failed)
     return (
       <Alert variant="destructive" className="m-4 w-auto rounded-xl">

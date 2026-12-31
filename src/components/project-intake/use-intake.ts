@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { fieldCheck, formProblems, hasProblems, isBlank, reviewNotice } from "./model";
+import { fieldCheck, formProblems, hasProblems, isBlank, reviewNotice, sameText } from "./model";
 import type {
   DraftText,
+  IntakeEdits,
   IntakePort,
   IntakeSnapshot,
   PostedProject,
   ProjectId,
   PublicCard,
+  Result,
   Urgency,
   Viewer,
 } from "./port";
@@ -40,6 +42,7 @@ export type IntakeState = {
   homeNotice: string;
   projects: PostedProject[];
   current: ProjectId | null;
+  cardText: DraftText;
   justPosted: boolean;
   listFrom: "discovery" | null;
   cards: PublicCard[] | null;
@@ -53,7 +56,7 @@ const EMPTY_DRAFT: DraftText = { title: "", description: "", urgency: null };
 const SAVE_DELAY_MS = 400;
 
 type Event =
-  | { type: "loaded"; snapshot: IntakeSnapshot; start: StartView }
+  | { type: "loaded"; snapshot: IntakeSnapshot; start: StartView; kept: IntakeEdits | null }
   | { type: "load-failed"; message: string }
   | { type: "home" }
   | { type: "list" }
@@ -74,6 +77,7 @@ type Event =
   | { type: "post-failed" }
   | { type: "open-project"; id: ProjectId }
   | { type: "edit-card"; id: ProjectId }
+  | { type: "card-text"; text: DraftText }
   | { type: "card-saved"; project: PostedProject }
   | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
@@ -107,6 +111,7 @@ function initialState(): IntakeState {
     homeNotice: "",
     projects: [],
     current: null,
+    cardText: EMPTY_DRAFT,
     justPosted: false,
     listFrom: null,
     cards: null,
@@ -127,7 +132,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
           : !viewer
             ? "signed-out"
             : event.start;
-      return {
+      const loaded: IntakeState = {
         ...state,
         phase: "ready",
         viewer,
@@ -137,6 +142,10 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         save: draft ? "saved" : "idle",
         projects,
       };
+      const card = event.kept?.card;
+      if (card && projects.some((project) => project.id === card.id))
+        return { ...loaded, view: "edit-card", current: card.id, cardText: card.text };
+      return event.kept?.draft ? { ...loaded, view: "form" } : loaded;
     }
     case "load-failed":
       return { ...state, phase: "failed", failure: event.message };
@@ -249,15 +258,22 @@ function reduce(state: IntakeState, event: Event): IntakeState {
       return { ...state, posting: false };
     case "open-project":
       return { ...state, view: "discovery", current: event.id, justPosted: false, homeNotice: "" };
-    case "edit-card":
+    case "edit-card": {
+      const project = state.projects.find((item) => item.id === event.id);
+      if (!project) return state;
+      const { title, description, urgency } = project;
       return {
         ...state,
         view: "edit-card",
         current: event.id,
+        cardText: { title, description, urgency },
         confirmingDiscard: false,
         discarded: false,
         homeNotice: "",
       };
+    }
+    case "card-text":
+      return { ...state, cardText: event.text };
     case "card-saved":
       if (state.viewer === null) return state;
       return {
@@ -302,6 +318,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         confirmingDiscard: event.open ? false : state.confirmingDiscard,
       };
     case "signed-out":
+      if (state.viewer === null && state.phase === "ready") return state;
       return {
         ...state,
         phase: "ready",
@@ -314,6 +331,16 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         confirmingDiscard: false,
       };
   }
+}
+
+function unsavedEdits(state: IntakeState): IntakeEdits | null {
+  const project = state.projects.find((item) => item.id === state.current);
+  const card =
+    state.view === "edit-card" && project && !sameText(state.cardText, project)
+      ? { id: project.id, text: state.cardText }
+      : null;
+  const draft = state.save === "saving" && !isBlank(state.draft) ? state.draft : null;
+  return card || draft ? { card, draft } : null;
 }
 
 export function useIntake(port: IntakePort, start: StartView) {
@@ -331,24 +358,68 @@ export function useIntake(port: IntakePort, start: StartView) {
     return next;
   }, []);
 
+  const ended = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    savePending.current = false;
+    const { viewer } = latest.current;
+    const edits = unsavedEdits(latest.current);
+    if (viewer?.kind === "member" && edits) port.session?.keep(viewer.email, edits);
+    dispatch({ type: "signed-out" });
+  }, [port]);
+
+  const send = useCallback(
+    async <T>(run: () => Promise<Result<T>>): Promise<Result<T>> => {
+      const result = await enqueue(run);
+      if (!result.ok && result.refusal.kind === "signed-out") ended();
+      return result;
+    },
+    [enqueue, ended],
+  );
+
+  const edit = useCallback(
+    (patch: Partial<DraftText>) => {
+      const draft = { ...latest.current.draft, ...patch };
+      dispatch({ type: "edit", patch });
+      clearTimeout(saveTimer.current);
+      const revision = ++saveRevision.current;
+      const empty = isBlank(draft);
+      savePending.current = true;
+      saveTimer.current = setTimeout(
+        () => {
+          savePending.current = false;
+          void send(() => port.saveDraft(draft)).then((result) => {
+            if (result.ok && revision === saveRevision.current) dispatch({ type: "saved" });
+          });
+        },
+        empty ? 0 : SAVE_DELAY_MS,
+      );
+    },
+    [port, send],
+  );
+
   useEffect(() => {
     let live = true;
-    const stop = port.onSessionEnded?.(() => {
+    const stop = port.session?.onEnded(() => {
       live = false;
-      clearTimeout(saveTimer.current);
-      savePending.current = false;
-      dispatch({ type: "signed-out" });
+      ended();
     });
     void port.load().then((result) => {
       if (!live) return;
-      if (result.ok) dispatch({ type: "loaded", snapshot: result.value, start });
-      else dispatch({ type: "load-failed", message: result.refusal.message });
+      if (!result.ok) {
+        dispatch({ type: "load-failed", message: result.refusal.message });
+        return;
+      }
+      const { viewer } = result.value;
+      const taken = viewer && port.session?.take(viewer.email);
+      const kept = viewer?.kind === "member" && taken ? taken : null;
+      dispatch({ type: "loaded", snapshot: result.value, start, kept });
+      if (kept?.draft) edit(kept.draft);
     });
     return () => {
       live = false;
       stop?.();
     };
-  }, [port, start]);
+  }, [port, start, ended, edit]);
 
   useEffect(() => () => clearTimeout(saveTimer.current), []);
 
@@ -372,27 +443,6 @@ export function useIntake(port: IntakePort, start: StartView) {
     });
   }, [port, state.view, current]);
 
-  const edit = useCallback(
-    (patch: Partial<DraftText>) => {
-      const draft = { ...latest.current.draft, ...patch };
-      dispatch({ type: "edit", patch });
-      clearTimeout(saveTimer.current);
-      const revision = ++saveRevision.current;
-      const empty = isBlank(draft);
-      savePending.current = true;
-      saveTimer.current = setTimeout(
-        () => {
-          savePending.current = false;
-          void enqueue(() => port.saveDraft(draft)).then((result) => {
-            if (result.ok && revision === saveRevision.current) dispatch({ type: "saved" });
-          });
-        },
-        empty ? 0 : SAVE_DELAY_MS,
-      );
-    },
-    [port, enqueue],
-  );
-
   const actions = useMemo(
     () => ({
       home: () => dispatch({ type: "home" }),
@@ -412,11 +462,12 @@ export function useIntake(port: IntakePort, start: StartView) {
         const pending = savePending.current;
         savePending.current = false;
         saveRevision.current += 1;
-        const result = await enqueue(() => port.discardDraft());
+        const result = await send(() => port.discardDraft());
         if (result.ok) {
           dispatch({ type: "discard" });
           return;
         }
+        if (result.refusal.kind === "signed-out") return;
         dispatch({ type: "keep-draft" });
         if (pending) edit({});
       },
@@ -435,7 +486,7 @@ export function useIntake(port: IntakePort, start: StartView) {
         savePending.current = false;
         saveRevision.current += 1;
         const urgency = draft.urgency;
-        const result = await enqueue(() =>
+        const result = await send(() =>
           port.post({
             title: draft.title.trim(),
             description: draft.description.trim(),
@@ -446,12 +497,13 @@ export function useIntake(port: IntakePort, start: StartView) {
       },
       openProject: (id: ProjectId) => dispatch({ type: "open-project", id }),
       editCard: (id: ProjectId) => dispatch({ type: "edit-card", id }),
+      cardText: (text: DraftText) => dispatch({ type: "card-text", text }),
       saveCard: async (
         id: ProjectId,
         input: { title: string; description: string; urgency: Urgency },
       ) => {
         dispatch({ type: "posting" });
-        const result = await enqueue(() => port.updateCard(id, input));
+        const result = await send(() => port.updateCard(id, input));
         dispatch(
           result.ok ? { type: "card-saved", project: result.value } : { type: "post-failed" },
         );
@@ -459,7 +511,7 @@ export function useIntake(port: IntakePort, start: StartView) {
       },
       deleteProject: async (id: ProjectId) => {
         dispatch({ type: "posting" });
-        const result = await enqueue(() => port.deleteProject(id));
+        const result = await send(() => port.deleteProject(id));
         dispatch(result.ok ? { type: "project-deleted", id } : { type: "post-failed" });
         return result;
       },
@@ -472,13 +524,13 @@ export function useIntake(port: IntakePort, start: StartView) {
           clearTimeout(saveTimer.current);
           savePending.current = false;
           const draft = latest.current.draft;
-          void enqueue(() => port.saveDraft(draft));
+          void send(() => port.saveDraft(draft));
         }
         await enqueue(() => port.signOut());
         dispatch({ type: "signed-out" });
       },
     }),
-    [port, edit, enqueue],
+    [port, edit, enqueue, send],
   );
 
   return { state, actions };
