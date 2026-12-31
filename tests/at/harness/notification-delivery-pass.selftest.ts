@@ -95,6 +95,7 @@ describe('the notification delivery pass', () => {
     undefined, '', '   ', 'app.example.test', 'app.example.test:8080', 'https://', 'ftp://app.example.test', 'javascript:alert(1)',
     'https://user:secret@app.example.test', 'https://user@app.example.test', 'https://app.example.test/home',
     'https://app.example.test/?from=email', 'https://app.example.test/#top',
+    'https://app..example.test', 'https://-app.example.test', 'https://app_name.example.test', `https://${'a'.repeat(64)}.test`, `https://${'a.'.repeat(127)}test`,
   ])('sends the stored text when the address of the app is %j', async (setting) => {
     expect(await sentWith(setting, 'match.created', MATCH)).toEqual({ bodies: ['The stored text.'], outcomes: ['accepted'] });
   });

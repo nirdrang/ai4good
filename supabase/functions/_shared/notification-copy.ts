@@ -118,11 +118,14 @@ const EMAIL_LINKS: Readonly<Record<string, (payload: Record<string, unknown>) =>
   'vetting.outcome': () => ({ path: '/home', line: 'See your projects and what to do next:' }),
 };
 
+const HOST_LABEL = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
+const HOST_NAME = new RegExp(`^(?=.{1,253}$)${HOST_LABEL}(\\.${HOST_LABEL})*$`);
+
 export function appOriginFrom(setting: string | undefined): string | null {
   const address = setting?.trim() ?? '';
   if (!URL.canParse(address)) return null;
-  const { protocol, href, origin } = new URL(address);
-  if (protocol !== 'http:' && protocol !== 'https:') return null;
+  const { protocol, hostname, href, origin } = new URL(address);
+  if ((protocol !== 'http:' && protocol !== 'https:') || !HOST_NAME.test(hostname)) return null;
   return href === `${origin}/` ? origin : null;
 }
 
