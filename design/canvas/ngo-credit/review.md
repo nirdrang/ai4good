@@ -319,3 +319,45 @@ Claude's first hint, that the credit page shows no line about old amounts, was a
 | "Project" in place of "request" when there is no posted project | Gemini | Declined: an NGO posts a request, and the same line says that it becomes a project |
 | Show the format message while typing | Gemini | Declined, as in round 1 |
 | Back to the first project; credit on the home page; link to the draft; say what is left after credit is added; what $5 buys; the declined project; "US dollars" beside the amount; say that the balance changed when the move still fits | Claude, Codex, Gemini | Declined, as in the earlier rounds |
+
+## A deleted project that still holds credit
+
+Item 610, 2026-12-31. The server refuses every add to a deleted project, but the credit page offered Add. Ballots, screens and votes: `/mnt/project-files/ux-quorum/610/` in the project files.
+
+Eight NGO admin personas voted, five on Claude and three on Codex. Gemini was left out because its weekly quota was nearly used up. Six of eight settles a choice.
+
+| Choice | Votes | Result |
+| --- | --- | --- |
+| The credit page has no Add and no switch, or the switch stays with Add greyed out | 8 to 0 for no Add | Built: one sentence says why, and the form moves credit back |
+| The row in Settings says "Deleted project", or does not change | 8 to 0 for "Deleted project" | Built |
+| Is "You can still move its unused credit back" clear? | 4 yes, 4 no: it does not say where the credit goes | Changed: "back to your donated credit" |
+
+| Hint | Decision |
+| --- | --- |
+| "Choose a project to add credit or move unused credit back" is not true of a deleted project (4 voters) | Declined: the line is about the whole list, the row says "Deleted project", and its page says what can be done |
+| Say that the project leaves the list when its credit is back; say where to check the amount (2 voters) | Declined: the message after the move names the amount and the new donated credit |
+| Say who deleted the project, and when | Declined: the credit answer does not hold it, and it does not change what the admin can do |
+| The amount starts empty; the line about what credit pays for does not help here | Declined, as in the earlier rounds: the page is the same for every project |
+
+When a project is deleted while its credit page is open, an add moves nothing, the message says that the project is deleted, and the page changes to the move back. An amount that was typed to add is cleared; an amount that was typed to move back stays.
+
+The same eight personas then answered two questions on the built screens. Three or more "no" is a problem to fix.
+
+| Question | Yes | Decision |
+| --- | --- | --- |
+| Does the page of a deleted project say what you can do, and where the credit goes? | 8 of 8 | Kept |
+| Does the message after a refused add say what happened to the $10.00, and what you can do? | 6 of 8 | Kept, with one sentence more, because all eight asked for it: "You now have $180.00 of donated credit." The screen already uses this sentence after a move back |
+
+| Hint | Decision |
+| --- | --- |
+| Say what happens to the credit held for a reply (4 voters) | Declined: it is the same line on every project, tested in the design rounds |
+| Say whether a move back can be undone | Declined: the page says that a deleted project cannot take more credit |
+
+### Interrogate, Claude and Codex lanes, commit 67823754
+
+Gemini did not run: a small fix.
+
+| Finding | Lane | Decision |
+| --- | --- | --- |
+| An amount typed to move back was erased when the project turned out to be deleted | Claude | Fixed, and AT-007.54 covers it |
+| Settings opened again just after the project was deleted can offer Add from the amounts it already had, until the new read ends, or after it fails | Codex | Kept: until a read answers, the app cannot know of the deletion. AT-007.47 keeps the form usable on the known amounts, with a line that they may be old. An add moves nothing, says that the project is deleted, and the page then offers only the move back |

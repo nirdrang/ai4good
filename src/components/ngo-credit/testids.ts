@@ -16,6 +16,7 @@ export const testIds = {
   backTab: "credit-back-tab",
   bought: "credit-bought",
   check: "credit-check",
+  deleted: "credit-deleted",
   donated: "credit-donated",
   donatedEmpty: "credit-donated-empty",
   draftNote: "credit-draft-note",

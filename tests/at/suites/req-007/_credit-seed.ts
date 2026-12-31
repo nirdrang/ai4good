@@ -14,6 +14,7 @@ export type CreditSeed = {
   readonly projectIds: ReadonlyMap<string, string>;
   allocate(projectId: string, micros: number): Promise<void>;
   openReply(projectId: string, heldMicros: number): Promise<void>;
+  deleteProject(projectId: string): Promise<void>;
 };
 
 export async function seedCredit(
@@ -45,6 +46,11 @@ export async function seedCredit(
         values (${projectId}::uuid, ${organizationId}::uuid,
           (select coalesce(max(seq), 0) + 1 from public.discovery_turns where project_id = ${projectId}::uuid),
           'open', 'fuel', current_date, 'reply', '{}'::jsonb, 1000, ${heldMicros}::bigint, 0, now())`;
+    });
+
+  const deleteProject = (projectId: string) =>
+    withSql(async (sql) => {
+      await sql`update public.projects set deleted_at = now() where id = ${projectId}::uuid`;
     });
 
   const spend = (projectId: string, micros: number) =>
@@ -91,6 +97,7 @@ export async function seedCredit(
     if (given > 0) await allocate(projectId, given);
     if (given > project.leftMicros) await spend(projectId, given - project.leftMicros);
     if (project.heldMicros > 0) await openReply(projectId, project.heldMicros);
+    if (project.deleted) await deleteProject(projectId);
   }
   for (const draft of credit.drafts) await start(draft);
 
@@ -100,7 +107,7 @@ export async function seedCredit(
   });
   if (typeof login.json.access_token !== "string")
     throw new Error(`signing the NGO admin in answered ${login.status}`);
-  return { session: login.json, organizationId, projectIds, allocate, openReply };
+  return { session: login.json, organizationId, projectIds, allocate, openReply, deleteProject };
 }
 
 export async function seedPlanningChat(stack: Stack, projectId: string): Promise<void> {
