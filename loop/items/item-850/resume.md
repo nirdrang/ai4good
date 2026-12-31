@@ -20,4 +20,7 @@
 - First review at 8c8bb405: a decline that came while the screen was open stayed hidden, and a save sent the hidden urgency.
   Both are fixed. The header of the past planning chat and `decline: null` for other requests stay as they are.
 - The number 20261231200500 is after main and used by no open branch. Check main again just before the merge.
-- Next: second review of the new commits, the final test runs, CI, merge.
+- Second Codex review at 7954b5b8: stopped by OpenAI's safety filter, a dropout. Its partial findings are settled: the
+  edit screen sends the urgency only when the user changed it, and the read of the declines holds back no other call.
+  Accepted: after a failed read the screen keeps what it had; a public list that is already open changes when it opens again.
+- Next: a Claude review of the new commits, CI, merge.

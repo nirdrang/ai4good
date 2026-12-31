@@ -40,6 +40,8 @@ export type IntakeEdits = {
 export interface IntakePort {
   readonly session?: OpenSession<IntakeEdits>;
   load(): Promise<Result<IntakeSnapshot>>;
+  /** The posted projects as they are now. Safe to run beside any other call. */
+  listProjects(): Promise<Result<ListedProject[]>>;
   /** Saves the one draft. A draft whose title and description are both blank is deleted instead. */
   saveDraft(draft: DraftText): Promise<Result<DraftText | null>>;
   discardDraft(): Promise<Result<null>>;

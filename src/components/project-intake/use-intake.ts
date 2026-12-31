@@ -87,7 +87,7 @@ type Event =
   | { type: "open-project"; id: ProjectId }
   | { type: "edit-card"; id: ProjectId }
   | { type: "card-text"; text: DraftText }
-  | { type: "card-saved"; project: PostedProject; projects: ListedProject[] | null }
+  | { type: "card-saved"; project: PostedProject; projects: ListedProject[] }
   | { type: "projects"; projects: ListedProject[] }
   | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
@@ -130,6 +130,13 @@ function initialState(): IntakeState {
     accountOpen: false,
     focus: null,
   };
+}
+
+function withDeclines(projects: ListedProject[], read: ListedProject[]): ListedProject[] {
+  return projects.map((project) => ({
+    ...project,
+    decline: read.find((item) => item.id === project.id)?.decline ?? project.decline,
+  }));
 }
 
 function placeOf(state: IntakeState, id: ProjectId): string {
@@ -288,16 +295,14 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "card-text":
       return { ...state, cardText: event.text };
     case "projects":
-      return state.viewer === null ? state : { ...state, projects: event.projects };
+      return { ...state, projects: withDeclines(state.projects, event.projects) };
     case "card-saved": {
       if (state.viewer === null) return state;
       const saved: IntakeState = {
         ...state,
-        projects:
-          event.projects ??
-          state.projects.map((project) =>
-            project.id === event.project.id ? { ...project, ...event.project } : project,
-          ),
+        projects: withDeclines(state.projects, event.projects).map((project) =>
+          project.id === event.project.id ? { ...project, ...event.project } : project,
+        ),
       };
       return {
         ...saved,
@@ -458,19 +463,18 @@ export function useIntake(port: IntakePort, start: StartView) {
 
   const current = state.current;
   const readProjects = useCallback(async () => {
-    const result = await send(() => port.load());
-    return result.ok && result.value.viewer?.kind === "member" ? result.value.projects : null;
-  }, [port, send]);
+    const result = await port.listProjects();
+    return result.ok ? result.value : [];
+  }, [port]);
 
   const askOpening = useCallback(
     (id: ProjectId) => {
       dispatch({ type: "opening", id, opening: undefined });
       void port.discoveryOpening(id).then(async (result) => {
-        const projects = await readProjects();
-        if (projects) dispatch({ type: "projects", projects });
         if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
         else if (result.refusal.kind === "ai-unavailable")
           dispatch({ type: "opening", id, opening: { kind: "ai-unavailable" } });
+        dispatch({ type: "projects", projects: await readProjects() });
       });
     },
     [port, readProjects],

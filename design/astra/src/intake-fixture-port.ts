@@ -122,17 +122,18 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
   let declinedId = scenario === "intake-declined" ? projects[0].id : null;
   let posts = projects.length;
   let stalled = false;
+  const listed = () =>
+    projects.map((project) => ({
+      ...project,
+      decline: project.id === declinedId ? DECLINE : null,
+    }));
   const port: IntakePort = {
     async load() {
+      return ok({ viewer, draft, projects: listed() });
+    },
+    async listProjects() {
       if (stalled) return new Promise(() => undefined);
-      return ok({
-        viewer,
-        draft,
-        projects: projects.map((project) => ({
-          ...project,
-          decline: project.id === declinedId ? DECLINE : null,
-        })),
-      });
+      return ok(listed());
     },
     async saveDraft(next) {
       await wait(delay.save);

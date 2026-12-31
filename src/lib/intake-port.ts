@@ -112,6 +112,12 @@ function listedProject(value: unknown): ListedProject | null {
   };
 }
 
+function listedProjects(value: unknown): ListedProject[] {
+  return (Array.isArray(value) ? value : [])
+    .map(listedProject)
+    .filter((project): project is ListedProject => project !== null);
+}
+
 function publicCard(value: unknown): PublicCard | null {
   if (!record(value) || typeof value.id !== "string" || typeof value.title !== "string")
     return null;
@@ -297,10 +303,12 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
               urgency: urgency(draft.urgency),
             }
           : null,
-        projects: (Array.isArray(answer.body.projects) ? answer.body.projects : [])
-          .map(listedProject)
-          .filter((project): project is ListedProject => project !== null),
+        projects: listedProjects(answer.body.projects),
       });
+    },
+    async listProjects() {
+      const answer = await call("project-intake", { organizationId: scope.organizationId });
+      return succeeded(answer) ? ok(listedProjects(answer.body.projects)) : failed(answer);
     },
     saveDraft,
     async discardDraft() {
