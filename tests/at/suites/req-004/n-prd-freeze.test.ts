@@ -224,7 +224,9 @@ atTest(
         expect(frozen.files, 'the frozen document keeps the files it was confirmed with').toEqual(files);
         expect(frozen.frozen).toEqual({ laterChanges: true, planReady: true });
         const home = await seed.post('my-organizations', {});
-        expect(JSON.stringify(home.json), 'the home does not ask the NGO to continue the chat').toContain('"stage":"brief-ready"');
+        const [organization] = home.json.organizations as { projects: { id: string }[] }[];
+        expect(organization!.projects.find((row) => row.id === seed.projectId), 'the home does not ask the NGO to continue the chat')
+          .toMatchObject({ stage: 'matched', match: { work: 'writing', waiting: 0 } });
         await refusesEveryWrite(seed);
         await seed.sql`select public.restore_project_file(
           (select id from public.accounts where account_type = 'platform_admin' limit 1),
