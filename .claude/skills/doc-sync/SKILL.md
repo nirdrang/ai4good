@@ -79,11 +79,11 @@ number) and git history.
    - `comment`: ONE change comment — `[SYNC dNN <commit>] <one-sentence what
      changed>`.
 3. **Per requirement state**:
-   - **Unpulled**: cover sheet + stamp only. (No dev tree exists — nothing else to do.)
+   - **Unpulled**: cover sheet + stamp.
    - **Pulled (In Progress)**: additionally post a **RE-PIN** comment on the PM item
-     (`[RE-PIN] manifest revision → <commit>`) — the requirement evidence gate verifies against the newest pin —
-     and reconcile the live dev tree against the new manifest: create missing dev items,
-     cancel removed ones (with a comment), never duplicate.
+     (`[RE-PIN] manifest revision → <commit>`) — the requirement evidence gate verifies against the newest pin.
+   - **Pulled, or unpulled with items under it**: reconcile those items against the new
+     manifest: create missing items, cancel removed ones (with a comment), never duplicate.
    - **Done**: NEVER edit. Flag to the founder: reopen (→ Todo via the audited path, fresh
      pull) or spawn a follow-up PM item. Record the choice as a comment on the item.
 4. **Failure handling**: GitHub unreachable → touch nothing, list the pending item

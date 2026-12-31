@@ -852,6 +852,11 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
           const answer = await postWrite('answer-match', session, { matchId: subject.matchId, answer: 'decline', reason: 'no-time' });
           return answer.ok ? { ok: true } : answer.refusal;
         },
+        'move-project-credit': async () => {
+          if (subject.route !== 'move-project-credit') throw new Error('unreachable');
+          const answer = await postWrite('move-project-credit', session, { action: 'settle', orderId: subject.orderId });
+          return answer.ok ? { ok: true } : answer.refusal;
+        },
         'set-volunteer-profile': async () => {
           if (subject.route !== 'set-volunteer-profile') throw new Error('unreachable');
           const answer = await postWrite('set-volunteer-profile', session, {

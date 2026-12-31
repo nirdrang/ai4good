@@ -7,7 +7,7 @@ import { AccountDialog, PlaceholderDialog } from "./Dialogs";
 import { Header } from "./Header";
 import { IdentityCard } from "./Identity";
 import {
-  nothingToDo,
+  ngoNextStep,
   privateNote,
   publicProjection,
   publicScopeNote,
@@ -135,8 +135,9 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
             className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-actor-dev-line bg-actor-dev-soft px-3 py-2"
           >
             <span className="text-sm leading-5 text-actor-dev">
-              Public preview: this is what anyone sees, signed in or not. The brief, file names and
-              descriptions are public. Only you see your account at the top.
+              Public preview: this is what anyone sees, signed in or not.{" "}
+              {view.briefPublished ? "The brief, file names" : "File names"} and descriptions are
+              public. Only you see your account at the top.
             </span>
             <Button
               type="button"
@@ -172,7 +173,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           canPreview={participant && !state.preview}
           jump={jump}
           onPreview={() => dispatch({ type: "preview", open: true })}
-          nothingToDo={nothingToDo(view)}
+          nextStep={ngoNextStep(view)}
           onJump={(target) => open(target.opens, testIds.ngoWaitingJump)}
         />
         <div

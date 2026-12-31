@@ -42,6 +42,12 @@ title, and the command also takes that number. If it was started before the move
 its `loop/items/` folder keep the old number too: use those, not the `branch:` line. Read and
 change the board only with `bun loop/work/board.ts`; with no arguments it prints its verbs.
 
+- **Shape.** One board. Each requirement is a root, and the items that build it sit under it as
+  sub-issues: deliverables with their leaves, and screen stages. `list` prints that tree. Beside a
+  parent it prints how many of the items directly under it are closed. That count is progress and
+  never closes a requirement; only the evidence gate does. A top item without the `requirement`
+  label has no root, unless the line names a parent that is not listed, for example because it is
+  closed.
 - **Status.** Closed is Done or Cancelled. An open item is In Progress or Todo by its label,
   and Backlog without one. The label `requirement` marks a product requirement.
 - **Trust.** Anyone can open an issue or comment here. The command leaves out what people
@@ -71,7 +77,7 @@ unrelated items is not part of v2 until the founder rules on stacks.
 children. The branch, the worktree, and the pull request stay the parent's, so the merge
 closes only the parent. Each extra unit gets a Unit block in the brief, and `/controller
 done` closes it from the merge commit like any unit. An extra unit must be a leaf, open,
-unblocked, and under the same requirement root as the parent. A dev root that holds parents
+unblocked, and under the same requirement root as the parent. A requirement
 is never the parent of a run.
 
 **UI screens** (founder 2026-09-30 and 2026-10-01). A UI screen is one deliverable in the
@@ -86,8 +92,8 @@ leaves, one for each stage, each blocked by the one before it:
   - L3 Screen wiring · verify: AT-004.61,62,… · blocked-by: L2
 ```
 
-1. **Screen design.** The lead designs the screen on a Claude Design canvas, and the founder
-   reviews it once, at the pull request. Persona lanes play the screen's user and reviews every interaction until all works. Then the PRD gets
+1. **Screen design.** The lead designs the screen on a Claude Design canvas, and nothing
+   waits for the founder's yes. Persona lanes play the screen's user and reviews every interaction until all works. Then the PRD gets
    the contract changes and big additions, and the acceptance tests are written. Their ids go in
    the `verify:` field of the screen wiring leaf: the list of tests that leaf must turn green. The `ui-design` skill claims this item and runs it,
    not poteto-mode (step 9, "An item a project skill claims").
@@ -99,23 +105,25 @@ leaves, one for each stage, each blocked by the one before it:
    with the real one. The acceptance tests pass at the integration tier. The `verify-ai4good`
    skill gets a feature file for the screen and drives it.
 
-When you materialize the dev tree, create all three leaves at once, under the deliverable's
-parent, with the blocking relations. Title them `Screen design: <Screen>`, `Screen build:
-<Screen>`, and `Screen wiring: <Screen>`, with the leaf code as a suffix. Write each leaf's
-text from `screen-stages.md` in this folder. Each stage has its own branch, and its merge
-closes it. When a stage starts, its brief reads from the repository what the earlier stage
-produced: the canvas copy, the review record, and the test ids in the manifest's `verify:` field.
+When you materialize a requirement, create all three leaves at once, directly under the
+requirement, with the blocking relations. A screen deliverable gets no item of its own. Title them
+`Screen design: <Screen>`, `Screen build: <Screen>`, and `Screen wiring: <Screen>`, with the leaf
+code as a suffix. Write each leaf's text from `screen-stages.md` in this folder. Each stage has
+its own branch, and its merge closes it. When a stage starts, its brief reads from the repository
+what the earlier stage produced: the canvas copy, the review record, and the test ids in the
+manifest's `verify:` field.
 
-Requirement states: no decomposition file → propose writing `loop/decomp/req-0NN.md` as the
-work. Merged but unclaimed → materialise the dev tree: `loop/work/materialize.ps1` reads the
-manifest at a named merged commit and emits the leaves; create the dev root as a sub-issue of
-the requirement and each leaf under it with `create`, matching idempotently by exact title, never
-removing a leaf that has work against it. Titles (founder 2026-08-07): the root names its
-requirement and is called a root (`Item 212 — Authentication and org membership: root`); every leaf gets plain
-words with the code as a suffix at most (`Email and Google signup, three account types
-(D1.L1)`); only the root may carry a requirement id, because the branch name is made
-from the title. Then list the leaves, wait. Open leaves → list, recommend, wait. All leaves
-closed → run the evidence gate and propose. Done → say so.
+Requirement states: no decomposition file → propose writing `loop/decomp/req-0NN.md` as the work.
+Merged but unclaimed → materialise it: `loop/work/materialize.ps1` reads the manifest at a named
+merged commit and emits the deliverables and their leaves; with `create`, put each deliverable
+directly under the requirement and each leaf under its deliverable, except the leaves of a UI
+screen (see above). Match idempotently by exact title, and never remove a leaf that has work
+against it. The requirement is the root: create no second root item under it. Titles (founder
+2026-08-07): every item under a requirement gets plain words with the code as a suffix at most
+(`Email and Google signup, three account types (D1.L1)`); only the requirement may carry a
+requirement id, because the branch name is made from the title. Then list the leaves, wait. Open
+leaves → list, recommend, wait. All leaves closed → run the evidence gate and propose. Done → say
+so.
 
 ## Phase B: start an item
 
@@ -129,7 +137,7 @@ falsely In Progress.
    parent, the units are the open, unblocked children. Zero units → stop. In Progress with a
    brief on its branch → this is a resume, not a start: go to the RESUME row of phase A.
    In Progress with no brief on any branch → a stale claim; say so and wait.
-3. If the chain's root has nothing above it, ask once, at pickup, about the root. Offer ranked
+3. If the chain's root is not a requirement, ask once, at pickup, about the root. Offer ranked
    suggestions and always offer "standalone". If the board is unreadable, print
    `CHAIN UNRESOLVED` and carry on.
 4. Branch. Take the `branch:` line of `show` verbatim and check that it names exactly this item.
@@ -253,6 +261,8 @@ which files use something, what a value is. Write it as facts to locate, and ask
 `file:line` references with the key lines verbatim. Read the exact lines yourself before you
 edit them.
 In the design arena, give every runner a distinct structural direction.
+When the item meets a UX choice where two options both fit, a persona's usability hint, or a
+UI question for the founder, follow `/ux-decision` before you hand the work to a writer.
 In the pull request title and body, name no item id except this branch's own, and name each
 unit by its short label in words. Put the line `Closes #<number>` for this branch's own item in
 the body, alone on its line. The merge closes the item through that line; the branch name alone
@@ -343,7 +353,10 @@ On `/controller done <id>`, you do the board:
 4. Read the pull request's "Not done here" list. Apply the four filing checks (section
    "Filing candidates"). Recommend; the founder files.
 5. Print `session is free`, list the open siblings with short labels, and suggest the next
-   `/controller`.
+   `/controller`. After a screen design, its screen build does not wait for the founder
+   (founder 2026-12-31: "No, don't wait for me"): when it is open and unblocked, a project
+   thread or a cloud session runs `/controller` on it at once. In a reused thread, the lead names
+   it in its `DONE` line and the host starts it. A local session suggests it.
 
 After `session is free`, the session is in the main folder on `main`. The next item starts
 with `/controller <id>` in the same session, or in a new one.

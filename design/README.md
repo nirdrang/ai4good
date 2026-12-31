@@ -5,7 +5,7 @@ The `ui-design` skill, in `.claude/skills/ui-design/`, holds screen design. The 
 
 | Location | Purpose |
 | --- | --- |
-| `canvas/<screen>/` | The snapshot of the approved Claude Design canvas revision. Screen build uses it as its target. |
+| `canvas/<screen>/` | The snapshot of the finished Claude Design canvas revision. Screen build uses it as its target. |
 | `astra/` | The sample-data shell for screen build, and the review records of the earlier screens. |
 | `screens/` | Earlier Claude Design exports. Keep them as a baseline. |
 | `references/` | Earlier conversation prototypes and other source material. |
@@ -21,7 +21,7 @@ The [PRD workspace contract](prd-ui-contract.md) defines topic progress, focused
 Its preserved reference predates the final topic-focus addition and is not a production implementation.
 The [Design workspace contract](design-ui-contract.md) records the accepted post-PRD review screen.
 Record each screen's source and review status in `astra/screens.json`.
-Design approval requires the founder's review. A working prototype does not establish production completion.
+A screen design does not wait for the founder's review (`.claude/skills/ux-decision/SKILL.md`). A working prototype does not establish production completion.
 
 Run `bun run design:astra` from the repository root to open the Astra prototype.
 See [the prototype instructions](astra/README.md) for fixture behavior.

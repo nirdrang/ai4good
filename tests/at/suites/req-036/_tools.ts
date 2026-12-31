@@ -104,7 +104,7 @@ function chatKeyOf(scope: ChatScope): string {
   return scope.kind === "main" ? "main" : `topic:${scope.topicId}`;
 }
 
-function hintRpc(stack: Stack): SettleDatabase {
+export function hintRpc(stack: Stack): SettleDatabase {
   return async (name, args) => {
     const response = await fetch(`${stack.apiUrl}/rest/v1/rpc/${name}`, {
       method: "POST",

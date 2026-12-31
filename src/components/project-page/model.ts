@@ -1,6 +1,6 @@
 export type Viewer = "ngo-admin" | "volunteer" | "platform-admin" | "public";
 
-export type Stage = "looking" | "prd" | "design";
+export type Stage = "chat" | "brief-written" | "looking" | "prd" | "design";
 
 export type Priority = "must" | "should" | "could";
 
@@ -92,6 +92,7 @@ export type StepProgress = {
 export type ProjectPageView = {
   readonly project: ProjectIdentity;
   readonly stage: Stage;
+  readonly briefPublished: boolean;
   readonly requirements: readonly Requirement[] | null;
   readonly progress: StepProgress;
   readonly files: readonly ReferenceFile[];
@@ -142,6 +143,8 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const STATUS_LABEL: Readonly<Record<Stage, string>> = {
+  chat: "Planning chat in progress",
+  "brief-written": "Brief written, not published",
   looking: "Looking for a volunteer",
   prd: "Writing the requirements",
   design: "Designing the screens",
@@ -241,7 +244,20 @@ function buildBar(view: ProjectPageView, asOf: string): StepBar {
   );
 }
 
-const NOW_STEP: Readonly<Record<Stage, number>> = { looking: 2, prd: 3, design: 4 };
+const NOW_STEP: Readonly<Record<Stage, number>> = {
+  chat: 1,
+  "brief-written": 1,
+  looking: 2,
+  prd: 3,
+  design: 4,
+};
+
+function briefLine(view: ProjectPageView): string {
+  const ngo = view.project.ngo.name;
+  if (view.briefPublished) return `${ngo} and the AI wrote the brief.`;
+  if (view.stage === "chat") return `${ngo} and the AI are writing the brief.`;
+  return `The brief is written. ${ngo} has not published it.`;
+}
 
 export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
   const { project } = view;
@@ -257,8 +273,8 @@ export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
     {
       key: "discovery",
       label: "Planning chat",
-      note: `${project.ngo.name} and the AI wrote the brief.`,
-      bar: { kind: "done" },
+      note: briefLine(view),
+      bar: { kind: "uncounted", goal: "This bar fills when the brief is published." },
     },
     volunteer
       ? {
@@ -493,7 +509,13 @@ export function publicScopeNote(view: ProjectPageView): string | null {
   const parts = [
     "Your workspaces",
     ...(waitingJump(view) ? ["the reminder to answer"] : []),
-    ...(nothingToDo(view) ? ["the note that there is nothing to do now"] : []),
+    ...(ngoNextStep(view)
+      ? [
+          view.stage === "looking"
+            ? "the note that there is nothing to do now"
+            : "the note about your next step",
+        ]
+      : []),
     ...(view.files.length > 0 ? ["opening the files"] : []),
   ];
   const listed =
@@ -507,8 +529,35 @@ export function volunteerConsent(volunteer: { name: string; github: string }): s
     : `${firstName(volunteer.name)} agreed to show this name and GitHub name here.`;
 }
 
-export function nothingToDo(view: ProjectPageView): boolean {
-  return view.workspaces?.role === "ngo-admin" && view.project.volunteer === null;
+export type NgoNextStep = { readonly lead: string; readonly text: string };
+
+export function ngoNextStep(view: ProjectPageView): NgoNextStep | null {
+  if (view.workspaces?.role !== "ngo-admin") return null;
+  switch (view.stage) {
+    case "chat":
+      return {
+        lead: "Next: finish the planning chat.",
+        text: "Continue it from Your projects. Volunteers can read the brief after you publish it.",
+      };
+    case "brief-written":
+      return view.project.ngo.vetted
+        ? {
+            lead: "Next: publish your brief.",
+            text: "In Your projects, press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
+          }
+        : {
+            lead: "Nothing to do now.",
+            text: "ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
+          };
+    case "looking":
+      return {
+        lead: "Nothing to do now.",
+        text: "We email you when a volunteer accepts.",
+      };
+    case "prd":
+    case "design":
+      return null;
+  }
 }
 
 export function privateNote(view: ProjectPageView): string {

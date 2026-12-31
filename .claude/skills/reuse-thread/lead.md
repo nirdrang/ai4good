@@ -60,6 +60,8 @@ REQUEST watch pr=190
   put in the result file. Use the agent that the model sheet names for the role. For a role with
   its own agent type, such as `pstack:comment-sicko`, name that type.
 - A card file holds the question, two to four options with one line each, and your recommendation.
+  For a UI question it also names the path of the video that `/ux-decision` asks for, and the host
+  sends the video with the card.
   This replaces every gate the brief opens with `AskUserQuestion` or `request_decision`.
 - A writer lane may work in your checkout, because you are stopped while it runs. Give two writers
   that run together one worktree each.

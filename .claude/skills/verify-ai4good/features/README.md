@@ -9,10 +9,10 @@ convenient entry point is incomplete when the map lists others. Keep it honest w
 ## Shared mechanics
 
 Every write route (a row of `WRITE_ROUTES` in `supabase/functions/_shared/write-routes.ts`,
-fifteen today) runs the same pipeline (`writeRoute` in `supabase/functions/_shared/edge.ts`),
+23 today) runs the same pipeline (`writeRoute` in `supabase/functions/_shared/edge.ts`),
 in this order. The reads (`organization-dashboard`, `project-workspace`, `public-project`,
 `need-intake`, `discovery-conversation`, `project-intake`, `public-projects`, `account-status`,
-`my-organizations`, `project-page`) do not run it. 405 for a method other than POST. 401
+`my-organizations`, `project-page`, `ngo-credit`) do not run it. 405 for a method other than POST. 401
 when no `Authorization` header reaches the function. 400 for a body that is not a JSON object.
 400 `invalid-request` for an organization, account or from id that is not a uuid. Then one
 `write_standing` read. Then the gate. The gate answers 502 `refused` when the standing is
@@ -81,6 +81,9 @@ project is still operator SQL (see `project-workspace.md`).
 | Wired volunteer home screen (invitation, project, profile; desktop and phone) | [volunteer-home-screen.md](volunteer-home-screen.md) |
 | Volunteer home (the volunteer's own home read) | [volunteer-home-read.md](volunteer-home-read.md) |
 | Mark the NGO answers read (assigned volunteer only) | [prd-answers-read.md](prd-answers-read.md) |
+| Wired NGO credit in Settings (add, move back; desktop and phone) | [credit-screen.md](credit-screen.md) |
+| NGO credit (the admin's own credit read) | [ngo-credit.md](ngo-credit.md) |
+| Move project credit (add, move back, settle) | [move-project-credit.md](move-project-credit.md) |
 
 Not mapped yet, deliberately: screens other than Discovery and the PRD workspace, and the Google/GitHub OAuth consent step.
 Consent is a human browser step. Configuration well-formedness is checkable; the handshake
