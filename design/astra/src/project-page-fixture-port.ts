@@ -104,6 +104,7 @@ export function projectPageView(given: ProjectPageGiven, who: ProjectPageWho): P
       repoUrl: matched ? PROJECT_PAGE_REPO : null,
     },
     stage: given.stage,
+    briefPublished: !given.briefUnpublished,
     requirements: given.stage === "design" ? PROJECT_PAGE_REQUIREMENTS : null,
     progress: progress(given),
     files: PROJECT_PAGE_FILES,

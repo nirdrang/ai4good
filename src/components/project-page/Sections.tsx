@@ -171,18 +171,24 @@ export function NeedSection(props: {
       <p className="text-[13px] text-muted-foreground">
         Posted {fullDate(project.need.postedAt)} · Urgency: {project.need.urgency}
       </p>
-      <p className={SMALL}>
-        {ngoName} wrote a fuller brief with ai4good's planning chat. The brief is public.
-      </p>
-      <Button
-        type="button"
-        variant="outline"
-        data-testid={testIds.discoveryBriefOpen}
-        onClick={() => props.onOpen("brief", testIds.discoveryBriefOpen)}
-        className={cn(ACTION, OUTLINE, "self-start text-sm")}
-      >
-        Read the full brief
-      </Button>
+      {props.view.briefPublished ? (
+        <>
+          <p className={SMALL}>
+            {ngoName} wrote a fuller brief with ai4good's planning chat. The brief is public.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            data-testid={testIds.discoveryBriefOpen}
+            onClick={() => props.onOpen("brief", testIds.discoveryBriefOpen)}
+            className={cn(ACTION, OUTLINE, "self-start text-sm")}
+          >
+            Read the full brief
+          </Button>
+        </>
+      ) : (
+        <p className={SMALL}>{ngoName} has not published a fuller brief yet.</p>
+      )}
     </section>
   );
 }
