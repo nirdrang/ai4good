@@ -372,6 +372,27 @@ Claude as the NGO: ALL WORKS. The other lanes report 16 problems: Codex 5, Claud
 | Undo for a decline; Maya's answer inside her own request; the sent picture stays in view | Not applied. The words stay in Questions, and a declined idea can be typed again |
 | Cost and balance, larger print and Large view on the phone, the row of screens, decisions nearer to the picture | Repeats of earlier hints. The decisions stay |
 
+### Round 15, Codex, Claude and Grok
+
+Canvas version `1798754533-6338`. 15 interactions reported: Codex 6, Claude 5, Grok 4. Some lanes found the same thing, so there are 12 different problems. All are fixed.
+
+| Finding | Result |
+| --- | --- |
+| Under Questions, "You have not sent anything yet" stood below a reply to a sent message (all three lanes) | Came with the round 14 list "New from Priya". The line now points to the news |
+| A shift that is already claimed looked free in the list (Codex, Grok) | The list says "yours" |
+| On a claimed shift, the new friend box was gone, so Maya could approve a change that she did not see | The box stays, and she can use it after the claim |
+| A correction ran into the old answer | Came with the round 12 change. The old answer now stands above an empty box |
+| The tour lost its outline in another week | It follows the week |
+| Questions said "Nothing needs you now" while a draft had failed | A failed draft is under "Needs you" and in the count |
+| A question with "No change needed" took away Maya's OK | Her OK counts again when the version did not change. The box says before sending that sign-off waits |
+| "Stop, keep v2" deleted a draft | It is there only when there is no draft. "Discard the draft" has Undo |
+| The list hid an open problem after a new version | It says "Maya reports a problem" |
+| "Older version" for the newest confirmed version | It says "Newest confirmed version" |
+| "View" on the only version did nothing | It says "On the screen now" |
+| Approved screens still said "first sketch" and asked what is missing | The message says that Priya approved the sketch |
+
+Two of the 12 came from hints that earlier rounds applied. So from here a hint changes the boards only when it shows a wrong statement or a dead end. Small hints of this kind that were applied: the list says that a problem was sent, the chat shows the new words of a request, and "Do not send" says what happens to "Looks right". The other hints repeat earlier ones, and the decisions stay.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
@@ -411,6 +432,17 @@ Claude as the NGO: ALL WORKS. The other lanes report 16 problems: Codex 5, Claud
 | Two handles for one control, and one handle for two | One each |
 | Four behaviors with no case | Written into the cases. A screen with a signed version cannot be removed, and screens can be added at any time |
 | "Written once" in five places; the NGO did not read "nice to have" | Corrected; the NGO reads it on the changed screen. REQ-025 still asks for the NGO's acknowledgement before completion |
+
+### Adversarial review, Grok
+
+Grok has Gemini's place, as in round 14. 4 findings, each shown by a run. All are fixed.
+
+| Finding | Result |
+| --- | --- |
+| On NgoChanged, Maya did not read that the change is in the plan | She reads it on the screen and under Questions |
+| After a screen was removed, the link check stayed hidden until "It needs no screen" | It shows at once |
+| After a finished build plan, a reopened screen gave "needs an update", not that the plan waits | The card says that the plan waits. The job stops while a screen is open |
+| The NGO's card could say that every screen is approved while one was open | The card goes away |
 
 ## Rules for screen build
 
