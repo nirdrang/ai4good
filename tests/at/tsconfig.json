@@ -18,7 +18,10 @@
     "paths": {
       "@/*": ["../../src/*"],
       "npm:ai@7.0.102": ["../../node_modules/ai"],
-      "npm:@ai-sdk/openai@4.0.67": ["../../node_modules/@ai-sdk/openai"]
+      "npm:@ai-sdk/openai@4.0.67": ["../../node_modules/@ai-sdk/openai"],
+      "npm:acorn@8.16.0": ["../../node_modules/acorn"],
+      "npm:acorn-jsx@5.3.2": ["../../node_modules/acorn-jsx"],
+      "npm:sucrase@3.35.1": ["../../node_modules/sucrase"]
     },
 
     /* The harness imports with explicit .ts specifiers ('./registry.ts'), which only Bundler
