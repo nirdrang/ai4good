@@ -539,6 +539,41 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
     expect(cards.map((row) => row.rate_card)).toEqual(["up-to-100k", "over-100k"]);
   });
 
+  it("prices gpt-6-luna at OpenAI's rates below, at and above 272,000 prompt tokens, and a turn reserved on the old rates keeps them", async () => {
+    const w = await world(stack, sql);
+    await credit(w.project, 10_000_000n);
+    const reserveLuna = async (key: string): Promise<string> => {
+      const request = crypto.randomUUID();
+      const reserved = await one(sql`select public.prd_turn_reserve(
+        ${w.dev}::uuid, ${w.project}::uuid, ${key}, ${request}, ${await revision(w.project)},
+        ${JSON.stringify({ kind: "text", text: "A long PRD" })}::text::jsonb,
+        ${`hash-${request}`}, 'gpt-6-luna'
+      ) as r`);
+      return String(reserved.turnId);
+    };
+    const prompt = (input: number): Usage => ({ input, output: 1_000, cacheRead: 40_000, cacheWrite: 10_000 });
+    const turn = await reserveLuna("main");
+    expect(await ingest(turn, modelEnd("sesn_luna", "evt_luna_below", prompt(150_000)))).toMatchObject({
+      rateCard: "up-to-272k",
+      providerMicros: 17_150,
+    });
+    expect(await ingest(turn, modelEnd("sesn_luna", "evt_luna_at", prompt(222_000)))).toMatchObject({
+      rateCard: "up-to-272k",
+      providerMicros: 24_350,
+    });
+    expect(await ingest(turn, modelEnd("sesn_luna", "evt_luna_above", prompt(222_001)))).toMatchObject({
+      rateCard: "over-272k",
+      providerMicros: 48_450,
+    });
+
+    const open = await reserveLuna("topic:booking");
+    await sql`update public.prd_reservations set rate_version = 1 where turn_id = ${open}::uuid`;
+    expect(await ingest(open, modelEnd("sesn_luna", "evt_luna_old", prompt(150_000)))).toMatchObject({
+      rateCard: "over-100k",
+      providerMicros: 85_750,
+    });
+  });
+
   it("keeps missing usage pending during the run, then estimates it at end and ignores late usage", async () => {
     const w = await world(stack, sql);
     await credit(w.project, 1_000_000n);
