@@ -1,3 +1,4 @@
+import type { OnSessionEnded } from "../account/session";
 import type { ProjectPageView, ReferenceFile, Viewer } from "./model";
 
 export type PersonAccount =
@@ -20,6 +21,7 @@ export type ProjectPageSnapshot = {
 };
 
 export interface ProjectPagePort {
+  readonly onSessionEnded?: OnSessionEnded;
   load(): Promise<ProjectPageSnapshot>;
   signOut(): Promise<ProjectPageSnapshot>;
   signIn(): Promise<ProjectPageSnapshot>;

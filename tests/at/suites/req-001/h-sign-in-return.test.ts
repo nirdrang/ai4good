@@ -296,3 +296,191 @@ atTest(
     },
   },
 );
+
+async function endSession(email: string): Promise<void> {
+  const sql = sqlClient(stack!);
+  try {
+    await sql`delete from auth.sessions where user_id = (select id from auth.users where email = ${email})`;
+  } finally {
+    await sql.close();
+  }
+}
+
+const shows = (page: ScreenPage, testId: string, what: string) =>
+  eventually(what, () => page.count([{ testId }]), (count) => count > 0, 15_000);
+
+atTest(
+  'AT-001.53',
+  'profile edits survive a session that ends, for the same person only',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'an ended session needs the real routes on the stack');
+    }
+    const world = await ctx.open();
+    const editor = await ngo(world, 'ended-editor', 'finished');
+    const other = await ngo(world, 'ended-other', 'finished');
+    const mission = 'Hot meals five evenings a week.';
+
+    const editUntilTheSessionEnds = async (page: ScreenPage, save: boolean) => {
+      await signIn(page, editor.email);
+      await shows(page, 'org-profile-form', 'the profile form opens');
+      await page.fill([{ testId: 'org-mission' }], mission);
+      if (save) {
+        await endSession(editor.email);
+        await page.click([{ testId: 'org-profile-save' }]);
+      } else {
+        const second = await page.tab(new URL('/home', await page.url()).href);
+        await second.click([{ testId: 'account-button' }]);
+        await second.click([{ testId: 'account-sign-out' }]);
+      }
+      await shows(page, 'signed-out-sign-in', 'the form gives way to the signed-out page');
+      await page.click([{ testId: 'signed-out-sign-in' }]);
+    };
+
+    for (const save of [true, false]) {
+      await opened((base) => `${base}/home?view=profile`, async (page) => {
+        await editUntilTheSessionEnds(page, save);
+        await signIn(page, editor.email);
+        await shows(page, 'org-profile-form', 'the form opens again after sign-in');
+        expect(await page.value([{ testId: 'org-mission' }])).toBe(mission);
+        await eventually('focus is on the form heading', () => page.focused([{ role: 'heading', name: 'Edit the organisation profile' }]), (focused) => focused);
+        if (!save) return;
+        await page.click([{ testId: 'org-profile-save' }]);
+        await eventually('the form closes once saved', () => page.count([{ testId: 'org-profile-form' }]), (count) => count === 0, 15_000);
+        const sql = sqlClient(stack!);
+        try {
+          const [row] = await sql`select mission from public.organizations where id = ${editor.organizationId}::uuid` as { mission: string }[];
+          expect(row!.mission).toBe(mission);
+          await sql`update public.organizations set mission = 'Hot meals three evenings a week.' where id = ${editor.organizationId}::uuid`;
+        } finally {
+          await sql.close();
+        }
+      });
+    }
+
+    await opened((base) => `${base}/home?view=profile`, async (page) => {
+      await editUntilTheSessionEnds(page, true);
+      await signIn(page, other.email);
+      await shows(page, 'org-profile-form', 'the other organisation sees its own profile form');
+      expect(await page.value([{ testId: 'org-mission' }])).toBe('Hot meals three evenings a week.');
+    });
+
+    await opened((base) => `${base}/home?view=profile`, async (page) => {
+      await signIn(page, editor.email);
+      await shows(page, 'org-profile-form', 'the profile form opens');
+      await page.fill([{ testId: 'org-mission' }], mission);
+      await page.click([{ testId: 'account-button' }]);
+      await page.click([{ testId: 'account-sign-out' }]);
+      await page.click([{ testId: 'signed-out-sign-in' }]);
+      await signIn(page, editor.email);
+      await shows(page, 'org-profile-form', 'the form opens again after the person discarded the edits');
+      expect(await page.value([{ testId: 'org-mission' }])).toBe('Hot meals three evenings a week.');
+    });
+
+    const volunteerEmail = await volunteer(world, 'ended-volunteer');
+    await opened((base) => `${base}/volunteer?view=profile`, async (page) => {
+      await signIn(page, volunteerEmail);
+      await shows(page, 'profile-form', 'the volunteer profile form opens');
+      await page.fill([{ testId: 'profile-form-bio' }], 'I build tools for food banks.');
+      const second = await page.tab(new URL('/volunteer', await page.url()).href);
+      await second.click([{ testId: 'account-button' }]);
+      await second.click([{ testId: 'account-sign-out' }]);
+      await shows(page, 'signed-out-sign-in', 'the volunteer form gives way to the signed-out page');
+      await page.go(-1);
+      await page.click([{ testId: 'signed-out-sign-in' }]);
+      await signIn(page, volunteerEmail);
+      await shows(page, 'profile-form', 'the volunteer form opens again after sign-in');
+      expect(await page.value([{ testId: 'profile-form-bio' }])).toBe('I build tools for food banks.');
+      await eventually('focus is on the form heading', () => page.focused([{ role: 'heading', name: 'Your profile' }]), (focused) => focused);
+      await page.go(-1);
+      await shows(page, 'profile-form-discard', 'Back asks before it drops the edits');
+      await page.click([{ testId: 'profile-form-discard-no' }]);
+      expect(await page.value([{ testId: 'profile-form-bio' }])).toBe('I build tools for food banks.');
+    });
+  },
+);
+
+atTest(
+  'AT-001.54',
+  'a sign-out in one tab ends the signed-in pages in every other tab',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'a second tab needs the real routes on the stack');
+    }
+    const world = await ctx.open();
+    const host = await ngo(world, 'tabs-host', 'finished');
+    const volunteerEmail = await volunteer(world, 'tabs-volunteer');
+    const project = await world.sut.createProjectAsOperator(host.organizationId, 'Volunteer scheduling');
+    const list = `/projects/${host.organizationId}`;
+    const projectPage = `${list}/${project.id}`;
+
+    for (const { email, home, tabs } of [
+      {
+        email: host.email,
+        home: '/home',
+        tabs: [
+          { path: '/home', before: 'home-heading', after: 'signed-out-sign-in' },
+          { path: '/home?view=profile', before: 'org-profile-form', after: 'signed-out-sign-in' },
+          { path: `${list}?view=list`, before: 'account-button', after: null },
+          { path: projectPage, before: 'workspaces', after: 'signed-out-notice' },
+        ],
+      },
+      {
+        email: volunteerEmail,
+        home: '/volunteer',
+        tabs: [
+          { path: '/volunteer', before: 'home-heading', after: 'signed-out-sign-in' },
+          { path: '/volunteer?view=profile', before: 'profile-form', after: 'signed-out-sign-in' },
+          { path: `${list}?view=list`, before: 'account-button', after: 'header-sign-in' },
+        ],
+      },
+    ]) {
+      await opened((base) => `${base}${home}`, async (page) => {
+        await signIn(page, email);
+        await shows(page, 'home-heading', `${home} opens`);
+        const origin = new URL(await page.url()).origin;
+        const others: { path: string; before: string; after: string | null; tab: ScreenPage }[] = [];
+        for (const other of tabs) {
+          const tab = await page.tab(`${origin}${other.path}`);
+          await shows(tab, other.before, `${other.path} shows signed-in content`);
+          others.push({ ...other, tab });
+        }
+        await page.click([{ testId: 'account-button' }]);
+        await page.click([{ testId: 'account-sign-out' }]);
+        await shows(page, 'signed-out-sign-in', 'the first tab signs out');
+        for (const { path, before, after, tab } of others) {
+          await eventually(`${path} drops its signed-in content`, () => tab.count([{ testId: before }]), (count) => count === 0, 15_000);
+          await eventually(`${path} has no account`, () => tab.count([{ testId: 'account-button' }]), (count) => count === 0, 15_000);
+          if (after !== null) await shows(tab, after, `${path} says that the person is signed out`);
+        }
+      });
+    }
+  },
+);
+
+atTest(
+  'AT-001.55',
+  'an organisation account on a volunteer page learns that the page is for volunteers and can go home',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'the wrong account type needs the real routes on the stack');
+    }
+    const world = await ctx.open();
+    const { email } = await ngo(world, 'wrong-type', 'finished');
+    for (const path of ['/volunteer', '/volunteer?view=profile', `/invitations/${crypto.randomUUID()}`]) {
+      await opened((base) => `${base}${path}`, async (page) => {
+        await signIn(page, email);
+        await shows(page, 'volunteers-only', `${path} says who it is for`);
+        expect(await page.text([{ testId: 'volunteers-only' }])).toContain('Harbor Community Kitchen');
+        const button = await page.box([{ testId: 'volunteers-only-home' }]);
+        expect(button!.height).toBeGreaterThanOrEqual(44);
+        await page.click([{ testId: 'volunteers-only-home' }]);
+        await at(page, 'the button opens the organisation home', (url) => url.pathname === '/home');
+        await shows(page, 'home-heading', 'the organisation home shows');
+      });
+    }
+  },
+);

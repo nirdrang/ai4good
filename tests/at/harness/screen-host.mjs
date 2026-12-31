@@ -117,6 +117,16 @@ const ops = {
     }
     return id;
   },
+  async tab({ page, url }) {
+    const { context, calls } = entry(page);
+    const opened = await context.newPage();
+    opened.setDefaultTimeout(LOCATOR_TIMEOUT_MS);
+    opened.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
+    const id = next++;
+    pages.set(id, { page: opened, context, calls, popups: 0 });
+    await opened.goto(url, { waitUntil: 'load' });
+    return id;
+  },
   async click({ page, chain, at }) {
     await locate(entry(page).page, chain).click(at ? { position: at } : undefined);
     return null;

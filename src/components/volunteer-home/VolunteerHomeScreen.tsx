@@ -1,8 +1,10 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
+import { OrganisationAccount } from "@/components/account/session";
+import { VolunteersOnly } from "@/components/account/VolunteersOnly";
 import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { DiscardDialog } from "./DiscardDialog";
 import { Header } from "./Header";
@@ -50,7 +52,7 @@ export function VolunteerHomeScreen({
   onEditsHeld,
 }: VolunteerHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ organisation: string | null } | null>(null);
   const phone = useIsPhone();
   const latest = useRef<State>(state);
   const opener = useRef<HTMLElement | null>(null);
@@ -77,8 +79,23 @@ export function VolunteerHomeScreen({
     opened.current = onOpen;
   });
 
+  const ended = useCallback(() => {
+    const current = latest.current;
+    const home = readyHome(current);
+    if (home && current.form && formDirty(current)) {
+      const { draft, typed } = current.form;
+      port.session?.keep(home.volunteer.email, { draft, typed });
+    }
+    setFailed(null);
+    dispatch({ type: "signed-out", snapshot: { kind: "signed-out" } });
+  }, [port]);
+
   useEffect(() => {
     let live = true;
+    const stop = port.session?.onEnded(() => {
+      live = false;
+      ended();
+    });
     port.load().then(
       (snapshot) => {
         if (!live) return;
@@ -87,10 +104,22 @@ export function VolunteerHomeScreen({
           return;
         }
         const entry = readEntry(history.state);
-        const page = entry && "page" in entry ? entry.page : startOn;
+        const kept = port.session?.take(snapshot.volunteer.email) ?? null;
+        const page = kept ? "profile" : entry && "page" in entry ? entry.page : startOn;
         origin.current = entry && "page" in entry ? (entry.from ?? null) : null;
-        dispatch({ type: "loaded", snapshot, page, focusHeading });
+        dispatch({
+          type: "loaded",
+          snapshot,
+          page,
+          focusHeading: focusHeading || kept !== null,
+          kept,
+        });
         at.current = entry?.at ?? 0;
+        if (kept) {
+          writeEntry({ at: at.current, page: "home" }, "replace");
+          writeEntry({ at: ++at.current, page: "profile" }, "push");
+          return;
+        }
         const shown = shownPage(page, snapshot);
         writeEntry(
           origin.current
@@ -99,14 +128,18 @@ export function VolunteerHomeScreen({
           "replace",
         );
       },
-      () => {
-        if (live) setFailed(true);
+      (error) => {
+        if (live)
+          setFailed({
+            organisation: error instanceof OrganisationAccount ? error.organisation : null,
+          });
       },
     );
     return () => {
       live = false;
+      stop?.();
     };
-  }, [port, startOn, focusHeading]);
+  }, [port, startOn, focusHeading, ended]);
 
   const { move } = state;
   useEffect(() => {
@@ -285,6 +318,7 @@ export function VolunteerHomeScreen({
     );
   }
 
+  if (failed?.organisation) return <VolunteersOnly organisation={failed.organisation} />;
   if (failed)
     return (
       <Alert variant="destructive" className="m-4 w-auto rounded-xl">

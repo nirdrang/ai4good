@@ -1,8 +1,10 @@
+import type { OpenSession } from "../account/session";
 import type {
   AssignedProject,
   Invitation,
   Notice,
   Profile,
+  ProfileDraft,
   ProfileInput,
   Volunteer,
 } from "./model";
@@ -34,7 +36,10 @@ export class ProfileNotSaved extends Error {
   }
 }
 
+export type ProfileEdits = { readonly draft: ProfileDraft; readonly typed: string };
+
 export interface VolunteerHomePort {
+  readonly session?: OpenSession<ProfileEdits>;
   load(): Promise<HomeSnapshot>;
   saveProfile(input: ProfileInput): Promise<HomeSnapshot>;
   signOut(): Promise<HomeSnapshot>;

@@ -115,9 +115,26 @@ export function OrgHomeScreen({
   const phone = useIsPhone();
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
+
+  const ended = useCallback(() => {
+    const { snapshot, view } = latest.current;
+    const form = formOf(view);
+    if (form && formDirty(view) && snapshot && snapshot.kind !== "signed-out")
+      port.session?.keep(snapshot.person.email, form.draft);
+    setFailed(false);
+    dispatch({ type: "signed-out", snapshot: { kind: "signed-out" } });
+  }, [port]);
 
   useEffect(() => {
     let live = true;
+    const stop = port.session?.onEnded(() => {
+      live = false;
+      ended();
+    });
     port.load().then(
       (snapshot) => {
         if (!live) return;
@@ -125,7 +142,8 @@ export function OrgHomeScreen({
           void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
           return;
         }
-        dispatch({ type: "loaded", snapshot, resume });
+        const kept = port.session?.take(snapshot.person.email) ?? null;
+        dispatch({ type: "loaded", snapshot, resume, kept });
         if (startOn === "profile") dispatch({ type: "open-edit" });
       },
       () => {
@@ -134,8 +152,9 @@ export function OrgHomeScreen({
     );
     return () => {
       live = false;
+      stop?.();
     };
-  }, [port, resume, startOn]);
+  }, [port, resume, startOn, ended]);
 
   const visiting = useRef(startOn === "profile" && onProfileDone !== undefined);
   const editing = state.view.kind === "edit";
@@ -172,7 +191,8 @@ export function OrgHomeScreen({
     }
     dispatch({ type: "save-started" });
     port.saveProfile(input).then(
-      (next) => dispatch({ type: "saved", snapshot: next }),
+      (next) =>
+        next.kind === "signed-out" ? ended() : dispatch({ type: "saved", snapshot: next }),
       () => dispatch({ type: "save-failed" }),
     );
   }
