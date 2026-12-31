@@ -35,9 +35,11 @@ before each merge and each board change, `/controller` steps included, call `rea
 start. A message from the coordinator or another thread also shows `"author":"agent"`; its body has
 `"direction":"received"`.
 
-If the founder, the coordinator or another thread asks to hold or stop that step, and no later
-message lifts the hold and its condition is not met, do not take the step. End your run with
-`STOPPED hold <message ids>`.
+A hold is a message from the founder, the coordinator or another thread that asks to hold or stop a
+step. The holds in your prompt's `Open holds` line count too. A hold stays open until its condition
+is met, or until the founder or whoever set it lifts it. Only the founder's own words lift the
+founder's hold. If an open hold covers the step, or something the step causes, do not take the step:
+a merge also closes the board item. End your run with `STOPPED hold <message ids>`.
 
 ## What only the host can do
 
