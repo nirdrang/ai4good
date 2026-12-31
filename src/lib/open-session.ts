@@ -1,5 +1,6 @@
 import {
   OrganisationAccount,
+  VolunteerAccount,
   type OnSessionEnded,
   type OpenSession,
 } from "../components/account/session";
@@ -44,8 +45,17 @@ export function openSession<Edits>(page: string): OpenSession<Edits> {
   };
 }
 
-export async function refuseOrganisationAccount(): Promise<void> {
+async function finishedAccount(type: "ngo" | "volunteer") {
   const { data } = await getSupabase().functions.invoke("account-status", { body: {} });
-  if (data?.ok === true && data.finished === true && data.type === "ngo")
-    throw new OrganisationAccount(String(data.organizationName));
+  return data?.ok === true && data.finished === true && data.type === type ? data : null;
+}
+
+export async function refuseOrganisationAccount(): Promise<void> {
+  const account = await finishedAccount("ngo");
+  if (account) throw new OrganisationAccount(String(account.organizationName));
+}
+
+export async function refuseVolunteerAccount(): Promise<void> {
+  const account = await finishedAccount("volunteer");
+  if (account) throw new VolunteerAccount(String(account.name ?? account.email));
 }
