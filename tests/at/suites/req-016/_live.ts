@@ -246,6 +246,8 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
       const found = await rows<{
         id: string;
         event_id: string;
+        event: string;
+        payload: unknown;
         recipient_id: string;
         recipient_address: string | null;
         channel: Channel;
@@ -253,7 +255,7 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
         body: string;
         idempotency_key: string;
       }>(
-        sql`select id, event_id, recipient_id, recipient_address, channel, subject, body, idempotency_key
+        sql`select id, event_id, event, payload, recipient_id, recipient_address, channel, subject, body, idempotency_key
               from public.notification_deliveries
              where recipient_id = any(${scopedActors()}::uuid[]) and state <> 'sent'
              order by created_at, id`,
@@ -261,6 +263,8 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
       return found.map((row) => ({
         id: String(row.id),
         eventId: String(row.event_id),
+        event: row.event,
+        payload: parseJson<Record<string, unknown>>(row.payload),
         recipientId: String(row.recipient_id),
         address: row.recipient_address === null ? null : String(row.recipient_address),
         channel: row.channel,
@@ -398,6 +402,7 @@ export async function createLiveAdapter(opts: { stack: Stack }): Promise<{
     directory,
     clock: { now: () => Date.now() },
     process: { epoch: () => processEpoch },
+    appOrigin: null,
   });
 
   const sut: NotificationsSut = {

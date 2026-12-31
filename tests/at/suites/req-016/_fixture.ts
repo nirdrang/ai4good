@@ -214,6 +214,8 @@ export function createFixtureAdapter({ clock, worlds, config, vendors }: Adapter
         .map((delivery) => ({
           id: delivery.id,
           eventId: delivery.eventId,
+          event: delivery.type,
+          payload: clone(delivery.payload),
           recipientId: delivery.recipientId,
           address: delivery.address,
           channel: delivery.channel,
@@ -276,6 +278,7 @@ export function createFixtureAdapter({ clock, worlds, config, vendors }: Adapter
     directory,
     clock: { now: () => clock.now() },
     process: { epoch: () => processEpoch },
+    appOrigin: null,
   });
 
   const sut: NotificationsSut = {
