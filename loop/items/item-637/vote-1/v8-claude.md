@@ -1,0 +1,3 @@
+VOTE: B
+WHY: I am on my phone with ten things going on, and one wrong tap on Discard could throw away a report I spent time writing. Option B asks once, right in the same strip, so nothing else on the page moves or surprises me. It also matches what the report form already does, so I only have to learn one way it works.
+PROBLEMS: The page says "Hi Maya", but I am Priscila, so I wondered for a second if I was looking at someone else's page. The strip does not say which report it is or what it was about, so I cannot tell if I want to keep it before I choose. After the report is thrown away, the strip just disappears and the whole page jumps up, with no short message that says the report was discarded.
