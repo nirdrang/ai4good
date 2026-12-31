@@ -198,6 +198,20 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await call(ended.workId, `${ended.workId}:0`)).toBe(false);
   });
 
+  it("allows one model request at a time, so that open requests cannot share one hold", async () => {
+    const w = await closedProject(hold);
+    const work = await start(w.project, "screen-1");
+    const attempts = await Promise.all([
+      call(work.workId, `${work.workId}:0`),
+      call(work.workId, `${work.workId}:1`, other),
+    ]);
+    expect(attempts.filter(Boolean)).toHaveLength(1);
+    const allowed = `${work.workId}:${attempts.indexOf(true)}`;
+    expect(await call(work.workId, `${work.workId}:2`)).toBe(false);
+    await settle(work.workId, allowed, USAGE);
+    expect(await call(work.workId, `${work.workId}:2`)).toBe(true);
+  });
+
   it("charges the rest of the hold when a request is pending at the end, and ignores a late settle", async () => {
     const w = await closedProject(20n * hold);
     const work = await start(w.project, "screen-1");
@@ -240,7 +254,7 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await balance(w.project)).toBe(0n);
   });
 
-  it("shows a PRD hold as held on the credit screen, and refuses to move it back", async () => {
+  it("shows PRD and planning-chat holds as held on the credit screen, and refuses to move them back", async () => {
     const w = await world(stack, sql);
     await creditProject(stack, sql, w.project, 10n * hold);
     const revision = (await sql`select current_revision from public.prd_records
@@ -249,10 +263,15 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
       'main', 'prd-1', ${Number(revision[0].current_revision)},
       '{"kind":"text","text":"Hello"}'::jsonb, 'hash-1') as r`);
     expect(await shownHeld(w)).toBe(Number(hold));
-    expect(await refusal(move(w, -9n * hold - 1n))).toBe("insufficient-project-credit");
+    await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+        user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, opened_at)
+      values (${w.project}::uuid, ${w.org}::uuid, 1, 'open', 'fuel', current_date,
+        'reply', '{}'::jsonb, 1000, ${String(hold)}::bigint, 0, now())`;
+    expect(await shownHeld(w)).toBe(2 * Number(hold));
+    expect(await refusal(move(w, -8n * hold - 1n))).toBe("insufficient-project-credit");
     await one(sql`select public.prd_turn_ingest(${String(turn.turnId)}::uuid,
       '{"kind":"end","outcome":"rejected"}'::jsonb) as r`);
-    expect(await shownHeld(w)).toBe(0);
+    expect(await shownHeld(w)).toBe(Number(hold));
   });
 
   it("charges only the provider cost when the fee is zero", async () => {

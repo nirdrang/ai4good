@@ -419,7 +419,9 @@ begin
     raise exception 'a model request names its event' using errcode = '22023', detail = 'invalid-request';
   end if;
   v_work := public.screen_work_locked(p_work);
-  if v_work.ended_at is null and public.screen_work_spend(p_work) < v_work.hold_usd then
+  if v_work.ended_at is null
+    and public.screen_work_spend(p_work) < v_work.hold_usd
+    and not exists (select 1 from public.screen_work_requests where work_id = p_work and settled_at is null) then
     insert into public.screen_work_requests (event_id, work_id)
     values (v_event, p_work)
     on conflict (event_id) do nothing;

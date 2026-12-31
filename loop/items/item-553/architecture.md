@@ -19,7 +19,7 @@ The settled request row is the ledger entry, so no second table can drift from i
 | Function | What it does |
 |---|---|
 | `screen_work_start(project, kind, request_id, model)` | Locks the project's `prd_records` row. Needs a closed PRD and a project that is not deleted. Refuses with detail `funds` when the credit minus everything held is less than the hold. A repeat of the same request returns the same work and holds nothing more. |
-| `screen_work_call(work, event_id)` returns boolean | Asks to make one model request. True at most once per event id, and only while the work is open and has spent less than its hold. It records the request as pending. |
+| `screen_work_call(work, event_id)` returns boolean | Asks to make one model request. True at most once per event id, and only while the work is open, has spent less than its hold and has no other request pending. Without that last rule, several open requests could share one hold. It records the request as pending. |
 | `screen_work_settle(work, event_id, usage)` | Charges the tokens of a request that `screen_work_call` allowed, once. Ignored after the work has ended, because the end already charged an estimate. |
 | `screen_work_end(work)` | Ends the work once and frees the rest of the hold. If a request is still pending, it charges what is left of the hold as an estimate. |
 
