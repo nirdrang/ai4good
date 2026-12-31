@@ -1,7 +1,7 @@
 # NGO trial: review record
 
 Requirement: REQ-026 (the NGO's coordinator pages) with the build stages of REQ-005.5 (d128). Screen: the NGO trial, as the NGO sees it on a phone while the build stage is `ngo_trial`.
-Canvas: https://claude.ai/artifact/JpQcu6FQEJHnBFGPLScPyq, version 1798721132-c7e2.
+Canvas: https://claude.ai/artifact/JpQcu6FQEJHnBFGPLScPyq, version 1798721620-ad1a.
 Copy for screen build: `design/canvas/ngo-trial/project/` (all boards and `canvas.json`). The canvas player (`support.js`) is not committed.
 
 ## How this design was made
@@ -48,6 +48,10 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | 17 | "Neither answer puts your app online" sits under the two buttons; fixes waiting for a check come first; the part question says "Pick one". | Round 6 (Codex) hints. | round-6-codex-ngo. | Boards, AT-026.43, AT-026.46. |
 | 18 | No report can be sent or continued while the app is back in building; a draft that only says the team cannot continue still shows its Continue and Discard strip; Escape closes the menu from its backdrop too; the progress page says when a fix can be checked. | Interrogate (Codex) proved each with a run. | loop/items/item-636/interrogate/codex.md findings 1 to 4. | Boards, AT-026.44, AT-026.47. |
 | 19 | Cancel on the report form reads Discard; a report just marked "works now" stays first while its Undo applies; the sent-back card says nothing is lost. | Round 7 (Codex) hints. | round-7-codex-ngo. | Boards, AT-026.44, AT-026.46. |
+| 20 | Decision id d130, not d129: main took d129 while this branch was open. | Interrogate (Claude) finding 1. | loop/items/item-636/interrogate/claude.md. | PRD. |
+| 21 | A send-back keeps an earlier "This works for us" on record; marking a fix as working drops an unsent check of that fix; the part count is the project's own, not six. | Interrogate (Claude) findings 2, 3 and 5. | loop/items/item-636/interrogate/claude.md. | Boards, AT-026.44, AT-026.47. PRD. |
+| 22 | REQ-026's closed list of what reaches the NGO from the build gains a third thing: the NGO's own trial reports with the state and reason the volunteer gives them. A report names a part in words only and is not a REQ-015 comment anchor. | Interrogate (Claude) finding 4: the new paragraph contradicted the closed list. | loop/items/item-636/interrogate/claude.md. | PRD. |
+| 23 | Undo of either answer says what happened; Discard asks once when something is typed; the "app opened" note shows only beside the button tapped; choice markers are round; the stage rows have no border. | Round 8 (Claude) hints 5 to 9; Discard also round 7 (Codex). | round-8-claude-ngo. | Boards, AT-026.44. |
 | 15 | During `building`, a fixed report says it can be checked when the app comes back; before the first trial, the progress page says that Priya checks the built parts first. | Rounds 5 (Codex and Gemini). | round-5 hints. | Boards, AT-026.46, AT-026.47. |
 
 ### Hints declined
@@ -60,6 +64,10 @@ Each row: the decision, why, the evidence, the result. PRD marks a decision that
 | Make the header title go back to Questions and updates. | Gemini round 5 | The menu and the back button already do; the coordinator boards keep the title still. |
 | Rename "This doesn't work" to "Report a problem". | Codex round 7 | The item names the label. The form's second question already offers keep trying or send the app back. |
 | Ask for a confirm press before sending the app back. | Codex round 6 | The option says beforehand that the app goes back, and the button reads "Send the app back to Priya"; the volunteer sends it again after the fix. |
+| Say what happens after "This works for us", and how a later report relates to it. | Claude round 8 | Who puts the app online is an open founder decision; both records stay with their times for the volunteer. |
+| Let the NGO add to its note or take back a send-back. | Claude round 8 | How a report becomes a fix, and the volunteer's answer to it, is the later item "NGO reports become fixes"; listed under Not done here. |
+| Remind the NGO of open reports in the works question. | Claude round 8 | Already there (`trial-works-open-reports`), checked in a browser. |
+| Put the reports in date order. | Claude round 8 | They are newest first after the fixes that wait for a check. |
 | A screenshot with a report. | none (lead) | An upload brings the sensitive-data agreement into this screen; it is not needed for the pilot. Listed under Not done here. |
 
 ## Persona reviews
@@ -75,5 +83,10 @@ The prompt is in `loop/items/item-636/codex-review/prompt-ngo.md`; reports are b
 | 5 | Codex, Gemini (gemini-4-neon, high) | Codex ALL WORKS; Gemini 5 do not work | decisions 9, 10, 12 to 15 |
 | 6 | Codex; Gemini dropout (no allowance) | 1 does not work | decisions 16, 17 |
 | 7 | Codex; Gemini dropout | ALL WORKS | decision 19 |
+| 8 | Claude (opus, medium); Gemini dropout | ALL WORKS | decision 23 |
 
 Gemini's weekly allowance was 2% at the start and ran out with round 5 (0% until 2 January 21:55 Israel time). From round 6 the Gemini lane is a recorded dropout, as the coordinator asked on 2026-12-31. The persona review file asks for every round to wait for Gemini (founder ruling, 2026-12-17); the pull request names this conflict for the founder.
+
+## Interrogate
+
+Adversaries on the branch diff: Codex (gpt-6.2-sol, xhigh) at 975ee4ff, 5 findings; Claude (opus, medium) at dfced592, 5 findings. Gemini is a named dropout: no allowance left. Every finding was proved by a run and is fixed (decisions 8, 18, 20 to 22). Reports: `loop/items/item-636/interrogate/`. The comment audit (comment-sicko) found no comments added.
