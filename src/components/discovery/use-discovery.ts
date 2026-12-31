@@ -163,10 +163,6 @@ function parseRefusal(error: unknown): { kind: string; reason: string } {
   return fallback;
 }
 
-function exceptAiFailure(refusal: { kind: string; reason: string } | null) {
-  return refusal && isAiFailure(refusal.kind) ? null : refusal;
-}
-
 function draftReady(questionId: string, options: { id: string }[], draft: Draft | undefined): boolean {
   if (!draft) return false;
   if (draft.kind === "option") return options.some((option) => option.id === draft.optionId);
@@ -527,6 +523,7 @@ export function useDiscovery(
     !!aboutFile?.text.trim() ||
     (composerText.trim().length > 0 && !changing) ||
     questions.some((question) => !reopened.includes(question.id) && draftReady(question.id, question.options, drafts[question.id]));
+  if (!unsent && refusal && isAiFailure(refusal.kind)) setRefusal(null);
   const shown = questions.findIndex((question) => question.id === shownId);
   const firstOpen = questions.findIndex(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
@@ -541,9 +538,6 @@ export function useDiscovery(
     if (current !== null && boundSettled) settle(current);
     else if (current === null) moveToBox();
   }, [oneBox, waiting, boundSettled]);
-  useEffect(() => {
-    if (!unsent) setRefusal(exceptAiFailure);
-  }, [unsent]);
   useEffect(() => {
     if (oneBox) return;
     if (panel?.kind === "files") {
