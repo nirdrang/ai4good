@@ -1,14 +1,17 @@
 # Resume note: item 860 (gaps when a session ends)
 
-State: brief and failing browser tests are on the branch. All three gaps reproduced on the real
-database (AT-001.56, .57, .58 red at the expected step). Open: the wording vote, the fix, the check on
-a production build, cleanup, reviews, pull request, merge, `/controller done 860`.
+State: the three fixes and their tests are on the branch. AT-001.53, .56, .57 and .58 pass on the real
+database; .56 and .58 are red on the old source, .57 was red before the fix. 14 scenarios pass on a production build.
+Open: the reviews (Codex, Claude), the comment audit, full runs, pull request, merge, `/controller done 860`.
 
-- Design: the intake gets the same `OpenSession` keep and take as the profile forms. The card text moves
-  from `CardEdit` into the intake state. The volunteer save answers signed-out. The organisation home asks
-  account-status when the account is the admin of no organisation.
-- Wording vote: rule, screens and key in /mnt/project-files/ux-quorum/860. Eight volunteer seats. The four Codex
-  seats all chose Q (the version with "Your invitations and your project are on your own page.").
-  Four Claude seats are running.
-- The writer builds with placeholder words. The lead sets the voted words.
+- The intake has one `OpenSession` for each organisation. It keeps the changed card and the unsaved draft
+  together. A refused save, or a sign-out in another tab, goes through one `ended()` in `use-intake.ts`.
+- A restored draft goes through the normal autosave, so it reaches the server.
+- The volunteer save answers signed-out, and the screen keeps the edits as for a sign-out in another tab.
+- The organisation home asks account-status only when the account is the admin of no organisation.
+- Wording vote settled, 6 of 8 (/mnt/project-files/ux-quorum/860/result.md). Four seats noted that "your project"
+  sounds as if the volunteer already has one; not built, because new words need their own vote.
+- The first red run of AT-001.58 had the wrong cause (the profile had no skill). The test was corrected and run
+  again on the old source.
+- Known limit: a post that succeeds after another tab signed out can bring its unsaved draft back.
 - Gemini is a recorded dropout: no allowance until 2 January.
