@@ -683,8 +683,11 @@ atTest(
 );
 
 async function showsDecline(screen: IntakePage, title: string, when: string): Promise<void> {
-  const card = await screen.text(testIds.projectCard, title);
-  expect(card, `${when}: the card says that the request is not a fit`).toContain('Not a fit');
+  const card = await eventually(
+    `${when}: the card says that the request is not a fit`,
+    () => screen.text(testIds.projectCard, title),
+    (text) => text.includes('Not a fit'),
+  );
   expect(card, `${when}: the card gives the date`).toContain(DECLINE.when);
   expect(card, `${when}: no running chat`).not.toContain('Planning chat in progress');
   expect(card, `${when}: no public card`).not.toContain('Public card posted');
@@ -798,8 +801,10 @@ atTest(
           await screen.fill(testIds.projectTitleInput, newTitle);
           await screen.click(testIds.cardEditSave);
           await screen.onView('Your projects');
-          expect(await screen.text(testIds.homeNotice), `${viewport}: the notice after a decline during the edit`).toBe(
-            `Saved. The public project page for “${newTitle}” is updated.`,
+          await eventually(
+            `${viewport}: the notice after a decline during the edit`,
+            () => screen.text(testIds.homeNotice),
+            (text) => text === `Saved. The public project page for “${newTitle}” is updated.`,
           );
           await showsDecline(screen, newTitle, `${viewport}, declined during the edit`);
           if (TIER === 'integration') {
@@ -813,6 +818,7 @@ atTest(
           if (projectId === null) throw new Error('the card names no project');
           await declineWhileOpen(projectId);
           await screen.click(testIds.projectContinueDiscovery);
+          await screen.page.press(byId(testIds.projectCardLink), 'Shift');
           await eventually(
             `${viewport}: the past chat after a reply that declines`,
             () => screen.count(testIds.projectReadChat),
@@ -820,12 +826,16 @@ atTest(
             60_000,
           );
           expect(await screen.count(testIds.projectCardLink), `${viewport}: no link to a public card`).toBe(0);
+          await screen.focusOn(heading(`Planning chat · ${SAMPLE_TITLE}`), `${viewport}: the focus moves from the removed link to the heading`);
           await screen.home();
           await showsDecline(screen, SAMPLE_TITLE, `${viewport}, declined by a reply`);
         });
 
         if (TIER === 'loop') {
           await withIntake(ctx, { scenario: 'intake-slow-read', viewport }, async (screen) => {
+            await screen.onView('Your projects');
+            await screen.click(testIds.projectEditCard);
+            await screen.click(testIds.cardEditSave);
             await screen.onView('Your projects');
             await screen.click(testIds.projectContinueDiscovery);
             await eventually(

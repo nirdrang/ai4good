@@ -133,6 +133,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
     },
     async listProjects() {
       if (stalled) return new Promise(() => undefined);
+      if (scenario === "intake-late-decline") await wait(delay.post);
       return ok(listed());
     },
     async saveDraft(next) {
@@ -172,6 +173,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       const at = projects.findIndex((item) => item.id === id);
       if (at < 0) return refuse("unavailable", "This project is not available.");
+      stalled = scenario === "intake-slow-read";
       if (scenario === "intake-late-decline") declinedId = id;
       const next = { ...projects[at], ...input };
       if (hasProblems(formProblems(next)))
