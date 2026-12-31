@@ -90,6 +90,7 @@ export type ServerState = {
   readonly mayaAskDone: Readonly<Record<number, "added">>;
   readonly pend: Pend | null;
   readonly mayaOk: string | null;
+  readonly mayaOffer: { readonly kind: "question" | "request"; readonly text: string } | null;
   readonly log: readonly LogEvent[];
   readonly pushLog: readonly PushLogRow[];
   readonly fresh: boolean;
@@ -330,6 +331,7 @@ export function initialState(scenario: Scenario): ServerState {
     mayaAskDone: {},
     pend: null,
     mayaOk: null,
+    mayaOffer: null,
     log: [],
     pushLog: [],
     fresh: false,

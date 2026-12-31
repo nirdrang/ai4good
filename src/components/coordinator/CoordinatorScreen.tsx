@@ -100,14 +100,32 @@ function Notice({
 }
 
 function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
-  const { world, route, go } = useCoordinator();
+  const { world, route, client, go } = useCoordinator();
   const phone = useIsMobile();
   const [navOpen, setNavOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
+  const page = `${route.view}:${route.tid ?? ""}`;
+  const [navPage, setNavPage] = useState(page);
+  if (navPage !== page) {
+    setNavPage(page);
+    setNavOpen(false);
+  }
 
+  const shown = useRef(route);
+  const creditsFrom = useRef(client.creditsFrom);
+  creditsFrom.current = client.creditsFrom;
   useLayoutEffect(() => {
     const main = mainRef.current;
-    if (main) main.scrollTop = route.view === "chat" ? main.scrollHeight : 0;
+    const from = creditsFrom.current;
+    const returning =
+      shown.current.view === "credits" &&
+      from !== null &&
+      from.route.view === route.view &&
+      from.route.tid === route.tid;
+    shown.current = { view: route.view, tid: route.tid };
+    if (!main) return;
+    if (returning) main.scrollTop = from.top;
+    else main.scrollTop = route.view === "chat" ? main.scrollHeight : 0;
   }, [route.view, route.tid, mainRef]);
 
   useEffect(() => {

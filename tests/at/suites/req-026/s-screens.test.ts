@@ -1238,6 +1238,27 @@ atTest("AT-026.38", "the credits page is one project-wide bar", UI, {
             () => screen.top(anchor),
             (y) => Math.abs(y - before) < 2,
           );
+
+          const other =
+            viewer === "ngo"
+              ? { key: "ngohome" as const, anchor: id(testIds.weeklyUpdate) }
+              : { key: "questions" as const, anchor: id(testIds.questionsGroup) };
+          await screen.nav(other.key);
+          await screen.shows(other.anchor, `${where}: another page shows`);
+          await screen.openMenu();
+          await screen.page.click(id(testIds.creditsChip));
+          await screen.shows(id(testIds.creditsGauge), `${where}: the chip opens the credits page`);
+          if (screen.phone)
+            await screen.gone(id(testIds.navBackdrop), "the menu closes on a page change");
+          await screen.page.click(id(testIds.creditsBack));
+          await screen.shows(other.anchor, `${where}: Back returns to the page it came from`);
+          expect(await screen.count(id(testIds.navBackdrop)), "the menu stays closed").toBe(0);
+          await screen.page.back();
+          await screen.shows(anchor, `${where}: the browser's Back then goes further back`);
+          expect(
+            await screen.count(id(testIds.creditsGauge)),
+            "the browser's Back after Back never opens the credits page again",
+          ).toBe(0);
         },
       );
     }
@@ -1586,6 +1607,24 @@ atTest("AT-026.42", "chat answers agree with the boards", UI, {
         await screen.noCheck("answers need no confirm press");
       });
     }
+
+    await withCoordinator(ctx, { viewer: "ngo", viewport: "phone" }, async (screen) => {
+      await screen.page.click(id(testIds.ngoOpenChat));
+      await screen.say("does Both mean I can move someone after sign-up?");
+      await screen.says(
+        "“Both” means they pick, and the coordinator can change it",
+        "the NGO's question about an option is explained from the question",
+      );
+      await screen.says("I sent nothing to Priya", "an explanation sends nothing to Priya");
+      await screen.say("what is a webhook?");
+      await screen.says(
+        "Do you want me to ask her? Say yes",
+        "with no answer the helper offers to ask Priya",
+      );
+      await screen.say("no");
+      await screen.says("I sent nothing to Priya.", "No sends nothing");
+      await screen.saysNot("I sent your question to Priya", "nothing goes to Priya without a yes");
+    });
 
     await withCoordinator(ctx, { viewport: "desktop" }, async (screen) => {
       await screen.openThread("t2", REMINDERS);

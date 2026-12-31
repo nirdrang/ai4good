@@ -82,6 +82,10 @@ const open = (view: View, tid?: string): Action => ({
   to: tid ? { view, tid } : { view },
 });
 const run = (command: Command): Action => ({ kind: "command", command });
+const OFFER_QUESTION =
+  "I do not have a plain answer for that, and I sent nothing to Priya. Do you want me to ask her? Say yes and I send her your question.";
+const OFFER_REQUEST =
+  "Say yes and I send it to her. She decides with you whether it goes in, and only then the 100% changes.";
 const text = (t: string): RichPart => ({ kind: "text", text: t });
 
 function session(s: ServerState, viewer: Viewer) {
@@ -265,6 +269,21 @@ function session(s: ServerState, viewer: Viewer) {
     .map((x) => x.text)
     .filter((x) => !/^Start every unblocked/i.test(x))
     .find(startish);
+  const startHold = s.rules
+    .map((x) => x.text)
+    .filter((x) => !/^Start every unblocked/i.test(x) && startish(x))
+    .map((x) => {
+      const c = clock(x);
+      const mins = (h: string) => Number(h.slice(0, -3)) * 60 + Number(h.slice(-2));
+      const check = 20 * 60 + 2;
+      if (!/\b(never|do not|don't|dont|no|not|nothing)\b/i.test(c)) return null;
+      const after = c.match(/\bafter (\d{1,2}:\d{2})/i);
+      if (after && check >= mins(after[1])) return { rule: x, from: null };
+      const before = c.match(/\bbefore (\d{1,2}:\d{2})/i);
+      if (before && check < mins(before[1])) return { rule: x, from: before[1].padStart(5, "0") };
+      return null;
+    })
+    .find((x) => x !== null);
   const hrsNote = hrsRule ? ' Your rule still holds: "' + hrsRule.replace(/[.!]+$/, "") + '".' : "";
   const remindNote =
     noRemind && s.mayaOk === "remind" && !s.reminded
@@ -1063,6 +1082,30 @@ function session(s: ServerState, viewer: Viewer) {
               : /credit/i.test(t)
                 ? "Credits pay for the AI that builds your app. The bar shows how much is left."
                 : null;
+  const optionMeaning = (t: string) => {
+    for (const ask of s.asks)
+      for (const opt of ask.opts) {
+        const [label, rest] = opt.split(/:\s*/);
+        if (
+          !rest ||
+          !/\bmean|what is|explain|\?/i.test(t) ||
+          !new RegExp("\\b" + label + "\\b", "i").test(t)
+        )
+          continue;
+        return (
+          "In Priya’s question, “" +
+          label +
+          "” means " +
+          rest +
+          "." +
+          (/change/i.test(rest)
+            ? " So yes: after sign-up you can still move a volunteer to another role from the who is coming page, and the volunteer gets a message."
+            : "") +
+          " This is only an explanation; I sent nothing to Priya. You can pick an answer on Questions and updates."
+        );
+      }
+    return null;
+  };
   const startAskMaya = () => set({ view: "thread", tid: "t1", askDraftOpen: true });
   const chatWith = (t: string, reply: string, extra: Patch = {}) =>
     set({
@@ -1084,80 +1127,83 @@ function session(s: ServerState, viewer: Viewer) {
           : "Priya has already used your answer. Tell me here what should be different, and she decides with you."
       : meaning(t)
         ? (meaning(t) as string)
-        : /\bmean\b|what is an? /i.test(t)
-          ? "I do not have a plain answer for that, so I passed your question to Priya."
-          : /^(thanks|thank you|great|ok|okay)\b/i.test(t)
-            ? "You are welcome."
-            : /remind/i.test(t) && /when|ready|start/i.test(t)
-              ? "The reminder emails are being built: 2 of 5 steps are done. Priya checks them before they go into your app. There is no fixed date yet."
-              : /\b(add|another|extra)\b.*(app|feature|thing|new)|something new/i.test(t)
-                ? "Tell me here what you want to add, in your own words. Priya decides with you whether it goes in, and only then the 100% changes."
-                : /^(please |can you |could you |can we |could we |we need |we want |i want |i need )*(to )?(add|include|have|get|make)\b/i.test(
-                      t,
-                    ) && !/\?$/.test(t)
-                  ? 'I passed this request to Priya: "' +
-                    t.replace(/[.!]+$/, "") +
-                    '". She decides with you whether it goes in, and only then the 100% changes.'
-                  : /finish|complete|done by|end date/i.test(t) && /when|date|\bby\b/i.test(t)
-                    ? "There is no fixed date yet. 10 of the 25 steps are done, and at this pace the rest takes about 3 weeks. Priya gives you a date once the open questions are settled."
-                    : /^Priya’s question/.test(about) &&
-                        openAsks.length &&
-                        /role|pick|assign|choice|choose|option|differen|which|easier|better|recommend|suggest|mean/i.test(
-                          t,
-                        )
-                      ? "The choices are: " +
-                        openAsks[0].opts.join("; ") +
-                        ". Priya suggests: " +
-                        openAsks[0].opts[openAsks[0].rec] +
-                        ". She thinks it fits how the kitchen works today. Priya reads this chat too and can add to that. You can pick an answer or write your own on Questions and updates."
-                      : /money|fuel|credit|cost|spent|spend|budget|used/i.test(t)
-                        ? "Credits are green: plenty left. At this pace it lasts about 3 more weeks. The planning chats with you and the shift sign-up used the most so far. You get a heads-up when it turns yellow."
-                        : /waiting (on|for) me|from me|my answer|do i need|anything for me|need me|me to decide|should i decide/i.test(
-                              t,
-                            )
-                          ? openAsks.length
-                            ? "Yes, one question waits for you: " +
-                              openAsks[0].q +
-                              " It holds up " +
-                              openAsks[0].blocks +
-                              ". Open Questions and updates in the menu to answer it."
-                            : "Nothing waits on you right now. Thank you for your answers."
-                          : /this week|changed|new\b/i.test(t)
-                            ? "This week: Google sign-in is done, the who is coming page is ready for Priya to check, and reminder emails and the grant hours export are being built. Project progress in the menu shows every part."
-                            : /swap/i.test(t)
-                              ? "Shift swap is not started yet. It starts after the sign-up form is finished; Project progress shows it as not started."
-                              : /40|100|percent|how close|finished|how far|progress|steps|along/i.test(
-                                    t,
-                                  )
-                                ? "We are 40% done: 10 of the 25 steps. 100% means the 5 things you asked for are built and checked. Project progress shows each part."
-                                : /\btry\b|sign(ing)? up myself|when can|when will|start using|ready|christmas/i.test(
+        : optionMeaning(t)
+          ? (optionMeaning(t) as string)
+          : /\bmean\b|what is an? /i.test(t)
+            ? OFFER_QUESTION
+            : /^(thanks|thank you|great|ok|okay)\b/i.test(t)
+              ? "You are welcome."
+              : /remind/i.test(t) && /when|ready|start/i.test(t)
+                ? "The reminder emails are being built: 2 of 5 steps are done. Priya checks them before they go into your app. There is no fixed date yet."
+                : /\b(add|another|extra)\b.*(app|feature|thing|new)|something new/i.test(t)
+                  ? "Tell me here what you want to add, in your own words. Priya decides with you whether it goes in, and only then the 100% changes."
+                  : /^(please |can you |could you |can we |could we |we need |we want |i want |i need )*(to )?(add|include|have|get|make)\b/i.test(
+                        t,
+                      ) && !/\?$/.test(t)
+                    ? 'I can pass this request to Priya: "' +
+                      t.replace(/[.!]+$/, "") +
+                      '". ' +
+                      OFFER_REQUEST
+                    : /finish|complete|done by|end date/i.test(t) && /when|date|\bby\b/i.test(t)
+                      ? "There is no fixed date yet. 10 of the 25 steps are done, and at this pace the rest takes about 3 weeks. Priya gives you a date once the open questions are settled."
+                      : /^Priya’s question/.test(about) &&
+                          openAsks.length &&
+                          /role|pick|assign|choice|choose|option|differen|which|easier|better|recommend|suggest|mean/i.test(
+                            t,
+                          )
+                        ? "The choices are: " +
+                          openAsks[0].opts.join("; ") +
+                          ". Priya suggests: " +
+                          openAsks[0].opts[openAsks[0].rec] +
+                          ". She thinks it fits how the kitchen works today. Priya reads this chat too and can add to that. You can pick an answer or write your own on Questions and updates."
+                        : /money|fuel|credit|cost|spent|spend|budget|used/i.test(t)
+                          ? "Credits are green: plenty left. At this pace it lasts about 3 more weeks. The planning chats with you and the shift sign-up used the most so far. You get a heads-up when it turns yellow."
+                          : /waiting (on|for) me|from me|my answer|do i need|anything for me|need me|me to decide|should i decide/i.test(
+                                t,
+                              )
+                            ? openAsks.length
+                              ? "Yes, one question waits for you: " +
+                                openAsks[0].q +
+                                " It holds up " +
+                                openAsks[0].blocks +
+                                ". Open Questions and updates in the menu to answer it."
+                              : "Nothing waits on you right now. Thank you for your answers."
+                            : /this week|changed|new\b/i.test(t)
+                              ? "This week: Google sign-in is done, the who is coming page is ready for Priya to check, and reminder emails and the grant hours export are being built. Project progress in the menu shows every part."
+                              : /swap/i.test(t)
+                                ? "Shift swap is not started yet. It starts after the sign-up form is finished; Project progress shows it as not started."
+                                : /40|100|percent|how close|finished|how far|progress|steps|along/i.test(
                                       t,
                                     )
-                                  ? "The shift sign-up form " +
-                                    (t1st === "you"
-                                      ? "waits on a decision Priya makes about overlapping shifts"
-                                      : t1st === "working"
-                                        ? "is being built now"
-                                        : "waits on an answer") +
-                                    (openAsks.some((a) => a.tid === "t4")
-                                      ? ", and on your answer about roles"
-                                      : "") +
-                                    ". At this pace the 15 steps left take about 3 weeks. Priya gives you a date once " +
-                                    (openAsks.some((a) => a.tid === "t4")
-                                      ? "both are settled"
-                                      : "that is settled") +
-                                    "; I asked her to."
-                                  : /(switch|change|move|swap).*(driver|cook|server|role)|(driver|cook|server).*(to|into) (a )?(driver|cook|server)/i.test(
+                                  ? "We are 40% done: 10 of the 25 steps. 100% means the 5 things you asked for are built and checked. Project progress shows each part."
+                                  : /\btry\b|sign(ing)? up myself|when can|when will|start using|ready|christmas/i.test(
                                         t,
                                       )
-                                    ? "That is what Priya’s question decides. If the coordinator may change roles (her suggestion), you change a volunteer’s role from the who is coming page, and the volunteer gets a message. If volunteers pick their own role, they change it themselves at sign-up. Your answer on Questions and updates settles it."
-                                    : /cook|shift|saturday|lunch|who is coming|short/i.test(t)
-                                      ? "The who is coming page will show each shift and the roles still open, so a missing cook shows there. It is ready for Priya to check now."
-                                      : /(without|not|n.t|never)\b.*(tell|send|ask|messag|pass|shar)/i.test(
-                                            t,
-                                          )
-                                        ? "I did not pass this on. Priya can still read this chat."
-                                        : "Thanks, Maya. I shared this with Priya. If it changes what we build, she decides with you here.";
+                                    ? "The shift sign-up form " +
+                                      (t1st === "you"
+                                        ? "waits on a decision Priya makes about overlapping shifts"
+                                        : t1st === "working"
+                                          ? "is being built now"
+                                          : "waits on an answer") +
+                                      (openAsks.some((a) => a.tid === "t4")
+                                        ? ", and on your answer about roles"
+                                        : "") +
+                                      ". At this pace the 15 steps left take about 3 weeks. Priya gives you a date once " +
+                                      (openAsks.some((a) => a.tid === "t4")
+                                        ? "both are settled"
+                                        : "that is settled") +
+                                      "."
+                                    : /(switch|change|move|swap).*(driver|cook|server|role)|(driver|cook|server).*(to|into) (a )?(driver|cook|server)/i.test(
+                                          t,
+                                        )
+                                      ? "That is what Priya’s question decides. If the coordinator may change roles (her suggestion), you change a volunteer’s role from the who is coming page, and the volunteer gets a message. If volunteers pick their own role, they change it themselves at sign-up. Your answer on Questions and updates settles it."
+                                      : /cook|shift|saturday|lunch|who is coming|short/i.test(t)
+                                        ? "The who is coming page will show each shift and the roles still open, so a missing cook shows there. It is ready for Priya to check now."
+                                        : /(without|not|n.t|never)\b.*(tell|send|ask|messag|pass|shar)/i.test(
+                                              t,
+                                            )
+                                          ? "I did not pass this on. Priya can still read this chat."
+                                          : "Thanks, Maya. Priya reads this chat too. If it changes what we build, she decides with you here.";
 
   const sendChat = (raw: string, about: string) => {
     if (isDev && pd0.where === "chat" && /^(yes|yes please|ok|okay|no)[.!]?$/i.test(raw.trim())) {
@@ -1169,10 +1215,31 @@ function session(s: ServerState, viewer: Viewer) {
     if (!t) return;
     if (isDev && s.pend) set({ pend: null });
     if (!isDev) {
+      const offer = s.mayaOffer;
+      const yes =
+        offer && /^(yes|yes please|ok|okay|sure|please do|ask (her|priya))\b[.!]*$/i.test(t);
+      const no = offer && /^(no|no thanks|don'?t|do not)\b/i.test(t);
+      const reply = yes
+        ? offer.kind === "question"
+          ? 'I sent your question to Priya: "' + offer.text + '". She answers you here.'
+          : 'I sent your request to Priya: "' +
+            offer.text +
+            '". She decides with you whether it goes in, and only then the 100% changes.'
+        : no
+          ? "I sent nothing to Priya."
+          : ngoChatReply(t, about);
       set({
+        mayaOffer:
+          yes || no
+            ? null
+            : reply === OFFER_QUESTION
+              ? { kind: "question", text: t }
+              : reply.endsWith(OFFER_REQUEST)
+                ? { kind: "request", text: t.replace(/[.!]+$/, "") }
+                : null,
         chat: s.chat.concat([
           { k: "maya", text: t },
-          { k: "aiMaya", text: ngoChatReply(t, about) },
+          { k: "aiMaya", text: reply },
         ]),
       });
       return;
@@ -1849,8 +1916,9 @@ function session(s: ServerState, viewer: Viewer) {
     isDev
       ? null
       : meaning(t) ||
+        optionMeaning(t) ||
         (/\bmean\b|what is an? /i.test(t)
-          ? "I do not have a plain answer for that, so I passed your question to Priya."
+          ? "I do not have a plain answer for that. Priya reads this discussion and can answer you here."
           : /^(thanks|thank you|great|ok|okay)\b/i.test(t)
             ? "You are welcome."
             : /when/i.test(t) && /ready|finish|done|complete|start using/i.test(t)
@@ -2186,7 +2254,7 @@ function session(s: ServerState, viewer: Viewer) {
                 (stepsOf(tid)[doneCount(tid)]
                   ? "Now: " + stepsOf(tid)[doneCount(tid)].toLowerCase() + "."
                   : "All steps are done.")
-              : "Thanks, Maya. I asked Priya about this. Nothing changes in the work until she decides with you.");
+              : "Thanks, Maya. Priya reads this discussion. Nothing changes in the work until she decides with you.");
     set({
       tlog: addLog(
         s.tlog,
@@ -2394,9 +2462,15 @@ function session(s: ServerState, viewer: Viewer) {
                 ". It may need a paid service: I bring you the price before anything paid starts"
               : "") +
             ". I split it into build items first, and file them on the dev board at the 20:02 check, not before" +
-            (s.handoff === "auto"
-              ? ". I start the first one under your push then." + hrsNote
-              : ". Your push is paused, so I will ask before starting them."),
+            (s.handoff !== "auto"
+              ? ". Your push is paused, so I will ask before starting them."
+              : startHold
+                ? '. Your rule "' +
+                  startHold.rule.replace(/[.!]+$/, "") +
+                  '" holds the start, so I do not start the first one at 20:02. I start it under your push at the first board check your rule allows' +
+                  (startHold.from ? ", after " + startHold.from : "") +
+                  "."
+                : ". I start the first one under your push then." + hrsNote),
         },
       ]),
     });
@@ -3059,14 +3133,25 @@ function session(s: ServerState, viewer: Viewer) {
           : "Part of: " + cb.pm.replace(/^R-\d+ /, ""),
         brief: {
           title: isDev ? "Brief from your coordinator" : "What the AI was asked to do",
-          when: id === "t6" ? "today 06:12" : id === "t2" ? "Dec 10 21:52" : "Dec 10 20:15",
+          when:
+            cb.item !== "D-9"
+              ? id === "t2"
+                ? "Dec 10 21:52"
+                : "Dec 10 20:15"
+              : cb.byCoordinator && !s.fresh
+                ? "today 06:12"
+                : "today",
           rows: [
             { label: "Goal", text: cb.goal },
             {
               label: "From",
-              text: isDev
-                ? 'Your push on Dec 10: "Push the volunteer scheduling project."'
-                : "Priya asked the AI to build this.",
+              text: !isDev
+                ? "Priya asked the AI to build this."
+                : cb.item === "D-9" && !cb.byCoordinator
+                  ? "You pulled D-9 Hours export with Pull and start."
+                  : cb.byCoordinator && s.fresh
+                    ? "Your push, turned on today."
+                    : 'Your push on Dec 10: "Push the volunteer scheduling project."',
             },
             {
               label: "Limits",
@@ -3078,9 +3163,11 @@ function session(s: ServerState, viewer: Viewer) {
         },
         origin: !isDev
           ? "Priya invited you to this discussion. Write in your own words; the AI explains the technical parts."
-          : id === "t6"
+          : cb.byCoordinator
             ? "Started by your coordinator during your push. It reports back in the project chat."
-            : "Started from the dev board. Reports and questions go to your coordinator in the project chat.",
+            : s.extra.some((e) => e.id === id)
+              ? "Started by you with Pull and start. Reports and questions go to your coordinator in the project chat."
+              : "Started from the dev board. Reports and questions go to your coordinator in the project chat.",
         outputsTitle: isDev ? "Outputs" : "Results",
         canControl: live(id) && rawSt !== "review" && isDev,
         canStopInReview: rawSt === "review" && isDev,
@@ -3534,7 +3621,11 @@ function session(s: ServerState, viewer: Viewer) {
         ? {
             ...d9,
             note: {
-              text: "Filed and started by your coordinator today 06:12",
+              text: !base[threadOfAll["D-9"]].byCoordinator
+                ? "Started by you with Pull and start"
+                : s.fresh
+                  ? "Filed and started by your coordinator under your push"
+                  : "Filed and started by your coordinator today 06:12",
               tone: "coordinator",
             },
           }
@@ -3616,7 +3707,10 @@ function session(s: ServerState, viewer: Viewer) {
         "19:02",
         "check",
         "Checked",
-        "PM board: 5 requirements. Dev board: 7 items. D-4 waits on you, D-5 waits on Maya, D-7 is blocked by D-4. Nothing unblocked is idle.",
+        "PM board: 5 requirements. Dev board: 7 items. D-4 waits on you, D-5 waits on Maya, D-7 is blocked by D-4. " +
+          (s.fresh
+            ? "D-9 Hours export is unblocked and waits for you: your push is off, so I started nothing."
+            : "Nothing unblocked is idle."),
         null,
       ),
       row(

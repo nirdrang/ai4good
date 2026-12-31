@@ -160,13 +160,9 @@ export function CoordinatorProvider({
   );
 
   const back = useCallback(() => {
-    const from = client.creditsFrom;
-    navigate(from ? from.route : { view: world.viewer === "ngo" ? "ngoHome" : "chat", tid: null });
-    if (from)
-      requestAnimationFrame(() => {
-        if (mainRef.current) mainRef.current.scrollTop = from.top;
-      });
-  }, [client.creditsFrom, navigate, world.viewer, mainRef]);
+    if (client.creditsFrom) window.history.back();
+    else navigate({ view: world.viewer === "ngo" ? "ngoHome" : "chat", tid: null });
+  }, [client.creditsFrom, navigate, world.viewer]);
 
   const follow = useCallback(
     (effect: Effect | null) => {
