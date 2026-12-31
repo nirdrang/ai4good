@@ -110,6 +110,11 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     return sql`select public.allocate_project_credit(${w.ngo}::uuid, ${w.project}::uuid, ${String(amount)}::bigint)`;
   }
 
+  async function shownHeld(w: World): Promise<unknown> {
+    const shown = await one(sql`select public.ngo_credit(${w.ngo}::uuid) as r`);
+    return (shown.projects as Array<{ heldMicros: unknown }>)[0].heldMicros;
+  }
+
   for (const kind of KINDS) {
     it(`holds without a charge, then charges each model request once (${kind})`, async () => {
       const credit = 20n * hold;
@@ -220,6 +225,7 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
   it("keeps a screen hold from moving back to the organisation until the work ends", async () => {
     const w = await closedProject(10n * hold);
     const work = await start(w.project, "screen-1");
+    expect(await shownHeld(w), "the credit screen shows the hold").toBe(Number(hold));
     expect(await refusal(move(w, -9n * hold - 1n))).toBe("insufficient-project-credit");
     await move(w, -9n * hold);
     expect(await balance(w.project)).toBe(hold);
@@ -229,6 +235,7 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
       "insufficient-project-credit",
     );
     await end(work.workId);
+    expect(await shownHeld(w)).toBe(0);
     await move(w, charge(USAGE) - hold);
     expect(await balance(w.project)).toBe(0n);
   });
