@@ -7,3 +7,4 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+supabase/functions/_shared/screens/runtime.gen.ts
