@@ -96,6 +96,8 @@ begin
 end;
 $$;
 
+revoke execute on function public.prd_settle_event(uuid, bigint, bigint, bigint, bigint) from public, anon, authenticated, service_role;
+
 create or replace function public.discovery_reply_cost_micros(p_model text, p_at timestamptz, p_requests jsonb)
 returns bigint language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -119,3 +121,5 @@ begin
   return ceil(v_usd)::bigint;
 end;
 $$;
+
+revoke execute on function public.discovery_reply_cost_micros(text, timestamptz, jsonb) from public, anon, authenticated, service_role;
