@@ -26,7 +26,7 @@ Sample: Harbor Community Kitchen's volunteer shift scheduling app. Priya Raman i
 
 ## Design decisions
 
-Each row: the decision, why, the evidence, the result. PRD marks a decision that changes the requirement (decision d129).
+Each row: the decision, why, the evidence, the result. PRD marks a decision that changes the requirement (decision d130).
 
 | # | Decision | Why | Evidence | Result |
 | --- | --- | --- | --- | --- |
