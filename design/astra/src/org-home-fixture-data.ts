@@ -22,6 +22,7 @@ export const ORG_HOME_PROJECTS: readonly ProjectSummary[] = [
     title: "Volunteer scheduling",
     when: "Public card posted 24 November · last reply 2 hours ago",
     waitingQuestions: 3,
+    publishedBriefChanged: false,
   },
   {
     id: "weekly-meal-counts",
@@ -41,3 +42,9 @@ export const ORG_HOME_PROJECTS: readonly ProjectSummary[] = [
       "a simple form that books first appointments, with no case notes, which your staff can keep changing themselves.",
   },
 ];
+
+export const ORG_HOME_SECOND_MATCHED = {
+  id: "cold-store-checks",
+  title: "Cold store checks",
+  when: "Planning chat finished 2 October",
+} as const;

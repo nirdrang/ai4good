@@ -57,8 +57,13 @@ function findTarget(root: HTMLElement, body: HTMLElement, target: FocusTarget): 
       return root.querySelector<HTMLElement>(`[data-testid="${testIds.orgProfileErrorSummary}"]`);
     case "control": {
       const control = `[data-testid="${target.testId}"]`;
-      const scope = target.key === undefined ? "" : `[data-testkey="${CSS.escape(target.key)}"] `;
-      return root.querySelector<HTMLElement>(scope + control);
+      if (target.key === undefined) return root.querySelector<HTMLElement>(control);
+      const card = root.querySelector<HTMLElement>(`[data-testkey="${CSS.escape(target.key)}"]`);
+      return (
+        card?.querySelector<HTMLElement>(control) ??
+        card?.querySelector<HTMLElement>("button") ??
+        null
+      );
     }
   }
 }
@@ -76,7 +81,9 @@ function useFocusRequest(
     const element = findTarget(root, body, request.target);
     if (!element) return;
     element.focus({ preventScroll: true });
-    if (request.scrollTop === null && body.contains(element)) revealIn(body, element);
+    const replaced =
+      request.target.kind === "control" && element.dataset.testid !== request.target.testId;
+    if ((request.scrollTop === null || replaced) && body.contains(element)) revealIn(body, element);
   }, [request, rootRef, bodyRef]);
 }
 
