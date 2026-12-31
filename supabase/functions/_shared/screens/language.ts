@@ -177,6 +177,8 @@ export function languageProblems(tree: Tree): string[] {
       say(node, `${REFUSED_SYNTAX[node.type]} is not allowed.`);
     if (node.type === "Property" && node.kind !== "init")
       say(node, "Getters and setters are not allowed.");
+    if (node.type === "ExportNamedDeclaration" && node.declaration?.kind === "let")
+      say(node, "export let is not allowed. Export a const, and keep what changes in useShared.");
     if (
       node.type === "Identifier" &&
       (node.name === "$" || !(isDeclared(node.name) || isKnownUse(node.name, field, parent!)))

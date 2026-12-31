@@ -143,6 +143,7 @@ it.each([
   ["a class", `class A {}`, /class is not allowed/],
   ["a getter", `const a = { get b() { return 1; } };`, /Getters and setters are not/],
   ["a setter", `const a = { set b(c) {} };`, /Getters and setters are not/],
+  ["an exported name that can change", `export let a = 1;`, /export let is not allowed/],
   ["while", `while (false) {}`, /while is not allowed/],
   ["do", `do {} while (false);`, /do is not allowed/],
   ["a counting loop", `for (let i = 0; i < 1; i++) {}`, /for \(;;\) is not allowed/],
