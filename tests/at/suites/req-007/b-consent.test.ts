@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { atTest, AtPending } from './_bind.ts';
 import { functionPost, restGet, sqlClient, stackFromEnv, type Stack } from '../../harness/live-stack.ts';
-import { assignedVolunteer, bearer, seedProject } from './_match.ts';
+import { assignedVolunteer, bearer, declineRequest, seedProject } from './_match.ts';
 import type { AccountType } from '../../../../supabase/functions/_shared/accounts.ts';
 import { decideMatchAnswer, VOLUNTEER_TERMS_VERSION, type MatchAnswerArgs } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import {
@@ -270,19 +270,6 @@ atTest('AT-007.56', 'an accept tells the NGO once, with its real next step', { t
         consentNotices(refinished.ngo, vol.accountId, consentMessage(wait, names)),
       );
 
-      const declined = await project('ngo-declined');
-      await revise(declined.projectId, 2);
-      const [turn] = await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day, user_message, request_settings,
-          max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
-        values (${declined.projectId}::uuid, ${declined.ngo.organizationId}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0, now(), now())
-        returning id` as { id: string }[];
-      await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping)
-        values (${declined.projectId}::uuid, ${declined.ngo.organizationId}::uuid, ${turn!.id}::uuid, 'developer-maintenance', 'It needs a developer.', 'A sign-up form.')`;
-      expect((await accept(declined.matchId)).json).toMatchObject({ ok: true, changed: true });
-      expect(await noticesTo(stack, declined.ngo.accountId), 'an NGO is told to finish a planning chat that has ended').toEqual(
-        consentNotices(declined.ngo, vol.accountId, consentMessage(wait, names)),
-      );
-
       const faulted = await project('ngo-faulted');
       await sql.unsafe(`create function public.at_refuse_notice() returns trigger language plpgsql as $f$ begin raise exception 'the notice could not be stored'; end $f$;
         create trigger at_refuse_notice before insert on public.notification_deliveries for each row
@@ -300,6 +287,35 @@ atTest('AT-007.56', 'an accept tells the NGO once, with its real next step', { t
     } finally { await sql.close(); }
   },
   default: async () => { throw new AtPending('AT-007.56', 'sut-missing', 'The drill stack has not been configured.'); },
+});
+
+atTest('AT-007.57', 'a project whose request was declined cannot be accepted', { timeoutMs: { integration: 120_000 } }, {
+  integration: async ({ open }) => {
+    const { w, sut } = await open();
+    const stack = stackFromEnv();
+    const who = await actors(stack, sut, w);
+    const { projectId, ngo } = await seedProject(stack, sut.needs, w.email('ngo'), true);
+    const vol = await volunteer(stack, sut.needs, w.email('volunteer'));
+    const matchId = await invite(stack, who, projectId, vol.accountId);
+    const read = async () => (await functionPost(stack, 'volunteer-invitation', { matchId, timeZone: 'UTC' }, vol.bearer)).json as {
+      invitation: { projectStopped: boolean }; match: { kind: string };
+    };
+    await declineRequest(stack, projectId, ngo.organizationId);
+
+    const refused = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
+    expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'project-stopped' } });
+    expect(JSON.stringify(refused.json), 'the refusal tells the volunteer that the request was declined').not.toMatch(/declin|developer/i);
+    expect((await matchRow(stack, matchId)).state).toBe('invited');
+    expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
+    expect(await assignedVolunteer(stack, projectId)).toBeNull();
+    expect(await noticesTo(stack, ngo.accountId), 'a refused accept told the NGO').toEqual([]);
+    expect(await read()).toMatchObject({ invitation: { projectStopped: true }, match: { kind: 'invited' } });
+
+    const declined = await answer(stack, vol.bearer, { matchId, answer: 'decline', reason: 'no-time' });
+    expect(declined, JSON.stringify(declined.json)).toMatchObject({ status: 200, json: { ok: true, state: 'declined', changed: true } });
+    expect(await noticesTo(stack, ngo.accountId), 'a decline told the NGO').toEqual([]);
+  },
+  default: async () => { throw new AtPending('AT-007.57', 'sut-missing', 'The drill stack has not been configured.'); },
 });
 
 atTest('AT-007.13', 'the disclaimer re-fires only on a material text change', { timeoutMs: { integration: 180_000 } }, {
