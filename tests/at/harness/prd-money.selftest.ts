@@ -137,7 +137,8 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
       placeholder: boolean;
     }>;
     expect(config.map((row) => row.key)).toEqual(["fee-basis-points", "turn-reservation-usd"]);
-    expect(config.every((row) => row.placeholder === true)).toBe(true);
+    expect(config[0]).toMatchObject({ value: "0.000000", placeholder: false });
+    expect(config[1].placeholder).toBe(true);
     feeBps = micros(config[0].value);
     hold = micros(config[1].value);
     expect(hold > 0n).toBe(true);

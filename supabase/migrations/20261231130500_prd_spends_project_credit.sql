@@ -141,3 +141,9 @@ grant execute on function public.allocate_project_credit(uuid, uuid, bigint) to 
 
 drop function public.prd_fund_credit(uuid, numeric, text);
 drop table public.prd_fund_credits;
+
+update public.prd_money_config
+   set value = 0,
+       placeholder = false,
+       note = 'No platform fee on AI work in the pilot: the platform subsidises the AI use that runs the project.'
+ where key = 'fee-basis-points';
