@@ -1,4 +1,4 @@
 export const AI_UNAVAILABLE = {
   kind: 'ai-unavailable',
-  reason: "The AI isn't available right now. Your answer is still here. Try sending it again later.",
+  reason: "Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.",
 } as const;

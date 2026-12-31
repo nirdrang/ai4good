@@ -233,8 +233,8 @@ export const TEXT = {
     signOut: "Sign out",
   },
   aiUnavailable: {
-    title: "The AI isn't available right now",
-    body: "Your request is saved. Try again later to start the planning chat.",
+    title: "The planning chat can't start right now",
+    body: "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
     retry: "Try again",
   },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,
