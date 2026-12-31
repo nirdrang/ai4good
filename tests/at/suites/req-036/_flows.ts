@@ -338,7 +338,7 @@ export async function closeFlow(prd: PrdPage, waitMs = 15_000): Promise<void> {
   await prd.chat.closeAnyway();
   await eventually(
     "Close anyway records the open points",
-    () => prd.banner.text(),
+    async () => ((await prd.banner.count()) > 0 ? prd.banner.text() : ""),
     (text) =>
       /PRD closed at revision \d+ with \d+ open points/.test(text) && text.includes("UI Design"),
     waitMs,
@@ -356,7 +356,7 @@ export async function closePassedFlow(prd: PrdPage, waitMs = 15_000): Promise<vo
   await prd.panel.close();
   await eventually(
     "a passing check closes at once",
-    () => prd.banner.text(),
+    async () => ((await prd.banner.count()) > 0 ? prd.banner.text() : ""),
     (text) => /PRD closed at revision \d+/.test(text),
     waitMs,
   );

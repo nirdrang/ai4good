@@ -1,0 +1,9 @@
+# Resume note for item 839 (PRD tests match again)
+
+- Done: the runner passes proxy and certificate settings to its tests (`local-stack.ts`); `open()` checks that this machine can use the GitHub test organization before it opens a PRD (`github.ts`, `_record.ts`); the board checks compare rows in `board_items` and `board_item_blockers` before and after; `closeFlow` and `closePassedFlow` wait their full time for the closed banner.
+- AT-036.18: two faults give the reported error, word for word, and both are fixed. (1) A close slower than 5 seconds: reproduced with a 7-second delay in the sample data. (2) The phone badge disappears between the count and the read: the live run has one waiting question, so the badge goes from 1 to none. Old code failed 16 of 150 page loads, new code 0 of 150. The live run of PR 786 did not record its step, so which of the two it hit is not known.
+- Open: the live integration run. A cloud session may not use the organization `ai4good-prd`: its proxy answers 403, "sessions are bound to their configured repositories". Do not run it around the proxy, and do not put the PRD GitHub settings in the function containers here, because they do not use the proxy.
+- Reviews: Opus gave two findings, both fixed: the badge, and plain http calls to the local stack that went to a proxy when `NO_PROXY` is not set (`HTTP_PROXY` is no longer passed; GitHub calls are https). Codex (gpt-6.2-sol, xhigh) gave two, both dropped: access that changes between two opens of one run, and an App without create rights, where GitHub refuses the creation itself. Comment audit: nothing to remove. Gemini is a dropout: no allowance until 2 January 21:55 Israel time.
+- Founder card on where the live run may happen: cmsg_01NG9wx5DWLeT9BV68uXZnZPLYeVpGn5Fr8byw61zaBnHc, no answer yet. The merge waits for it.
+- Checks: see the Verification section of PR 852.
+- Pull request: draft until the live run is settled.

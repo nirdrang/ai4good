@@ -50,6 +50,10 @@ const ENV_ALLOWLIST = [
   'DOCKER_CONTEXT',
   'DOCKER_CONFIG',
   'DOCKER_CERT_PATH',
+  'HTTPS_PROXY',
+  'NO_PROXY',
+  'NODE_EXTRA_CA_CERTS',
+  'SSL_CERT_FILE',
 ];
 
 /** Windows environment names are case-insensitive, so match that way and keep the parent's casing. */

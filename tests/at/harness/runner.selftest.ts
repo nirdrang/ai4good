@@ -32,6 +32,24 @@ describe('the child environment is allowlisted, so credentials cannot leak into 
     }
   });
 
+  it('keeps the proxy settings and the certificates that the proxy needs', () => {
+    const settings = {
+      HTTPS_PROXY: 'http://127.0.0.1:1',
+      NO_PROXY: 'localhost,127.0.0.1',
+      NODE_EXTRA_CA_CERTS: '/tmp/proxy-ca.crt',
+    };
+    const before = Object.fromEntries(Object.keys(settings).map((name) => [name, process.env[name]]));
+    Object.assign(process.env, settings);
+    try {
+      expect(childEnv()).toMatchObject(settings);
+    } finally {
+      for (const [name, value] of Object.entries(before)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
   it('a REAL child process cannot see them, and does not re-read the env files for itself', () => {
     for (const [name, value] of Object.entries(SENTINELS)) process.env[name] = value;
     let seen: string[];

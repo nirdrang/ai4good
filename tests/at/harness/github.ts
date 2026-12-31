@@ -78,6 +78,22 @@ export function loadGithubTest(): GithubTest {
   return { ok: true, config: loaded.config, client: loaded.client };
 }
 
+let access: Promise<void> | undefined;
+
+export function requireGithubAccess(): Promise<void> {
+  access ??= (async () => {
+    const loaded = open();
+    if (!loaded.ok) throw new Error(loaded.reason);
+    const token = await loaded.app.installationToken(fetch);
+    if (!token.ok) {
+      throw new Error(
+        `this test needs the GitHub organization ${loaded.config.org}, and this machine cannot use it: ${token.reason}`,
+      );
+    }
+  })();
+  return access;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

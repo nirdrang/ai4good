@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createClient, type RealtimeChannel } from "@supabase/supabase-js";
 import { expect } from "vitest";
 import { AtPending } from "../../harness/registry.ts";
-import { loadGithubTest } from "../../harness/github.ts";
+import { loadGithubTest, requireGithubAccess } from "../../harness/github.ts";
 import {
   authPost,
   functionPost,
@@ -262,10 +262,8 @@ async function counts(
         where actor_account_id = ${devId}::uuid or actor_account_id = ${ngoId}::uuid) as audits,
       (select count(*) from public.notification_events
         where actor_account_id = ${devId}::uuid or actor_account_id = ${ngoId}::uuid) as notifications,
-      (select count(*) from information_schema.tables
-        where table_schema = 'public'
-          and (table_name like '%board%' or table_name like '%bootstrap%'
-            or table_name like '%development%' or table_name like '%linear%')) as other_tables
+      (select count(*) from public.board_items where project_id = ${projectId}::uuid) as board_items,
+      (select count(*) from public.board_item_blockers where project_id = ${projectId}::uuid) as board_blockers
     `) as Array<Record<string, unknown>>;
   const row = rows[0];
   return {
@@ -285,7 +283,8 @@ async function counts(
     spend: whole(row.spend),
     audits: whole(row.audits),
     notifications: whole(row.notifications),
-    otherTables: whole(row.other_tables),
+    boardItems: whole(row.board_items),
+    boardBlockers: whole(row.board_blockers),
   };
 }
 
@@ -340,6 +339,7 @@ export function serviceRpc(stack: Stack) {
 }
 
 export async function open(seeded: Seed, person: Person) {
+  await requireGithubAccess();
   try {
     return await functionPost(
       seeded.stack,
@@ -586,17 +586,14 @@ export async function proveRecordOpens(): Promise<void> {
     );
     expect(strangerRead.status).toBe(409);
     expect(strangerRead.json.kind).toBe("forbidden");
-    expect(
-      (
-        await counts(
-          seeded.sql,
-          seeded.projectId,
-          seeded.dev.accountId,
-          seeded.ngo.accountId,
-          seeded.organizationId,
-        )
-      ).records,
-    ).toBe(0);
+    const unopened = await counts(
+      seeded.sql,
+      seeded.projectId,
+      seeded.dev.accountId,
+      seeded.ngo.accountId,
+      seeded.organizationId,
+    );
+    expect(unopened.records).toBe(0);
 
     const [first, second] = await Promise.all([open(seeded, seeded.dev), open(seeded, seeded.dev)]);
     expect(first.status, JSON.stringify(first.json)).toBe(200);
@@ -751,7 +748,8 @@ export async function proveRecordOpens(): Promise<void> {
     expect(tally.spend).toBe(0);
     expect(tally.audits).toBe(0);
     expect(tally.notifications).toBe(0);
-    expect(tally.otherTables).toBe(0);
+    expect(tally.boardItems, "opening adds no board item").toBe(unopened.boardItems);
+    expect(tally.boardBlockers, "opening adds no board blocker").toBe(unopened.boardBlockers);
 
     await proveOpenedRepository(seeded, opened);
     await proveCrashResume(opened);

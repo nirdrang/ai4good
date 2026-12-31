@@ -130,11 +130,12 @@ function openClose(snapshot: PrdSnapshot) {
   return snapshot.close;
 }
 
-async function boardTables(seeded: Seeded): Promise<number> {
-  const rows = (await seeded.sql`select count(*) as n from information_schema.tables
-    where table_schema = 'public'
-      and (table_name like '%board%' or table_name like '%bootstrap%'
-        or table_name like '%development%' or table_name like '%linear%')`) as Array<{ n: unknown }>;
+async function boardRows(seeded: Seeded): Promise<number> {
+  const rows = (await seeded.sql`select
+      (select count(*) from public.board_items where project_id = ${seeded.projectId}::uuid)
+      + (select count(*) from public.board_item_blockers where project_id = ${seeded.projectId}::uuid) as n`) as Array<{
+    n: unknown;
+  }>;
   return whole(rows[0]?.n);
 }
 
@@ -158,6 +159,7 @@ export async function proveClosedRevision(): Promise<void> {
     await credit(seeded, "20.000000");
     const opened = await open(seeded, seeded.dev);
     expect(opened.status, JSON.stringify(opened.json)).toBe(200);
+    const boardBefore = await boardRows(seeded);
     const before = await readSnapshot(seeded, seeded.dev);
     const pressed = await send(
       seeded,
@@ -311,7 +313,7 @@ export async function proveClosedRevision(): Promise<void> {
     const history = (await seeded.sql`select max(revision) as n from public.prd_revisions
       where project_id = ${seeded.projectId}::uuid`) as Array<{ n: unknown }>;
     expect(whole(history[0].n)).toBeGreaterThan(heldRevision);
-    expect(await boardTables(seeded), "closing writes nothing to a board table").toBe(0);
+    expect(await boardRows(seeded), "closing writes nothing to the board").toBe(boardBefore);
 
     const spent = await providerSpend(seeded);
     expect(spent, "the live run stays within 250000 micros").toBeLessThanOrEqual(SPEND_CAP_MICROS);
