@@ -670,6 +670,18 @@ verify_jwt = true
 [functions.prd-github-hook]
 verify_jwt = false
 
+[functions.screen-draft]
+verify_jwt = false
+
+[functions.screens-read]
+verify_jwt = true
+
+[functions.screen-preview]
+verify_jwt = true
+
+[functions.screens-action]
+verify_jwt = true
+
 
 [functions.coordinator-push]
 verify_jwt = true
