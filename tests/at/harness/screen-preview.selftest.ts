@@ -5,8 +5,8 @@ import { chromium, type Browser, type FrameLocator, type Page } from "playwright
 import { build, type Rollup } from "vite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  pageAround,
   previewPage,
+  uncheckedPage,
   type PreviewInput,
 } from "../../../supabase/functions/_shared/screens/page.ts";
 import { screenProblems } from "../../../supabase/functions/_shared/screens/source.ts";
@@ -491,7 +491,7 @@ describe.each(["chromium-headless-shell", "chromium"])("in %s the page itself st
     return jsx(Screen, { el: "case", title: "Case", children: jsx(Text, { el: "said", children: said }) });
   };
 }`;
-    const html = await pageAround(
+    const html = await uncheckedPage(
       {
         start: "case",
         screens: [{ key: "case", title: "Case", source: "" }],

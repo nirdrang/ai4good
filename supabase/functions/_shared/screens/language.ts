@@ -48,8 +48,7 @@ class Metered extends String {
   }
 }
 
-/** The text of a file as plain JavaScript. JSX becomes calls, or stays when it is kept. */
-export function readFile(source: string, jsxRuntime: "automatic" | "preserve" | null) {
+export function parseFile(source: string, jsxRuntime: "automatic" | "preserve" | null) {
   if (source.length > MAX_LENGTH)
     throw new Error(`it is longer than ${MAX_LENGTH} characters. Write less`);
   if (/[\0\p{Cs}]/u.test(source)) throw new Error("it has a character that is not text");
@@ -95,7 +94,6 @@ export function plainText(node: Tree | null | undefined): string | null {
 
 const isFunction = (node: Tree | null) => /Function/.test(node?.type ?? "");
 
-/** The names that a pattern or a declaration gives a value to. */
 function boundNames(node: Tree | null): string[] {
   switch (node?.type) {
     case "Identifier":
@@ -156,7 +154,6 @@ const isKnownUse = (name: string, field: string, parent: Tree) =>
       OBJECT_USES.includes(parent.property.name)
     : GLOBALS.includes(name);
 
-/** What a file uses that is not in the small language of a screen. */
 export function languageProblems(tree: Tree): string[] {
   const problems: string[] = [];
   const say = (node: Tree, text: string) => problems.push(`${at(node)}: ${text}`);
@@ -203,7 +200,6 @@ export function languageProblems(tree: Tree): string[] {
   return problems;
 }
 
-/** The code of a checked file as one function that the runtime of the page calls. */
 export function moduleText(code: string, tree: Tree): string {
   const edits: { start: number; end: number; text: string }[] = [];
   const edit = (start: number, end: number, text: string) => edits.push({ start, end, text });

@@ -4,7 +4,7 @@ import {
   moduleText,
   nodesOf,
   plainText,
-  readFile,
+  parseFile,
   type Tree,
 } from "./language.ts";
 
@@ -48,9 +48,8 @@ function importProblems(nodes: Tree[], kind: Kind): string[] {
   });
 }
 
-/** Checks the code that goes into the page, after each change that the builder makes to it. */
-function build(source: string, kind: Kind): { problems: string[]; module: string } {
-  const { code, tree } = readFile(source, kind === "screen" ? "automatic" : null);
+function checkEmitted(source: string, kind: Kind): { problems: string[]; module: string } {
+  const { code, tree } = parseFile(source, kind === "screen" ? "automatic" : null);
   const problems = [
     ...languageProblems(tree),
     ...importProblems(
@@ -140,11 +139,10 @@ function linkProblems(nodes: Tree[], links: readonly string[]): string[] {
   });
 }
 
-/** What is wrong with the source of one screen. It reads the source and never runs it. */
 export function screenProblems(source: string, links: readonly string[]): string[] {
   return checked(() => {
-    const { problems } = build(source, "screen");
-    const { tree } = readFile(source, "preserve");
+    const { problems } = checkEmitted(source, "screen");
+    const { tree } = parseFile(source, "preserve");
     const nodes = nodesOf(tree);
     if (!isComponent(tree, defaultExport(tree)))
       problems.push(
@@ -159,15 +157,13 @@ export function screenProblems(source: string, links: readonly string[]): string
   });
 }
 
-/** What is wrong with the source of the sample data. It reads the source and never runs it. */
 export function dataProblems(source: string): string[] {
-  return checked(() => build(source, "data").problems);
+  return checked(() => checkEmitted(source, "data").problems);
 }
 
-/** The module that the page runs for one file, or null when the file breaks a rule. */
 export function moduleOf(source: string, kind: Kind): string | null {
   try {
-    const { problems, module } = build(source, kind);
+    const { problems, module } = checkEmitted(source, kind);
     return problems.length === 0 ? module : null;
   } catch {
     return null;

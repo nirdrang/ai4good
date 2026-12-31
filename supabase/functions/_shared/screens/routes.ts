@@ -32,7 +32,6 @@ function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): b
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 
-/** Body: { projectId, action: { kind, ...fields } }. Retry names a screen, or null for the plan. */
 export function decideScreensAction({
   body,
   caller,

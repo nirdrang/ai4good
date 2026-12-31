@@ -22,7 +22,6 @@ const LANGUAGE = [
   ...[RegExp, Set, String, Symbol, WeakMap],
 ];
 
-/** Leaves the page only what the kit needs of the browser. */
 export function lockPage() {
   // No policy rule turns these browser features off.
   for (const name of FEATURES) Reflect.deleteProperty(window, name);
@@ -50,7 +49,6 @@ function freeze(value: unknown) {
   freeze(Object.getPrototypeOf(value));
 }
 
-/** Freezes the language itself and what the page gives to the screens. */
 export function lockValues(given: unknown) {
   [...LANGUAGE, given].forEach(freeze);
 }

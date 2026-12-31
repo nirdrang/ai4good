@@ -108,7 +108,6 @@ export async function openWithoutGithub(
   )`;
 }
 
-/** Adds a revision with these stories as the technical scope. */
 export async function addScope(
   sql: Sql,
   project: string,

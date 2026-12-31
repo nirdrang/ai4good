@@ -58,7 +58,6 @@ function key(value: unknown) {
   return name;
 }
 
-/** Each file loads when its screen first opens, so an error in one file stops only its own screen. */
 export function start(flow: Flow, data: Module | null, files: [string, Module | null][]) {
   lockPage();
   lockValues(MODULES);

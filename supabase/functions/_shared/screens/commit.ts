@@ -25,7 +25,6 @@ async function called(
   return result.value;
 }
 
-/** Puts one revision on main and gives its sha, or null when another worker has the commit. */
 async function commitRevision(
   deps: GitDeps,
   project: string,
@@ -69,7 +68,6 @@ async function commitRevision(
   throw new Error("main moved during each try");
 }
 
-/** Commits the finished drawings one at a time. A failure stops it, and the lease is the pause. */
 export async function commitScreens(deps: GitDeps, project: string): Promise<void> {
   try {
     while (true) {

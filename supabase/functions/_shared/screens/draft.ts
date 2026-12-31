@@ -125,7 +125,6 @@ async function ask(
   }
 }
 
-/** Saves a result, and gives the reason when the database refuses what is in it. */
 async function saved(job: Job, name: string, args: Record<string, unknown>): Promise<string[]> {
   const result = await job.database(name, args);
   if (result.ok) return [];
@@ -226,7 +225,6 @@ async function claimUnit(job: Job): Promise<Claim | null> {
   return null;
 }
 
-/** Runs units until none is left. True when it stopped because of the time. */
 async function drawUnits(job: Job): Promise<boolean> {
   const stopAt = Date.now() + CLAIM_MS;
   const running = new Set<Promise<void>>();
@@ -249,7 +247,6 @@ async function drawUnits(job: Job): Promise<boolean> {
   }
 }
 
-/** Plans and draws the screens of a closed PRD, and then commits each finished drawing. */
 export async function runScreenWork(deps: PrdTurnDeps, project: string): Promise<void> {
   const { rpc: database, model } = deps;
   let outOfTime = false;

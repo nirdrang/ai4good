@@ -10,8 +10,7 @@ export type PreviewInput = {
 };
 type Module = string | null;
 
-/** The page around modules that are already code. It checks nothing, so only previewPage and the tests of the page use it. */
-export async function pageAround(
+export async function uncheckedPage(
   input: PreviewInput,
   data: Module,
   files: readonly Module[],
@@ -39,9 +38,8 @@ export async function pageAround(
 `;
 }
 
-/** One self-contained page for the locked frame. A screen that breaks a rule shows an error line. */
 export function previewPage(input: PreviewInput): Promise<string> {
-  return pageAround(
+  return uncheckedPage(
     input,
     moduleOf(input.dataSource, "data"),
     input.screens.map(({ source }) => moduleOf(source, "screen")),
