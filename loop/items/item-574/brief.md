@@ -29,14 +29,17 @@ AT-016.03 keeps the wording rule: the match email carries the consent call to ac
   holds the open invitation. The new row is inserted only once, under a lock on the project.
 - `match.created` is registered for the volunteer by email and in-app. Its copy ends with the payload's `consentCta`,
   and no approved text for that exists. The only instance is a test placeholder.
-- The answer-by date is set in the database when the row is inserted, in the volunteer's own time zone.
+- The answer-by date is provisional when the row is inserted. The volunteer's first read sets it again in the browser's
+  time zone (20261219200000, `set_answer_by_at_first_read`).
 - No setting holds the site's public address, so the email cannot carry a link.
 
 ## Wording, settled
 The coordinator chose the call to action on 2026-12-31 (the coordinator's choice, not the founder's; the founder can
-still change it): "Read the brief and answer by <date>. You accept or decline on the invitation page.", from the
-approved volunteer home screen. The text stays in one place. The email has no link, because no setting holds the
-site's public address; the pull request lists both as not done and says that the founder can change the wording.
+still change it): "Read the brief. You accept or decline on the invitation page, which shows the date to answer by." The text
+stays in one place. The email has no date: the answer-by date is set again in the browser's time zone when the
+volunteer first opens the invitation, so an emailed date can be a day wrong. The email has no link, because no setting
+holds the site's public address; the pull request lists both as not done and says that the founder can change the
+wording.
 
 ## The ask
 Run this item in poteto-mode and open one pull request from this branch.
