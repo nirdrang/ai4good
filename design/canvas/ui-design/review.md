@@ -237,6 +237,24 @@ Volunteer: 5 interactions did not work. NGO: 1. All 6 are fixed.
 | A question from Maya must not block her "Looks right" | Declined: an open question holds the screen, for both |
 | Next action always in view; Large view and bigger print on the phone; changes to the sample app | Declined, as in earlier rounds |
 
+### Round 9, Codex lane
+
+NGO: 1 interaction did not work, and it is fixed. A note on Monday's shift moved to another shift when Maya changed the week; now it names its shift. Her hints repeat earlier ones. The volunteer's session ended without a report, so round 10 repeats both.
+
+### Round 10, Codex lane
+
+Volunteer: 3 interactions did not work. NGO: 2. All 5 are fixed.
+
+| Finding | Fix |
+| --- | --- |
+| Previewing a second fix left the first draft waiting without a word | A message says that it is kept. Declining an idea deletes its draft (checked) |
+| "Already in the plan" was accepted with no line of the plan | Priya picks the line that covers it |
+| The coverage check dropped a broken link after "It needs no screen" | A link check stays in the list until the link works |
+| "I am not sure" left Maya's picked answer in the box | The box is empty |
+| Cancelling a shift for two said that one place is open | "Both places are open again" |
+
+All hints repeat earlier ones, and the decisions stay.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.

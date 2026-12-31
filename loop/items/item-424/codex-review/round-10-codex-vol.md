@@ -1,0 +1,27 @@
+## Works
+
+- **VolList, Desk** — I found Find a shift, Shift details, My shifts and Sign in. All four drafts were waiting for Maya. The coverage check showed the missing cancellation email. I could draft Cancel a shift, mark the requirement as needing no screen and undo that choice. I could also name a screen, choose its requirement, cancel or start the draft. The form caught a duplicate name.
+- **Main, Desk** — I moved between screens using All, the screen tabs, the laptop sidebar, the arrows and links in the sample app. I could switch weeks, open either shift, go back, claim a place, see my shifts, cancel and practise signing in with an email and code. Large view let me try the flow on my laptop.
+- **Main, Desk** — I pointed at the Dinner prep Open button, asked the AI to make it bigger, switched between Before and Draft, then confirmed v2. I could see the larger buttons in Latest. Maya had to review it again. I could also discard a draft, reopen it from chat and view older versions.
+- **Main, Desk** — I previewed Ruth’s bigger buttons and Dana’s shift descriptions. Confirming one before previewing the other kept both changes. I could decline with a reason and send Omar’s question to Maya. Her answer gave me a choice to draft the change or leave the screen alone.
+- **VolRequest, DeskRequest** — I compared Maya’s friend checkbox with v1, ticked it and claimed the shift. Two of the three places were taken. I could edit the draft, ask Maya, close and reopen it, or decline with a reason. I chose **New: nice to have** and accepted v2. The friend rule appeared in the plan and Maya was asked to review it. That took no sign-off from me.
+- **Main, VolSettle, DeskReady** — I pointed at a button, asked Maya about it and saw the button named alongside my question. I could remind her, take the question back, use her answer in a draft or record my own decision when she was unsure. Questions showed who owed an answer and kept my decision under Settled.
+- **VolReady, DeskReady** — I could compare v1 and v2, open the warning on My shifts, draft a way back, or proceed with the warning visible. **Not yet** backed out. **Yes, sign off v2** locked the version, updated the board item and then showed the build had started. I could reopen the outstanding note.
+- **VolSigned, DeskSigned, VolProblem** — I could keep v2, start and discard v3, or reopen the screen for Maya to review. All showed that v2 was still being built. I could turn Maya’s report into a draft or close it with a reason. The v3 sign-off prompt told me it would replace v2.
+- **VolDrafting, VolBoardWait, VolNoCredit, VolDone** — I retried a failed draft, asked Maya for credit and watched drafting resume. My sign-off survived the board outage. The build started after the board answered or credit returned. Retrying the stopped build plan kept the completed steps and finished the rest. Open the build and Open the build plan explained where the preview ended.
+
+## Does not work
+
+1. **Desk — Discard brought back a draft I’d already set aside.** On Find a shift, I clicked **Preview the fix** for Ruth, then **Preview the fix** for Dana, then **Discard the draft**. The screen still said I had an unconfirmed fix for Ruth. **Open the draft** brought it back. I could even decline Ruth’s suggestion, record my reason and still open her draft. I’d expect the app to ask before replacing a draft and to honour my decision once I decline it.
+2. **VolRequest — I could accept a change as already planned without finding it in the plan.** I selected **Already in the plan**, tapped **Accept as v2**, then opened **PRD criteria and versions**. The only criterion covered claiming a place and seeing that it worked. The friend taking another place was missing. Choosing either new requirement option added that rule. I need to be able to pick the existing requirement or see a warning that the match is missing.
+3. **VolReady — I could make a broken link disappear from the coverage check.** I opened **PRD criteria and versions**, removed Shift details, chose **It needs no screen** for the removed screen, then did the same for the cancellation email. All showed only the email exemption. I opened Find a shift and tapped **Open**. It said the link went nowhere. The warning came back at sign-off, after the list had dropped it.
+
+## Usability hints
+
+1. **Show me the cost before I sign.** I saw that the build uses project credit. I couldn’t see the balance, estimated charge or how much a replacement build would use. I’d want those figures beside the final **Yes**, even if the estimate is a range.
+2. **Keep the running version visible during review.** After I reopened Shift details, All told me v2 was still being built. On the phone, the screen tab just said v3 was waiting for Maya. I’d keep both statuses together above the screen.
+3. **Give me a shortcut to the kitchen’s plan from Maya’s request.** I had to scroll past the decision to check the requirements. I’d put the relevant wording beside the three choices and show exactly what accepting would add.
+4. **Put the outstanding work first on my phone.** I had to scroll past the wireframe to read Maya’s full request and past the sign-off controls to find the suggestions. A tap on the status should take me straight to the decision.
+5. **Show me what the progress percentage counts.** Four drafts gave me 33% while a requirement was still uncovered. I’d put the missing requirement count next to the progress bar so I can see both at a glance.
+
+3 interactions do not work.
