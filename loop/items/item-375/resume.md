@@ -6,5 +6,7 @@ Design: a `CreditProvider` above the screens owns the amounts and the one move t
 
 Interrogate is done with Claude, Codex and Gemini, and every finding is settled. The comment audit is clean.
 
-Running: persona round 2 on /mnt/project-files/ngo-credit-build/round-2 with Claude, Codex and Gemini (a round without Gemini does not count, founder ruling 2026-12-17). Prompt: /mnt/project-files/ngo-credit-build/prompt-2.txt. Reports go to .../reports/round-2-<lane>.md.
+Persona round 2 found two faults (Codex, Gemini); both are fixed.
+
+Running: persona round 3 on /mnt/project-files/ngo-credit-build/round-3 with Claude, Codex and Gemini (a round without Gemini does not count, founder ruling 2026-12-17). Prompt: /mnt/project-files/ngo-credit-build/prompt-2.txt. Reports go to .../reports/round-3-<lane>.md.
 Next: settle the round; repeat until ALL WORKS; pull request; merge after a check for holds in the thread; `/controller done 375`.

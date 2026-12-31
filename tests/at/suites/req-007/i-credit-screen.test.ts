@@ -159,8 +159,11 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
         await screen.openSettings();
         await screen.answer();
         await screen.shows(id(testIds.loadFailed), "the read on opening fails");
+        await screen.openProject(SCHEDULING);
+        await screen.controlsFit("a failed update on the credit page");
+        await screen.type("12.50");
         await screen.reads(testIds.loadRetry, "Try again");
-        await screen.page.click(id(testIds.loadRetry));
+        await screen.page.press(id(testIds.loadRetry), "Enter");
         await screen.reads(testIds.loadRetry, "Trying again…");
         await screen.reads(
           testIds.loadFailed,
@@ -169,6 +172,8 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
         expect(await screen.page.attribute(id(testIds.loadRetry), "aria-disabled")).toBe("true");
         await screen.answer();
         await screen.gone(id(testIds.loadFailed), "Try again updates the credit");
+        await screen.isFocused(id(testIds.amount), "focus goes to the amount");
+        expect(await screen.typed()).toBe("12.50");
       },
     );
   },
@@ -221,7 +226,7 @@ atTest("AT-007.48", "adding donated credit to a project", UI, {
           expect(await screen.typed(), "a move that worked clears the amount").toBe("");
           await screen.enter();
           await screen.reads(testIds.moved, `$10.00 added to ${SCHEDULING}.`);
-          await screen.absent(testIds.amountError);
+          await screen.reads(testIds.amountError, "Enter an amount.");
 
           await screen.type("2");
           await screen.absent(testIds.moved);

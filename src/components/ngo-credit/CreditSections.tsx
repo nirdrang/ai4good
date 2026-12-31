@@ -4,10 +4,11 @@ import { SettingsItem } from "@/components/account/SettingsPage";
 import { cn } from "@/lib/utils";
 import { isWaiting, type CreditBook } from "./credit-book";
 import { ABOUT_CREDIT, donatedEmptyText, draftNote, leftText, money, wholeCents } from "./model";
+import { LoadFailed, UpdateFailed } from "./LoadFailed";
 import { MoveNotice } from "./MoveNotice";
 import type { Credit, ProjectCredit } from "./port";
 import { testIds } from "./testids";
-import { FOCUS, FOCUS_INSET, LOCKED, SECONDARY_BUTTON, TEXT } from "./ui";
+import { FOCUS_INSET, LOCKED, TEXT } from "./ui";
 
 export function creditRowId(projectId: string): string {
   return `credit-project-${projectId}`;
@@ -28,54 +29,16 @@ export function CreditSections({
         </p>
       );
     case "failed":
-      return <LoadFailed text="Your credit did not load." onRetry={book.open} />;
+      return <LoadFailed book={book} />;
     case "ready":
       return (
         <>
-          {book.load.update === "done" ? null : (
-            <LoadFailed
-              text="Your credit did not update. The amounts below may be old."
-              retrying={book.load.update === "retrying"}
-              locked={isWaiting(book.current)}
-              onRetry={book.open}
-            />
-          )}
+          <UpdateFailed book={book} className="px-1" />
           <OrganisationCredit credit={book.load.credit} />
           <ProjectsCredit book={book} credit={book.load.credit} onOpenProject={onOpenProject} />
         </>
       );
   }
-}
-
-function LoadFailed({
-  text,
-  retrying = false,
-  locked = false,
-  onRetry,
-}: {
-  text: string;
-  retrying?: boolean;
-  locked?: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="flex flex-col items-start gap-2 px-1">
-      <p data-testid={testIds.loadFailed} role="alert" className="m-0! text-[15px]">
-        {text}
-      </p>
-      <button
-        type="button"
-        data-testid={testIds.loadRetry}
-        aria-disabled={retrying || locked}
-        onClick={onRetry}
-        className={cn(SECONDARY_BUTTON, FOCUS, LOCKED)}
-      >
-        <span className="text-[15px] font-semibold">
-          {retrying ? "Trying again…" : "Try again"}
-        </span>
-      </button>
-    </div>
-  );
 }
 
 function Section({ label, children }: { label: string; children: ReactNode }) {

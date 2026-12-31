@@ -226,7 +226,7 @@ The real components stand in `src/components/ngo-credit/`, on sample data. Promp
 | While the credit loads, one line says so. When it does not load, a line says so with a "Try again" button | The boards have no loading |
 | When a move back is refused, the message names what can move back now and any held credit | The judge's first rule |
 | A move that cannot be confirmed keeps its message in Settings and on each credit page, with a "Check again" button. No other credit can move until the app knows what happened | The judge's second rule, and persona round 1 |
-| When the app cannot update credit it already shows, the amounts stay, with a line in Settings that they may be old and a "Try again" button. A credit page that is open keeps its typed amount and does not show the line: the server checks each amount again | Interrogate |
+| When the app cannot update credit it already shows, the amounts stay, with a line that they may be old and a "Try again" button, in Settings and on each credit page. An open credit page keeps its typed amount | Interrogate, and persona round 2 |
 | After a move back for another project, the button to that project fills in the moved amount. Nothing moves before the press | Persona round 1 |
 
 For screen wiring: the port's `settle` says whether an order moved credit, and also ends that order. The server must keep that promise, because then a request that arrives late cannot move the credit a second time.
@@ -280,3 +280,23 @@ This lane tried to break the build at commit `0c8e5afe`, after the fixes above.
 | "Your amounts are unchanged" stood below "The amounts below may be old" | Fixed: a message beside amounts that may be old does not say that they are unchanged |
 | After "Check again" on a page with nothing to move, the keyboard focus was lost | Fixed: it goes to the amount, or to the heading when there is no amount |
 | Three breaks that no test caught: the focus ring on Back, focus after a failed move, and held credit counted as unused | Tests added. Each break now fails its test |
+
+### Round 2, all three lanes
+
+Claude ended with ALL WORKS. Codex and Gemini each found one interaction that did not work.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The line that amounts may be old was in Settings only, not on the credit page | Codex; Claude and Gemini as a hint | Fixed: both show it, with "Try again" |
+| Just after a move, a press of the button with an empty amount said nothing | Gemini | Fixed: "Enter an amount." shows, and the result of the move stays |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Name the button "Account & credit", or show credit on the home page | Codex, Gemini | Declined here, as in round 1: it changes the header of every screen |
+| After the link from one project to another, Back should return to the first project | Codex, Gemini | Declined: Back always shows Settings (AT-007.53), and after a move a button leads to the first project |
+| Say who moved credit and where it went, also when the move still fits | Claude, Gemini | Declined here: the screen shows the current amounts. It needs the list of past moves |
+| A list of past moves | Claude | Declined here: a new feature. Listed under Not done here in the pull request |
+| Ask for confirmation before a move | Codex | Declined: the button names the amount, both amounts after the move show first, and a move can be undone |
+| Hide the amounts after the move while a move is not confirmed | Codex | Declined: the message says that it is not known yet, and nothing can move |
+| "Move all unused credit back" in place of "All"; "Move back to your organisation" | Codex, Claude | Declined: the line above says where the credit goes, and how much can move |
+| Keep the amount of a failed move after leaving the page; link to the draft; name the declined project; "US$"; say what $5 buys; say what is left after credit is added; close Settings with a click beside it | Claude, Gemini | Declined, as in the earlier rounds or because the page already says it |

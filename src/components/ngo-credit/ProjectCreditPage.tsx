@@ -16,6 +16,7 @@ import {
   sourceProjects,
   wholeCents,
 } from "./model";
+import { UpdateFailed } from "./LoadFailed";
 import { MoveNotice } from "./MoveNotice";
 import type { Credit, Direction, ProjectCredit } from "./port";
 import { testIds } from "./testids";
@@ -92,6 +93,10 @@ export function ProjectCreditPage({
     if (current.kind === "moved") setText("");
   }, [current]);
 
+  function focusForm() {
+    (amountRef.current ?? headingRef.current)?.focus();
+  }
+
   function changeText(value: string) {
     setText(value);
     setSubmitted(false);
@@ -109,9 +114,8 @@ export function ProjectCreditPage({
     if (locked) return;
     if (valid === null) {
       amountRef.current?.focus();
-      if (current.kind === "moved" && !text) return;
       setSubmitted(true);
-      dismiss();
+      if (current.kind !== "moved") dismiss();
       return;
     }
     setSubmitted(false);
@@ -124,6 +128,7 @@ export function ProjectCreditPage({
 
   return (
     <div className="flex flex-col gap-[18px] pt-2">
+      <UpdateFailed book={book} returnFocus={focusForm} />
       <div className="flex flex-col gap-0.5">
         <h3 className="m-0! text-lg! font-semibold! leading-[26px]!">{project.title}</h3>
         <span
@@ -141,11 +146,7 @@ export function ProjectCreditPage({
       </div>
 
       {current.kind === "running" ? null : (
-        <MoveNotice
-          book={book}
-          credit={credit}
-          returnFocus={() => (amountRef.current ?? headingRef.current)?.focus()}
-        />
+        <MoveNotice book={book} credit={credit} returnFocus={focusForm} />
       )}
       {next && current.kind === "moved" && current.order.direction === "back" ? (
         <button
