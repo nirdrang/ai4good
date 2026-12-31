@@ -11,6 +11,8 @@
 - Deploy: `preview.yml` sends `APP_PUBLIC_URL` from a repository variable. Add a line to docs/pilot-runbook.md.
 - Red test committed: AT-016.13 at integration, "the vetting email has no link" (12 of 13 green, 2026-12-31).
 - Vote on the words settled 8 of 8 for the lines that name the task: /mnt/project-files/ux-quorum/870/result.md.
-- Writer lane brief: /tmp/lead/870/writer.md (claude opus high).
-- Next: check the writer's diff, integration req-016 and req-007, browser check of each link, deslop, no-comments,
-  interrogate, pull request.
+- Built. Integration on 2026-12-31: req-016 13 of 13 green (18:20Z), req-007 34 green and 19 red as declared (18:26Z).
+- Browser check on the running app: the invitation, accepted, changed-brief and declined links each open the right page,
+  signed out and signed in. Script and pictures: /tmp/lead/870/drive.ts and shots/. A project that was never posted has no page.
+- Codex review: two findings, one cause, fixed: a malformed host name passed the address check. Gemini: dropout, no allowance.
+- Next: Claude review and comment audit (host lanes), pull request, green CI, hold check, merge, `/controller done 870`.
