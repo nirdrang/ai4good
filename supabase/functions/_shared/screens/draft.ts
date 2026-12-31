@@ -33,6 +33,7 @@ const CLAIM_MS = 100_000;
 const UNIT_MS = 150_000;
 const MAX_REQUESTS = 4;
 const MAX_PROBLEMS = 20;
+const MAX_PROBLEM = 500;
 
 type Claim = PlanClaim | DrawClaim;
 type Job = {
@@ -43,7 +44,7 @@ type Job = {
 };
 type Plan = {
   requirements: { name: string }[];
-  screens: { key: string; requirement: string; criteria: string[] }[];
+  screens: { key: string; requirement: string; criteria: string[]; opens: string[] }[];
   startKey: string | null;
   uncovered: { criterion: string }[];
   dataSource: string;
@@ -65,7 +66,14 @@ const list = (properties: Record<string, JSONSchema7>): JSONSchema7 => ({
 const planSchema = jsonSchema<Plan>(
   record({
     requirements: list({ name: text, stories: texts }),
-    screens: list({ key: text, title: text, requirement: text, brief: text, criteria: texts }),
+    screens: list({
+      key: text,
+      title: text,
+      requirement: text,
+      brief: text,
+      criteria: texts,
+      opens: texts,
+    }),
     startKey: { type: ["string", "null"] },
     uncovered: list({ criterion: text, title: text }),
     dataSource: text,
@@ -153,7 +161,8 @@ function planOf(answer: string): Plan | null {
         (screen) =>
           isRecord(screen) &&
           typeof screen.requirement === "string" &&
-          Array.isArray(screen.criteria),
+          Array.isArray(screen.criteria) &&
+          Array.isArray(screen.opens),
       ) &&
       Array.isArray(plan.uncovered) &&
       plan.uncovered.every(isRecord) &&
@@ -163,6 +172,13 @@ function planOf(answer: string): Plan | null {
   } catch {
     return null;
   }
+}
+
+function unreached({ screens, startKey }: Plan): string[] {
+  const reached = new Set([startKey]);
+  for (const key of reached)
+    for (const next of screens.find((screen) => screen.key === key)?.opens ?? []) reached.add(next);
+  return screens.map((screen) => screen.key).filter((key) => !reached.has(key));
 }
 
 async function savePlan(job: Job, claim: PlanClaim, answer: string): Promise<string[]> {
@@ -180,7 +196,15 @@ async function savePlan(job: Job, claim: PlanClaim, answer: string): Promise<str
     ...forgotten.map(({ id }) => `Criterion ${id} is on no screen and not in uncovered.`),
     ...(plan.screens.length > 0 && !plan.screens.some((screen) => screen.key === plan.startKey)
       ? ["startKey is not the key of a screen."]
-      : []),
+      : unreached(plan).map(
+          (key) =>
+            `No tap leads from the start screen to "${key}". Name it in opens and in the brief.`,
+        )),
+    ...plan.screens.flatMap(({ key, opens }) =>
+      opens
+        .filter((to) => !plan.screens.some((screen) => screen.key === to))
+        .map((to) => `Screen "${key}" opens "${to}", which is not a screen.`),
+    ),
   ];
   if (problems.length > 0) return problems;
   return saved(job, "screen_plan_save", {
@@ -200,6 +224,7 @@ async function saveDraw(job: Job, claim: DrawClaim, answer: string): Promise<str
     source,
     claim.screens.map((screen) => screen.key),
     claim.dataSource,
+    claim.screen.opens,
   );
   if (problems.length > 0) return problems;
   return saved(job, "screen_draw_save", {
@@ -222,7 +247,7 @@ async function runUnit(job: Job, claim: Claim): Promise<void> {
         claim.unit === "plan"
           ? await savePlan(job, claim, answer)
           : await saveDraw(job, claim, answer);
-      problems = problems.slice(0, MAX_PROBLEMS);
+      problems = problems.slice(0, MAX_PROBLEMS).map((one) => one.slice(0, MAX_PROBLEM));
       if (problems.length === 0) return;
       messages.push(...repairPrompt(answer, problems));
     }

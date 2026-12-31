@@ -219,22 +219,21 @@ it.each([
   expect(dataProblems(code).join("\n")).toContain(problem);
 });
 
-it.each([
-  `namespace Other { export const a = 1; }`,
-  `export declare namespace Other.Deep/* { */ . /**/ More // {
-{ const a = 1; }`,
-  `module \\u0041bc{ const a = 1; }`,
-  `if (1) { namespace $ { const a = 1; } }`,
-  `const long = "${"x".repeat(50)}"; /* \n */ namespace N$ { const a = 1; }`,
-])("refuses a block that is not in the checked code: %s", (code) => {
-  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain("module block");
-  expect(dataProblems(code).join("\n")).toContain("module block");
+it("refuses a comment that changes how the drawing is compiled", () => {
+  const code = `/** @jsxImportSource other */`;
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain("@jsx");
+  expect(dataProblems(code).join("\n")).toContain("@jsx");
 });
 
-it("takes the words namespace and module in a text", () => {
-  const code = `const a = "Training module 1"; const module = { a }; \`module \${module.a}\`;
-type Course = { module: string; namespace?: string }; const course: Course = { module: a }; course;`;
-  expect(screenProblems(screen("", code), [], DATA)).toEqual([]);
+it("asks for each link that the plan gives the screen", () => {
+  const drawing = screen(
+    "",
+    `const open = (nav: { go(key: string): void }) => nav.go("one"); open;`,
+  );
+  expect(screenProblems(drawing, ["one", "two"], DATA, ["one"])).toEqual([]);
+  expect(screenProblems(drawing, ["one", "two"], DATA, ["one", "two"])).toEqual([
+    'Nothing opens the screen "two". The plan opens it from here, with go("two").',
+  ]);
 });
 
 it("accepts a type that is imported without the word type", () => {

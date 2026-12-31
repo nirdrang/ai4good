@@ -45,8 +45,16 @@ const PLAN = {
       requirement: "Booking",
       brief: "A list",
       criteria: ["S1.1"],
+      opens: ["details"],
     },
-    { key: "details", title: "One shift", requirement: "Booking", brief: "One", criteria: [] },
+    {
+      key: "details",
+      title: "One shift",
+      requirement: "Booking",
+      brief: "One",
+      criteria: [],
+      opens: [],
+    },
   ],
   startKey: "shifts",
   uncovered: [{ criterion: "S1.2", title: "Reminder" }],
@@ -181,6 +189,7 @@ describe("the drafting job", () => {
       requirement: "",
       brief: "",
       criteria: [],
+      opens: [],
     },
     screens: [{ key: "details", title: "One shift", brief: "" }],
     requirements: [],
@@ -267,6 +276,16 @@ describe("the drafting job", () => {
     const problems = (text: string) => text.match(/"window(\\)?" cannot be used here/g);
     expect(problems(asked[1]!.prompt.replaceAll('\\"', '"'))).toHaveLength(20);
     expect(problems(String(log.mock.calls[0]))).toHaveLength(20);
+  });
+
+  it("shortens a long problem that it gives back", async () => {
+    let left = 1;
+    const dataSource = `export const ${"a".repeat(30_000)} = 1;`;
+    const { rpc } = database(() => (left-- > 0 ? { ...claim, dataSource } : null));
+    const { model, asked } = scripted({ details: [DETAILS, ""] });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    expect(asked[1]!.prompt.length - asked[0]!.prompt.length).toBeLessThan(DETAILS.length + 1500);
   });
 
   it("asks again for a drawing that imports a name the sample data does not export", async () => {
@@ -509,14 +528,14 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
       commits.flatMap((commit) => commit.files.map((f) => [f.path, f.content])),
     );
     expect([...files.keys()].sort()).toEqual([
-      "screens/data.ts",
-      "screens/details.tsx",
+      "screens/data.js",
+      "screens/details.jsx",
       "screens/flow.json",
       "screens/kit.tsx",
-      "screens/shifts.tsx",
+      "screens/shifts.jsx",
     ]);
-    expect(files.get("screens/shifts.tsx")).toBe(`${SHIFTS}\n`);
-    expect(files.get("screens/data.ts")).toBe(PLAN.dataSource);
+    expect(files.get("screens/shifts.jsx")).toBe(`${SHIFTS}\n`);
+    expect(files.get("screens/data.js")).toBe(PLAN.dataSource);
     expect(JSON.parse(files.get("screens/flow.json")!)).toEqual({
       start: "shifts",
       screens: [
@@ -525,6 +544,41 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
       ],
     });
   }, 60_000);
+
+  it("commits the code that was checked, and not what the check never read", async () => {
+    const w = await closed();
+    const { repo, github } = repository();
+    const typed = `${DETAILS}\nnamespace Unread { export const a = 1; }\ntype T = unique\nimport("other")`;
+    const { done } = run(w, { ...good(), details: [typed] }, github);
+    await done;
+    expect(await states(w)).toEqual(READY);
+    const file = repo
+      .drawn()
+      .flatMap((commit) => commit.files)
+      .find((one) => one.path === "screens/details.jsx")!;
+    expect(file.content).toContain("export default function Details()");
+    expect(file.content).not.toMatch(/Unread|other|import\(/);
+  });
+
+  it("asks again for a plan or a drawing that leaves a screen without a way to it", async () => {
+    const w = await closed();
+    const [first, second] = PLAN.screens;
+    const alone = { ...PLAN, screens: [{ ...first, opens: ["shifts"] }, second] };
+    const lost = { ...PLAN, screens: [{ ...first, opens: ["details", "gone"] }, second] };
+    const flat = SHIFTS.replace(/ onTap=.*?\)\}/, "");
+    const { asked, done } = run(w, {
+      ...good(),
+      plan: [alone, lost, PLAN].map((plan) => JSON.stringify(plan)),
+      shifts: [flat, SHIFTS],
+    });
+    await done;
+    expect(await states(w)).toEqual(READY);
+    const prompts = (unit: string) =>
+      asked.filter((one) => one.unit === unit).map((one) => one.prompt.replaceAll('\\"', '"'));
+    expect(prompts("plan")[1]).toContain('No tap leads from the start screen to "details"');
+    expect(prompts("plan")[2]).toContain('"shifts" opens "gone", which is not a screen');
+    expect(prompts("shifts")[1]).toContain('Nothing opens the screen "details"');
+  });
 
   it("gives the problems of a refused plan or file back to the model", async () => {
     const w = await closed();

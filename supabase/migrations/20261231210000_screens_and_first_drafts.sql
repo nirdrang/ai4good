@@ -26,6 +26,7 @@ create table public.screens (
   requirement text not null,
   brief text not null,
   criteria text[] not null,
+  opens text[] not null default '{}',
   origin text not null check (origin in ('plan', 'volunteer')),
   state text not null default 'drafting' check (state in ('drafting', 'credit', 'failed', 'ready')),
   attempt integer not null default 0 check (attempt >= 0),
@@ -267,7 +268,8 @@ begin
      and screen_id is not distinct from p_screen
      and state = 'drafting'
      and attempt = p_attempt
-     and work_id is not null;
+     and work_id is not null
+     and (lease_until is not null or p_state = 'ready');
   if not found then
     return false;
   end if;
@@ -456,9 +458,14 @@ begin
     'unit', 'draw',
     'screen', (
       select jsonb_build_object(
-        'id', id, 'key', key, 'title', title, 'requirement', requirement, 'brief', brief, 'criteria', criteria
+        'id', id, 'key', key, 'title', title, 'requirement', requirement, 'brief', brief, 'criteria', criteria,
+        'opens', array(
+          select o.key from public.screens o
+           where o.project_id = p_project and o.removed_at is null and o.key = any (s.opens)
+           order by o.ordinal
+        )
       )
-        from public.screens
+        from public.screens s
        where id = v_unit.screen_id
     ),
     'screens', (
@@ -634,6 +641,9 @@ begin
       p_project, gen_random_uuid(), v_screen->>'key', v_screen->>'title', v_screen->>'requirement',
       coalesce(v_screen->>'brief', ''), array(select jsonb_array_elements_text(v_screen->'criteria')), 'plan'
     );
+    update public.screens
+       set opens = array(select jsonb_array_elements_text(v_screen->'opens'))
+     where project_id = p_project and key = v_screen->>'key';
   end loop;
   return true;
 end;

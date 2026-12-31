@@ -19,6 +19,7 @@ export type DrawClaim = Work & {
     requirement: string;
     brief: string;
     criteria: string[];
+    opens: string[];
   };
   screens: { key: string; title: string; brief: string }[];
   requirements: { name: string; stories: string[] }[];
@@ -49,6 +50,7 @@ screens: go through each journey from start to end, for each kind of user. Plan 
   - each link, but no link back, because the kit draws a Back button on every screen: the part that a person taps, the key of the screen that opens, and the exact names and values of the params that go with it;
   - the params that this screen receives;
   - each piece of shared state it reads or changes: the exact key, the type and the name in screens/data.ts of its first value. Use the same words in the briefs of all screens that share it. Keep one list for one fact, such as one list of bookings, and never a second list for what was taken back. A change on one screen must show on the others.
+- opens: the key of each screen that a person can open from this screen, the same as the links in the brief, without the way back.
 Every screen can be reached from the start screen by tapping.
 
 startKey: the key of the first screen, or null when there are no screens.
@@ -67,7 +69,8 @@ A program checks the file and refuses it when it breaks one of these rules:
 - Use only the parts of the kit and fragments as JSX tags. No HTML tags. Also no component of your own as a tag: for a repeated piece write a function that returns kit parts and call it, as in {shiftRow(shift)}. No createElement or cloneElement.
 - No className, style, ref or dangerouslySetInnerHTML, and no {...attributes}.
 - Every kit part has el, a kebab-case handle that names it and is unique on the screen. In a list, add the id of the item: el={"shift-" + shift.id}.
-- go("key") names only a screen from the list of screens. When the brief names a link to a screen that is not in the list, leave that link out.
+- go("key") names only a screen from the list of screens. When the brief names a link to a screen that is not in the list, leave that link out. Write the key itself in the call, as in go("shift-details"), and never a variable.
+- The screen opens each screen in its "opens" list, each from a part that a person can tap.
 - ${LANGUAGE}
 
 Also:
@@ -107,7 +110,7 @@ export function drawPrompt(claim: DrawClaim): ModelMessage[] {
 ${tagged("screens", claim.screens)}`;
   const task = `Draw the screen "${screen.key}".
 
-${tagged("screen", { key: screen.key, title: screen.title, brief: screen.brief })}
+${tagged("screen", { key: screen.key, title: screen.title, brief: screen.brief, opens: screen.opens })}
 
 ${tagged("requirement", { name: screen.requirement, stories: stories.map(({ story }) => story) })}
 

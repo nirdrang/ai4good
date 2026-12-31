@@ -163,13 +163,22 @@ function linksIn(nodes: Tree[]): { node: Tree; to: string }[] {
   });
 }
 
-function linkProblems(nodes: Tree[], links: readonly string[]): string[] {
-  return linksIn(nodes)
-    .filter(({ to }) => !links.includes(to))
-    .map(
-      ({ node, to }) =>
-        `${at(node)}: go("${to}") names no screen. The screens are ${links.map((key) => `"${key}"`).join(", ")}.`,
-    );
+function linkProblems(nodes: Tree[], links: readonly string[], opens: readonly string[]): string[] {
+  const found = linksIn(nodes);
+  return [
+    ...found
+      .filter(({ to }) => !links.includes(to))
+      .map(
+        ({ node, to }) =>
+          `${at(node)}: go("${to}") names no screen. The screens are ${links.map((key) => `"${key}"`).join(", ")}.`,
+      ),
+    ...opens
+      .filter((key) => !found.some(({ to }) => to === key))
+      .map(
+        (key) =>
+          `Nothing opens the screen "${key}". The plan opens it from here, with go("${key}").`,
+      ),
+  ];
 }
 
 export function linkedScreens(source: string): string[] {
@@ -181,6 +190,7 @@ export function screenProblems(
   source: string,
   links: readonly string[],
   dataSource: string,
+  opens: readonly string[] = [],
 ): string[] {
   return checked(() => {
     const { problems, nodes: emitted } = checkEmitted(source, "screen");
@@ -195,7 +205,7 @@ export function screenProblems(
       ...importProblems(nodes, "screen"),
       ...dataNameProblems(emitted, dataSource),
       ...kitProblems(nodes),
-      ...linkProblems(nodes, links),
+      ...linkProblems(nodes, links, opens),
     ];
   });
 }

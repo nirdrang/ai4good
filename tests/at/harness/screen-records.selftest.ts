@@ -475,6 +475,35 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     expect(await claim(w)).toBeNull();
   });
 
+  it("does not let an expired worker fail the screen, also after a retry", async () => {
+    const w = await planned();
+    await saveDraw(await claimed(w));
+    let lost = await claimed(w);
+    for (let round = 1; round <= 3; round += 1) {
+      await interrupt(w);
+      await sql`select public.screen_reap(${w.project}::uuid)`;
+      if (round === 3) await act(w, { kind: "retry", screen: lost.screen.id });
+      expect(await fail(w, lost)).toBe(false);
+      expect(await states(w)).toEqual(["ready", "ready", "drafting"]);
+      const next = await claimed(w);
+      expect(next.attempt).toBe(lost.attempt + 1);
+      lost = next;
+    }
+  });
+
+  it("asks a drawing to open only the screens that are still in the list", async () => {
+    const [first, second] = PLAN.screens;
+    const w = await planned(undefined, {
+      ...PLAN,
+      screens: [{ ...first, opens: [second!.key] }, second],
+    });
+    const drawing = await claimed(w);
+    expect(drawing.screen).toMatchObject({ opens: [second!.key] });
+    await act(w, { kind: "remove", screen: (await read(w)).screens[1].id });
+    await interrupt(w);
+    expect((await claimed(w)).screen).toMatchObject({ opens: [] });
+  });
+
   it("tries a failed plan again when the volunteer asks", async () => {
     const w = await closedProject();
     expect(await fail(w, await claimed(w))).toBe(true);

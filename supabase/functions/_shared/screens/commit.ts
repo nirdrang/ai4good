@@ -1,4 +1,5 @@
 import { checkMainProtection, onMain, type GitDeps } from "../prd/git.ts";
+import { parseFile } from "./language.ts";
 import { KIT_SOURCE } from "./runtime.gen.ts";
 
 const ROUNDS = 3;
@@ -40,9 +41,9 @@ async function commitRevision(
   if (!protection.ok) throw new Error(protection.reason);
   const files = [
     { path: "screens/kit.tsx", content: KIT_SOURCE },
-    { path: "screens/data.ts", content: claim.dataSource },
+    { path: "screens/data.js", content: parseFile(claim.dataSource, null).code },
     { path: "screens/flow.json", content: `${JSON.stringify(claim.flow, null, 2)}\n` },
-    { path: `screens/${claim.key}.tsx`, content: claim.source },
+    { path: `screens/${claim.key}.jsx`, content: parseFile(claim.source, "preserve").code },
   ];
   for (let round = 0; round < ROUNDS; round += 1) {
     const head = await github.head(claim.repo);
