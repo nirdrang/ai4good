@@ -11,8 +11,8 @@ from this one read, so a returning NGO admin lands on Your projects.
   memberships were created. `mission`, `country`, `website` and `logo` are `null` until the
   profile is written. `vetted` is `false` without an `org_vetting` row.
 - `projects` holds the organisation's not deleted needs, oldest first:
-  `{id, title, stage, savedAt, submittedAt, finishedAt, declinedAt, reason, nextStep,
-  waitingQuestions}`. `stage` is `draft` (need still a draft), `declined` (a
+  `{id, title, stage, savedAt, submittedAt, finishedAt, briefPublished, volunteerMatched,
+  declinedAt, reason, nextStep, waitingQuestions}`. `stage` is `draft` (need still a draft), `declined` (a
   `discovery_declines` row), `brief-ready` (a `discovery_confirmations` row), otherwise
   `discovery`. `waitingQuestions` counts the latest brief revision's questions whose topic is
   not agreed.

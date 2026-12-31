@@ -1862,7 +1862,7 @@ async function outputTokensFor(sql: Sql, turnId: string, totalMicros: number): P
   const rates = (await sql`select (v.usd * 1000000)::bigint as micros
     from public.prd_reservations r
     join public.prd_rate_versions v on v.model = r.model and v.version = r.rate_version
-    where r.turn_id = ${turnId}::uuid and v.rate_card = 'up-to-100k' and v.category = 'output'`) as Array<{
+    where r.turn_id = ${turnId}::uuid and v.rate_card like 'up-to-%' and v.category = 'output'`) as Array<{
     micros: unknown;
   }>;
   const fees = (await sql`select value::text as value from public.prd_money_config

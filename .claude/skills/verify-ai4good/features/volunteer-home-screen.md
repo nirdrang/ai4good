@@ -24,8 +24,8 @@ The home shows:
 - The banner: "You accepted.", "You declined…", "You closed the PRD." or "Your profile is
   saved."
 
-With no session the screen shows `signed-out-sign-in`, which goes to
-`/sign-in?return=/volunteer`.
+With no session the route goes to `/sign-in?return=/volunteer`. After Sign out the screen shows
+`signed-out-sign-in`, which goes to the same address.
 
 ## Prepare and reach the screen
 

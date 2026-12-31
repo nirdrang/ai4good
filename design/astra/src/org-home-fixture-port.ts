@@ -10,6 +10,7 @@ import {
   ORG_HOME_GIVEN,
   ORG_HOME_SAVE_MS,
   ORG_HOME_SCENARIOS,
+  type OrgHomeGiven,
   type OrgHomePace,
   type OrgHomeScenario,
 } from "./org-home-givens";
@@ -26,11 +27,17 @@ export function orgHomeSelection(search = location.search): {
 }
 
 export function orgHomeFixturePort(scenario: OrgHomeScenario, pace: OrgHomePace): OrgHomePort {
-  const given = ORG_HOME_GIVEN[scenario];
+  const given: OrgHomeGiven = ORG_HOME_GIVEN[scenario];
   const vetting = given.vetted ? "founder-vetted" : "not-vetted";
   let signedIn = true;
   let profile: OrgProfile | null = given.profileFinished ? { ...ORG_HOME_PROFILE, vetting } : null;
-  let projects = given.withProjects ? ORG_HOME_PROJECTS : [];
+  let projects = given.withProjects
+    ? ORG_HOME_PROJECTS.map((project) =>
+        project.stage === "brief-ready"
+          ? { ...project, brief: given.brief ?? project.brief }
+          : project,
+      )
+    : [];
 
   function snapshot(): HomeSnapshot {
     if (!signedIn) return { kind: "signed-out" };

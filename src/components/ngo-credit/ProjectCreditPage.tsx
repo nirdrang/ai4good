@@ -5,6 +5,7 @@ import {
   ABOUT_CREDIT,
   amountProblem,
   availableText,
+  DELETED_PROJECT,
   findProject,
   heldText,
   dollarsText,
@@ -64,6 +65,12 @@ export function ProjectCreditPage({
   const [text, setText] = useState(startCents === null ? "" : dollarsText(startCents));
   const [submitted, setSubmitted] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
+
+  if (project.deleted && direction === "add") {
+    setDirection("back");
+    setText("");
+    setSubmitted(false);
+  }
 
   const locked = isOpen(current);
   const movable = movableCents(credit, project.id, direction);
@@ -143,12 +150,17 @@ export function ProjectCreditPage({
             {held}
           </span>
         ) : null}
+        {project.deleted ? (
+          <p data-testid={testIds.deleted} className="m-0! pt-2 text-[15px] leading-[22px]">
+            {DELETED_PROJECT}
+          </p>
+        ) : null}
       </div>
 
       {current.kind === "running" ? null : (
         <MoveNotice book={book} credit={credit} returnFocus={focusForm} />
       )}
-      {next && current.kind === "moved" && current.order.direction === "back" ? (
+      {next && !next.deleted && current.kind === "moved" && current.order.direction === "back" ? (
         <button
           type="button"
           data-testid={testIds.nextProject}
@@ -167,26 +179,28 @@ export function ProjectCreditPage({
         onSubmit={submit}
         className="flex flex-col gap-3.5"
       >
-        <div role="group" aria-label="What to do" className="flex gap-1 rounded-xl bg-border p-1">
-          {DIRECTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              data-testid={WORDS[option].tabTestId}
-              aria-pressed={option === direction}
-              aria-disabled={locked}
-              onClick={() => choose(option)}
-              className={cn(
-                "min-h-11 flex-1 rounded-[10px]",
-                option === direction ? "bg-background shadow-sm" : "text-foreground/80",
-                FOCUS,
-                LOCKED,
-              )}
-            >
-              <span className="text-[15px] font-semibold">{WORDS[option].verb}</span>
-            </button>
-          ))}
-        </div>
+        {project.deleted ? null : (
+          <div role="group" aria-label="What to do" className="flex gap-1 rounded-xl bg-border p-1">
+            {DIRECTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                data-testid={WORDS[option].tabTestId}
+                aria-pressed={option === direction}
+                aria-disabled={locked}
+                onClick={() => choose(option)}
+                className={cn(
+                  "min-h-11 flex-1 rounded-[10px]",
+                  option === direction ? "bg-background shadow-sm" : "text-foreground/80",
+                  FOCUS,
+                  LOCKED,
+                )}
+              >
+                <span className="text-[15px] font-semibold">{WORDS[option].verb}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {nothingToMove ? (
           <>

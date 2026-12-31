@@ -82,6 +82,10 @@ export function VolunteerHomeScreen({
     port.load().then(
       (snapshot) => {
         if (!live) return;
+        if (snapshot.kind === "signed-out") {
+          void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
+          return;
+        }
         const entry = readEntry(history.state);
         const page = entry && "page" in entry ? entry.page : startOn;
         origin.current = entry && "page" in entry ? (entry.from ?? null) : null;
