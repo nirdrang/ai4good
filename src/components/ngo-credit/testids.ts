@@ -9,6 +9,7 @@ export const testIds = {
   afterDonated: "credit-after-donated",
   afterProject: "credit-after-project",
   amount: "credit-amount",
+  amountBox: "credit-amount-box",
   amountError: "credit-amount-error",
   available: "credit-available",
   back: "credit-back",

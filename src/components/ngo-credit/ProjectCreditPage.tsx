@@ -231,6 +231,7 @@ export function ProjectCreditPage({
                 )}
               </div>
               <div
+                data-testid={testIds.amountBox}
                 onClick={() => amountRef.current?.focus()}
                 className={cn(
                   "flex cursor-text items-center gap-1.5 rounded-xl border bg-background px-3.5 focus-within:ring-[3px] focus-within:ring-actor-dev",
