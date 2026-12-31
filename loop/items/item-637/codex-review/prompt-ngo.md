@@ -11,7 +11,7 @@ Reload a page to start it again. Do not read or edit any file except your own Pl
 Act only through the page, the way this person would: click, type, press keys, scroll, and look.
 Do not run scripts on the page to change it.
 
-This is a design preview with sample data. Your app itself is not part of this preview: "Try your app" opens a sample address in a new tab, which may not load; that is expected. Nothing is sent to anyone, and no action on these pages can spend real money.
+This is a design preview with sample data. Your app itself is not part of this preview: "Try your app" opens a sample address in a new tab, which may not load; that is expected. Nothing is sent to anyone, and no action on these pages can spend real money. The AI helper's replies in the chat are scripted samples: a reply that misses the point of your message is a usability hint; a reply that does something you did not ask for, or says something untrue, is a defect.
 Each address starts from its own sample state. Within one page load, your changes carry across the pages of the app (home, progress, chat).
 
 First, do what this person comes to the screen to do:
