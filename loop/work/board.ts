@@ -25,6 +25,7 @@ type Author = { login: string } | null;
 
 export type Issue = {
   id: number;
+  url: string;
   number: number;
   title: string;
   body: string | null;
@@ -33,6 +34,8 @@ export type Issue = {
   html_url: string;
   labels: { name: string }[];
   user: Author;
+  parent_issue_url?: string | null;
+  sub_issues_summary?: { total: number; completed: number };
   pull_request?: unknown;
 };
 type Comment = { body: string; created_at: string; user: Author };
@@ -110,7 +113,21 @@ export function branchName(issue: Pick<Issue, "number" | "title">): string {
 }
 
 const leftOut = (count: number) => `left out from people without write access: ${count}`;
-const line = (i: Issue) => `item ${i.number} [${statusOf(i)}] ${i.title}`;
+function line(i: Issue): string {
+  const { total, completed } = i.sub_issues_summary ?? { total: 0, completed: 0 };
+  const progress = total ? ` (${completed} of ${total} directly under it closed)` : "";
+  return `item ${i.number} [${statusOf(i)}] ${i.title}${progress}`;
+}
+
+function tree(items: Issue[]): string[] {
+  const listed = new Set(items.map((i) => i.url));
+  const above = (url: string) => `, under item ${url.split("/").at(-1)}, not listed`;
+  const print = (i: Issue, indent = ""): string[] => [
+    indent + line(i) + (indent || !i.parent_issue_url ? "" : above(i.parent_issue_url)),
+    ...items.filter((c) => c.parent_issue_url === i.url).flatMap((c) => print(c, `${indent}  `)),
+  ];
+  return items.filter((i) => !listed.has(i.parent_issue_url ?? "")).flatMap((i) => print(i));
+}
 
 function isItem(issue: Issue): boolean {
   return !issue.pull_request && canWrite(issue.user);
@@ -230,7 +247,7 @@ function main(args: string[]) {
       const found = all<Issue>(`issues?state=${v.state}${labels && `&labels=${labels}`}`);
       const issues = found.filter((i) => !i.pull_request);
       const items = issues.filter(isItem);
-      console.log(items.map(line).join("\n"));
+      console.log(tree(items).join("\n"));
       console.log(`${items.length} items, ${leftOut(issues.length - items.length)}`);
       return;
     }

@@ -3,7 +3,7 @@ name: blocked
 description: Mark the bound (or named) PM requirement blocked — a LABEL plus an explanatory comment, never a status change.
 ---
 
-# /blocked — flag a blocked requirement (PM board)
+# /blocked — flag a blocked requirement
 
 1. Target = the bound item, or the item the founder names.
 2. `bun loop/work/board.ts label <item> --add blocked`.
