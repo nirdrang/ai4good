@@ -129,6 +129,8 @@ begin
         select n, to_jsonb(value)::text as quoted
           from unnest(array[v_name, coalesce(substring(v_name from '\S+'), v_name), v_title]) with ordinality as names(value, n)
       ) as filled;
+    v_notice := jsonb_set(v_notice, '{payload}',
+      (v_notice->'payload') || jsonb_build_object('organizationId', v_org, 'projectId', v_match.project_id));
 
     perform public.emit_notification(jsonb_build_object(
       'event', jsonb_build_object(
