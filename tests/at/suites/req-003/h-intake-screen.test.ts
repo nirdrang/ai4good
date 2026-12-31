@@ -723,6 +723,7 @@ atTest(
       const editName = 'Edit the text on the public project page';
       const newTitle = 'Kitchen shift rota';
       for (const viewport of BOTH) {
+        const urgency = viewport === 'phone' ? null : 'urgent';
         await withIntake(ctx, { scenario: 'intake-declined', viewport }, async (screen) => {
           await screen.onView('Your projects');
           await showsDecline(screen, SAMPLE_TITLE, `${viewport}, before the edit`);
@@ -764,7 +765,6 @@ atTest(
           await screen.click(testIds.projectDeleteNo);
 
           if (projectId === null) throw new Error('the card names no project');
-          const urgency = viewport === 'phone' ? null : 'urgent';
           if (TIER === 'integration') await setStoredUrgency(projectId, urgency);
           await screen.fill(testIds.projectTitleInput, newTitle);
           expect(await screen.text(testIds.cardEditSave)).toBe('Save the changes');
@@ -794,6 +794,7 @@ atTest(
           await screen.click(testIds.projectEditCard);
           await screen.onView('Edit the public card');
           await declineWhileOpen(projectId);
+          if (TIER === 'integration') await setStoredUrgency(projectId, urgency);
           await screen.fill(testIds.projectTitleInput, newTitle);
           await screen.click(testIds.cardEditSave);
           await screen.onView('Your projects');
@@ -801,6 +802,9 @@ atTest(
             `Saved. The public project page for “${newTitle}” is updated.`,
           );
           await showsDecline(screen, newTitle, `${viewport}, declined during the edit`);
+          if (TIER === 'integration') {
+            expect(await storedUrgency(projectId), `${viewport}: a save during the decline keeps the stored urgency`).toBe(urgency);
+          }
         });
 
         await withIntake(ctx, { scenario: 'intake-late-decline', viewport }, async (screen) => {
@@ -819,6 +823,26 @@ atTest(
           await screen.home();
           await showsDecline(screen, SAMPLE_TITLE, `${viewport}, declined by a reply`);
         });
+
+        if (TIER === 'loop') {
+          await withIntake(ctx, { scenario: 'intake-slow-read', viewport }, async (screen) => {
+            await screen.onView('Your projects');
+            await screen.click(testIds.projectContinueDiscovery);
+            await eventually(
+              `${viewport}: the reply shows while the projects are read again`,
+              () => screen.text(testIds.discoveryStart),
+              (text) => text.includes(`I have read your request about “${SAMPLE_TITLE}”`),
+            );
+            await screen.home();
+            await screen.click(testIds.projectsStartButton);
+            await screen.fill(testIds.projectTitleInput, 'Second request');
+            await screen.saved();
+            await screen.home();
+            await screen.click(testIds.accountButton);
+            await screen.click(testIds.signOut);
+            await screen.onView('You are signed out');
+          });
+        }
       }
     },
   },

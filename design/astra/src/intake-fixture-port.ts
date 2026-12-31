@@ -24,6 +24,7 @@ export const INTAKE_SCENARIOS = [
   "intake-posted",
   "intake-declined",
   "intake-late-decline",
+  "intake-slow-read",
   "intake-ai-down",
   "intake-signed-out",
 ] as const;
@@ -113,14 +114,17 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
     scenario === "intake-posted" ||
     scenario === "intake-declined" ||
     scenario === "intake-late-decline" ||
+    scenario === "intake-slow-read" ||
     scenario === "intake-ai-down"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
   let declinedId = scenario === "intake-declined" ? projects[0].id : null;
   let posts = projects.length;
+  let stalled = false;
   const port: IntakePort = {
     async load() {
+      if (stalled) return new Promise(() => undefined);
       return ok({
         viewer,
         draft,
@@ -204,6 +208,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       if (!project) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-ai-down") return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
+      stalled = scenario === "intake-slow-read";
       if (scenario === "intake-late-decline") {
         declinedId = projectId;
         return ok(DECLINE.reason);
