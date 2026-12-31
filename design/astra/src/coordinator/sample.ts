@@ -18,6 +18,7 @@ export type BaseThread = {
   readonly used: number;
   readonly budget: number;
   readonly byCoordinator?: boolean;
+  readonly pr?: number;
 };
 
 export type AskState = "open" | "answered" | "used" | "withdrawn";
@@ -146,6 +147,7 @@ export const BASE: Readonly<Record<string, BaseThread>> = {
     goal: "The kitchen coordinator sees each shift and who signed up.",
     used: 2.1,
     budget: 2.5,
+    pr: 12,
   },
   t4: {
     id: "t4",
@@ -164,6 +166,7 @@ export const BASE: Readonly<Record<string, BaseThread>> = {
     goal: "Volunteers sign in with Google.",
     used: 1.2,
     budget: 2,
+    pr: 9,
   },
 };
 

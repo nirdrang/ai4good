@@ -90,6 +90,10 @@ const OFFER_QUESTION =
 const OFFER_REQUEST =
   "Say yes and I send it to her. She decides with you whether it goes in, and only then the 100% changes.";
 const text = (t: string): RichPart => ({ kind: "text", text: t });
+const OFFER_YES = /^(yes|yes please|ok|okay|sure|please do|do it|go ahead)[.!]*$/i;
+const OFFER_NO = /^(no|no thanks|cancel|don't|dont|do not)( do it| send it)?[.!]*$/i;
+const SEND_IT =
+  /^(please |ok,? |yes,? )*(send|post) (it|them|the (reminder|invitation|question|note))( now)?( to maya)?[.!]*$/i;
 const NOW = "19:10";
 const REMEMBERED = /^(remember( that)?|note that|from now on)\W*\s*/i;
 const directs = (body: string) =>
@@ -236,6 +240,7 @@ function session(s: ServerState, viewer: Viewer) {
     base[e.id] = e;
   });
   const ids = Object.keys(base);
+  const prNo = (id: string) => "#" + (base[id] && base[id].pr);
   const tname = (id: string) =>
     (base[id] || s.extra.find((e) => e.id === id) || { title: "" }).title;
   const st = (id: string): ThreadState =>
@@ -647,17 +652,6 @@ function session(s: ServerState, viewer: Viewer) {
               ", because of your rule.",
           "t4",
         ]);
-      if (old && !old.sent && m.sent)
-        out.push([
-          "ask",
-          "Sent",
-          "You asked me to send " +
-            whatOf(m) +
-            ", and no rule holds it, so I sent it to Maya at " +
-            m.sent +
-            ".",
-          homeOf(m),
-        ]);
     });
     (o.suggestions || []).forEach((g) => {
       const old = s.suggestions.find((x) => x.id === g.id);
@@ -769,7 +763,38 @@ function session(s: ServerState, viewer: Viewer) {
       });
     const moved = o.rules ? moveHeld(o.rules, o) : null;
     if (moved) Object.assign(o, moved.patch);
-    const e = evs(o).concat(moved ? moved.rows : []);
+    const sent = (o.outbox || []).filter((m) => {
+      const old = s.outbox.find((x) => x.id === m.id);
+      return !!old && !old.sent && !!m.sent;
+    });
+    const sentRows: LogEvent[] = sent.map((m) => [
+      "ask",
+      "Sent",
+      "You asked me to send " +
+        whatOf(m) +
+        ", and no rule holds it, so I sent it to Maya at " +
+        m.sent +
+        ".",
+      homeOf(m),
+    ]);
+    sent.forEach((m) => {
+      const home = homeOf(m);
+      if (home && base[home])
+        o.tlog = addLog(
+          o.tlog || s.tlog,
+          home,
+          m.kind === "invite"
+            ? [{ who: "AI", text: "Maya got the invitation at " + m.sent + " and can reply here." }]
+            : [
+                {
+                  who: "AI",
+                  text: "Sent. Maya got " + whatOf(m) + " at " + m.sent + ".",
+                  own: true,
+                },
+              ],
+        );
+    });
+    const e = evs(o).concat(moved ? moved.rows : [], sentRows);
     acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
   };
 
@@ -1243,6 +1268,18 @@ function session(s: ServerState, viewer: Viewer) {
       (p.kind === "review" && !!p.msg && reviewLive(p.msg)))
       ? p
       : {};
+  const offerAnswer = (place: string, raw: string): "yes" | "no" | null => {
+    const t = raw.trim().replace(/[‘’]/g, "'");
+    const where = isDev ? pd0.where : s.mayaOffer ? "chat" : undefined;
+    if (!where || place !== where) return null;
+    if (OFFER_NO.test(t)) return "no";
+    const sends = !isDev || pd0.kind === "send" || pd0.kind === "review" || pd0.kind === "ask";
+    return OFFER_YES.test(t) ||
+      (sends && SEND_IT.test(t)) ||
+      (!isDev && /^ask (her|priya)[.!]*$/i.test(t))
+      ? "yes"
+      : null;
+  };
   const sayAi = (x: string) => s.chat.concat([{ k: "ai", text: x }]);
   const pauseText =
     "Push paused. I start nothing new until you resume it." +
@@ -1251,15 +1288,6 @@ function session(s: ServerState, viewer: Viewer) {
   const sendOut = (ms: readonly MayaMsg[]): Patch => ({
     pend: null,
     outbox: s.outbox.map((m) => (ms.indexOf(m) >= 0 ? { ...m, sent: NOW } : m)),
-    tlog: ms
-      .filter((m) => m.kind === "invite")
-      .reduce(
-        (tlog, m) =>
-          addLog(tlog, m.ref, [
-            { who: "AI", text: "Maya got the invitation at " + NOW + " and can reply here." },
-          ]),
-        s.tlog,
-      ),
   });
   const sentText = (ms: readonly MayaMsg[]) =>
     "Sent. Maya got " + ms.map(whatOf).join(" and ") + " at " + NOW + ".";
@@ -1321,7 +1349,10 @@ function session(s: ServerState, viewer: Viewer) {
             }),
           },
           chg: {
-            text: "I read that as a change to pull request #12. Make it now? The thread leaves review and uses credits, and I ask you to review it again.",
+            text:
+              "I read that as a change to pull request " +
+              prNo("t3") +
+              ". Make it now? The thread leaves review and uses credits, and I ask you to review it again.",
             label: "Make this change",
             go: (): Patch => ({
               confirmMerge: false,
@@ -1329,7 +1360,10 @@ function session(s: ServerState, viewer: Viewer) {
                 /#12/.test(x.text)
                   ? {
                       when: "Today",
-                      text: "Pull request #12, who is coming page, is being changed at your request.",
+                      text:
+                        "Pull request " +
+                        prNo("t3") +
+                        ", who is coming page, is being changed at your request.",
                     }
                   : x,
               ),
@@ -1702,25 +1736,19 @@ function session(s: ServerState, viewer: Viewer) {
                                           : "Thanks, Maya. Priya reads this chat too. If it changes what we build, she decides with you here.";
 
   const sendChat = (raw: string, about: string) => {
-    if (isDev && pd0.where === "chat" && /^(yes|yes please|ok|okay|no)[.!]?$/i.test(raw.trim())) {
-      if (!/^no/i.test(raw.trim())) pend.yes();
-      else pend.no();
-      return;
-    }
     const t = raw.trim().replace(/[‘’]/g, "'");
     if (!t) return;
-    if (isDev && s.pend) set({ pend: null });
     if (!isDev) {
       const offer = s.mayaOffer;
+      const answer = offerAnswer("chat", t);
       const topicAsk = s.asks.find((a) => "Priya’s question on " + a.blocks === about);
       const quote = (x: string) =>
         '"' +
         x +
         '"' +
         (topicAsk ? ', about her question "' + topicAsk.q + '"' : about ? ", about " + about : "");
-      const yes =
-        offer && /^(yes|yes please|ok|okay|sure|please do|ask (her|priya))\b[.!]*$/i.test(t);
-      const no = offer && /^(no|no thanks|don'?t|do not)\b/i.test(t);
+      const yes = offer && answer === "yes";
+      const no = offer && answer === "no";
       const reply = yes
         ? offer.kind === "question"
           ? "I sent your question to Priya: " + offer.text + ". She answers you here."
@@ -1746,19 +1774,15 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (
-      /^(please |ok,? |yes,? )*(send|post) (it|them|the (reminder|invitation|question|note))( now)?( to maya)?[.!]*$/i.test(
-        t,
-      )
-    ) {
+    if (SEND_IT.test(t)) {
       chatWith(
         t,
         freeMsgs.length
-          ? sentText(freeMsgs)
+          ? "I sent nothing yet."
           : queued.length
             ? "I sent nothing. A rule still holds every message that waits for Maya." + queuedLine
             : "I sent nothing. Nothing waits to go to Maya.",
-        freeMsgs.length ? sendOut(freeMsgs) : {},
+        freeMsgs.length ? { pend: { where: "chat", kind: "send" } } : {},
       );
       return;
     }
@@ -2117,7 +2141,9 @@ function session(s: ServerState, viewer: Viewer) {
               : "") +
             (ngoAskOpen ? "D-5 Shift roles waits on Maya (roles question, 2 days). " : "") +
             (t1st === "ngo" ? "D-4 Shift sign-up form waits on Maya. " : "") +
-            (s.status.t3 === "review" ? "Pull request #12 waits for your review. " : "") +
+            (s.status.t3 === "review"
+              ? "Pull request " + prNo("t3") + " waits for your review. "
+              : "") +
             (t1st === "stopped"
               ? "D-7 Shift swap is blocked by D-4, which you stopped."
               : "D-7 Shift swap is blocked by D-4 and is the next item I start, as soon as D-4 merges." +
@@ -2143,7 +2169,9 @@ function session(s: ServerState, viewer: Viewer) {
             (s.handoff === "auto" ? "" : " Your push is paused, so I will ask before starting D-7.")
           : /review/i.test(t)
             ? s.status.t3 === "review"
-              ? "One thing waits for your review: the who is coming page, pull request #12, checks green. It is item 2 on Tonight."
+              ? "One thing waits for your review: the who is coming page, pull request " +
+                prNo("t3") +
+                ", checks green. It is item 2 on Tonight."
               : "Nothing waits for your review right now."
             : /maya|roles|answer/i.test(t)
               ? ngoAskOpen
@@ -2164,10 +2192,12 @@ function session(s: ServerState, viewer: Viewer) {
       chatWith(
         t,
         s.status.t3 === "done"
-          ? "You already merged pull request #12, and that stands. I merge nothing more without your Confirm merge."
+          ? "You already merged pull request " +
+              prNo("t3") +
+              ", and that stands. I merge nothing more without your Confirm merge."
           : "Nothing is merged. " +
               (s.status.t3 === "review"
-                ? "Pull request #12 stays ready for your review."
+                ? "Pull request " + prNo("t3") + " stays ready for your review."
                 : "I never merge without your Confirm merge."),
       );
       return;
@@ -2179,7 +2209,9 @@ function session(s: ServerState, viewer: Viewer) {
     if (!ruled && /\bmerge\b/i.test(t) && s.status.t3 === "review") {
       chatWith(
         t,
-        "I opened the who is coming page. Press Confirm merge of #12 to merge it; I never merge without that.",
+        "I opened the who is coming page. Press Confirm merge of " +
+          prNo("t3") +
+          " to merge it; I never merge without that.",
         {
           view: "thread",
           tid: "t3",
@@ -2496,12 +2528,6 @@ function session(s: ServerState, viewer: Viewer) {
     const rawSt = s.status[tid];
     const t = raw.trim().replace(/[‘’]/g, "'");
     if (!t) return;
-    if (isDev && pd0.where === tid && /^(yes|yes please|ok|okay|no)[.!]?$/i.test(t)) {
-      if (/^no/i.test(t)) pend.no();
-      else pend.yes();
-      return;
-    }
-    if (isDev && s.pend) set({ pend: null });
     const log = (entries: ThreadLine[], extra: Patch = {}) =>
       set({ tlog: addLog(s.tlog, tid, entries), ...extra });
     {
@@ -2549,7 +2575,9 @@ function session(s: ServerState, viewer: Viewer) {
             text: no
               ? "Nothing is merged." + (rv ? " It stays ready for your review." : "")
               : rv
-                ? "Press Confirm merge of #12 at the top to merge it, or Cancel. I never merge without that."
+                ? "Press Confirm merge of " +
+                  prNo(tid) +
+                  " at the top to merge it, or Cancel. I never merge without that."
                 : "I cannot merge now. This thread is not ready for review. I ask you again when it is, and you merge it with Approve and merge.",
           },
         ],
@@ -2629,7 +2657,7 @@ function session(s: ServerState, viewer: Viewer) {
       else
         reply(
           "Nothing changed yet. Press " +
-            (confirming === "merge" ? "Confirm merge of #12" : "Confirm stop") +
+            (confirming === "merge" ? "Confirm merge of " + prNo(tid) : "Confirm stop") +
             " at the top; I never do that from a message.",
         );
       return;
@@ -3198,6 +3226,14 @@ function session(s: ServerState, viewer: Viewer) {
 
   const handle = (c: Command) => {
     if (isDev && s.mayaOk) acc = { mayaOk: null };
+    const answer =
+      c.type === "check" ? c.answer : c.type === "say" ? offerAnswer(c.place, c.text) : null;
+    if (!answer) acc = { ...acc, ...(isDev ? { pend: null } : { mayaOffer: null }) };
+    else if (isDev && c.type === "say") {
+      if (answer === "yes") pend.yes();
+      else pend.no();
+      return;
+    }
     switch (c.type) {
       case "push":
         if (!isDev) return;
@@ -3448,7 +3484,7 @@ function session(s: ServerState, viewer: Viewer) {
         title: "Google sign-in",
         statusLabel: "Ready for review",
         state: "review",
-        text: "Opened pull request #9. All 3 checks are green. A preview is ready.",
+        text: "Opened pull request " + prNo("t5") + ". All 3 checks are green. A preview is ready.",
       },
       msg("coordinator", [
         text("Ready to merge "),
@@ -3459,7 +3495,11 @@ function session(s: ServerState, viewer: Viewer) {
       ]),
       msg("volunteer", "merge"),
       msg("coordinator", [
-        text("You pressed Confirm merge of #12 in the thread, so it is merged. I started "),
+        text(
+          "You pressed Confirm merge of " +
+            prNo("t5") +
+            " in the thread, so it is merged. I started ",
+        ),
         chip("t2"),
         text(" now that sign-in is in."),
       ]),
@@ -3502,7 +3542,7 @@ function session(s: ServerState, viewer: Viewer) {
           ? msg("coordinator", [text(c.text + " "), { kind: "memory" }])
           : msg(c.k === "me" ? "volunteer" : c.k === "maya" ? "ngo" : "coordinator", c.text);
     const threadCards: ChatEntry[] = [
-      tcardEntry("t3", "Opened pull request #12 with a preview. Checks are green."),
+      tcardEntry("t3", "Opened pull request " + prNo("t3") + " with a preview. Checks are green."),
       tcardEntry("t2", "Finished step 2 of 5. Now scheduling the sends."),
       tcardEntry(
         "t1",
@@ -3637,7 +3677,7 @@ function session(s: ServerState, viewer: Viewer) {
       item(
         "review",
         "Review the who is coming page",
-        "Pull request #12 and a preview are ready. Waiting since yesterday 18:02.",
+        "Pull request " + prNo("t3") + " and a preview are ready. Waiting since yesterday 18:02.",
         "Review",
         open("thread", "t3"),
       );
@@ -3726,12 +3766,9 @@ function session(s: ServerState, viewer: Viewer) {
       const pv = PREVIEWS[id] || (["", ""] as const);
       return last ? [(last.who === "AI" ? "" : last.who + ": ") + last.text, "now"] : pv;
     };
-    const prOf: Record<string, { n: number; st: "open" | "merged"; checks?: string }> = {
-      t3:
-        s.status.t3 === "done"
-          ? { n: 12, st: "merged" }
-          : { n: 12, st: "open", checks: "4/4 checks" },
-      t5: { n: 9, st: "merged" },
+    const prOf: Record<string, { st: "open" | "merged"; checks?: string }> = {
+      t3: s.status.t3 === "done" ? { st: "merged" } : { st: "open", checks: "4/4 checks" },
+      t5: { st: "merged" },
     };
     const threadOut = (id: string): Thread => {
       const cb = base[id];
@@ -3771,10 +3808,11 @@ function session(s: ServerState, viewer: Viewer) {
                 ? "now"
                 : "todo") as Thread["steps"][number]["state"],
         }));
+      const prn = cb && cb.pr;
       const pr =
-        isDev && prOf[id]
+        isDev && prOf[id] && prn
           ? {
-              number: prOf[id].n,
+              number: prn,
               state: prOf[id].st,
               ...(prOf[id].checks ? { checks: prOf[id].checks } : {}),
             }
@@ -4060,7 +4098,9 @@ function session(s: ServerState, viewer: Viewer) {
         ),
       );
     if (s.status.t3 === "review")
-      openAskRows.push("Priya · review pull request #12 · since yesterday 18:02 · blocks R-3");
+      openAskRows.push(
+        "Priya · review pull request " + prNo("t3") + " · since yesterday 18:02 · blocks R-3",
+      );
 
     const nameOf = (x: ThreadState) => (isDev ? LABEL[x] : NGO_LABEL[x]);
     const pmUse = ids
