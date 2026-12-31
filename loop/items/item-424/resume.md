@@ -8,6 +8,8 @@ Written 2026-12-31, 19:40 UTC, after persona round 13.
 - The canvas shows version `1798745580-7e6b`. The videos in `/mnt/project-files/item-424/` show that version, and the founder has them.
 - The board source is `/root/uid/logic.js` and `build.py`; `flow.js` checks. Serve `/root/uid/site` on port 4390 first.
 
+- Draft pull request 878 is open. Mark it ready through GraphQL or the site, or open a new one, because REST cannot take a draft out of draft.
+
 Next:
 
 1. After the Gemini reset, run the full round with all three lanes until each says ALL WORKS. Codex: `/root/uid/persona.sh 14`. Claude: `/tmp/lead/round-12-{vol,ngo}.md` with a new round number. Gemini: `/tmp/lead/agy-{vol,ngo}.txt` in `/root/uid/agy-{vol,ngo}`, with a fresh copy of `site/`, one after the other. Then the Gemini adversary, if the quota is enough.
