@@ -60,7 +60,6 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_tool_commits: 'unreachable-by-client-roles',
   prd_money_config: 'unreachable-by-client-roles',
   prd_rate_versions: 'unreachable-by-client-roles',
-  prd_fund_credits: 'unreachable-by-client-roles',
   prd_reservations: 'unreachable-by-client-roles',
   prd_provider_events: 'unreachable-by-client-roles',
   prd_ledger_entries: 'unreachable-by-client-roles',
@@ -84,6 +83,9 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   coord_dev_starts: 'unreachable-by-client-roles',
   coord_actions: 'unreachable-by-client-roles',
   work_state_changes: 'unreachable-by-client-roles',
+  build_stage_rules: 'unreachable-by-client-roles',
+  build_stage_moves: 'unreachable-by-client-roles',
+  requirement_done: 'unreachable-by-client-roles',
 };
 
 export type PolicyProblem = { code: string; detail: string };
@@ -130,8 +132,6 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the PRD tools stage a side-chat outcome for a turn that prd_action already admitted; the grant is the gate and no account acts in this call',
   commit_prepare:
     'the PRD tools register one commit for a turn that was already admitted; the grant is the gate and no account acts in this call',
-  prd_fund_credit:
-    'an operator credits a project with funds; it changes no account, and no account acts in this call',
   prd_turn_ingest:
     'the relay records what the provider reported for a turn that prd_turn_reserve or prd_action already admitted; ' +
     'no account acts in this call',
@@ -154,6 +154,10 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the notification pass leases the due deliveries of one event, which an admitted write queued; no account acts in this call',
   apply_delivery_results:
     'the notification pass records what the mail server answered for the deliveries it leased; no account acts in this call',
+  settle_build_completion:
+    'the completion check moves an online project to complete as the system when its gate holds; no account acts in this call',
+  mark_requirement_done:
+    'the system records a required PRD section as done for the completion check; no account acts in this call',
 };
 
 function matchDollarTag(sql: string, i: number): string | null {

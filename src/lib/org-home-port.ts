@@ -1,5 +1,6 @@
 import type { HomeSnapshot, OrgHomePort, Person } from "../components/org-home";
 import { isCountry, type BriefProgress, type ProjectSummary } from "../components/org-home/model";
+import { openSession, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -166,6 +167,7 @@ export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
 
   return {
     organizationId: () => organizationId,
+    session: openSession("org-profile"),
     load,
     saveProfile: (input) =>
       write("set-organization-profile", {
@@ -177,7 +179,7 @@ export function orgHomePort(opts: { onSignIn: () => void }): RealOrgHomePort {
       }),
     discardDraft: (projectId) => write("project-need", { action: "discard", projectId }),
     async signOut() {
-      await getSupabase().auth.signOut();
+      await signOutHere();
       organizationId = null;
       return SIGNED_OUT;
     },

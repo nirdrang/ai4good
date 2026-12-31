@@ -146,7 +146,7 @@ The recipe the first one implements, for custom drives. `live-stack.ts` sends th
    `org_escalation_contacts`, `org_vetting`, `discovery_spend`, `need_intakes`,
    `notification_events`, `notification_deliveries`, `discovery_turns`, `discovery_scopes`,
    `cause_labels`, `prd_records`, `prd_sections`, `prd_chats`, `prd_messages`, `prd_drafts`,
-   `prd_turns`, `prd_git_ops`, `prd_ledger_entries`, `prd_provider_events`, `prd_fund_credits`,
+   `prd_turns`, `prd_git_ops`, `prd_ledger_entries`, `prd_provider_events`,
    `prd_closes`, `prd_close_points`, `volunteer_matches`, `volunteer_match_events`,
    `volunteer_terms_versions`. The audit table is append-only by
    trigger: an update, delete or truncate raises SQLSTATE 42501.
@@ -169,9 +169,11 @@ it; pass `outDir` to redirect, e.g. into `loop/items/<item>/artifacts/`). Standa
   project is operator SQL too, and a linked GitHub identity cannot be produced at all, so the
   volunteer happy path stays unproved live. For the same reason a PRD drive makes its Dev with
   two operator inserts after product email signup and confirmation: the volunteer `accounts`
-  row and the `platform_tos_and_promise` acknowledgment row (founder, 2026-11-17). PRD funds
-  have no product path either: no edge function credits them, so a drive calls
-  `prd_fund_credit` with the service role, and the transcript names it.
+  row and the `platform_tos_and_promise` acknowledgment row (founder, 2026-11-17). PRD replies
+  spend project credit, which has no product path either: no edge function grants or moves
+  it, so a drive calls `grant_platform_credit` as a platform administrator and
+  `allocate_project_credit` as the NGO admin with the service role, and the transcript names
+  both.
 - Capture the action AND the resulting state: the HTTP request/response pair and the rows
   read back, not just a final 200.
 - REDACT before writing. Any value under a credential-shaped key (`token|secret|password|

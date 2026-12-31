@@ -168,6 +168,15 @@
       "audience": "ngo, volunteer",
       "status": "ready-for-founder-review",
       "reviewDocument": "design/canvas/coordinator/review.md"
+    },
+    {
+      "id": "ngo-trial",
+      "title": "NGO trial",
+      "canvas": "https://claude.ai/artifact/JpQcu6FQEJHnBFGPLScPyq",
+      "canvasCopy": "design/canvas/ngo-trial/project/",
+      "audience": "ngo",
+      "status": "design-complete",
+      "reviewDocument": "design/canvas/ngo-trial/review.md"
     }
   ]
 }

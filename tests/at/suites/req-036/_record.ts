@@ -106,7 +106,7 @@ function factsRecord(value: unknown): unknown {
 async function user(
   stack: Stack,
   email: string,
-  accountType: "volunteer" | "ngo",
+  accountType: "volunteer" | "ngo" | "platform_admin",
   name: string,
   sql: Sql,
 ): Promise<Person> {
@@ -496,12 +496,35 @@ export async function feeBasisPoints(sql: Sql): Promise<number> {
 }
 
 export async function credit(seeded: Seed, amount: string): Promise<void> {
-  const answer = await serviceRpc(seeded.stack)("prd_fund_credit", {
-    p_project: seeded.projectId,
-    p_amount: amount,
-    p_note: "integration funds",
+  const micros = Math.round(Number(amount) * 1_000_000);
+  const admin = await user(
+    seeded.stack,
+    `admin-${crypto.randomUUID()}@example.com`,
+    "platform_admin",
+    "Platform Admin",
+    seeded.sql,
+  );
+  const rpc = serviceRpc(seeded.stack);
+  const granted = await rpc("grant_platform_credit", {
+    p_admin_id: admin.accountId,
+    p_org_id: seeded.organizationId,
+    p_amount_micros: micros,
+    p_reason: "integration funds",
   });
-  if (!answer.ok) throw new Error(`the credit was refused: ${answer.message}`);
+  if (!granted.ok) throw new Error(`the platform credit was refused: ${granted.message}`);
+  const moved = await rpc("allocate_project_credit", {
+    p_account_id: seeded.ngo.accountId,
+    p_project_id: seeded.projectId,
+    p_amount_micros: micros,
+  });
+  if (!moved.ok) throw new Error(`moving the credit to the project was refused: ${moved.message}`);
+}
+
+export async function projectCreditMicros(seeded: Seed): Promise<number> {
+  const rows = (await seeded.sql`select public.project_fuel_available_micros(${seeded.projectId}::uuid)::text as credit`) as Array<{
+    credit: string;
+  }>;
+  return whole(rows[0].credit);
 }
 
 function resting(snapshot: PrdSnapshot, holdMicros: number): void {
@@ -1862,7 +1885,7 @@ async function outputTokensFor(sql: Sql, turnId: string, totalMicros: number): P
   const rates = (await sql`select (v.usd * 1000000)::bigint as micros
     from public.prd_reservations r
     join public.prd_rate_versions v on v.model = r.model and v.version = r.rate_version
-    where r.turn_id = ${turnId}::uuid and v.rate_card = 'up-to-100k' and v.category = 'output'`) as Array<{
+    where r.turn_id = ${turnId}::uuid and v.rate_card like 'up-to-%' and v.category = 'output'`) as Array<{
     micros: unknown;
   }>;
   const fees = (await sql`select value::text as value from public.prd_money_config

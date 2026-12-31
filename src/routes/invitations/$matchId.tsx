@@ -18,6 +18,7 @@ function InvitationPage() {
         onSignIn: () =>
           void navigate({
             href: `/sign-in?return=${encodeURIComponent(`/invitations/${matchId}`)}`,
+            replace: true,
           }),
       }),
     [matchId, navigate],

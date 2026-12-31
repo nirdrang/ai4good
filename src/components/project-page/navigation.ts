@@ -28,6 +28,7 @@ export type ScreenEvent =
       readonly focus?: string | null;
     }
   | { readonly type: "load-failed" }
+  | { readonly type: "session-ended" }
   | { readonly type: "preview"; readonly open: boolean }
   | { readonly type: "locked-pressed" }
   | { readonly type: "account"; readonly open: boolean }
@@ -62,6 +63,8 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
       };
     case "load-failed":
       return { ...state, phase: "failed" };
+    case "session-ended":
+      return initialState;
     case "preview":
       return {
         ...state,

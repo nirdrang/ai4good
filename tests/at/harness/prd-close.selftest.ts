@@ -8,6 +8,7 @@ import { prdRelayDeps } from "../../../supabase/functions/_shared/prd/relay.ts";
 import { snapshotFromRecord } from "../../../supabase/functions/_shared/prd/snapshot.ts";
 import type { SettleDatabase } from "../../../supabase/functions/_shared/write-routes.ts";
 import { STACK_ENV, sqlClient, stackFromEnv, type Stack } from "./live-stack.ts";
+import { creditProject } from "./prd-credit.ts";
 import { madeSha, openWithoutGithub } from "./prd-git.ts";
 
 const PROJECT = "55555555-5555-4555-8555-555555555555";
@@ -559,7 +560,7 @@ async function world(stack: Stack, sql: Sql) {
 }
 
 async function credit(sql: Sql, project: string): Promise<void> {
-  await sql`select public.prd_fund_credit(${project}::uuid, ${"1000"}::numeric, 'selftest funds')`;
+  await creditProject(stackFromEnv(), sql, project, 1_000_000_000n);
 }
 
 async function revisionOf(sql: Sql, project: string): Promise<number> {
