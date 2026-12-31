@@ -345,7 +345,7 @@ function Loaded({
     </div>
   );
   const waitingText = (text: string) =>
-    text.trim() ? <p className="m-0 shrink-0 whitespace-pre-line text-sm text-muted-foreground">{TEXT.waitingText(text)}</p> : null;
+    text.trim() ? <p className="m-0 max-h-24 shrink-0 overflow-y-auto whitespace-pre-line text-sm text-muted-foreground">{TEXT.waitingText(text)}</p> : null;
   const replyArea = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
