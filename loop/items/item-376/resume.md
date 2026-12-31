@@ -1,10 +1,13 @@
 # Resume note: item 376 (NGO credit screen wiring)
 
-State on 2026-12-31, 06:30 UTC: the build and the live drive are done and pushed.
+State on 2026-12-31, 06:50 UTC: built, driven, reviewed by Claude and Codex, and checked at 4a4cbbca with main merged in. Every later commit is a record only.
 
-- Build: one writer lane, six commits, reviewed by the lead.
-- Live drive: `drive-credit-screen.ts` passes 14 of 14 (seven on desktop, seven on phone). Evidence in the project folder, `ngo-credit-wiring/evidence`.
-- verify-ai4good: three feature files, their rows in the map, and the drive in SKILL.md.
-- No test was marked to retire by the design stage.
+Review findings:
+- A missing move outcome was answered as a refusal. Fixed, with a test.
+- A deleted project that still holds credit offers Add, which the server refuses, and its next-project button goes away with it (Claude and Codex). Real, no credit is lost, Move back works. The screen is outside this item, and "deleting returns the credit" needs the founder's rule. Named in the pull request.
+- A declined project may take credit. This is the rule on main, and it is not changed here.
+- A negative hold. Dropped: the server sums token bounds, so it cannot send one.
+- Comment audit: nothing to remove.
 
-Next: deslop; no-comments; interrogate (Claude lane through the host, Codex and Gemini in the thread "Run Codex and Gemini reviews", Gemini on the final version only); rerun the checks at the final head; pull request; CI; hold check; merge; /controller done 376.
+Waiting for: Gemini's one run (report in the project folder, `ngo-credit-wiring/review/gemini.md`) and CI.
+Then: settle Gemini's findings; hold check; squash merge; hold check; /controller done 376.
