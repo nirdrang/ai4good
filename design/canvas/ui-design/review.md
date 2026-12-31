@@ -163,8 +163,51 @@ NGO: 3 interactions did not work. All 3 are fixed. The volunteer's session ended
 | Large view on the phone; the amount of credit; "Tell Priya this screen is ready" | Declined, as in rounds 2 to 4 |
 | Keep the request and its buttons without scrolling | Declined: the example must stay in view first, and the box and the first button already show |
 
+### Round 6, Codex lane
+
+Volunteer: 8 interactions did not work. NGO: 1. All 9 are fixed. Most had one cause: a reply that was not sent stayed ready after its request, report or suggestion was settled.
+
+| Finding | Fix |
+| --- | --- |
+| Priya could accept a request and then decline it | A reply box closes when its subject is settled |
+| A reply to a problem could be sent after the problem was fixed | The same |
+| A suggestion could be declined while its fix was in the draft | Previewing the fix closes the decline |
+| Opening a second reply hid the first one | "Not sent: ..." stays above the box and opens it again |
+| A suggestion's question took a part that Priya picked for something else | It takes no part |
+| A question asked from an old version landed on the latest one | An old version has no "Ask Maya" |
+| "Waits for the board" while the build was starting | "Build is starting" |
+| Maya could send the old words while she edited them | Send is off until she saves or cancels |
+
+| Hint | Decision |
+| --- | --- |
+| Mark a screen with an unfinished draft in the list | Applied |
+| Put the question with Maya's "Yes, please" in the draft | Applied |
+| The cost before sign-off; the meaning of credit | Declined here: no estimate exists. It is a known gap in the contract |
+| Bigger print and Large view on the phone; the whole request in one view; other words for "Looks right" | Declined, as in earlier rounds |
+| Coverage beside the progress count | Declined: the coverage check stands under the list |
+
+### Adversarial review, Codex
+
+12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
+
+| Finding | Result |
+| --- | --- |
+| Accept and decline the same request | Fixed with round 6 |
+| An old answer in the chat made a request on an approved screen | It says that the screen is locked and offers a problem report |
+| Retry in the list drew a screen without credit | It waits for credit |
+| Maya got a picture without credit | Her words are sent; the picture waits for credit |
+| Two ways to get two screens with one name | Both check the name |
+| The AI test users skipped a version that came from Maya's request | They run on every version |
+| Dropping unsent words also dropped words that were not shown | The card shows all of them |
+| A reload loses unsent words | A rule for screen build: the boards keep nothing across a reload |
+| No state for an app that needs no screens | Built, with the confirmation |
+| The plan always recorded that a friend takes a place | It records what Maya chose |
+| The planning package was "written once" and also written again | "Once for each set of signed-off versions" |
+| No case for the progress count | Added to AT-036.19 |
+
 ## Rules for screen build
 
+- Text that was not sent survives a reload. The boards cannot show this.
 - A change takes 7 to 10 seconds to draw. The chat says "Drawing your change", and the person can go on using the page. The preview draws at once.
 - The large view is a dialog: the keyboard stays inside it.
 - Every text size follows the phone's own setting.

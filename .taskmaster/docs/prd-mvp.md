@@ -640,7 +640,7 @@ Track each step of the job and its source revision. Resume partial failures with
 - [ ] In every chat, messages sent while the AI answers queue in order. A queued plain message stays editable while the input box is empty; a queued Use answer or Close PRD can only be removed.
 - [ ] Dev-only Close PRD is available at any time, except while the AI is answering in any chat and when no check is current and the funds cannot pay for one. It runs the completion check first unless one already ran for the current revision; gaps, unconfirmed topics, and open blocking questions warn without blocking, and closing anyway records them as open.
 - [ ] The PRD panel shows the latest completion-check score and the threshold as a line.
-- [ ] Close freezes the revision as a tagged commit and opens UI Design, and the read-only banner shows for both humans. The planning package is written once after the last screen sign-off, beside the PRD files, records the frozen revision, and resumes failures without duplicate outputs or charges.
+- [ ] Close freezes the revision as a tagged commit and opens UI Design, and the read-only banner shows for both humans. The planning package is written after the last screen sign-off, once for each set of signed-off versions, beside the PRD files, records the frozen revision, and resumes failures without duplicate outputs or charges.
 - [ ] Generated plans do not imply implemented requirements or executed acceptance tests.
 - [ ] NGO and public projections never expose the development tree. Backend authorization rejects actions outside each role and stale actions.
 
