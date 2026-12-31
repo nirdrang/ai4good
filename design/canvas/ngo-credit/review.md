@@ -300,3 +300,22 @@ Claude ended with ALL WORKS. Codex and Gemini each found one interaction that di
 | Hide the amounts after the move while a move is not confirmed | Codex | Declined: the message says that it is not known yet, and nothing can move |
 | "Move all unused credit back" in place of "All"; "Move back to your organisation" | Codex, Claude | Declined: the line above says where the credit goes, and how much can move |
 | Keep the amount of a failed move after leaving the page; link to the draft; name the declined project; "US$"; say what $5 buys; say what is left after credit is added; close Settings with a click beside it | Claude, Gemini | Declined, as in the earlier rounds or because the page already says it |
+
+### Round 3, all three lanes, on the final build
+
+Claude and Gemini ended with ALL WORKS. Codex named one interaction, which works as designed:
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| Enter in the amount field moves the credit at once | Codex | Kept: AT-007.48 requires it, and the approved design declined the same request before. The amounts after the move show while the admin types, and a move can be reversed |
+
+Claude's first hint, that the credit page shows no line about old amounts, was an effect of its own script, which printed only lines that were new since the page before. The line is there (AT-007.47 tests it, and Gemini saw it).
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Do not show the amounts after the move, or mark the amounts, while a move is not confirmed | Claude, Codex | Declined, as in round 2: the message says that it is not known yet |
+| "Credit cannot be paid out" in place of "It cannot be paid out" | Claude | Declined: approved wording, and "It" follows two sentences about credit |
+| Show the amount that can move back in the list | Codex | Declined: the list names the held amount |
+| "Project" in place of "request" when there is no posted project | Gemini | Declined: an NGO posts a request, and the same line says that it becomes a project |
+| Show the format message while typing | Gemini | Declined, as in round 1 |
+| Back to the first project; credit on the home page; link to the draft; say what is left after credit is added; what $5 buys; the declined project; "US dollars" beside the amount; say that the balance changed when the move still fits | Claude, Codex, Gemini | Declined, as in the earlier rounds |
