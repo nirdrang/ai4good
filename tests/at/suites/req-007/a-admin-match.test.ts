@@ -156,9 +156,11 @@ atTest('AT-007.10', 'non-admins, unlinked volunteers and unconfirmed briefs are 
     const linkedEmail = w.email('linked');
     const linked = await sut.needs.provisionVolunteer(linkedEmail);
     const unlinked = await sut.needs.provisionVolunteer(w.email('unlinked'));
+    const unreachable = await sut.needs.provisionVolunteer(w.email('unreachable'));
     const sql = sqlClient(stack);
     try {
       await sql`delete from public.volunteer_profiles where account_id = ${unlinked.accountId}::uuid`;
+      await sql`update auth.users set email = null where id = ${unreachable.accountId}::uuid`;
     } finally { await sql.close(); }
     const match = (projectId: string, volunteerId: string, callerBearer: string) =>
       functionPost(stack, 'match-volunteer', { projectId, volunteerId, reason: 'pilot match' }, callerBearer);
@@ -166,6 +168,7 @@ atTest('AT-007.10', 'non-admins, unlinked volunteers and unconfirmed briefs are 
     expect(await match(confirmed.projectId, linked.accountId, confirmed.ngoBearer)).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, linked.accountId, await bearer(stack, linkedEmail))).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, unlinked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'volunteer-not-linked' } });
+    expect(await match(confirmed.projectId, unreachable.accountId, adminBearer)).toMatchObject({ status: 403, json: { ok: false, kind: 'refused' } });
     expect(await match(unconfirmed.projectId, linked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-confirmed' } });
     expect(await match(confirmed.projectId, confirmed.ngo.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-a-volunteer' } });
 
