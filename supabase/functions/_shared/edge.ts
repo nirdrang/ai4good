@@ -230,6 +230,10 @@ export function readProjectPage(accountId: string | null, projectId: string): Pr
   return callDatabaseFunction('project_page', { p_account_id: accountId, p_project_id: projectId });
 }
 
+export function moveBuildStage(accountId: string, projectId: string, to: string, note: string | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('move_build_stage', { p_project: projectId, p_to: to, p_account_id: accountId, p_note: note });
+}
+
 export function readPublicCards(accountId: string | null): Promise<RpcOutcome> {
   return callDatabaseFunction('public_project_cards', { p_account_id: accountId });
 }

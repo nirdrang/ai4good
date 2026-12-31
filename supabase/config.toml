@@ -668,6 +668,9 @@ verify_jwt = false
 [functions.coordinator-push]
 verify_jwt = true
 
+[functions.project-stage]
+verify_jwt = true
+
 [functions.coordinator-message]
 verify_jwt = true
 

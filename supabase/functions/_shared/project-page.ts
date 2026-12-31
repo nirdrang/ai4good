@@ -3,6 +3,7 @@ import type { ComplexityTier } from './scope.ts';
 
 export type PageViewer = 'ngo-admin' | 'volunteer' | 'platform-admin' | 'public';
 export type PageStage = 'looking' | 'prd' | 'design';
+export type BuildStage = 'building' | 'ngo_trial' | 'online' | 'complete';
 export type PageWaiting = { count: number; oldestAskedAt: string } | null;
 
 export type PagePrd =
@@ -44,6 +45,7 @@ export type ProjectPageView = {
     need: { text: string; postedAt: string; urgency: string };
   };
   stage: PageStage;
+  buildStage: BuildStage | null;
   briefPublished: boolean;
   requirements: PageRequirement[] | null;
   progress: PageProgress;
@@ -85,6 +87,7 @@ export type ProjectPageFacts = {
     lastMoveAt: string | null;
   } | null;
   buildLastMoveAt: string | null;
+  buildStage: BuildStage | null;
   requirements: { title: string; required: boolean }[];
   files: { id: string; name: string; mediaType: string; sizeBytes: number; addedAt: string; description: string }[];
 };
@@ -193,6 +196,7 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
         },
       },
       stage,
+      buildStage: facts.buildStage,
       briefPublished: facts.briefPublished,
       requirements: stage === 'design'
         ? facts.requirements.map((item) => ({
