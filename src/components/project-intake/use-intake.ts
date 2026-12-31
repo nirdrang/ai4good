@@ -48,7 +48,7 @@ export type IntakeState = {
   posting: boolean;
   confirmingDiscard: boolean;
   discarded: boolean;
-  homeNotice: string;
+  homeNotice: string | { saved: ProjectId };
   projects: ListedProject[];
   current: ProjectId | null;
   cardText: DraftText;
@@ -87,7 +87,7 @@ type Event =
   | { type: "open-project"; id: ProjectId }
   | { type: "edit-card"; id: ProjectId }
   | { type: "card-text"; text: DraftText }
-  | { type: "card-saved"; project: PostedProject; projects: ListedProject[] }
+  | { type: "card-saved"; project: PostedProject }
   | { type: "projects"; projects: ListedProject[] }
   | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
@@ -130,13 +130,6 @@ function initialState(): IntakeState {
     accountOpen: false,
     focus: null,
   };
-}
-
-function withDeclines(projects: ListedProject[], read: ListedProject[]): ListedProject[] {
-  return projects.map((project) => ({
-    ...project,
-    decline: read.find((item) => item.id === project.id)?.decline ?? project.decline,
-  }));
 }
 
 function placeOf(state: IntakeState, id: ProjectId): string {
@@ -295,22 +288,25 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "card-text":
       return { ...state, cardText: event.text };
     case "projects":
-      return { ...state, projects: withDeclines(state.projects, event.projects) };
-    case "card-saved": {
-      if (state.viewer === null) return state;
-      const saved: IntakeState = {
+      return {
         ...state,
-        projects: withDeclines(state.projects, event.projects).map((project) =>
+        projects: state.projects.map((project) => ({
+          ...project,
+          decline:
+            event.projects.find((item) => item.id === project.id)?.decline ?? project.decline,
+        })),
+      };
+    case "card-saved":
+      if (state.viewer === null) return state;
+      return {
+        ...state,
+        projects: state.projects.map((project) =>
           project.id === event.project.id ? { ...project, ...event.project } : project,
         ),
-      };
-      return {
-        ...saved,
         view: "home",
         posting: false,
-        homeNotice: `Saved. The ${placeOf(saved, event.project.id)} for “${event.project.title}” is updated.`,
+        homeNotice: { saved: event.project.id },
       };
-    }
     case "project-deleted":
       if (state.viewer === null) return state;
       return {
@@ -462,22 +458,22 @@ export function useIntake(port: IntakePort, start: StartView) {
   }, [port, state.view, state.cards]);
 
   const current = state.current;
-  const readProjects = useCallback(async () => {
+  const readDeclines = useCallback(async () => {
     const result = await port.listProjects();
-    return result.ok ? result.value : [];
+    if (result.ok) dispatch({ type: "projects", projects: result.value });
   }, [port]);
 
   const askOpening = useCallback(
     (id: ProjectId) => {
       dispatch({ type: "opening", id, opening: undefined });
-      void port.discoveryOpening(id).then(async (result) => {
+      void port.discoveryOpening(id).then((result) => {
         if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
         else if (result.refusal.kind === "ai-unavailable")
           dispatch({ type: "opening", id, opening: { kind: "ai-unavailable" } });
-        dispatch({ type: "projects", projects: await readProjects() });
+        void readDeclines();
       });
     },
-    [port, readProjects],
+    [port, readDeclines],
   );
   useEffect(() => {
     if (state.view !== "discovery" || current === null || openingAsked.current.has(current)) return;
@@ -548,10 +544,9 @@ export function useIntake(port: IntakePort, start: StartView) {
         dispatch({ type: "posting" });
         const result = await send(() => port.updateCard(id, input));
         dispatch(
-          result.ok
-            ? { type: "card-saved", project: result.value, projects: await readProjects() }
-            : { type: "post-failed" },
+          result.ok ? { type: "card-saved", project: result.value } : { type: "post-failed" },
         );
+        if (result.ok) void readDeclines();
         return result;
       },
       deleteProject: async (id: ProjectId) => {
@@ -576,7 +571,7 @@ export function useIntake(port: IntakePort, start: StartView) {
         dispatch({ type: "signed-out" });
       },
     }),
-    [port, edit, enqueue, send, askOpening, readProjects],
+    [port, edit, enqueue, send, askOpening, readDeclines],
   );
 
   return { state, actions };

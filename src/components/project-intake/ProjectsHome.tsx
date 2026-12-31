@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DeclineFold } from "../org-home/DeclineFold";
-import { EDIT_DECLINED } from "./model";
+import { EDIT_DECLINED, publicPlace } from "./model";
 import type { ProjectId } from "./port";
 import { testIds } from "./testids";
 import {
@@ -30,7 +30,13 @@ export function ProjectsHome({
   onPastChat,
 }: ViewProps & { onPastChat: (projectId: ProjectId) => void }) {
   const draftTitle = state.draft.title.trim() || "Untitled draft";
-  const { confirmingDiscard } = state;
+  const { confirmingDiscard, homeNotice } = state;
+  const saved =
+    typeof homeNotice !== "string" &&
+    state.projects.find((project) => project.id === homeNotice.saved);
+  const notice = saved
+    ? `Saved. The ${publicPlace(saved)} for “${saved.title}” is updated.`
+    : typeof homeNotice === "string" && homeNotice;
   const { keepDraft } = actions;
   useEffect(() => {
     if (!confirmingDiscard) return;
@@ -48,13 +54,13 @@ export function ProjectsHome({
         </h2>
         <p className={LEAD}>Projects of {state.viewer?.orgName}.</p>
       </div>
-      {state.homeNotice ? (
+      {notice ? (
         <p
           data-testid={testIds.homeNotice}
           role="status"
           className="m-0 rounded-xl border border-green-600 bg-green-50 px-3.5 py-3 text-[15px] leading-[22px] font-semibold text-green-900 wrap-anywhere"
         >
-          {state.homeNotice}
+          {notice}
         </p>
       ) : null}
       {state.hasDraft ? (

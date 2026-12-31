@@ -23,4 +23,10 @@
 - Second Codex review at 7954b5b8: stopped by OpenAI's safety filter, a dropout. Its partial findings are settled: the
   edit screen sends the urgency only when the user changed it, and the read of the declines holds back no other call.
   Accepted: after a failed read the screen keeps what it had; a public list that is already open changes when it opens again.
-- Next: a Claude review of the new commits, CI, merge.
+- Claude review at 85ba295c: a slow read after a save locked the screen, and a late decline dropped the keyboard focus. Both
+  are fixed. Accepted: an urgency that the user picked before the decline is stored; a request posted without an urgency
+  keeps none until another one is picked.
+- HOLD on the merge (coordinator, 2026-12-31): no full Codex review of the last commits exists, and the merge rule asks for
+  finished reviews. The coordinator asks the founder. Do not merge before the answer, and do not rerun Codex reworded.
+- Before the merge: check main for the migration number (20261231200500) and the decision id (d133). The branch of the item
+  about accepting a declined request has 20261231220000 and also uses d133.

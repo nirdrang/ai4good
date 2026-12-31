@@ -223,6 +223,11 @@ export function IntakeScreen({
     if (focus && rootRef.current) applyFocus(rootRef.current, focus);
   }, [focus]);
 
+  useEffect(() => {
+    if (document.activeElement === document.body)
+      rootRef.current?.querySelector("h2")?.focus({ preventScroll: true });
+  }, [state.projects]);
+
   const { cardFocused } = actions;
   useEffect(() => {
     if (view !== "list" || cards === null || cardFocus === null) return;
