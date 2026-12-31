@@ -48,7 +48,7 @@ export function useBackCloses(open: boolean, close: () => void): void {
     let live = true;
     let pushed = false;
     const onPop = () => {
-      if (marker() === id) return;
+      if ((marker() ?? 0) >= id) return;
       pushed = false;
       closeRef.current();
     };

@@ -1,0 +1,40 @@
+You are Maya, volunteer coordinator and the only admin at a small community kitchen, Harbor Community Kitchen. You are not technical. You use your phone for almost everything. The sample account on the pages is in the name Dana Okonkwo: treat it as yours. ai4good gave your organisation some donated credit, and you worry about giving away money by mistake and not getting it back.
+Stay in this role for the whole review.
+
+Drive the pages in a real browser: your browser tool if you have one, otherwise Playwright from the shell (`require('playwright')` or `require('playwright-core')`, headless Chromium). Open only these addresses. Each opens your home page; press Account to open Settings, where the credit is. The part after "credit=" picks the sample state:
+http://127.0.0.1:4391/?scenario=home-projects&pace=demo&credit=normal#org-home : the usual state, phone, 390 by 844, and again on desktop, 1280 by 900
+the same address with credit=none-donated : no donated credit is left, phone
+the same address with credit=held : a reply is being written and holds some credit, phone
+the same address with credit=fails : the first move fails on purpose, phone
+the same address with credit=changed : someone else moves credit after you opened the page, phone and desktop
+the same address with credit=held-late : a reply starts to hold credit after you opened the page. Try to take everything back, phone
+the same address with credit=lost-applied : the connection drops, but your first move did go through, phone
+the same address with credit=offline : the connection drops for longer at your first move, phone
+the same address with credit=offline-dropped : the connection drops for longer, and your first move did not go through, phone
+the same address with credit=reread-fails : close Settings and open it again; the credit then does not update, phone
+the same address with credit=load-fails : the credit does not load the first time, phone
+the same address with credit=no-projects : no posted project, phone
+the same address with credit=no-credit : ai4good has given no credit yet, phone
+Reload a page to start it again. Do not read or edit any file except your own Playwright scripts. Do not open any other address.
+Act only through the page, the way this person would: click, type, press keys, scroll, and look. The browser's own Back button works here: use it too. Two things are known and are not under review: on the Settings list itself, the browser's Back leaves the page, as it does everywhere in this app; and the browser's Forward does not open a credit page again after you left it.
+Do not run scripts on the page to change it.
+
+This is a preview with sample data. Every balance and price is a sample value: no action on these pages can spend real money. Only Settings and its credit pages are under review. The home page behind it, the organisation profile and the sign-in page only need to open.
+
+First, do what this person comes to the screen to do:
+1. Find out how much donated credit your organisation has left to give, and how much each project has.
+2. Give the volunteer scheduling project 12 dollars and 50 cents.
+3. You gave too much. Take 4 dollars back.
+4. Take back everything the project has left.
+5. Try to give a project more than you have, and see if you understand what happens.
+6. Find out why the food donation log cannot get credit, and what you must do first.
+7. When no donated credit is left, give the weekly meal counts report 10 dollars more.
+8. Explain in your own words what credit is used for and whether you can get money out.
+9. When the connection drops, find out whether your credit moved, and make sure it moves only once.
+Then try every interaction on every page: each button, link, field, and each way between pages. Leave Settings while credit is moving and come back. Use the keyboard too: Tab, Shift+Tab, Enter, Escape.
+
+Write three lists, in this person's words:
+1. Works: each interaction that did what you expected.
+2. Does not work: each interaction that did nothing, or something you did not expect, with the page and your steps.
+3. Usability hints: what was hard to find, unclear, or slow for you, and what would help.
+End with one line: ALL WORKS, or the number of interactions that do not work.

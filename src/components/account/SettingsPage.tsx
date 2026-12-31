@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Dialog,
@@ -22,6 +22,13 @@ function initials(name: string): string {
   return letters.slice(0, 2).join("") || "?";
 }
 
+export type InnerPage = {
+  title: string;
+  titleRef: Ref<HTMLHeadingElement>;
+  closeTestId: string;
+  content: ReactNode;
+};
+
 export function SettingsPage(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,8 +40,10 @@ export function SettingsPage(props: {
   initialFocus?: string;
   name: string;
   detail: string;
+  page?: InnerPage | null;
   children: ReactNode;
 }) {
+  const page = props.page ?? null;
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       {props.trigger ? <DialogTrigger asChild>{props.trigger}</DialogTrigger> : null}
@@ -58,7 +67,7 @@ export function SettingsPage(props: {
             <div className="sticky top-0 z-10 flex min-h-14 items-center gap-1 bg-background px-2">
               <button
                 type="button"
-                data-testid={props.closeTestId}
+                data-testid={page ? page.closeTestId : props.closeTestId}
                 onClick={() => props.onOpenChange(false)}
                 className={cn(
                   "flex min-h-11 min-w-11 items-center gap-0.5 rounded-[10px] px-2 text-[15px] font-semibold",
@@ -66,23 +75,37 @@ export function SettingsPage(props: {
                 )}
               >
                 <ChevronLeft aria-hidden="true" className="size-5" />
-                <span className="font-semibold">{props.closeLabel ?? "Back"}</span>
+                <span className="font-semibold">
+                  {page ? "Back" : (props.closeLabel ?? "Back")}
+                </span>
               </button>
-              <DialogTitle className="m-0 text-lg font-bold">Settings</DialogTitle>
-            </div>
-            <div className="flex items-center gap-3 px-4 pb-5 pt-2">
-              <span
-                aria-hidden="true"
-                className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-muted text-lg font-bold"
+              <DialogTitle
+                ref={page?.titleRef}
+                tabIndex={page ? -1 : undefined}
+                className={cn(
+                  "m-0 text-lg font-bold",
+                  page &&
+                    "rounded-[4px] outline-none! focus-visible:ring-[3px] focus-visible:ring-actor-dev focus-visible:ring-offset-4",
+                )}
               >
-                {initials(props.name)}
-              </span>
-              <span className="flex flex-col">
-                <span className="text-[17px] font-semibold">{props.name}</span>
-                <span className="text-sm text-muted-foreground">{props.detail}</span>
-              </span>
+                {page ? page.title : "Settings"}
+              </DialogTitle>
             </div>
-            <div className="flex flex-col gap-5 px-4">{props.children}</div>
+            {page ? null : (
+              <div className="flex items-center gap-3 px-4 pb-5 pt-2">
+                <span
+                  aria-hidden="true"
+                  className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-muted text-lg font-bold"
+                >
+                  {initials(props.name)}
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-[17px] font-semibold">{props.name}</span>
+                  <span className="text-sm text-muted-foreground">{props.detail}</span>
+                </span>
+              </div>
+            )}
+            <div className="flex flex-col gap-5 px-4">{page ? page.content : props.children}</div>
           </div>
         </DialogPrimitive.Content>
       </DialogPortal>
@@ -117,9 +140,17 @@ export function SettingsGroup({
   );
 }
 
-export function SettingsItem({ label, value }: { label: string; value: string }) {
+export function SettingsItem({
+  testId,
+  label,
+  value,
+}: {
+  testId?: string;
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="flex flex-col">
+    <div data-testid={testId} className="flex flex-col">
       <span className="text-[13px] text-muted-foreground">{label}</span>
       <span className="text-[15px]">{value}</span>
     </div>

@@ -214,3 +214,108 @@ After round 6 the board's code lost what was left of options B and C. The script
 The screen is complete on a phone and on desktop: every state has a phone board, and both sizes run the same code. Screen build and screen wiring take the rules for screen build above. Buying credit is a later piece of work.
 
 Decisions that changed the requirement text (d122, REQ-006 "Pilot credit in Settings"): the account page for credit is Settings; a credit page for each posted project; Add and Move back with no minimum amount and no second confirmation; held credit is named; a draft cannot take credit.
+
+## Screen build
+
+The real components stand in `src/components/ngo-credit/`, on sample data. Prompt and reports: `loop/items/item-375/persona-review/`.
+
+### Differences from the boards
+
+| Difference | Why |
+| --- | --- |
+| While the credit loads, one line says so. When it does not load, a line says so with a "Try again" button | The boards have no loading |
+| When a move back is refused, the message names what can move back now and any held credit | The judge's first rule |
+| A move that cannot be confirmed keeps its message in Settings and on each credit page, with a "Check again" button. No other credit can move until the app knows what happened | The judge's second rule, and persona round 1 |
+| When the app cannot update credit it already shows, the amounts stay, with a line that they may be old and a "Try again" button, in Settings and on each credit page. An open credit page keeps its typed amount | Interrogate, and persona round 2 |
+| After a move back for another project, the button to that project fills in the moved amount. Nothing moves before the press | Persona round 1 |
+
+For screen wiring: the port's `settle` says whether an order moved credit, and also ends that order. The server must keep that promise, because then a request that arrives late cannot move the credit a second time.
+
+### Round 1, Claude and Codex lanes
+
+Early feedback only. Gemini did not run, so this round does not count as a complete round.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The message about a move that could not be confirmed disappeared on Back | Claude, Codex | Fixed: it stays until the app knows |
+| After that message, the next press of the button settled the earlier move in place of the amount on the button | Claude | Fixed: the form is locked until "Check again" has an answer |
+| "All $165.00" ran over the edge of its button | Claude | Fixed, and a test measures it |
+| The browser's Back on the Settings list leaves the app | Claude | Not changed here: Settings does this on every screen except the planning chat on a phone. Listed under Not done here in the pull request |
+| The browser's Forward does not open a closed credit page again | Claude, Codex | Kept: the planning chat's panels work the same way, and a form for moving credit must not come back with old amounts |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Keep an unconfirmed move in view, with one button to check it | Claude, Codex | Applied |
+| Carry the amount over when credit moves from one project to another | Claude, Codex | Applied |
+| Show credit on the home page, or name the button "Account & credit" | Claude, Codex | Declined here: it changes the header of every screen |
+| Say what is left after credit is added | Claude | Declined: the line above the amount shows it |
+| Show the format message while typing | Claude | Declined: it would show in the middle of a correct amount |
+| An example amount in the field | Codex | Declined: the field shows 0.00 |
+| Say that a declined project cannot hold credit | Claude | Declined: the declined card on the home page says what comes next |
+| Soften the button; link to the draft; how many replies are free and what $5 buys | Claude | Declined, as in the design rounds |
+
+### Interrogate, Claude and Codex lanes
+
+Both lanes tried to break the build at commit `2b41db21`. No run moved credit twice or moved a wrong amount.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The result of a move was lost when the read on the next opening failed | Claude, Codex | Fixed: known amounts and the result stay |
+| "Your amounts are unchanged" stayed beside amounts that a later read had changed | Claude, Codex | Fixed: the message follows the new amounts |
+| A failed read in the background closed the credit page and dropped the typed amount | Claude | Fixed |
+| In the planning chat on a phone, the browser's Forward closed Settings | Claude | Fixed in the shared Back handling |
+| A second Enter just after a move put "Enter an amount." in place of the result | Claude | Fixed: the result stays |
+| Credit held below one cent was not named when it kept the last cent from moving | Claude | Fixed |
+| When a reply starts to hold the full balance, the form goes away with the typed amount | Codex | Kept: nothing can move, so AT-007.49's "replaces the form" applies. AT-007.51 keeps the typed amount for a smaller amount that can still move. The message names the refused amount and the held credit |
+| Five breaks that no test caught: opening Settings during a move, an old read that arrives after a move, rounding of donated and held credit, the amounts after an amount that is too big, and bought credit | Claude, Codex | Tests added. Each break now fails its test |
+
+### Interrogate, Gemini lane
+
+This lane tried to break the build at commit `0c8e5afe`, after the fixes above.
+
+| Finding | Decision |
+| --- | --- |
+| Credit held below one cent was named in one place only | Fixed: Settings, the credit page and a refused move say "less than $0.01" |
+| "Try again" looked active during a move and did nothing, and the line about old amounts went away before the new amounts came | Fixed: the button is locked while it cannot act, and the line stays until a read succeeds |
+| "Your amounts are unchanged" stood below "The amounts below may be old" | Fixed: a message beside amounts that may be old does not say that they are unchanged |
+| After "Check again" on a page with nothing to move, the keyboard focus was lost | Fixed: it goes to the amount, or to the heading when there is no amount |
+| Three breaks that no test caught: the focus ring on Back, focus after a failed move, and held credit counted as unused | Tests added. Each break now fails its test |
+
+### Round 2, all three lanes
+
+Claude ended with ALL WORKS. Codex and Gemini each found one interaction that did not work.
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| The line that amounts may be old was in Settings only, not on the credit page | Codex; Claude and Gemini as a hint | Fixed: both show it, with "Try again" |
+| Just after a move, a press of the button with an empty amount said nothing | Gemini | Fixed: "Enter an amount." shows, and the result of the move stays |
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Name the button "Account & credit", or show credit on the home page | Codex, Gemini | Declined here, as in round 1: it changes the header of every screen |
+| After the link from one project to another, Back should return to the first project | Codex, Gemini | Declined: Back always shows Settings (AT-007.53), and after a move a button leads to the first project |
+| Say who moved credit and where it went, also when the move still fits | Claude, Gemini | Declined here: the screen shows the current amounts. It needs the list of past moves |
+| A list of past moves | Claude | Declined here: a new feature. Listed under Not done here in the pull request |
+| Ask for confirmation before a move | Codex | Declined: the button names the amount, both amounts after the move show first, and a move can be undone |
+| Hide the amounts after the move while a move is not confirmed | Codex | Declined: the message says that it is not known yet, and nothing can move |
+| "Move all unused credit back" in place of "All"; "Move back to your organisation" | Codex, Claude | Declined: the line above says where the credit goes, and how much can move |
+| Keep the amount of a failed move after leaving the page; link to the draft; name the declined project; "US$"; say what $5 buys; say what is left after credit is added; close Settings with a click beside it | Claude, Gemini | Declined, as in the earlier rounds or because the page already says it |
+
+### Round 3, all three lanes, on the final build
+
+Claude and Gemini ended with ALL WORKS. Codex named one interaction, which works as designed:
+
+| Finding | Lanes | Decision |
+| --- | --- | --- |
+| Enter in the amount field moves the credit at once | Codex | Kept: AT-007.48 requires it, and the approved design declined the same request before. The amounts after the move show while the admin types, and a move can be reversed |
+
+Claude's first hint, that the credit page shows no line about old amounts, was an effect of its own script, which printed only lines that were new since the page before. The line is there (AT-007.47 tests it, and Gemini saw it).
+
+| Hint | Lanes | Decision |
+| --- | --- | --- |
+| Do not show the amounts after the move, or mark the amounts, while a move is not confirmed | Claude, Codex | Declined, as in round 2: the message says that it is not known yet |
+| "Credit cannot be paid out" in place of "It cannot be paid out" | Claude | Declined: approved wording, and "It" follows two sentences about credit |
+| Show the amount that can move back in the list | Codex | Declined: the list names the held amount |
+| "Project" in place of "request" when there is no posted project | Gemini | Declined: an NGO posts a request, and the same line says that it becomes a project |
+| Show the format message while typing | Gemini | Declined, as in round 1 |
+| Back to the first project; credit on the home page; link to the draft; say what is left after credit is added; what $5 buys; the declined project; "US dollars" beside the amount; say that the balance changed when the move still fits | Claude, Codex, Gemini | Declined, as in the earlier rounds |

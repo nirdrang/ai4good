@@ -1,4 +1,3 @@
-import type { Credit } from "../../../src/components/account/credit";
 import type { OrgProfile, ProjectSummary } from "../../../src/components/org-home/model";
 import type { Person } from "../../../src/components/org-home/port";
 
@@ -41,12 +40,3 @@ export const ORG_HOME_PROJECTS: readonly ProjectSummary[] = [
       "a simple form that books first appointments, with no case notes, which your staff can keep changing themselves.",
   },
 ];
-
-export const ORG_HOME_CREDIT: Credit = {
-  donated: 180,
-  bought: 0,
-  projects: [
-    { title: "Volunteer scheduling", left: 5 },
-    { title: "Weekly meal counts report", left: 0 },
-  ],
-};

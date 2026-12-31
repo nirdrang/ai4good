@@ -1,6 +1,11 @@
-import type { ReactNode } from "react";
-import { CreditGroups } from "./CreditGroups";
-import { useCredit } from "./credit-source";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useBackCloses } from "@/components/discovery/use-back-closes";
+import { useCreditBook } from "@/components/ngo-credit/credit-book";
+import { creditRowId, CreditSections } from "@/components/ngo-credit/CreditSections";
+import { findProject } from "@/components/ngo-credit/model";
+import type { Direction } from "@/components/ngo-credit/port";
+import { ProjectCreditPage } from "@/components/ngo-credit/ProjectCreditPage";
+import { testIds } from "@/components/ngo-credit/testids";
 import { SettingsGroup, SettingsItem, SettingsPage, SettingsRow } from "./SettingsPage";
 
 export type NgoSettingsProps = {
@@ -17,13 +22,61 @@ export type NgoSettingsProps = {
   onSignOut: () => void;
 };
 
+type CreditPage = {
+  readonly projectId: string;
+  readonly direction: Direction;
+  readonly cents: number | null;
+  readonly returnTo: string | null;
+};
+
 export function NgoSettings({ form = null, dirty = false, ...props }: NgoSettingsProps) {
-  const credit = useCredit(props.open);
+  const { open } = props;
+  const book = useCreditBook();
+  const openBook = book?.open;
+  const dismiss = book?.dismiss;
+  const [page, setPage] = useState<CreditPage | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const leftRow = useRef<string | null>(null);
+
+  const credit = book?.load.kind === "ready" ? book.load.credit : null;
+  const project = credit && page ? findProject(credit, page.projectId) : null;
+
+  useEffect(() => {
+    if (!open || !openBook || !dismiss) return;
+    openBook();
+    return () => {
+      dismiss();
+      setPage(null);
+    };
+  }, [open, openBook, dismiss]);
+
+  useLayoutEffect(() => {
+    if (page && !project) setPage(null);
+    if (page || !leftRow.current) return;
+    const row = document.getElementById(creditRowId(leftRow.current));
+    leftRow.current = null;
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "center" });
+  }, [page, project]);
+
+  function openPage(next: CreditPage) {
+    dismiss?.();
+    setPage(next);
+  }
+
+  function closePage() {
+    dismiss?.();
+    leftRow.current = page?.projectId ?? null;
+    setPage(null);
+  }
+
+  useBackCloses(project !== null, closePage);
+
   const warn = form !== null && dirty;
   return (
     <SettingsPage
-      open={props.open}
-      onOpenChange={props.onOpenChange}
+      open={open}
+      onOpenChange={(next) => (!next && project ? closePage() : props.onOpenChange(next))}
       trigger={props.trigger}
       testId="account-dialog"
       closeTestId="account-close"
@@ -31,7 +84,44 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
       initialFocus={warn || form === "setup" ? "account-close" : undefined}
       name={props.name}
       detail={`${props.organisation} · Admin`}
+      page={
+        book && credit && project && page
+          ? {
+              title: "Project credit",
+              titleRef,
+              closeTestId: testIds.back,
+              content: (
+                <ProjectCreditPage
+                  key={project.id}
+                  book={book}
+                  credit={credit}
+                  project={project}
+                  startWith={page.direction}
+                  startCents={page.cents}
+                  returnTo={page.returnTo}
+                  headingRef={titleRef}
+                  onOpenProject={(projectId, direction, cents) =>
+                    openPage({
+                      projectId,
+                      direction,
+                      cents,
+                      returnTo: direction === "back" ? project.id : null,
+                    })
+                  }
+                />
+              ),
+            }
+          : null
+      }
     >
+      {book ? (
+        <CreditSections
+          book={book}
+          onOpenProject={(projectId) =>
+            openPage({ projectId, direction: "add", cents: null, returnTo: null })
+          }
+        />
+      ) : null}
       <SettingsGroup label="Account" plain>
         <SettingsItem label="Email" value={props.email} />
         <SettingsItem label="Privacy" value="Your name and email are not shown to volunteers" />
@@ -50,7 +140,6 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
           {`Your organisation profile is open on this page. ${warn ? "Keep editing" : "Back"} returns you to it.`}
         </p>
       )}
-      {credit ? <CreditGroups credit={credit} /> : null}
       <div className="flex flex-col gap-1.5">
         {warn ? (
           <p
