@@ -2,19 +2,19 @@ import { useEffect, useState } from "react";
 import type { DiscoveryState } from "@/lib/discovery-stream";
 import type { DiscoveryPort } from "./port";
 
-export function useLoadedDiscovery(port: DiscoveryPort): { state: DiscoveryState | null; failed: boolean } {
+export function useLoadedDiscovery(port: DiscoveryPort): { state: DiscoveryState | null; failure: string | null } {
   const [state, setState] = useState<DiscoveryState | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     port.load().then(
       (result) => {
         if (!live) return;
         if (result.ok) setState(result.value);
-        else setFailed(true);
+        else setFailure(result.refusal.kind);
       },
       () => {
-        if (live) setFailed(true);
+        if (live) setFailure("request-failed");
       },
     );
     return () => {
@@ -28,5 +28,5 @@ export function useLoadedDiscovery(port: DiscoveryPort): { state: DiscoveryState
       }),
     [port],
   );
-  return { state, failed };
+  return { state, failure };
 }

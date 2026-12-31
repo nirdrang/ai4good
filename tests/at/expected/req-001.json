@@ -55,7 +55,10 @@
         "AT-001.51": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.53": { "kind": "pending", "phase": "sut-missing" },
         "AT-001.54": { "kind": "pending", "phase": "sut-missing" },
-        "AT-001.55": { "kind": "pending", "phase": "sut-missing" }
+        "AT-001.55": { "kind": "pending", "phase": "sut-missing" },
+        "AT-001.56": { "kind": "pending", "phase": "sut-missing" },
+        "AT-001.57": { "kind": "pending", "phase": "sut-missing" },
+        "AT-001.58": { "kind": "pending", "phase": "sut-missing" }
       }
     },
     "integration": {
@@ -96,7 +99,10 @@
         "AT-001.51",
         "AT-001.53",
         "AT-001.54",
-        "AT-001.55"
+        "AT-001.55",
+        "AT-001.56",
+        "AT-001.57",
+        "AT-001.58"
       ],
       "red": {
         "AT-001.02": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithGithub"] },

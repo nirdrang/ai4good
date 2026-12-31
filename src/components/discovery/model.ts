@@ -79,6 +79,16 @@ export function ownStart(draft: Draft | undefined): string {
   return draft?.kind === "uncertain" ? (draft.note ?? "") : "";
 }
 
+export function putBack(sent: Draft, later: Draft | undefined): Draft {
+  if (!later) return sent;
+  if (!ownStart(sent)) return later;
+  return ownStart(later) ? { kind: "own", text: bothTexts(ownStart(sent), ownStart(later)) } : sent;
+}
+
+export function bothTexts(sent: string, later: string): string {
+  return later.trim() ? `${sent}\n\n${later}` : sent;
+}
+
 export function notSureNote(text: string): string | null {
   return afterLead(text.trim(), NAME.notSure);
 }

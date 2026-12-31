@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { discoveryPort, discoveryRefusal, filesReading, isDiscoveryState, parseDiscoveryResponse } from '../../../src/lib/discovery-port.ts';
+import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import type { DiscoveryState } from '../../../src/lib/discovery-stream.ts';
 
 vi.mock('../../../src/lib/supabase', () => ({
@@ -156,5 +157,32 @@ describe('Discovery polling and writes', () => {
     expect(first.ok).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ mode: 'opening', answers: [], expectedCharge: 'free', userMessageId: 'opening-project' });
+  });
+  it('says that the AI is unavailable when the provider refuses the opening', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, reason: JSON.stringify(AI_UNAVAILABLE) }), { status: 502 })));
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
+  });
+  it('says that the AI is unavailable as soon as an opening shared with another page has failed', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => url.endsWith('discovery-message')
+      ? new Response(JSON.stringify({ ok: false, kind: 'turn-not-open', reason: 'open' }), { status: 409 })
+      : new Response(JSON.stringify({ ok: true, brief: null }))));
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
+  });
+  it('joins an opening that another page has asked for again', async () => {
+    const answers = [
+      { ok: true, brief: null },
+      { ok: false, kind: 'turn-not-open', reason: 'closed' },
+      { ok: true, brief: null, conversation: { turns: [{ billing: 'opening', status: 'failed' }, { billing: 'opening', status: 'open' }] } },
+      { ok: true },
+      { ok: true, state },
+    ];
+    const fetcher = vi.fn(async (_url: string) => {
+      const answer = answers.shift()!;
+      return new Response(JSON.stringify(answer), { status: answer.ok ? 200 : 409 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: true, value: state });
+    expect(fetcher.mock.calls.filter(([url]) => url.endsWith('discovery-message'))).toHaveLength(2);
   });
 });
