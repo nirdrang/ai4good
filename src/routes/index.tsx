@@ -95,31 +95,34 @@ function Index() {
         </section>
 
         <div className="flex flex-col gap-3">
-          {SIGN_UPS.map((entry) => (
-            <Button
-              key={entry.as}
-              asChild
-              variant={entry.as === "ngo" ? "default" : "outline"}
-              className={`h-auto min-h-16 w-full flex-col gap-0.5 rounded-lg px-4 py-3 whitespace-normal ${
-                entry.as === "ngo" ? "" : "border-muted-foreground bg-background"
-              }`}
-            >
-              <Link
-                to="/sign-in"
-                search={{ step: "sign-up", as: entry.as }}
-                data-testid={`start-signup-${entry.as}`}
+          {SIGN_UPS.map((entry) => {
+            const primary = entry.as === "ngo";
+            return (
+              <Button
+                key={entry.as}
+                asChild
+                variant={primary ? "default" : "outline"}
+                className={`h-auto min-h-16 w-full flex-col gap-0.5 rounded-lg px-4 py-3 whitespace-normal ${
+                  primary ? "" : "border-muted-foreground bg-background"
+                }`}
               >
-                <span className="text-base font-semibold">{entry.label}</span>
-                <span
-                  className={`text-sm font-normal ${
-                    entry.as === "ngo" ? "text-primary-foreground/85" : "text-muted-foreground"
-                  }`}
+                <Link
+                  to="/sign-in"
+                  search={{ step: "sign-up", as: entry.as }}
+                  data-testid={`start-signup-${entry.as}`}
                 >
-                  {entry.sub}
-                </span>
-              </Link>
-            </Button>
-          ))}
+                  <span className="text-base font-semibold">{entry.label}</span>
+                  <span
+                    className={`text-sm font-normal ${
+                      primary ? "text-primary-foreground/85" : "text-muted-foreground"
+                    }`}
+                  >
+                    {entry.sub}
+                  </span>
+                </Link>
+              </Button>
+            );
+          })}
           <p className="text-center text-[15px] text-muted-foreground">
             Already have an account?{" "}
             <Link to="/sign-in" data-testid="start-sign-in-bottom" className={textLink}>
