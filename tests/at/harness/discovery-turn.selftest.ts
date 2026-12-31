@@ -1,8 +1,9 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import { testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
@@ -73,6 +74,23 @@ it('prepares a forced reply without a provider call and skips an empty assistant
   const result = await discoveryAct(invalid)({ turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [] }, prepared.args);
   expect(seen).toMatchObject([{ toolChoice: { type: 'tool', name: 'plan_topics' }, messages: [{ role: 'user', content: 'Continue.' }] }]);
   expect(result.args).toMatchObject({ p_outcome: 'failed', p_turn_id: 'turn' });
+});
+
+it.each([429, 500, null])('a provider failure with status %s settles as failed and tells the NGO only that the AI is unavailable', async (status) => {
+  const down = async () => ({ ok: false as const, status, reason: `the provider answered ${status}` });
+  const port: MessagesPort = { model: 'test-model', create: down, stream: down };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const running = { revision: 1, document: testOpening('Need').document };
+  for (const brief of [undefined, running]) {
+    const reserved = { turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [], brief };
+    const acted = await discoveryAct(port)(reserved, prepared.args);
+    expect(acted.args).toMatchObject({ p_outcome: 'failed' });
+    expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining(`the provider answered ${status}`));
+  }
+  log.mockRestore();
 });
 
 it('has no token prices in reserve settings', () => {

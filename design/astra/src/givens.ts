@@ -22,6 +22,9 @@ export const SCENARIOS = [
   "confirmed-unvetted",
   "plan-started",
   "plan-starting",
+  "ai-down-opening",
+  "ai-down-reply",
+  "not-yours",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -180,6 +183,9 @@ export const GIVEN = {
     tier: 1 as const,
     labels: [] as const,
   },
+  "ai-down-opening": { start: "chat" as Start },
+  "ai-down-reply": INTERVIEW,
+  "not-yours": { start: "chat" as Start },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 
 export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;

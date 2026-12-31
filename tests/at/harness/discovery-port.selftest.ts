@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { discoveryPort, discoveryRefusal, filesReading, isDiscoveryState, parseDiscoveryResponse } from '../../../src/lib/discovery-port.ts';
+import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import type { DiscoveryState } from '../../../src/lib/discovery-stream.ts';
 
 vi.mock('../../../src/lib/supabase', () => ({
@@ -156,5 +157,19 @@ describe('Discovery polling and writes', () => {
     expect(first.ok).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ mode: 'opening', answers: [], expectedCharge: 'free', userMessageId: 'opening-project' });
+  });
+  it('says that the AI is unavailable when the provider refuses the opening', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, brief: null })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, reason: JSON.stringify(AI_UNAVAILABLE) }), { status: 502 })));
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
+  });
+  it('says that the AI is unavailable when an opening started elsewhere never arrives', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) => url.endsWith('discovery-message')
+      ? new Response(JSON.stringify({ ok: false, kind: 'turn-not-open', reason: 'open' }), { status: 409 })
+      : new Response(JSON.stringify({ ok: true, brief: null }))));
+    const loading = discoveryPort({ organizationId: 'org', projectId: 'project' }).load();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await loading).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
   });
 });

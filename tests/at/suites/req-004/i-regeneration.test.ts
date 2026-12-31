@@ -1,5 +1,7 @@
 import { expect } from 'vitest';
 import { atTest } from './_bind.ts';
+import { AWAITED, awaiting } from './_pending.ts';
+import { discoveryScreens } from './_screen.ts';
 const USAGE = { inputTokens: 900, outputTokens: 400 };
 const MESSAGE = 'Help us scope the deadline tracker.';
 const OTHER_MESSAGE = 'What should the tracker do first?';
@@ -112,4 +114,40 @@ atTest('AT-004.75', 'a failed first reply is asked for again, and a successful o
     expect(reopened.reservation.replay, 'the successful first reply is replayed').toBe('stored');
     expect(reopened.reservation.turn.id).toBe(again.reservation.turn.id);
   },
+});
+
+const withDiscovery = discoveryScreens();
+const WRONG_ACCOUNT = /can't open this planning chat|belong to another account/i;
+
+atTest('AT-004.84', 'the planning chat says that the AI is unavailable, and refuses only another account', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+  default: async (ctx) => {
+    for (const viewport of ['phone', 'desktop'] as const) {
+      await withDiscovery(ctx, { scenario: 'ai-down-opening', viewport }, async (screen) => {
+        const text = await screen.alert.text();
+        expect(text).toMatch(/AI (isn't|is not) available/i);
+        expect(text).toMatch(/later/i);
+        expect(text).not.toMatch(WRONG_ACCOUNT);
+        expect((await screen.alert.buttonBox('Try again')).height).toBeGreaterThanOrEqual(44);
+        await screen.alert.press('Try again');
+        expect(await screen.alert.text(), 'the AI is still down after a retry').toBe(text);
+      });
+      await withDiscovery(ctx, { scenario: 'ai-down-reply', viewport }, async (screen) => {
+        const written = 'Our coordinators need fewer phone calls.';
+        await screen.composer.fill(written);
+        await screen.composer.press();
+        const text = await screen.alert.text();
+        expect(text).toMatch(/AI (isn't|is not) available/i);
+        expect(text).toMatch(/later/i);
+        expect(text).not.toMatch(/provider|\d{3}/i);
+        expect(await screen.composer.value(), 'the message is back in the box').toBe(written);
+      });
+      await withDiscovery(ctx, { scenario: 'not-yours', viewport }, async (screen) => {
+        const text = await screen.alert.text();
+        expect(text).toMatch(WRONG_ACCOUNT);
+        expect(text).not.toMatch(/AI/);
+      });
+    }
+  },
+  integration: awaiting(AWAITED.anthropicLive),
+  drill: awaiting(AWAITED.discoverySurface),
 });
