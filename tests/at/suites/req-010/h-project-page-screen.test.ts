@@ -398,6 +398,12 @@ atTest(
           await screen.count(testIds.publicPreviewOpen),
           `${viewport} declined: the NGO can still preview the public page`,
         ).toBe(1);
+        expect(await screen.text(testIds.ngoNextStep), `${viewport} declined: the note`).toBe(
+          "This request is not a fit for a volunteer-built tool. To see the reason, open Your projects and press “Why it was declined and what to try next”. A person at ai4good reads every decline and will contact you if it was wrong.",
+        );
+        expect(await screen.text(testIds.publicScopeNote), `${viewport} declined: scope note`).toBe(
+          "This page is public. Anyone can see it, except the note about your next step and opening the files.",
+        );
       });
     }
     await withPage(ctx, { scenario: "ngo-prd", viewport: "phone" }, async (screen) => {
@@ -441,6 +447,7 @@ atTest(
       ["ngo-design", "design"],
       ["public-design", "design"],
     ];
+    const nowLooks = new Set<string>();
     for (const [scenario, stage] of runs) {
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         const now = STEPS.indexOf(NOW_STEP[stage]);
@@ -467,6 +474,7 @@ atTest(
             await screen.page.style(mark, "border-color"),
           ].join(" ");
           (marks[state] ??= new Set()).add(look);
+          if (state === "now") nowLooks.add(look);
           expect(
             (await screen.page.text(mark)).trim(),
             `${scenario}: ${step} mark shows ${state === "done" ? "a tick" : "its number"}`,
@@ -523,6 +531,23 @@ atTest(
         expect(chat, `${scenario}: the planning chat line`).toContain(line);
         if (scenario === "public-declined-published")
           expect(chat, `${scenario}: a brief exists`).not.toContain("without a brief");
+        expect(chat, `${scenario}: a screen reader hears that the chat ended`).toContain(", ended");
+        expect(
+          await screen.page.attribute(id("step-discovery"), "aria-current"),
+          `${scenario}: the ended chat is not the current step`,
+        ).toBeNull();
+        const mark = id("step-discovery-mark");
+        const look = [
+          await screen.page.style(mark, "background-color"),
+          await screen.page.style(mark, "border-color"),
+        ].join(" ");
+        expect(nowLooks.has(look), `${scenario}: the ended step does not look current`).toBe(false);
+        for (const part of ["bar", "percent", "goal"])
+          expect(await screen.count(`step-discovery-${part}`), `${scenario}: no ${part}`).toBe(0);
+        expect(
+          await screen.text(testIds.projectSteps),
+          `${scenario}: no words about bars`,
+        ).not.toContain("Each bar counts");
         expect(await screen.count(testIds.requirements), `${scenario}: no requirements`).toBe(0);
         expect(await screen.text(testIds.projectVolunteer), `${scenario}: volunteer`).toBe(
           "No volunteer",
