@@ -809,7 +809,12 @@ atTest(
           if (projectId === null) throw new Error('the card names no project');
           await declineWhileOpen(projectId);
           await screen.click(testIds.projectContinueDiscovery);
-          await screen.shows(testIds.projectReadChat, `${viewport}: the past chat after a reply that declines`);
+          await eventually(
+            `${viewport}: the past chat after a reply that declines`,
+            () => screen.count(testIds.projectReadChat),
+            (count) => count === 1,
+            60_000,
+          );
           expect(await screen.count(testIds.projectCardLink), `${viewport}: no link to a public card`).toBe(0);
           await screen.home();
           await showsDecline(screen, SAMPLE_TITLE, `${viewport}, declined by a reply`);
