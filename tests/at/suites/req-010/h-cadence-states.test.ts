@@ -133,7 +133,7 @@ atTest("AT-010.33", "work states are recorded once per change and cadence reads 
 
 atTest(
   "AT-010.34",
-  "a PRD question and a board item record the work state of each status they move through",
+  "a PRD question, a board item and a coordinator question record the work state of each status they move through",
   TIMED,
   {
     default: liveOnly("AT-010.34"),
@@ -367,6 +367,54 @@ atTest(
           "nobody can answer a question after the requirements close",
         ).toBe("cancelled");
         expect((await current(`prd-question:${ngoQuestion}`)).state).toBe("done");
+
+        const volunteer = await sut.provisionVolunteer(w.email("asked-volunteer"));
+        await sql`update public.projects set assigned_volunteer_id = ${volunteer.accountId}::uuid where id = ${projectId}::uuid`;
+        const readNow = async () => {
+          const rows =
+            (await sql`select public.project_cadence(${projectId}::uuid, clock_timestamp(), interval '7 days')::text as value`) as Array<{
+              value: string;
+            }>;
+          return JSON.parse(rows[0].value) as Cadence;
+        };
+        const raise = async (question: string) => {
+          const rows =
+            (await sql`select public.coord_raise_ask(${projectId}::uuid, 'product_decision', ${question},
+              '["Yes", "No"]'::jsonb, 'Yes', '[]'::jsonb, ${question})->>'ask_id' as id`) as Array<{
+              id: string;
+            }>;
+          return rows[0].id;
+        };
+        const beforeAsks = (await readNow()).counts;
+        const answeredAsk = await raise("Send reminders by text?");
+        const withdrawnAsk = await raise("Show past shifts?");
+
+        const asked = await readNow();
+        expect(asked.counts, "each open coordinator question waits").toEqual({
+          ...beforeAsks,
+          waiting: beforeAsks.waiting + 2,
+        });
+        expect(asked.oldestWaiting).toMatchObject({
+          itemKey: `coordinator-ask:${answeredAsk}`,
+          waitingOn: "volunteer",
+        });
+
+        await sql`select public.coord_answer_ask(${volunteer.accountId}::uuid, ${answeredAsk}::uuid, 'Yes')`;
+        const answered = await readNow();
+        expect(answered.counts, "an answered question is done").toEqual({
+          ...beforeAsks,
+          waiting: beforeAsks.waiting + 1,
+          done: beforeAsks.done + 1,
+        });
+        expect(answered.oldestWaiting?.itemKey).toBe(`coordinator-ask:${withdrawnAsk}`);
+
+        await sql`update public.projects set assigned_volunteer_id = null where id = ${projectId}::uuid`;
+        const withdrawn = await readNow();
+        expect(withdrawn.counts, "a withdrawn question leaves the counts").toEqual({
+          ...beforeAsks,
+          done: beforeAsks.done + 1,
+        });
+        expect(withdrawn.oldestWaiting).toBeNull();
       } finally {
         await sql.close();
       }
