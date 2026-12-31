@@ -1,0 +1,16 @@
+PASS new chat, provider answers 429 | The planning chat can't start right now The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later. Try again Go to the home page
+PASS Try again while the AI is still down
+PASS the same on desktop
+turns: [{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0}]
+PASS every failed opening is charged 0
+PASS Try again opens the chat when the AI is back
+PASS running chat, provider answers 429 | Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.
+PASS the message is back in the box
+PASS no free reply used | Free reply · 10 of 10 left today
+PASS running chat, provider answers 500 | Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.
+PASS the message is back in the box
+PASS no free reply used | Free reply · 10 of 10 left today
+PASS the same message goes through when the AI is back, and the notice leaves | Free reply · 9 of 10 left today
+turns: [{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"settled","billing":"opening","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0},{"status":"settled","billing":"free","charged_credits":1}]
+PASS another account still gets the refusal | You can't open this planning chat The planning chat is open only to the NGO that owns the project. The link may be wrong, or it may belong to another account. Sign out Go to the home page
+ALL PASS

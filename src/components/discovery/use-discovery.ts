@@ -36,6 +36,8 @@ import {
   keptOpenText,
   notSureNote,
   ownStart,
+  bothTexts,
+  putBack,
   reportedFile,
   shownMessages,
   tap,
@@ -384,6 +386,7 @@ export function useDiscovery(
   const [shownId, setShownId] = useState<string | null>(null);
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
+  const aboutRef = useRef(about);
   const composerRef = useRef(composerText);
   const boundRef = useRef(bound);
   const focusRef = useRef(focus);
@@ -403,6 +406,7 @@ export function useDiscovery(
   fuelPickRef.current = fuelPick;
   briefRef.current = brief;
   draftsRef.current = drafts;
+  aboutRef.current = about;
   composerRef.current = composerText;
   boundRef.current = bound;
   focusRef.current = focus;
@@ -799,7 +803,12 @@ export function useDiscovery(
       const sent = await sendTurn(
         [{ type: "data-about-file", data: { fileId, fileName } }, { type: "text", text }],
         { message: text, answers: [], aboutFileId: fileId },
-        () => setAbout((current) => (current?.text.trim() ? current : { fileId, text: target.text })),
+        () => {
+          const current = aboutRef.current;
+          if (current?.text.trim() && current.fileId !== fileId) {
+            setOtherCorrections((others) => ({ ...others, [fileId]: bothTexts(target.text, others[fileId] ?? "") }));
+          } else setAbout({ fileId, text: bothTexts(target.text, current?.text ?? "") });
+        },
       );
       if (sent) setRefusal(null);
     } finally {
@@ -866,12 +875,20 @@ export function useDiscovery(
       setComposerText("");
     }
     const unsend = () => {
-      setDrafts((current) => ({ ...sentDrafts, ...current }));
-      if (composerSent && composerRef.current === "") {
+      const later = composerRef.current;
+      const withSent = (current: Record<string, Draft>) => ({
+        ...current,
+        ...Object.fromEntries(Object.entries(sentDrafts).map(([id, draft]) => [id, putBack(draft, current[id])])),
+      });
+      draftsRef.current = withSent(draftsRef.current);
+      setDrafts(withSent);
+      if (!composerSent) return;
+      if (boundRef.current === null) {
         boundRef.current = boundAtSend;
         setBound(boundAtSend);
-        setComposerText(sentComposer);
       }
+      if (later === "") setComposerText(sentComposer);
+      else if (boundAtSend === null || boundRef.current === boundAtSend) type(bothTexts(sentComposer, later));
     };
     setWaiting(lastTopic ? "brief" : "next");
     try {

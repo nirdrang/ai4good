@@ -1,8 +1,9 @@
-import { expect, it } from 'vitest';
-import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
+import { expect, it, vi } from 'vitest';
+import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import { testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
@@ -73,6 +74,24 @@ it('prepares a forced reply without a provider call and skips an empty assistant
   const result = await discoveryAct(invalid)({ turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [] }, prepared.args);
   expect(seen).toMatchObject([{ toolChoice: { type: 'tool', name: 'plan_topics' }, messages: [{ role: 'user', content: 'Continue.' }] }]);
   expect(result.args).toMatchObject({ p_outcome: 'failed', p_turn_id: 'turn' });
+});
+
+it.each([429, 500, null])('a provider failure with status %s settles as failed and tells the NGO only that the AI is unavailable', async (status) => {
+  const down = async () => ({ ok: false as const, status, reason: `the provider answered ${status}` });
+  const port: MessagesPort = { model: 'test-model', create: down, stream: down };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const running = { revision: 1, document: testOpening('Need').document };
+  const streamed = (value: unknown, given: DiscoveryReserveArgs) => discoveryStream(port)(value, given, () => {}, new AbortController().signal);
+  for (const [act, brief] of [[discoveryAct(port), undefined], [discoveryAct(port), running], [streamed, running]] as const) {
+    const reserved = { turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [], brief };
+    const acted = await act(reserved, prepared.args);
+    expect(acted.args).toMatchObject({ p_outcome: 'failed' });
+    expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining(`the provider answered ${status}`));
+  }
+  log.mockRestore();
 });
 
 it('has no token prices in reserve settings', () => {
@@ -184,4 +203,20 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const corrected = { type: 'data-file-corrected', data: { ...aboutFile, changed: ['50 volunteers'], removed: ['45 volunteers'], kept: 1 } };
   expect(acted.tail).toContainEqual(corrected);
   expect((acted.args?.p_elicitation?.ui as { parts: unknown[] }).parts).toContainEqual(corrected);
+});
+
+it('says that the AI is unavailable when only the separate data report fails', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => request.toolChoice?.name === 'data_report'
+    ? { ok: false, status: 429, reason: 'the provider answered 429' }
+    : { ok: true, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name: 'reply',
+      input: { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [], fileFacts: rota.digest!.facts } } } };
+  const source = aboutReads([rota], []);
+  const prepared = await discoveryPrepare(port, [])(caller, aboutArgs(), source);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const brief = await source.discoveryBriefOf(projectId);
+  const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, max_output_tokens: 4096 }, need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value }, prepared.args);
+  expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
+  expect(log).toHaveBeenCalledWith('discovery-message: the provider answered 429');
+  log.mockRestore();
 });
