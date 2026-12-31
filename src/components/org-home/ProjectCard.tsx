@@ -1,7 +1,7 @@
-import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { firstName, STATUS_LABEL } from "../project-page/model";
+import { DeclineFold } from "./DeclineFold";
 import {
   workNeedsAdmin,
   type BriefProgress,
@@ -11,7 +11,7 @@ import {
 } from "./model";
 import type { FocusTarget, NextTarget, OpenedProject } from "./navigation";
 import { testIds, type TestId } from "./testids";
-import { ACTION, CARD, DANGER, DISCLOSURE, FOCUS, OUTLINE } from "./ui";
+import { ACTION, CARD, DANGER, OUTLINE } from "./ui";
 
 type StageUi = {
   readonly chip: string;
@@ -189,32 +189,15 @@ export function ProjectCard(props: ProjectCardProps) {
       </div>
       <p className="text-sm leading-5 text-foreground/80">{nextLine(project, props.vetting)}</p>
       {project.stage === "declined" ? (
-        <details
-          data-testid={testIds.projectDecline}
+        <DeclineFold
+          reason={project.reason}
+          nextStep={project.nextStep}
           open={props.declineOpen}
-          onToggle={(event) => {
-            const details = event.currentTarget;
+          onToggle={(details) => {
             if (details.open !== props.declineOpen) props.onDeclineToggle(project.id, details.open);
             if (details.open && details.contains(document.activeElement)) props.reveal(details);
           }}
-          className="group"
-        >
-          <summary className={cn(DISCLOSURE, FOCUS)}>
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 transition-transform group-open:rotate-90"
-            />
-            Why it was declined and what to try next
-          </summary>
-          <div className="flex flex-col gap-1.5 pt-1 text-sm leading-5 text-foreground/80">
-            <span>
-              <strong>Why:</strong> {project.reason}
-            </span>
-            <span>
-              <strong>What could fit:</strong> {project.nextStep}
-            </span>
-          </div>
-        </details>
+        />
       ) : null}
       {props.confirming ? (
         <div

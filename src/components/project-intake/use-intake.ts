@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { fieldCheck, formProblems, hasProblems, isBlank, reviewNotice } from "./model";
+import { fieldCheck, formProblems, hasProblems, isBlank, publicPlace, reviewNotice } from "./model";
 import type {
   DraftText,
   IntakePort,
   IntakeSnapshot,
+  ListedProject,
   PostedProject,
   ProjectId,
   PublicCard,
@@ -38,7 +39,7 @@ export type IntakeState = {
   confirmingDiscard: boolean;
   discarded: boolean;
   homeNotice: string;
-  projects: PostedProject[];
+  projects: ListedProject[];
   current: ProjectId | null;
   justPosted: boolean;
   listFrom: "discovery" | null;
@@ -115,6 +116,10 @@ function initialState(): IntakeState {
     accountOpen: false,
     focus: null,
   };
+}
+
+function placeOf(state: IntakeState, id: ProjectId): string {
+  return publicPlace(state.projects.find((project) => project.id === id));
 }
 
 function reduce(state: IntakeState, event: Event): IntakeState {
@@ -233,7 +238,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
       return {
         ...state,
         posting: false,
-        projects: [...state.projects, event.project],
+        projects: [...state.projects, { ...event.project, decline: null }],
         current: event.project.id,
         view: "discovery",
         justPosted: true,
@@ -263,11 +268,11 @@ function reduce(state: IntakeState, event: Event): IntakeState {
       return {
         ...state,
         projects: state.projects.map((project) =>
-          project.id === event.project.id ? event.project : project,
+          project.id === event.project.id ? { ...project, ...event.project } : project,
         ),
         view: "home",
         posting: false,
-        homeNotice: `Saved. The public card for “${event.project.title}” is updated.`,
+        homeNotice: `Saved. The ${placeOf(state, event.project.id)} for “${event.project.title}” is updated.`,
       };
     case "project-deleted":
       if (state.viewer === null) return state;
@@ -277,7 +282,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         current: null,
         view: "home",
         posting: false,
-        homeNotice: "Project deleted. Its public card and planning chat are gone.",
+        homeNotice: `Project deleted. Its ${placeOf(state, event.id)} and planning chat are gone.`,
       };
     case "open-card":
       return {

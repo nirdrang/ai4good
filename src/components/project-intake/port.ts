@@ -9,6 +9,8 @@ export type Viewer = { name: string; email: string } & (
 );
 export type DraftText = { title: string; description: string; urgency: Urgency | null };
 export type PostedProject = { id: ProjectId; title: string; description: string; urgency: Urgency };
+export type Decline = { when: string; reason: string; nextStep: string };
+export type ListedProject = PostedProject & { decline: Decline | null };
 export type PublicCard = {
   id: ProjectId;
   title: string;
@@ -22,7 +24,7 @@ export type PublicCard = {
 export type IntakeSnapshot = {
   viewer: Viewer | null;
   draft: DraftText | null;
-  projects: PostedProject[];
+  projects: ListedProject[];
 };
 export type IntakeRefusal = {
   kind: "personal-details" | "invalid" | "signed-out" | "unavailable";

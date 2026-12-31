@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DeclineFold } from "../org-home/DeclineFold";
+import { EDIT_DECLINED } from "./model";
+import type { ProjectId } from "./port";
 import { testIds } from "./testids";
 import {
   actionRow,
@@ -8,6 +11,7 @@ import {
   CARD,
   CARD_TITLE,
   CHIP,
+  CHIP_DECLINED,
   CHIP_INTAKE,
   HEADING,
   LEAD,
@@ -19,7 +23,12 @@ import {
   type ViewProps,
 } from "./ui";
 
-export function ProjectsHome({ state, actions, phone }: ViewProps) {
+export function ProjectsHome({
+  state,
+  actions,
+  phone,
+  onPastChat,
+}: ViewProps & { onPastChat: (projectId: ProjectId) => void }) {
   const draftTitle = state.draft.title.trim() || "Untitled draft";
   const { confirmingDiscard } = state;
   const { keepDraft } = actions;
@@ -141,29 +150,49 @@ export function ProjectsHome({ state, actions, phone }: ViewProps) {
           className={CARD}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className={CHIP_INTAKE}>Planning chat in progress</span>
-            <span className="text-[13px] text-muted-foreground">Public card posted</span>
+            <span className={project.decline ? CHIP_DECLINED : CHIP_INTAKE}>
+              {project.decline ? "Not a fit" : "Planning chat in progress"}
+            </span>
+            <span className="text-[13px] text-muted-foreground">
+              {project.decline ? project.decline.when : "Public card posted"}
+            </span>
           </div>
           <span className={CARD_TITLE}>{project.title}</span>
+          {project.decline ? (
+            <DeclineFold reason={project.decline.reason} nextStep={project.decline.nextStep} />
+          ) : null}
           <div className={actionRow(phone)}>
-            <Button
-              type="button"
-              data-testid={testIds.projectContinueDiscovery}
-              aria-label={`Continue the planning chat for ${project.title}`}
-              onClick={() => actions.openProject(project.id)}
-              className={BUTTON}
-            >
-              Continue the planning chat
-            </Button>
+            {project.decline ? (
+              <Button
+                type="button"
+                variant="outline"
+                data-testid={testIds.projectReadChat}
+                aria-label={`Read the past planning chat for ${project.title}`}
+                onClick={() => onPastChat(project.id)}
+                className={cn(BUTTON, OUTLINE)}
+              >
+                Read the past planning chat
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                data-testid={testIds.projectContinueDiscovery}
+                aria-label={`Continue the planning chat for ${project.title}`}
+                onClick={() => actions.openProject(project.id)}
+                className={BUTTON}
+              >
+                Continue the planning chat
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
               data-testid={testIds.projectEditCard}
-              aria-label={`Edit the public card for ${project.title}`}
+              aria-label={`${project.decline ? EDIT_DECLINED : "Edit the public card"} for ${project.title}`}
               onClick={() => actions.editCard(project.id)}
               className={cn(BUTTON, OUTLINE)}
             >
-              Edit the public card
+              {project.decline ? EDIT_DECLINED : "Edit the public card"}
             </Button>
           </div>
         </div>

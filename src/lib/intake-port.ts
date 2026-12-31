@@ -2,6 +2,7 @@ import type {
   DraftText,
   IntakePort,
   IntakeRefusal,
+  ListedProject,
   PostedProject,
   ProjectId,
   PublicCard,
@@ -10,6 +11,7 @@ import type {
   Viewer,
 } from "../components/project-intake";
 import { isBlank } from "../components/project-intake/model";
+import { onDay } from "./on-day";
 import { onSessionEnded, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
@@ -89,6 +91,22 @@ function postedProject(value: unknown): PostedProject | null {
     title: value.title,
     description: text(value.description),
     urgency: urgency(value.urgency) ?? "flexible",
+  };
+}
+
+function listedProject(value: unknown): ListedProject | null {
+  const project = postedProject(value);
+  if (project === null || !record(value)) return null;
+  const { decline } = value;
+  return {
+    ...project,
+    decline: record(decline)
+      ? {
+          when: `Declined ${onDay(decline.declinedAt)}`,
+          reason: text(decline.reason),
+          nextStep: text(decline.nextStep),
+        }
+      : null,
   };
 }
 
@@ -275,8 +293,8 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
             }
           : null,
         projects: (Array.isArray(answer.body.projects) ? answer.body.projects : [])
-          .map(postedProject)
-          .filter((project): project is PostedProject => project !== null),
+          .map(listedProject)
+          .filter((project): project is ListedProject => project !== null),
       });
     },
     saveDraft,

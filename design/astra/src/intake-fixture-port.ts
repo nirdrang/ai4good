@@ -94,7 +94,12 @@ const refuse = <T>(kind: IntakeRefusal["kind"], message: string): Result<T> => (
 });
 const SIGNED_OUT = "Sign in to continue.";
 
-export type IntakeFixture = { port: IntakePort; start: StartView; signIn(): void };
+export type IntakeFixture = {
+  port: IntakePort;
+  start: StartView;
+  signIn(): void;
+  titleOf(id: ProjectId): string;
+};
 
 export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeFixture {
   const delay = DELAY_MS[pace];
@@ -206,5 +211,6 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
     signIn() {
       viewer = DANA;
     },
+    titleOf: (id) => projects.find((project) => project.id === id)?.title ?? "",
   };
 }

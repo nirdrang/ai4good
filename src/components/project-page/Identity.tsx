@@ -167,25 +167,29 @@ export function IdentityCard(props: {
             )}
           </dd>
         </div>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <dt className={TERM}>Size</dt>
-          <dd data-testid={testIds.projectTier} className={VALUE}>
-            {project.size}
-          </dd>
-        </div>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <dt className={TERM}>Causes</dt>
-          <dd data-testid={testIds.projectCauses} className="m-0 flex flex-wrap gap-1.5">
-            {project.causes.map((cause) => (
-              <span
-                key={cause}
-                className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] leading-5 text-foreground/80"
-              >
-                {cause}
-              </span>
-            ))}
-          </dd>
-        </div>
+        {ended ? null : (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className={TERM}>Size</dt>
+            <dd data-testid={testIds.projectTier} className={VALUE}>
+              {project.size}
+            </dd>
+          </div>
+        )}
+        {ended && project.causes.length === 0 ? null : (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <dt className={TERM}>Causes</dt>
+            <dd data-testid={testIds.projectCauses} className="m-0 flex flex-wrap gap-1.5">
+              {project.causes.map((cause) => (
+                <span
+                  key={cause}
+                  className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] leading-5 text-foreground/80"
+                >
+                  {cause}
+                </span>
+              ))}
+            </dd>
+          </div>
+        )}
       </dl>
     </section>
   );

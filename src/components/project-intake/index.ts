@@ -4,6 +4,7 @@ export type {
   IntakePort,
   IntakeRefusal,
   IntakeSnapshot,
+  ListedProject,
   PostedProject,
   ProjectId,
   PublicCard,

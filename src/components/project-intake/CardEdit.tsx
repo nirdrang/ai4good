@@ -9,10 +9,12 @@ import { Count, PersonalHint } from "./IntakeForm";
 import {
   describedBy,
   DESCRIPTION_MAX,
+  EDIT_DECLINED,
   errorSummary,
   fieldCheck,
   formProblems,
   hasProblems,
+  publicPlace,
   reviewNotice,
   textLength,
   TITLE_MAX,
@@ -63,6 +65,8 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
   }, [confirming, keep, busy]);
 
   if (!project) return null;
+  const declined = project.decline !== null;
+  const place = publicPlace(project);
   const problems = formProblems(text);
   const notice = reviewNotice(fieldCheck(text.title), fieldCheck(text.description));
   const blocked = notice?.kind === "block";
@@ -104,11 +108,12 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
       <div className="flex flex-col gap-1.5">
         {phone ? null : <DesktopBack onBack={actions.back} disabled={busy} />}
         <h2 tabIndex={-1} className={HEADING}>
-          Edit the public card
+          {declined ? EDIT_DECLINED : "Edit the public card"}
         </h2>
         <p className={LEAD}>
-          Changes show on the ai4good project list as soon as you save. The planning chat stays as
-          it is.
+          {declined
+            ? "This request is not on the public list any more. Its title and description are still on its public project page. Changes show there as soon as you save."
+            : "Changes show on the ai4good project list as soon as you save. The planning chat stays as it is."}
         </p>
       </div>
 
@@ -246,7 +251,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
             aria-busy={busy}
             className={PRIMARY}
           >
-            Save the public card
+            {declined ? "Save the changes" : "Save the public card"}
           </Button>
           <Button
             type="button"
@@ -263,7 +268,7 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
       <div className="flex flex-col gap-2.5 border-t border-border pt-5">
         <span className="text-base font-semibold">Delete this project</span>
         <span className={SMALL}>
-          This removes the public card and the planning chat. It cannot be undone.
+          This removes the {place} and the planning chat. It cannot be undone.
         </span>
         {confirming ? (
           <div
@@ -273,8 +278,8 @@ export function CardEdit({ state, actions, phone }: ViewProps) {
             className="flex flex-col gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3"
           >
             <span className="text-[15px] leading-[22px] text-red-900 wrap-anywhere">
-              Delete “{project.title}”? The public card and the planning chat are deleted. This
-              cannot be undone.
+              Delete “{project.title}”? The {place} and the planning chat are deleted. This cannot
+              be undone.
             </span>
             <div className={actionRow(phone)}>
               <Button

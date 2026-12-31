@@ -51,6 +51,12 @@ function ProjectsPage() {
       onOwnHome={(home) => void navigate({ to: home === "your-work" ? "/volunteer" : "/home" })}
       onVolunteerProfile={() => void navigate({ to: "/volunteer", search: { view: "profile" } })}
       onOrgProfile={() => void navigate({ to: "/home", search: { view: "profile" } })}
+      onPastChat={(projectId) =>
+        void navigate({
+          to: "/discovery/$organizationId/$projectId",
+          params: { organizationId, projectId },
+        })
+      }
       discoveryChat={(projectId) => (
         <Link
           to="/discovery/$organizationId/$projectId"
