@@ -154,7 +154,7 @@ atTest('AT-005.5.65', 'only the listed people may move a project, and a move bac
       }
       await expectUnchanged(p, 'ngo_trial', 2, 'after the refused moves out of ngo_trial');
 
-      for (const note of [undefined, '', '   ']) {
+      for (const note of [undefined, '', '   ', '\t\n']) {
         const answer = await p.move('ngo', 'building', note);
         expect(answer.status, `a move back to building with note ${JSON.stringify(note)}: ${JSON.stringify(answer.json)}`).toBe(400);
         expect(answer.json.kind).toBe('note-required');

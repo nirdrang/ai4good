@@ -72,7 +72,7 @@ security definer
 set search_path = ''
 as $$
   select coalesce((
-    select length(btrim(coalesce(r.repo_url, ''))) > 0
+    select coalesce(r.repo_url, '') ~ '[^[:space:]]'
        and not exists (
          select 1 from public.prd_sections s
           where s.project_id = p_project and s.required
@@ -136,7 +136,7 @@ begin
       using errcode = '42501', detail = 'not-your-move';
   end if;
 
-  if v_rule.needs_note and length(btrim(coalesce(p_note, ''))) = 0 then
+  if v_rule.needs_note and coalesce(p_note, '') !~ '[^[:space:]]' then
     raise exception 'this move needs a note that says what the problem is' using errcode = '22023', detail = 'note-required';
   end if;
 
@@ -149,7 +149,7 @@ begin
   end if;
 
   insert into public.build_stage_moves (project_id, from_stage, to_stage, actor, actor_id, note)
-  values (p_project, v_from, p_to, v_rule.actor, p_account_id, nullif(btrim(coalesce(p_note, '')), ''))
+  values (p_project, v_from, p_to, v_rule.actor, p_account_id, case when p_note ~ '[^[:space:]]' then btrim(p_note, E' \t\r\n') end)
   returning * into v_move;
 
   perform public.settle_build_completion(p_project);
@@ -216,22 +216,23 @@ begin
      and not exists (select 1 from public.build_stage_moves m where m.project_id = new.project_id) then
     perform public.move_build_stage(new.project_id, 'building', null, null);
   end if;
+  if new.repo_url is distinct from old.repo_url then
+    perform public.settle_build_completion(new.project_id);
+  end if;
   return null;
 end;
 $$;
 revoke execute on function public.build_stage_on_prd_close() from public, anon, authenticated, service_role;
 
 create trigger prd_records_build_stage
-after update of state on public.prd_records
+after update of state, repo_url on public.prd_records
 for each row execute function public.build_stage_on_prd_close();
 
 insert into public.build_stage_moves (project_id, from_stage, to_stage, actor, actor_id, moved_at)
-select r.project_id, null, 'building', 'system', null, coalesce(c.created_at, clock_timestamp())
-  from public.prd_records r
-  join public.projects p on p.id = r.project_id
-  left join public.prd_closes c on c.project_id = r.project_id
- where r.state = 'closed'
-   and not exists (select 1 from public.build_stage_moves m where m.project_id = r.project_id);
+select c.project_id, null, 'building', 'system', null, c.created_at
+  from public.prd_closes c
+  join public.projects p on p.id = c.project_id
+ where not exists (select 1 from public.build_stage_moves m where m.project_id = c.project_id);
 
 create or replace function public.coord_turn_context(p_project_id uuid)
 returns jsonb

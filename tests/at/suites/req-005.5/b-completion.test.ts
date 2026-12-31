@@ -30,6 +30,14 @@ atTest('AT-005.5.25', 'an online project with every required requirement done an
       expect(await p.stage()).toBe('complete');
       expect((await p.moves()).at(-1)).toMatchObject({ from: 'online', to: 'complete', actor: 'system', actorId: null });
       expect((await p.page('ngo')).buildStage).toBe('complete');
+
+      const late = await cast.project();
+      await late.closePrd();
+      await late.setRepo(null);
+      await late.drive('ngo_trial', 'online');
+      for (const key of SECTION_KEYS) expect(await late.markDone(key)).toBe(false);
+      await late.setRepo('https://github.com/harbor-kitchen/shelter-beds');
+      expect(await late.stage(), 'recording the repository last completes the project').toBe('complete');
     } finally {
       await cast.close();
     }
@@ -69,7 +77,7 @@ atTest('AT-005.5.26', 'without a recorded repository an online project with ever
     const { w, sut } = await open();
     const cast = await stagedCast(stackFromEnv(), sut, (tag) => w.email(tag));
     try {
-      for (const repo of [null, '   ']) {
+      for (const repo of [null, '   ', '\t\n']) {
         const p = await cast.project();
         await p.closePrd();
         await p.setRepo(repo);
