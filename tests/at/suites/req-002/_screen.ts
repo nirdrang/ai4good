@@ -15,10 +15,12 @@ import {
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
   ORG_HOME_PROJECTS,
+  ORG_HOME_SECOND_MATCHED,
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
 import {
   ORG_HOME_GIVEN,
   type OrgHomeGiven,
+  type OrgHomeMatch,
   type OrgHomeScenario,
 } from "../../../../design/astra/src/org-home-givens.ts";
 import { authPost, sqlClient, stackFromEnv, type Stack } from "../../harness/live-stack.ts";
@@ -250,6 +252,34 @@ function briefDocument(waiting: number): Record<string, unknown> {
   };
 }
 
+async function seedRequirements(
+  sql: ReturnType<typeof sqlClient>,
+  projectId: string,
+  waiting: number | null,
+): Promise<void> {
+  const closed = waiting === null;
+  await sql`insert into public.prd_records (project_id, discovery_revision, state, current_revision, snapshot_sequence,
+      closed_revision, repo_name)
+    values (${projectId}::uuid, 1, ${closed ? "closed" : "open"}, 1, 0, ${closed ? 1 : null}, 'org-home-seed')`;
+  if (closed) return;
+  await sql`insert into public.prd_sections (project_id, stable_key, title, ordinal, required, state, file_path)
+    values (${projectId}::uuid, 'topic-1', 'Meal counts', 1, true, 'open', 'topic-1.md')`;
+  await sql`insert into public.prd_chats (project_id, kind) values (${projectId}::uuid, 'main')`;
+  await sql`insert into public.prd_messages (project_id, chat_id, ordinal, actor_kind, actor_name, parts)
+    select project_id, id, 1, 'ai', 'ai4good AI', '[{"type": "text", "text": "Questions for the kitchen"}]'::jsonb
+      from public.prd_chats where project_id = ${projectId}::uuid`;
+  const waitingStatuses = Array.from({ length: waiting }, (_, index) =>
+    index % 2 === 0 ? "posted" : "answering",
+  );
+  for (const status of ["suggested", ...waitingStatuses])
+    await sql`insert into public.prd_questions
+        (project_id, section_id, audience, status, body, why_now, options, blocking, intro_message)
+      select s.project_id, s.id, 'ngo', ${status}, 'Who counts the meals?',
+        'The volunteer needs it to write the topic.', array['Yes', 'No']::text[], true, m.id
+        from public.prd_sections s join public.prd_messages m on m.project_id = s.project_id
+       where s.project_id = ${projectId}::uuid`;
+}
+
 async function seedOrgHome(
   stack: Stack,
   world: World,
@@ -302,9 +332,9 @@ async function seedOrgHome(
             now() - make_interval(days => ${daysAgo}))`;
         return row.id;
       };
-      const brief = async (projectId: string, waiting: number) => {
+      const brief = async (projectId: string, waiting: number, revision = 1) => {
         await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-          values (${projectId}::uuid, 1, ${JSON.stringify(briefDocument(waiting))}::text::jsonb, ${dana.accountId}::uuid)`;
+          values (${projectId}::uuid, ${revision}, ${JSON.stringify(briefDocument(waiting))}::text::jsonb, ${dana.accountId}::uuid)`;
       };
 
       await insertProject(seededProject("draft").title, 2, "draft");
@@ -313,21 +343,43 @@ async function seedOrgHome(
       const discoveryId = await insertProject(discovery.title, 17, "discovery_in_progress");
       await brief(discoveryId, discovery.waitingQuestions);
 
-      const ready = await insertProject(
-        seededProject("brief-ready").title,
-        40,
-        "discovery_in_progress",
-      );
-      await brief(ready, 0);
-      await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
-        values (${ready}::uuid, 1, ${dana.accountId}::uuid, ${ORG_HOME_PERSON.name}, now() - interval '29 days', '[]'::jsonb)`;
-      if (given.brief === "published")
-        await sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
-          values (${ready}::uuid, 1, now() - interval '28 days', ${dana.accountId}::uuid)`;
-      if (given.brief === "matched") {
-        const volunteer = await sut.provisionVolunteer(w.email(`home-volunteer-${scenario}`));
-        await sql`update public.projects set assigned_volunteer_id = ${volunteer.accountId}::uuid where id = ${ready}::uuid`;
-      }
+      const confirmedProject = async (title: string, daysAgo: number) => {
+        const projectId = await insertProject(title, daysAgo, "discovery_in_progress");
+        await brief(projectId, 0);
+        await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
+          values (${projectId}::uuid, 1, ${dana.accountId}::uuid, ${ORG_HOME_PERSON.name}, now() - interval '29 days', '[]'::jsonb)`;
+        return projectId;
+      };
+      const publish = (projectId: string) =>
+        sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
+          values (${projectId}::uuid, 1, now() - interval '28 days', ${dana.accountId}::uuid)`;
+      const matched = async (projectId: string, match: OrgHomeMatch) => {
+        await publish(projectId);
+        if (match.volunteer !== null) {
+          const volunteer = await sut.provisionVolunteer(w.email(`volunteer-${projectId}`));
+          await sql`update auth.identities
+            set identity_data = identity_data || jsonb_build_object('full_name', ${match.volunteer}::text)
+            where user_id = ${volunteer.accountId}::uuid and provider = 'github'`;
+          await sql`update public.projects set assigned_volunteer_id = ${volunteer.accountId}::uuid where id = ${projectId}::uuid`;
+        }
+        switch (match.work.kind) {
+          case "not-started":
+            return;
+          case "brief-changed":
+            return brief(projectId, 0, 2);
+          case "writing":
+            return seedRequirements(sql, projectId, match.work.waiting);
+          case "screens":
+            return seedRequirements(sql, projectId, null);
+        }
+      };
+
+      const ready = await confirmedProject(seededProject("brief-ready").title, 40);
+      if (given.brief === "published" || given.publishedBriefChanged) await publish(ready);
+      if (given.publishedBriefChanged) await brief(ready, 0, 2);
+      if (given.match) await matched(ready, given.match);
+      if (given.secondMatch)
+        await matched(await confirmedProject(ORG_HOME_SECOND_MATCHED.title, 60), given.secondMatch);
 
       const declined = seededProject("declined");
       const declinedId = await insertProject(declined.title, 50, "discovery_in_progress");

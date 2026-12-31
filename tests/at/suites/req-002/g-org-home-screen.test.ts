@@ -4,6 +4,7 @@ import {
   ORG_HOME_NAME,
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
+  ORG_HOME_SECOND_MATCHED,
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
 import type { OrgHomeScenario } from "../../../../design/astra/src/org-home-givens.ts";
 import { atTest, TIER } from "./_bind.ts";
@@ -616,12 +617,8 @@ atTest(
   },
 );
 
-const ORDER = [
-  "Volunteer scheduling",
-  DRAFT_TITLE,
-  "Weekly meal counts report",
-  "Client case notes",
-] as const;
+const MEAL_COUNTS = "Weekly meal counts report";
+const ORDER = ["Volunteer scheduling", DRAFT_TITLE, MEAL_COUNTS, "Client case notes"] as const;
 const STAGES: Record<
   (typeof ORDER)[number],
   { stage: string; action: (typeof testIds)[keyof typeof testIds] }
@@ -637,16 +634,87 @@ const STAGES: Record<
   },
   "Client case notes": { stage: "Not a fit", action: testIds.projectReadChat },
 };
-const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty">, string> = {
-  "home-projects":
-    "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
-  "home-vetted":
-    "Next: publish your brief. Press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
-  "home-published": "Nothing to do now. We email you when a volunteer accepts.",
-  "home-matched":
-    "Your brief is ready. The ai4good team reads every brief and will email you about the next step.",
+type BriefCard = {
+  stage: string;
+  line: string;
+  action: (typeof testIds)[keyof typeof testIds];
+  button: string;
+  opens: string;
 };
-const ACTIONS = Object.values(STAGES).map((item) => item.action);
+const READ_BRIEF = {
+  stage: "Brief ready for review",
+  action: testIds.projectReadBrief,
+  button: "Read the brief",
+  opens: "The brief",
+};
+const CONTINUE_CHAT = {
+  action: testIds.projectContinueDiscovery,
+  button: "Continue the planning chat",
+  opens: "The planning chat",
+};
+const OPEN_PAGE = {
+  action: testIds.projectOpenPage,
+  button: "Open the project page",
+  opens: "The project page",
+};
+const ANSWER = { action: testIds.projectAnswerQuestions, opens: "The requirements" };
+const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty">, BriefCard> = {
+  "home-projects": {
+    ...READ_BRIEF,
+    line: "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
+  },
+  "home-vetted": {
+    ...READ_BRIEF,
+    line: "Next: publish your brief. Press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
+  },
+  "home-published": {
+    ...READ_BRIEF,
+    line: "Nothing to do now. We email you when a volunteer accepts.",
+  },
+  "home-published-changed": {
+    ...CONTINUE_CHAT,
+    stage: "Planning chat in progress",
+    line: "Next: finish the planning chat again. You changed your brief after you published it. Volunteers still read the version you published, and ai4good cannot invite a volunteer until you finish.",
+  },
+  "home-matched": {
+    ...OPEN_PAGE,
+    stage: "Writing the requirements",
+    line: "Nothing to do now. Maya accepted your project and starts the requirements next.",
+  },
+  "home-matched-changed": {
+    ...CONTINUE_CHAT,
+    stage: "Writing the requirements",
+    line: "Next: finish the planning chat again. You changed your brief, and Maya starts from the last version you finished.",
+  },
+  "home-requirements": {
+    ...OPEN_PAGE,
+    stage: "Writing the requirements",
+    line: "Nothing to do now. Maya is writing the requirements, the list of what the tool must do. No question waits for your answer.",
+  },
+  "home-requirements-waiting": {
+    ...ANSWER,
+    stage: "Writing the requirements",
+    line: "Next: answer Maya. 2 questions wait for your answer in the requirements.",
+    button: "Answer Maya's 2 questions",
+  },
+  "home-requirements-unnamed": {
+    ...ANSWER,
+    stage: "Writing the requirements",
+    line: "Next: answer the volunteer. 1 question waits for your answer in the requirements.",
+    button: "Answer the volunteer's 1 question",
+  },
+  "home-screens": {
+    ...OPEN_PAGE,
+    stage: "Designing the screens",
+    line: "Nothing to do now. Maya closed the requirements and works on the screens next.",
+  },
+};
+const BRIEF_SCENARIOS = Object.keys(BRIEF_CARD) as (keyof typeof BRIEF_CARD)[];
+const ACTIONS = [
+  ...Object.values(STAGES).map((item) => item.action),
+  testIds.projectOpenPage,
+  testIds.projectAnswerQuestions,
+];
 const UUID = "[0-9a-f-]{36}";
 const PUBLIC_LIST = new RegExp(`/projects/${UUID}\\?view=list$`);
 const DISCOVERY = `/discovery/${UUID}/${UUID}`;
@@ -661,6 +729,21 @@ const REAL_TARGETS: Record<string, { what: string; url: RegExp; shows: LocatorSt
     url: new RegExp(`${DISCOVERY}$`),
     shows: null,
   },
+  [testIds.projectContinueDiscovery]: {
+    what: "the planning chat",
+    url: new RegExp(`${DISCOVERY}$`),
+    shows: null,
+  },
+  [testIds.projectOpenPage]: {
+    what: "the project page",
+    url: new RegExp(`/projects/${UUID}/${UUID}$`),
+    shows: [{ testId: "project-title", text: MEAL_COUNTS }],
+  },
+  [testIds.projectAnswerQuestions]: {
+    what: "the requirements",
+    url: new RegExp(`/prd/${UUID}/${UUID}$`),
+    shows: null,
+  },
   [testIds.projectDraftContinue]: {
     what: "the request form with the saved draft",
     url: new RegExp(`/projects/${UUID}\\?view=form$`),
@@ -672,6 +755,50 @@ const REAL_TARGETS: Record<string, { what: string; url: RegExp; shows: LocatorSt
     shows: [{ testId: "public-intake-card" }],
   },
 };
+
+async function opensAndReturns(
+  screen: OrgHomePage,
+  title: string,
+  action: (typeof testIds)[keyof typeof testIds],
+  opens?: string,
+): Promise<void> {
+  const page = screen.page;
+  const button = inCard(title, action);
+  await page.scrollIntoView(button);
+  const before = await page.box(button);
+  await page.click(button);
+  if (TIER === "integration") {
+    const target = REAL_TARGETS[action];
+    await eventually(
+      `${screen.viewport}: ${title} opens ${target.what}`,
+      () => page.url(),
+      (url) => target.url.test(url),
+    );
+    await screen.gone(id(testIds.homeHeading), `${screen.viewport}: Your projects is left`);
+    if (target.shows)
+      await screen.shows(target.shows, `${screen.viewport}: ${target.what} shows`, 15_000);
+    if (action === testIds.projectDraftContinue)
+      expect(
+        await page.value([{ testId: "project-title-input" }]),
+        `${screen.viewport}: the form continues the saved draft`,
+      ).toBe(DRAFT_TITLE);
+    await page.back();
+  } else {
+    await screen.shows(
+      id(testIds.nextScreen),
+      `${screen.viewport}: ${title} opens its next screen`,
+    );
+    if (opens) expect(await page.text(id(testIds.nextScreen))).toContain(`${opens}: ${title}`);
+    await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
+  }
+  await screen.shows(id(testIds.homeHeading), `${screen.viewport}: back returns to Your projects`);
+  await screen.isFocused(button, `${screen.viewport}: focus returns to ${action} of ${title}`);
+  const after = await page.box(button);
+  expect(
+    Math.abs((after?.y ?? -1) - (before?.y ?? 0)),
+    `${screen.viewport}: the same scroll position`,
+  ).toBeLessThanOrEqual(1);
+}
 
 atTest(
   "AT-002.37",
@@ -725,43 +852,7 @@ atTest(
               ? ([[DRAFT_TITLE, testIds.projectDraftContinue]] as const)
               : []),
           ] as const) {
-            const button = inCard(title, action);
-            await page.scrollIntoView(button);
-            const before = await page.box(button);
-            await page.click(button);
-            if (TIER === "integration") {
-              const target = REAL_TARGETS[action];
-              await eventually(
-                `${viewport}: ${title} opens ${target.what}`,
-                () => page.url(),
-                (url) => target.url.test(url),
-              );
-              await screen.gone(id(testIds.homeHeading), `${viewport}: Your projects is left`);
-              if (target.shows)
-                await screen.shows(target.shows, `${viewport}: ${target.what} shows`, 15_000);
-              if (action === testIds.projectDraftContinue)
-                expect(
-                  await page.value([{ testId: "project-title-input" }]),
-                  `${viewport}: the form continues the saved draft`,
-                ).toBe(DRAFT_TITLE);
-              await page.back();
-            } else {
-              await screen.shows(
-                id(testIds.nextScreen),
-                `${viewport}: ${title} opens its next screen`,
-              );
-              await page.click(screen.phone ? id(testIds.headerBack) : id(testIds.nextScreenBack));
-            }
-            await screen.shows(
-              id(testIds.homeHeading),
-              `${viewport}: back returns to Your projects`,
-            );
-            await screen.isFocused(button, `${viewport}: focus returns to ${action} of ${title}`);
-            const after = await page.box(button);
-            expect(
-              Math.abs((after?.y ?? -1) - (before?.y ?? 0)),
-              `${viewport}: the same scroll position`,
-            ).toBeLessThanOrEqual(1);
+            await opensAndReturns(screen, title, action);
           }
           expect(
             await page.attribute(id(testIds.projectDecline), "open"),
@@ -769,23 +860,48 @@ atTest(
           ).not.toBeNull();
         });
       }
-      for (const scenario of [
-        "home-projects",
-        "home-vetted",
-        "home-published",
-        "home-matched",
-      ] as const) {
+      for (const scenario of BRIEF_SCENARIOS) {
         await withOrgHome(ctx, { scenario, viewport: "phone" }, async (screen) => {
+          const page = screen.page;
+          const { stage, line, action, button, opens } = BRIEF_CARD[scenario];
           expect
             .soft(
-              await screen.page.text([
-                { testId: testIds.projectCard, text: "Weekly meal counts report" },
-              ]),
-              `${scenario}: the card names the next step after the brief is confirmed`,
+              await page.text(inCard(MEAL_COUNTS, testIds.projectStage)),
+              `${scenario}: the card names the stage`,
             )
-            .toContain(BRIEF_CARD[scenario]);
+            .toBe(stage);
+          expect
+            .soft(
+              await page.text([{ testId: testIds.projectCard, text: MEAL_COUNTS }]),
+              `${scenario}: the card says what is true now and what comes next`,
+            )
+            .toContain(line);
+          const shown: string[] = [];
+          for (const other of ACTIONS)
+            if ((await page.count(inCard(MEAL_COUNTS, other))) > 0) shown.push(other);
+          expect.soft(shown, `${scenario}: the card has one next action`).toEqual([action]);
+          if (!shown.includes(action)) return;
+          expect
+            .soft(await page.text(inCard(MEAL_COUNTS, action)), `${scenario}: the button`)
+            .toBe(button);
+          await opensAndReturns(screen, MEAL_COUNTS, action, opens);
         });
       }
+      await withOrgHome(
+        ctx,
+        { scenario: "home-requirements-waiting", viewport: "phone" },
+        async (screen) => {
+          const titles: string[] = [];
+          await screen.everyRole("article", async ([article]) => {
+            titles.push(await screen.page.text([article!, { role: "heading" }]));
+          });
+          const quiet = ORG_HOME_SECOND_MATCHED.title;
+          expect(
+            titles.filter((title) => [MEAL_COUNTS, DRAFT_TITLE, quiet].includes(title)),
+            "a matched project with waiting questions comes first, one that needs nothing later",
+          ).toEqual([MEAL_COUNTS, DRAFT_TITLE, quiet]);
+        },
+      );
     },
   },
 );

@@ -19,6 +19,12 @@ type ProjectBase = { readonly id: string; readonly title: string; readonly when:
 
 export type BriefProgress = "confirmed" | "published" | "matched";
 
+export type VolunteerWork =
+  | { readonly kind: "not-started" }
+  | { readonly kind: "brief-changed" }
+  | { readonly kind: "writing"; readonly waiting: number }
+  | { readonly kind: "screens" };
+
 export type ProjectSummary =
   | (ProjectBase & { readonly stage: "draft" })
   | (ProjectBase & { readonly stage: "discovery"; readonly waitingQuestions: number })
