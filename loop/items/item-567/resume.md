@@ -7,3 +7,5 @@ Plan (loop/items/item-567/architecture.md):
 3. Merge lanes, loop tier green, Codex review rounds to ALL WORKS, UX choices to persona vote.
 4. deslop, comment audit, interrogate (Gemini once on final), PR, merge, /controller done 567.
 Canvas + player served from /tmp/canvas-567 (player from artifact MMzfyMadS3XcJAnhoyE9m4, not committed).
+
+Progress 07:58Z: lanes merged (5ed041ff), loop tier 12/12 green (72bb862a). Codex round 1 (reports in codex-review/): vol 5, NGO 3 reported; 6 real, chip second press is spec. Fix lane prompt /tmp/lead/fix1.md. Next: round 2 Codex, then hints to persona vote, deslop, comment audit, interrogate, PR.
