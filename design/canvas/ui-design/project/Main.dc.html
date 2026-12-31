@@ -208,6 +208,8 @@ const FRIENDCRIT = 'A volunteer can bring a friend, and the friend takes one mor
 class Component extends DCLogic {
   state = { n: 0 };
   get m() { return this._m || (this._m = this.seed(this.props.viewer || 'dev', this.props.start || 'first')); }
+  get noCredit() { const m = this.m; return m.order.some((o) => m.sc[o].st === 'credit' || ((m.sc[o].signed || m.sc[o].building) && m.sc[o].build === 'credit')); }
+  addCredit(m) { m.order.forEach((o) => { const s = m.sc[o]; if (s.st === 'credit') s.st = 'drafting'; if (s.build === 'credit') s.build = 'started'; }); m.asked = false; }
   viewKey(m) { return m.cur + '|' + m.view.pid + '|' + m.view.side + '|' + m.view.v; }
   up(fn) {
     const m = this.m, cur = m.cur, before = this.viewKey(m); fn(m);
@@ -232,7 +234,7 @@ class Component extends DCLogic {
       },
       props: {}, view: { pid: null, side: 'new', v: null }, reqs: [], qs: [], reps: [], point: false, el: null, walk: null, target: null, texts: {},
       pr: { week: 'a', date: '', shift: 'mon', claimed: { wed: 1 }, friend: false, code: false, note: '' },
-      about: false, adding: false, add: { title: '', req: REQS[3] }, gap: 'open', job: null, notice: null, expanded: false, fromQ: false, follow: null, seq: 1, removing: false, kept: {}, welcome: !dev && start === 'first', unsent: false
+      about: false, adding: false, add: { title: '', req: REQS[3] }, gap: 'open', job: null, notice: null, expanded: false, fromQ: false, follow: null, seq: 100, removing: false, kept: {}, lost: [], elShift: null, welcome: !dev && start === 'first', unsent: false
     };
     const S = m.sc;
     const push = (id, flags, by) => { const l = S[id].vs[S[id].vs.length - 1]; S[id].vs.push({ v: l.v + 1, flags: Object.assign({}, l.flags, flags), extras: l.extras.slice(), by }); };
@@ -280,11 +282,12 @@ class Component extends DCLogic {
   status(id) {
     const m = this.m, s = m.sc[id], v = this.last(id).v, n = !this.dev;
     if (s.st === 'drafting') return { k: 'drafting', g: '…', c: '#e2e8f0', t: n ? 'Being drawn' : 'Drafting' };
-    if (s.st === 'failed') return { k: 'failed', g: '!', c: '#fca5a5', t: n ? 'Priya is retrying this' : 'Draft failed' };
+    if (s.st === 'failed') return { k: 'failed', g: '!', c: '#fca5a5', t: n ? 'Priya needs to try again' : 'Draft failed' };
     if (s.st === 'credit') return { k: 'credit', g: '$', c: '#fdba74', t: 'Waiting for credit' };
     if (s.signed) return { k: 'signed', g: '✓', c: '#86efac', t: (n ? 'Approved, ' : 'Signed off, ') + (s.build === 'started' ? 'being built' : s.build === 'credit' ? 'waits for credit' : n ? 'build starts soon' : 'waits for the board') };
     const r = m.reqs.find((x) => x.sc === id && x.state === 'open');
     if (r) return { k: 'changes', g: '✎', c: '#fdba74', t: n ? 'Waiting for Priya' : r.kind === 'question' ? 'Maya asked you' : 'Changes requested by Maya' };
+    if (!n && m.qs.some((x) => x.sc === id && x.state === 'back')) return { k: 'handed-back', g: '?', c: '#93c5fd', t: 'You need to settle a question' };
     const q = m.qs.find((x) => x.sc === id && x.state === 'open');
     if (q) return { k: 'waiting-ngo', g: '?', c: '#d8b4fe', t: n ? 'Priya asked you' : 'Waiting for Maya’s answer' };
     if (m.qs.some((x) => x.sc === id && x.state === 'back')) return { k: 'handed-back', g: '?', c: '#93c5fd', t: n ? 'Priya is deciding' : 'You need to settle a question' };
@@ -425,12 +428,12 @@ class Component extends DCLogic {
     this.up((m) => {
       m.texts[key] = '';
       const t = m.target, id = m.cur, s = m.sc[id], el = m.el;
-      m.point = false;
+      m.point = false; if (el && id === 'details' && m.elShift) m.pr.shift = m.elShift;
       if (!t) { m.el = null; return this.dev ? this.devAi(m, id, text, el) : this.ngoAi(m, id, text, el); }
       m.target = null; m.el = null;
       if (t.k === 'ask') return this.ngoAi(m, id, text, el, true);
       if (t.k === 'maya') {
-        const q = { id: this.nid(m, 'q'), sc: id, el, state: 'open', text, chips: [], replies: [] }; m.qs.push(q); s.ok = null;
+        const q = { id: this.nid(m, 'q'), sc: id, el, state: 'open', text, chips: [], replies: [], sg: t.id }; m.qs.push(q); s.ok = null;
         if (t.id) { const g = s.sg.find((x) => x.id === t.id); if (g) g.st = 'asked'; }
         this.say(m, id, { who: 'dev', to: 'To Maya', ref: this.elLabel(id, el), text });
         m.view = { pid: null, side: 'new', v: null }; this.top();
@@ -450,6 +453,7 @@ class Component extends DCLogic {
     const s = m.sc[id], ref = this.elLabel(id, el), l = this.last(id);
     this.say(m, id, { who: 'dev', ref, text });
     if (s.signed && !s.reopen) return this.say(m, id, { who: 'ai', text: s.title + ' v' + s.signed + ' is signed off and locked, so I changed nothing. Start a v' + (l.v + 1) + ' draft first if you want to change it.', chips: [['Start a v' + (l.v + 1) + ' draft', 'reopen']] });
+    if (this.noCredit) { m.texts[id + '|ai'] = text; m.el = el; return this.say(m, id, { who: 'ai', text: 'The project has no credit left, so I cannot draw this now. Your words stay in the box. Send them again after the kitchen adds credit.' }); }
     const asks = /\?\s*$/.test(text) || /^(which|why|what|who|how|does|is|are)\b/i.test(text);
     if (asks) {
       if (/criteri|prd|story|cover/i.test(text)) return this.say(m, id, { who: 'ai', text: s.crit.length ? s.title + ' covers: ' + s.crit.map((c) => '“' + c + '”').join(' ') : s.title + ' covers no PRD criterion. It belongs to “' + s.req + '”.' });
@@ -464,11 +468,14 @@ class Component extends DCLogic {
     this.aiDraft(m, id, {}, [{ id: this.nid(m, 'e'), el, text }], 'I marked the spot with your words as a grey note. This preview draws only a few changes in full' + (more.length ? ', such as these.' : '.'));
     const last = s.msgs[s.msgs.length - 1]; last.chips = last.chips.concat(more.map((k) => [FX[k].label, 'fx:' + k]));
   }
+  fixedText(r) { const s = this.m.sc[r.sc]; return (s.ok || 0) >= r.v || (s.signed || 0) >= r.v ? 'Maya’s problem, fixed in v' + r.v : 'Maya’s problem, changed in v' + r.v + '. She has not checked it yet'; }
+  askedText(g) { const q = this.m.qs.find((x) => x.sg === g.id); return !q || q.state === 'open' ? 'Your question is with Maya' : q.state === 'answered' ? 'Maya answered: “' + q.replies[0] + '”' : q.state === 'back' ? 'Maya is not sure, so you decide' : 'You settled it: “' + q.note + '”'; }
   elOf(text) { const w = this.m.sc[this.m.cur].msgs.filter((x) => x.who === 'ngo' && x.text === text).pop(); return w ? w.elk : null; }
   ngoAi(m, id, text, el, ask) {
     const s = m.sc[id], ref = this.elLabel(id, el);
     this.say(m, id, { who: 'ngo', ref, text, elk: el });
     if (s.signed) return this.say(m, id, { who: 'ai', text: 'Priya approved this screen, so it is locked. You can still tell her about a problem with it.', chips: [['Tell Priya: “' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '”', 'reportthis:' + text]] });
+    if (this.noCredit) return this.makeReq(m, id, el, text, [text]);
     if (m.follow && m.follow.sc === id) return this.friendReq(m, text, /\b(no|not|extra)\b/i.test(text) ? 'extra' : 'take');
     if (!ask && /^(ok|okay|thanks|thank you|hi|hello|great|good|nice|perfect|love it|looks (good|great|right|fine))\b[^,]*$/i.test(text) && text.length < 40) return this.say(m, id, { who: 'ai', text: 'Good to hear. When this screen is what your volunteers need, tap “Looks right” under it.' });
     if (id === 'details' && /friend|guest/i.test(text) && !this.last(id).flags.friend) { m.follow = { sc: id, el, words: [text] }; return this.say(m, id, { who: 'ai', text: 'Should a friend take one of the places?', chips: [['Yes, a friend takes a place', 'friend:take'], ['No, friends are extra', 'friend:extra']] }); }
@@ -508,14 +515,14 @@ class Component extends DCLogic {
   gapFor(id) { return this.m.order.includes('mine') && !this.last('mine').flags.back && ['find', 'details', 'mine'].includes(id); }
   signOff(id) {
     this.up((m) => {
-      const s = m.sc[id], v = this.last(id).v; s.signed = v; s.reopen = false; m.view = { pid: null, side: 'new', v: null };
+      const s = m.sc[id], v = this.last(id).v, broke = this.noCredit; s.signed = v; s.reopen = false; m.view = { pid: null, side: 'new', v: null };
       s.linked = this.gapFor(id); s.building = v;
       s.board = 'busy'; s.build = 'wait';
       Object.values(m.props).filter((p) => p.sc === id).forEach((p) => delete m.props[p.id]);
       this.say(m, id, { who: 'ev', text: 'You signed off ' + s.title + ' v' + v });
       this.top();
-      this.later(900, (x) => { x.sc[id].board = 'done'; x.sc[id].build = 'busy'; });
-      this.later(1800, (x) => { x.sc[id].build = 'started'; if (x.order.every((o) => x.sc[o].signed) && !(x.job && x.job.st === 'done')) { x.job = { st: 'running', at: x.job ? x.job.at : 0 }; this.runJob(); } });
+      this.later(900, (x) => { x.sc[id].board = 'done'; x.sc[id].build = broke ? 'credit' : 'busy'; });
+      this.later(1800, (x) => { if (!broke) x.sc[id].build = 'started'; if (x.order.every((o) => x.sc[o].signed)) { x.job = { st: 'running', at: x.job && x.job.st !== 'done' ? x.job.at : 0 }; this.runJob(); } });
     });
   }
   runJob() { [1, 2, 3].forEach((n) => this.later(900 * n, (m) => { if (!m.job) return; m.job.at = Math.max(m.job.at, n); if (m.job.at >= 3) m.job.st = 'done'; })); }
@@ -524,11 +531,10 @@ class Component extends DCLogic {
     const m0 = this.m, id = m0.cur, s = m0.sc[id], v = this.last(id).v, out = [];
     const add = (label, fn) => out.push({ label, act: () => this.up(fn) });
     if (Object.values(m0.sc).some((x) => x.st === 'drafting')) add('The next draft finishes', (m) => { const k = m.order.find((o) => m.sc[o].st === 'drafting'); m.sc[k].st = 'ok'; });
-    else if (Object.values(m0.sc).some((x) => x.st === 'credit')) add('The kitchen adds credit', (m) => { m.order.forEach((o) => { if (m.sc[o].st === 'credit') m.sc[o].st = 'drafting'; }); m.asked = false; });
+    else if (this.noCredit) add('The kitchen adds credit', (m) => this.addCredit(m));
     if (m0.page === 'list') return out.slice(0, 1);
     if (this.dev) {
       if (s.signed && s.board === 'wait') add('The project’s board answers', (m) => { m.sc[id].board = 'done'; m.sc[id].build = 'busy'; this.later(900, (x) => { x.sc[id].build = 'started'; }); });
-      if (s.signed && s.build === 'credit') add('The kitchen adds credit', (m) => { m.sc[id].build = 'started'; });
       const q = m0.qs.find((x) => x.sc === id && x.state === 'open');
       if (q) add('Maya answers', (m) => { const y = m.qs.find((x) => x.id === q.id); y.state = 'answered'; y.replies.push(q.id === 'q2' ? 'Until 24 hours before. After that they should phone me.' : q.id === 'q1' ? 'Only upcoming shifts. Nobody looks back.' : 'Yes, please.'); this.say(m, id, { who: 'ngo', ref: 'Your question: ' + q.text, text: y.replies[0], chips: q.id === 'q2' ? [['Draft it on the screen', 'draftanswer:q2']] : [] }); this.top(); });
       else if (s.st === 'ok' && !s.signed && s.ok !== v && !m0.view.pid && !m0.reqs.some((r) => r.sc === id && r.state === 'open') && !m0.qs.some((x) => x.sc === id && x.state === 'back')) add('Maya taps Looks right', (m) => { m.sc[id].ok = v; this.say(m, id, { who: 'ev', text: 'Maya said ' + s.title + ' v' + v + ' looks right' }); this.top(); });
@@ -561,7 +567,7 @@ class Component extends DCLogic {
     const j = this.m.job; if (!j) return null;
     if (!this.dev) return this.card('design-all-approved', 'job', 'ok', { title: 'Every screen is approved', lines: ['ai4good is writing the rest of the build plan from them. You do not need to do anything now.'] });
     const open = this.m.order.filter((o) => !this.m.sc[o].signed);
-    if (open.length && j.st !== 'done') return this.card('planning-package', 'job', 'none', { title: 'The build plan waits', lines: [open.map((o) => this.m.sc[o].title).join(' and ') + (open.length > 1 ? ' are' : ' is') + ' open again. The plan continues after you sign off every screen.'] });
+    if (open.length) return this.card('planning-package', 'job', 'none', { title: j.st === 'done' ? 'The build plan needs an update' : 'The build plan waits', lines: [open.map((o) => this.m.sc[o].title).join(' and ') + (open.length > 1 ? ' are' : ' is') + ' open again. ' + (j.st === 'done' ? 'The plan is written again' : 'The plan continues') + ' after you sign off every screen.'] });
     const names = ['Requirements', 'Checks for each requirement', 'The other build items'];
     return this.card('planning-package', 'job', j.st === 'failed' ? 'warn' : j.st === 'done' ? 'ok' : 'ai', {
       title: j.st === 'done' ? 'The build plan is ready' : j.st === 'failed' ? 'The build plan stopped' : 'Writing the build plan',
@@ -575,7 +581,7 @@ class Component extends DCLogic {
     const m = this.m, title = m.sc[q.sc].title, ref = [inList ? title : '', this.elLabel(q.sc, q.el)].filter(Boolean).join(' · ');
     const open = () => this.up((x) => { this.goto(x, q.sc, true); x.fromQ = true; });
     if (this.dev) {
-      if (q.state === 'open') return this.card('design-question', q.id, 'none', { head: 'You asked Maya', title: q.text, ref, note: q.reminded ? 'Reminder sent just now. Sign-off waits for the answer.' : 'Waiting for Maya. Sign-off waits for the answer.', btns: inList ? [this.btn('Open ' + title, open, 'out', 'design-question-open')] : [this.btn('Remind Maya', () => this.up((x) => { x.qs.find((y) => y.id === q.id).reminded = true; }), 'out', 'design-question-remind', { off: q.reminded }), this.btn('Take the question back', () => this.up((x) => { x.qs = x.qs.filter((y) => y.id !== q.id); this.say(x, q.sc, { who: 'ev', text: 'You took your question back' }); }), 'link', 'design-question-withdraw')] });
+      if (q.state === 'open') return this.card('design-question', q.id, 'none', { head: 'You asked Maya', title: q.text, ref, note: q.reminded ? 'Reminder sent just now. Sign-off waits for the answer.' : 'Waiting for Maya. Sign-off waits for the answer.', btns: inList ? [this.btn('Open ' + title, open, 'out', 'design-question-open')] : [this.btn('Remind Maya', () => this.up((x) => { x.qs.find((y) => y.id === q.id).reminded = true; }), 'out', 'design-question-remind', { off: q.reminded }), this.btn('Take the question back', () => this.up((x) => { x.qs = x.qs.filter((y) => y.id !== q.id); const g = q.sg && x.sc[q.sc].sg.find((y) => y.id === q.sg); if (g) g.st = 'open'; this.say(x, q.sc, { who: 'ev', text: 'You took your question back' }); }), 'link', 'design-question-withdraw')] });
       if (q.state === 'back') return this.card('design-question', q.id, 'dev', { head: 'Maya is not sure, so you settle this', title: q.text, ref, note: 'Maya sees the note you write.', btns: [inList ? this.btn('Settle it', () => { open(); this.setTarget('settle', q.id); }, 'main', 'design-question-settle') : this.btn('Write how you settle it', () => this.setTarget('settle', q.id), 'main', 'design-question-settle')] });
       return this.card('design-question', q.id, 'none', { head: q.state === 'settled' ? 'You settled this' : 'Maya answered', title: q.text, ref, lines: q.state === 'settled' ? ['Your note: ' + q.note] : q.replies.map((r) => 'Maya: ' + r), btns: inList ? [this.btn('Open ' + title, open, 'out', 'design-question-open')] : [] });
     }
@@ -619,7 +625,7 @@ class Component extends DCLogic {
     }
     const reqs = m.reqs.filter((x) => x.sc === id), qs = m.qs.filter((x) => x.sc === id), reps = m.reps.filter((x) => x.sc === id);
     const repCards = reps.map((r) => this.dev
-      ? this.card('design-problem', r.id, r.state === 'open' ? 'ngo' : 'none', { head: { open: 'Maya reports a problem', declined: 'Maya’s problem, closed', fixed: 'Maya’s problem, fixed in v' + r.v }[r.state], title: r.text, ref: r.el ? 'About: ' + this.elLabel(id, r.el) : '', lines: r.reason ? ['You: ' + r.reason] : [], note: r.state === 'open' ? 'The screen stays signed off while you decide.' : '', btns: r.state === 'open' ? [this.btn('Start a v' + n + ' draft from this', () => this.up((x) => { x.sc[id].reopen = true; this.aiDraft(x, id, {}, [{ id: this.nid(x, 'e'), el: r.el, text: r.text }], 'I started v' + n + ' from Maya’s words. Tell me what else to change.'); x.props[x.view.pid].rep = r.id; }), 'main', 'design-problem-draft'), this.btn('Close it with a reason', () => this.setTarget('repdecline', r.id), 'out', 'design-problem-decline')] : [] })
+      ? this.card('design-problem', r.id, r.state === 'open' ? 'ngo' : 'none', { head: { open: 'Maya reports a problem', declined: 'Maya’s problem, closed', fixed: this.fixedText(r) }[r.state], title: r.text, ref: r.el ? 'About: ' + this.elLabel(id, r.el) : '', lines: r.reason ? ['You: ' + r.reason] : [], note: r.state === 'open' ? 'The screen stays signed off while you decide.' : '', btns: r.state === 'open' ? [this.btn('Start a v' + n + ' draft from this', () => this.up((x) => { x.sc[id].reopen = true; this.aiDraft(x, id, {}, [{ id: this.nid(x, 'e'), el: r.el, text: r.text }], 'I started v' + n + ' from Maya’s words. Tell me what else to change.'); x.props[x.view.pid].rep = r.id; }), 'main', 'design-problem-draft'), this.btn('Close it with a reason', () => this.setTarget('repdecline', r.id), 'out', 'design-problem-decline')] : [] })
       : this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, lines: r.reason ? ['Priya: ' + r.reason] : [], note: r.state === 'open' ? 'Waiting for Priya. The approval stays as it is.' : '' }));
     if (this.dev) {
       Object.values(m.props).filter((p) => p.sc === id && p.src !== 'request').forEach((pend) => out.push(this.card('design-draft-open', pend.id, 'dev', { title: pend.src === 'persona' ? 'You have an unconfirmed fix for ' + s.sg.find((g) => g.id === pend.sg).who.split(',')[0] + '’s suggestion' : 'You have a draft that is not confirmed', btns: [this.btn('Open the draft', () => this.up((x) => { x.view = { pid: pend.id, side: 'new', v: null }; this.top(); }), 'main', 'design-draft-open-button')] })));
@@ -638,11 +644,11 @@ class Component extends DCLogic {
       qs.filter((q) => q.state === 'open').forEach((q) => block.push({ t: 'Maya’s answer to “' + q.text + '”' }));
       qs.filter((q) => q.state === 'back').forEach((q) => block.push({ t: 'Settle “' + q.text + '”' }));
       if (s.ok !== v) block.push({ t: 'Maya says v' + v + ' looks right' });
-      if (block.length) out.push(this.card('design-sign-off-blocked', 'blocked', 'none', { title: 'Before you can sign off v' + v, items: block, btns: [this.btn('Sign off ' + s.title + ' v' + v, null, 'main', 'design-sign-off', { off: true })].concat(s.ok !== v && !qs.some((q) => q.state === 'open') && !reqs.some((r) => r.state === 'open') ? [this.btn(s.reminded ? 'Reminder sent' : 'Remind Maya to look', () => this.up((x) => { x.sc[id].reminded = true; }), 'out', 'design-remind', { off: s.reminded })] : []) }));
+      if (block.length) out.push(this.card('design-sign-off-blocked', 'blocked', 'none', { title: 'Before you can sign off v' + v, items: block, note: s.building ? this.keeps(s) + ' until you sign off v' + v + '.' : '', btns: [this.btn('Sign off ' + s.title + ' v' + v, null, 'main', 'design-sign-off', { off: true })].concat(s.ok !== v && !qs.some((q) => q.state === 'open') && !reqs.some((r) => r.state === 'open') ? [this.btn(s.reminded ? 'Reminder sent' : 'Remind Maya to look', () => this.up((x) => { x.sc[id].reminded = true; }), 'out', 'design-remind', { off: s.reminded })] : []) }));
       else {
         const gap = this.gapFor(id), so = (k) => this.btn('Sign off ' + s.title + ' v' + v + ' and start build', () => this.signOff(id), k, 'design-sign-off');
         out.push(this.card('design-ready', 'ready', 'dev', { title: 'Maya said v' + v + ' looks right', lines: ['Sign-off starts the build with the project’s credit.'], note: 'It also locks v' + v + ' and updates its board item.',
-          items: gap ? [{ mark: '!', tid: 'design-journey-check', t: 'My shifts has no way back to Find a shift' }] : [],
+          items: (gap ? [{ mark: '!', tid: 'design-journey-check', t: 'My shifts has no way back to Find a shift' }] : []).concat(Object.values(m.props).some((p) => p.sc === id) ? [{ mark: '!', tid: 'design-draft-dropped', t: 'You have a draft that is not in v' + v + '. Sign-off deletes it' }] : []),
           btns: gap ? [this.btn('Fix it first' + (id === 'mine' ? '' : ' on My shifts'), () => { this.up((x) => { this.goto(x, 'mine'); x.view.pid = null; if (!x.texts['mine|ai']) x.texts['mine|ai'] = 'Add a way back to Find a shift'; x.target = null; }); this.focus(); }, 'main', 'design-journey-fix'), so('out')] : [so('main')] }));
       }
       return out;
@@ -674,14 +680,14 @@ class Component extends DCLogic {
   }
   chipsOf(x) {
     const m = this.m, s = m.sc[m.cur];
-    return x.used ? [] : (x.chips || []).filter(([, a]) => a.startsWith('show:') ? m.props[a.slice(5)] : a.startsWith('fx:') ? !this.last(m.cur).flags[a.slice(3)] && (!s.signed || s.reopen) : a.startsWith('friend:') ? m.follow : a === 'reopen' ? s.signed && !s.reopen : a === 'missing' ? !s.signed : true);
+    return x.used ? [] : (x.chips || []).filter(([, a]) => a.startsWith('show:') ? m.props[a.slice(5)] && !m.reqs.some((q) => q.id === a.slice(5) && q.state !== 'review' && !this.dev) : a.startsWith('fx:') ? !this.last(m.cur).flags[a.slice(3)] && (!s.signed || s.reopen) : a.startsWith('friend:') ? m.follow : a === 'reopen' ? s.signed && !s.reopen : a === 'missing' ? !s.signed : true);
   }
   nextNgo() { const m = this.m, i = m.order.indexOf(m.cur), o = m.order.slice(i + 1).concat(m.order.slice(0, i)); return o.find((x) => ['review', 'waiting-ngo'].includes(this.status(x).k)); }
   walk() {
-    return { find: [{ el: ['filter'], t: 'A volunteer first picks a week.' }, { el: ['places-mon', 'card-mon'], t: 'Each shift shows how many places are left.' }, { el: ['open-mon'], t: 'They open a shift to read about it and claim it. Try it.' }], details: [{ el: ['when'], t: 'This says when the shift is.' }, { el: ['places'], t: 'This shows how many places are left.' }, { el: ['claim'], t: 'One tap here claims the shift. Try it.' }], mine: [{ el: ['mine-wed', 'none'], t: 'A volunteer sees the shifts they claimed.' }, { el: ['cancel-wed', 'none'], t: 'They can cancel a shift here, and the place opens again.' }] , signin: [{ el: ['email'], t: 'A volunteer types their email.' }, { el: ['send'], t: 'They get a code by email. There is no password.' }] }[this.m.cur] || [{ el: ['title'], t: 'This is the page title.' }];
+    return { find: [{ el: ['filter'], t: 'A volunteer first picks a week.' }, { el: ['places-mon', 'card-mon'], t: 'Each shift shows how many places are left.' }, { el: ['open-mon'], t: 'They open a shift to read about it and claim it. Try it.' }], details: [{ el: ['when'], t: 'This says when the shift is.' }, { el: ['places'], t: 'This shows how many places are left.' }, { el: ['claim'], t: 'One tap here claims the shift. Try it.' }], mine: Object.keys(this.m.pr.claimed).length ? [{ el: ['mine-wed', 'mine-mon'], t: 'A volunteer sees the shifts they claimed.' }, { el: ['cancel-wed', 'cancel-mon'], t: 'They can cancel a shift here, and the place opens again.' }] : [{ el: ['none'], t: 'A volunteer sees the shifts they claimed. You have none now. Claim one in Find a shift to see it here.' }], signin: [{ el: ['email'], t: 'A volunteer types their email.' }, { el: ['send'], t: 'They get a code by email. There is no password.' }] }[this.m.cur] || [{ el: ['title'], t: 'This is the page title.' }];
   }
 
-  pct() { const m = this.m; let d = 0; m.order.forEach((o) => { const s = m.sc[o]; if (s.st !== 'ok') return; d += 1; if (s.signed) d += 2; else if (s.ok === this.last(o).v) d += 1; }); return Math.round(100 * d / (3 * m.order.length)); }
+  pct() { const m = this.m; let d = 0; if (!this.dev) return Math.round(100 * m.order.filter((o) => m.sc[o].signed || (m.sc[o].st === 'ok' && m.sc[o].ok === this.last(o).v)).length / m.order.length); m.order.forEach((o) => { const s = m.sc[o]; if (s.st !== 'ok') return; d += 1; if (s.signed) d += 2; else if (s.ok === this.last(o).v) d += 1; }); return Math.round(100 * d / (3 * m.order.length)); }
 
   renderVals() {
     const m = this.m, dev = this.dev, desk = this.desk, id = m.cur, s = m.sc[id], C = dev ? DEV : NGO, sh = this.shown();
@@ -694,8 +700,8 @@ class Component extends DCLogic {
     const w = m.walk !== null ? this.walk()[m.walk].el : null;
     const point = m.point;
     const asked = !dev && sh.mode === 'latest' ? m.qs.filter((q) => q.sc === id && q.state === 'open').map((q) => q.el) : [];
-    const pick = (k) => () => this.up((x) => { x.el = k; x.point = false; if (x.target && !['maya', 'report', 'ask'].includes(x.target.k)) x.target = null; this.focus(); });
-    const box = (k) => { const on = m.el === k, wk = w && w.includes(k), t = chg[k] || (asked.includes(k) ? 'Priya asks about this' : ''); return { tag: t || (on ? 'Your pick' : ''), hasTag: !!(t || on), line: 'outline:' + (on ? '3px solid ' + C : wk ? '3px solid ' + AI : t ? '2px dashed ' + C : point ? '1px dashed ' + C : 'none') + ';outline-offset:2px;border-radius:8px;' }; };
+    const pick = (k) => () => this.up((x) => { x.el = k; x.elShift = x.pr.shift; x.point = false; if (x.target && !['maya', 'report', 'ask'].includes(x.target.k)) x.target = null; this.focus(); });
+    const box = (k) => { const on = m.el === k && (id !== 'details' || m.elShift === m.pr.shift), wk = w && w.includes(k), t = chg[k] || (asked.includes(k) ? 'Priya asks about this' : ''); return { tag: t || (on ? 'Your pick' : ''), hasTag: !!(t || on), line: 'outline:' + (on ? '3px solid ' + C : wk ? '3px solid ' + AI : t ? '2px dashed ' + C : point ? '1px dashed ' + C : 'none') + ';outline-offset:2px;border-radius:8px;' }; };
     const wbtn = 'min-height:44px;border:1.5px solid #64748b;border-radius:8px;background:#f8fafc;color:#1e293b;font-weight:600;';
     const blocks = s.st !== 'ok' ? [] : this.wire(id, sh.ver).map((b) => {
       const bx = box(b.k), o = Object.assign({ isTitle: false }, b, bx);
@@ -719,17 +725,19 @@ class Component extends DCLogic {
     const st = this.status(id);
     const badge = (o) => { const x = this.status(o), on = m.page === 'screen' && o === id; return { id: o, name: m.sc[o].title, st: x.t, k: x.k, g: x.g, dot: 'flex:none;width:20px;height:20px;border-radius:50%;background:' + x.c + ';color:#0f172a;font-size:12px;line-height:20px;text-align:center;font-weight:700', on, open: () => this.up((y) => { this.goto(y, o); }), style: 'flex:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 10px;border-radius:10px;background:#fff;color:#0f172a;text-align:left;border:' + (on ? '2px solid ' + C : '1px solid #cbd5e1'), row: 'display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 12px;border-radius:12px;background:' + (on ? '#f8fafc' : '#fff') + ';color:#0f172a;text-align:left;border:' + (on ? '2px solid ' + C : '1px solid #cbd5e1'), ver: dev && m.sc[o].st === 'ok' ? 'v' + this.last(o).v : '', old: dev && m.sc[o].building && !m.sc[o].signed ? 'v' + m.sc[o].building + (m.sc[o].build === 'started' ? ' is still being built' : ' waits to be built') : '', hasOld: dev && !!m.sc[o].building && !m.sc[o].signed, failed: dev && m.sc[o].st === 'failed', retry: () => this.up((y) => { y.sc[o].st = 'drafting'; }) }; };
     const badges = m.order.map(badge), count = (f) => m.order.filter(f).length;
-    const so = count((o) => m.sc[o].signed), okd = count((o) => m.sc[o].signed || m.sc[o].ok === this.last(o).v), dr = count((o) => m.sc[o].st === 'ok'), wc = count((o) => m.sc[o].st === 'credit' || (m.sc[o].signed && m.sc[o].build === 'credit')), nd = count((o) => ['drafting', 'failed'].includes(m.sc[o].st)), needN = count((o) => ['review', 'waiting-ngo'].includes(this.status(o).k));
+    const so = count((o) => m.sc[o].signed), okd = count((o) => m.sc[o].signed || m.sc[o].ok === this.last(o).v), dr = count((o) => m.sc[o].st === 'ok'), wc = count((o) => m.sc[o].st === 'credit' || (m.sc[o].signed && m.sc[o].build === 'credit')), nd = count((o) => m.sc[o].st === 'drafting'), nf = count((o) => m.sc[o].st === 'failed'), needN = count((o) => ['review', 'waiting-ngo'].includes(this.status(o).k));
     const listCards = [];
     if (m.notice && m.page === 'list') listCards.push(this.card('design-notice', 'n', 'none', { lines: [m.notice], btns: [this.btn('OK', () => this.up((x) => { x.notice = null; }), 'out', 'design-notice-close')] }));
     const jc = this.jobCard(); if (jc) listCards.push(jc);
     if (count((o) => m.sc[o].st === 'credit')) listCards.push(this.card('design-credit-wait', 'cr', 'warn', { title: 'Drawing waits for credit', lines: [dev ? 'The project has no credit left. Screens that are done stay, and the rest continue after the kitchen adds credit.' : 'The project has no credit left. Your finished sketches stay. You add credit in Settings, and then the rest continue. Priya cannot add it.'], btns: [dev ? this.btn(m.asked ? 'Maya is asked' : 'Ask Maya to add credit', () => this.up((x) => { x.asked = true; }), 'main', 'design-credit-ask', { off: m.asked }) : this.btn('Add credit in Settings', () => this.up((x) => { x.notice = 'Settings has its own screen, so this preview ends here.'; }), 'main', 'design-add-credit')] }));
     if (dev && !count((o) => m.sc[o].st !== 'ok') && !m.job) {
+      const lost = m.lost.filter((l) => !l.skip && m.sc[l.id].crit.length);
+      lost.forEach((l) => listCards.push(this.card('design-coverage-removed', 'lost-' + l.id, 'warn', { head: 'Coverage check', title: 'You removed ' + m.sc[l.id].title + ', so no screen covers this', items: m.sc[l.id].crit.map((c) => ({ mark: '•', t: '“' + c + '”' })), btns: [this.btn('Put the screen back', () => this.up((x) => { x.order.splice(l.at, 0, l.id); ['qs', 'reqs', 'reps'].forEach((k) => { x[k] = x[k].concat(l[k]); }); x.lost = x.lost.filter((y) => y !== l); x.notice = null; }), 'main', 'design-coverage-restore'), this.btn('It needs no screen', () => this.up(() => { l.skip = true; }), 'out', 'design-coverage-skip')] })));
       if (m.gap === 'open') listCards.push(this.card('design-coverage', 'cov', 'warn', { head: 'Coverage check', title: '1 PRD criterion has no screen', lines: ['“The coordinator cancels a shift, and its volunteers get an email.”'], btns: [this.btn('Draft a screen for it', () => this.up((x) => { x.gap = 'none'; this.addScreen(x, 'cancel', 'Cancel a shift', REQS[3], ['The coordinator cancels a shift, and its volunteers get an email.']); }), 'main', 'design-coverage-add'), this.btn('It needs no screen', () => this.up((x) => { x.gap = 'skip'; }), 'out', 'design-coverage-skip')] }));
-      else listCards.push(this.card('design-coverage', 'cov', 'none', { head: 'Coverage check', lines: [m.gap === 'skip' ? 'You said that 1 PRD criterion needs no screen: “The coordinator cancels a shift, and its volunteers get an email.”' : 'Every PRD criterion that needs a screen has one.'], btns: m.gap === 'skip' ? [this.btn('Undo', () => this.up((x) => { x.gap = 'open'; }), 'link', 'design-coverage-undo')] : [] }));
+      else if (!lost.length) listCards.push(this.card('design-coverage', 'cov', 'none', { head: 'Coverage check', lines: [m.gap === 'skip' ? 'You said that 1 PRD criterion needs no screen: “The coordinator cancels a shift, and its volunteers get an email.”' : 'Every PRD criterion that needs a screen has one.'], btns: m.gap === 'skip' ? [this.btn('Undo', () => this.up((x) => { x.gap = 'open'; }), 'link', 'design-coverage-undo')] : [] }));
     }
-    const panel = s.st === 'ok' ? this.panel() : [this.card('design-draft-state', 'ds', s.st === 'failed' ? 'warn' : 'none', { title: s.st === 'drafting' ? 'The AI is drawing this screen' : s.st === 'failed' ? 'This draft failed' : 'This screen waits for credit', lines: [s.st === 'drafting' ? 'It opens here when it is ready. You can look at the other screens now.' : s.st === 'failed' ? (dev ? 'Nothing else is lost. Try it again.' : 'Priya can try it again. You do not need to do anything.') : 'It continues after the project has credit.'], btns: s.st === 'failed' && dev ? [this.btn('Retry', () => this.up((x) => { x.sc[id].st = 'drafting'; }), 'main', 'design-draft-retry')] : [] })];
-    const sgs = (s.sg || []).map((g) => ({ id: g.id, who: g.who, text: g.text, hit: g.hit, done: { applied: 'Applied in v' + g.v, declined: 'Declined: ' + g.reason, asked: 'Your question is with Maya' }[g.st] || '', isDone: g.st !== 'open', open: g.st === 'open', btns: g.st === 'open' ? [g.fx ? this.btn('Preview the fix', () => this.up((x) => { x.props[g.id] = { id: g.id, sc: id, base: this.last(id).v, flags: { [g.fx]: true }, extras: [], src: 'persona', sg: g.id }; if (x.sc[id].signed && !x.sc[id].reopen) { delete x.props[g.id]; x.notice = 'This screen is signed off and locked. Start a new draft first, then preview the fix.'; } else x.view = { pid: g.id, side: 'new', v: null }; this.top(); }), 'main', 'design-suggestion-preview') : this.btn('Write a question to Maya', () => this.setTarget('maya', g.id, g.ask), 'main', 'design-suggestion-ask'), this.btn('Decline', () => this.setTarget('sgdecline', g.id), 'out', 'design-suggestion-decline')] : [] }));
+    const panel = s.st === 'ok' ? this.panel() : [this.card('design-draft-state', 'ds', s.st === 'failed' ? 'warn' : 'none', { title: s.st === 'drafting' ? 'The AI is drawing this screen' : s.st === 'failed' ? 'This draft failed' : 'This screen waits for credit', lines: [s.st === 'drafting' ? 'It opens here when it is ready. You can look at the other screens now.' : s.st === 'failed' ? (dev ? 'Nothing else is lost. Try it again.' : 'Priya needs to try it again. You do not need to do anything.') : 'It continues after the project has credit.'], btns: s.st === 'failed' && dev ? [this.btn('Retry', () => this.up((x) => { x.sc[id].st = 'drafting'; }), 'main', 'design-draft-retry')] : [] })];
+    const sgs = (s.sg || []).map((g) => ({ id: g.id, who: g.who, text: g.text, hit: g.hit, done: { applied: 'Applied in v' + g.v, declined: 'Declined: ' + g.reason, asked: this.askedText(g) }[g.st] || '', isDone: g.st !== 'open', open: g.st === 'open', btns: g.st === 'open' ? [g.fx ? this.btn('Preview the fix', () => this.up((x) => { x.props[g.id] = { id: g.id, sc: id, base: this.last(id).v, flags: { [g.fx]: true }, extras: [], src: 'persona', sg: g.id }; if (x.sc[id].signed && !x.sc[id].reopen) { delete x.props[g.id]; x.notice = 'This screen is signed off and locked. Start a new draft first, then preview the fix.'; } else x.view = { pid: g.id, side: 'new', v: null }; this.top(); }), 'main', 'design-suggestion-preview') : this.btn('Write a question to Maya', () => this.setTarget('maya', g.id, g.ask), 'main', 'design-suggestion-ask'), this.btn('Decline', () => this.setTarget('sgdecline', g.id), 'out', 'design-suggestion-decline')] : [] }));
     const msgs = s.msgs.map((x, i) => ({ key: 'm' + i, isEv: x.who === 'ev', isRun: x.who === 'run', isMe: x.who === 'dev' || (x.who === 'ngo' && !dev), isAi: x.who === 'ai' || (x.who === 'ngo' && dev), name: x.who === 'ai' ? (x.head || 'ai4good AI') : x.who === 'ngo' && dev ? 'Maya' : x.to || 'You', nameStyle: 'font-size:12px;line-height:16px;font-weight:700;color:' + (x.who === 'ai' ? AI : x.who === 'ngo' ? NGO : DEV), bubble: 'align-self:flex-end;max-width:86%;padding:8px 12px;border-radius:12px 12px 3px 12px;border:1px solid ' + (dev ? '#bfdbfe;background:#eff6ff' : '#fde68a;background:#fffbeb'), ref: x.ref ? (/^Your question/.test(x.ref) ? x.ref : 'About: ' + x.ref) : '', hasRef: !!x.ref, text: x.text, chips: this.chipsOf(x).map((c) => ({ label: c[0], act: () => { if (/^(askpriya|request|friend|draftanswer|reopen|reportthis)/.test(c[1])) this.up(() => { x.used = true; }); this.act(c[1]); } })), hasChips: this.chipsOf(x).length > 0 }));
     const t = m.target, tk = t ? t.k : 'ai', key = this.key(m), text = m.texts[key] || '';
     const cm = {
@@ -754,7 +762,7 @@ class Component extends DCLogic {
     const lists = dev ? [
       { t: 'Needs you', cards: [...m.reqs.filter((r) => r.state === 'open').map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => q.state === 'back').map((q) => this.qCard(q, true)), ...m.reps.filter((r) => r.state === 'open').map((r) => this.card('design-problem', r.id, 'ngo', { head: 'Maya reports a problem', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), btns: [this.btn('Open ' + m.sc[r.sc].title, () => this.up((x) => { this.goto(x, r.sc); x.fromQ = true; }), 'main', 'design-problem-open')] }))], empty: 'Nothing needs you now.' },
       { t: 'Waiting for Maya', cards: m.qs.filter((q) => q.state === 'open').map((q) => this.qCard(q, true)).concat(m.order.filter((o) => this.status(o).k === 'review').map((o) => this.card('design-waiting-ok', 'ok-' + o, 'none', { title: m.sc[o].title + ' v' + this.last(o).v, lines: ['Maya has not said yet that it looks right.'], btns: [this.btn('Open ' + m.sc[o].title, () => this.up((x) => { this.goto(x, o); x.fromQ = true; }), 'out', 'design-waiting-open')] }))), empty: 'You are not waiting for Maya.' },
-      { t: 'Settled', cards: [...m.reps.filter((r) => r.state !== 'open').map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'fixed' ? 'Maya’s problem, fixed in v' + r.v : 'Maya’s problem, closed', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['You: ' + r.reason] : [] })), ...m.reqs.filter((r) => ['accepted', 'declined', 'answered'].includes(r.state)).map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => ['answered', 'settled'].includes(q.state)).map((q) => this.qCard(q, true))], empty: 'Nothing is settled yet.' }
+      { t: 'Settled', cards: [...m.reps.filter((r) => r.state !== 'open').map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'fixed' ? this.fixedText(r) : 'Maya’s problem, closed', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['You: ' + r.reason] : [] })), ...m.reqs.filter((r) => ['accepted', 'declined', 'answered'].includes(r.state)).map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => ['answered', 'settled'].includes(q.state)).map((q) => this.qCard(q, true))], empty: 'Nothing is settled yet.' }
     ] : [
       { t: 'Questions for you', cards: m.qs.filter((q) => q.state === 'open').map((q) => this.qCard(q, true)), empty: 'Priya has no questions for you now.' },
       { t: 'What you sent to Priya', cards: [...m.reqs.filter((r) => r.state !== 'review').map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => q.state !== 'open').map((q) => this.qCard(q, true)), ...m.reps.map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['Priya: ' + r.reason] : [] }))], empty: 'You have not sent anything yet.' }
@@ -783,7 +791,7 @@ class Component extends DCLogic {
       tabA: desk ? 'Chat about this screen' : 'Screen', tabScreen: () => this.up((x) => { x.tab = 'screen'; }), tabQ: () => this.up((x) => { x.tab = 'questions'; x.point = false; }), tabAStyle: tab(!qTab), tabQStyle: tab(qTab), tabAOn: !qTab, tabQOn: qTab,
       qLabel: 'Questions', need: need, hasNeed: need > 0, needText: dev ? need + ' needs you' : need + ' for you', needStyle: 'margin-left:6px;padding:1px 8px;border-radius:999px;background:#b91c1c;color:#fff;font-size:12px',
       pct: this.pct() + '%', pctW: 'height:8px;border-radius:4px;background:#16a34a;width:' + this.pct() + '%',
-      listTitle: dev ? 'Screens' : 'Your app’s screens', progress: dev ? this.pct() + '% of the steps done: ' + dr + ' of ' + m.order.length + ' drafted, ' + okd + ' OK by Maya, ' + so + ' signed off' : so === m.order.length ? 'All ' + so + ' screens are approved' : [needN ? needN + (needN === 1 ? ' screen needs you' : ' screens need you') : '', wc ? (wc === 1 ? '1 screen waits' : wc + ' screens wait') + ' for your credit' : '', !needN && !wc ? 'Nothing needs you now' : '', so ? so + ' approved' : '', nd ? nd + ' still being drawn' : ''].filter(Boolean).join(' · '),
+      listTitle: dev ? 'Screens' : 'Your app’s screens', progress: dev ? this.pct() + '% of the steps done: ' + dr + ' of ' + m.order.length + ' drafted, ' + okd + ' OK by Maya, ' + so + ' signed off' : so === m.order.length ? 'All ' + so + ' screens are approved' : [okd + ' of ' + m.order.length + ' checked', needN ? needN + (needN === 1 ? ' screen needs you' : ' screens need you') : '', wc ? (wc === 1 ? '1 screen waits' : wc + ' screens wait') + ' for your credit' : '', !needN && !wc ? 'Nothing needs you now' : '', so ? so + ' approved' : '', nd ? nd + ' still being drawn' : '', nf ? nf + ' that Priya needs to try again' : ''].filter(Boolean).join(' · '),
       listCards, canAdd: dev && !m.job && !m.adding, adding: dev && m.adding, startAdd: () => this.up((x) => { x.adding = true; }), addTitle: m.add.title, onAddTitle: (e) => { const v = e.target.value; this.up((x) => { x.add.title = v; }); }, addReq: m.add.req, onAddReq: (e) => { const v = e.target.value; this.up((x) => { x.add.req = v; }); }, reqOpts: REQS.map((r) => ({ r })), addOff: !m.add.title.trim(), doAdd: () => this.up((x) => { const n = x.add.title.trim(); if (!n) return; x.adding = false; x.add.title = ''; this.addScreen(x, this.nid(x, 'n'), n, x.add.req, []); }), cancelAdd: () => this.up((x) => { x.adding = false; }),
       lists: lists.map((g) => Object.assign(g, { none: !g.cards.length })),
       scrTitle: s.title, scrVer: dev && s.st === 'ok' ? (sh.mode === 'draft' ? 'draft v' + sh.ver.v : 'v' + sh.ver.v) : '', stText: sh.mode === 'draft' ? 'Draft, not confirmed' : sh.mode === 'latest' ? st.t : dev ? 'Older version' : 'How it was before', stKey: sh.mode === 'latest' ? st.k : sh.mode, stStyle: 'padding:3px 10px;border-radius:999px;font-size:12px;line-height:18px;font-weight:600;background:' + (sh.mode === 'latest' ? st.c : '#e2e8f0') + ';color:#0f172a',
@@ -797,9 +805,9 @@ class Component extends DCLogic {
       blocks, wbtn, panel, topCards: this.topPanel(), 
       dev2: dev && s.st === 'ok' && !m.expanded, askMaya: () => this.setTarget('maya', ''), aboutLabel: m.about ? 'Hide details' : 'PRD criteria and versions', toggleAbout: () => this.up((x) => { x.about = !x.about; }), about, req: s.req, crit: s.crit.map((c) => ({ c })), noCrit: !s.crit.length,
       versions: s.vs.slice().reverse().map((x) => ({ v: 'v' + x.v, by: x.by, view: () => this.up((y) => { y.view = { pid: null, side: 'new', v: x.v === lastV ? null : x.v }; y.about = false; this.top(); }), tid: x.v })),
-      canRemove: !s.signed && m.order.length > 1 && !m.removing, removing: m.removing, askRemove: () => this.up((x) => { x.removing = true; }), noRemove: () => this.up((x) => { x.removing = false; }), doRemove: () => this.up((x) => { const o = x.cur; x.order = x.order.filter((y) => y !== o); x.qs = x.qs.filter((y) => y.sc !== o); x.reqs = x.reqs.filter((y) => y.sc !== o); x.reps = x.reps.filter((y) => y.sc !== o); const nm = x.sc[o].title; this.goto(x, x.order[0], true); x.page = 'list'; x.notice = nm + ' is removed from the list.'; }),
+      canRemove: !s.signed && m.order.length > 1 && !m.removing, removing: m.removing, askRemove: () => this.up((x) => { x.removing = true; }), noRemove: () => this.up((x) => { x.removing = false; }), doRemove: () => this.up((x) => { const o = x.cur; x.lost.push({ id: o, at: x.order.indexOf(o), qs: x.qs.filter((y) => y.sc === o), reqs: x.reqs.filter((y) => y.sc === o), reps: x.reps.filter((y) => y.sc === o), skip: false }); x.order = x.order.filter((y) => y !== o); x.qs = x.qs.filter((y) => y.sc !== o); x.reqs = x.reqs.filter((y) => y.sc !== o); x.reps = x.reps.filter((y) => y.sc !== o); const nm = x.sc[o].title; this.goto(x, x.order[0], true); x.page = 'list'; x.notice = nm + ' is removed from the list.'; }),
       msgs, sgs,
-      hasHead: !!aiHead || !!m.el, head: aiHead, hasHeadText: !!aiHead, hasEl: !!m.el, elText: 'About: ' + (this.elLabel(id, m.el) || ''), clearEl: () => this.up((x) => { x.el = null; }), canCancel: !!t, cancelT: () => this.up((x) => { x.texts[this.key(x)] = ''; x.target = null; x.el = null; }),
+      hasHead: !!aiHead || !!m.el, head: aiHead, hasHeadText: !!aiHead, hasEl: !!m.el, elText: 'About: ' + (this.elLabel(id, m.el) || '') + (id === 'details' && m.elShift && m.elShift !== m.pr.shift ? ', ' + SHIFTS.find((x) => x.id === m.elShift).name : ''), clearEl: () => this.up((x) => { x.el = null; }), canCancel: !!t, cancelT: () => this.up((x) => { x.texts[this.key(x)] = ''; x.target = null; x.el = null; }),
       boxStyle: 'display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:14px;border:2px solid ' + cm[3], ph: cm[1], text, onText: (e) => { const v = e.target.value; this.up((x) => { x.texts[key] = v; }); }, onKey: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); } }, send: () => this.send(), sendOff: !text.trim(), hasSendText: !!cm[2], noSendText: !cm[2], sendText: cm[2], sendStyle: 'opacity:' + (text.trim() ? 1 : 0.55) + ';border:0;color:#fff;background:' + cm[3] + ';' + (cm[2] ? 'min-height:44px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;align-self:flex-end' : 'flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center'),
       boxLabel: aiHead || cm[1],
       setScroll: (e) => { if (e) this.scroll = e; }, setPanel: (e) => { if (e) this.panelEl = e; }, setChat: (e) => { if (e) this.chatEl = e; }, setBox: (e) => { if (e) this.box = e; },
@@ -807,8 +815,9 @@ class Component extends DCLogic {
     };
   }
   addScreen(m, id, title, req, crit) {
+    const st = this.noCredit ? 'credit' : 'drafting';
     m.order.push(id);
-    m.sc[id] = { title, req, crit, st: 'drafting', vs: [{ v: 1, flags: {}, extras: [], by: 'First draft by the AI' }], ok: null, signed: null, seen: 1, sg: [], reopen: false, board: 'done', build: 'started', msgs: [{ who: 'ai', text: 'This is my first draft of ' + title + '. Tell me what to change.' }] };
+    m.sc[id] = { title, req, crit, st, vs: [{ v: 1, flags: {}, extras: [], by: 'First draft by the AI' }], ok: null, signed: null, seen: 1, sg: [], reopen: false, board: 'done', build: 'started', msgs: [{ who: 'ai', text: 'This is my first draft of ' + title + '. Tell me what to change.' }] };
     this.later(1600, (x) => { if (x.sc[id].st === 'drafting') x.sc[id].st = 'ok'; });
   }
 }

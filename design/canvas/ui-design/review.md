@@ -78,3 +78,31 @@ Volunteer: 4 interactions did not work. NGO: 4. Seven are fixed, and one could n
 | Show balance, cost and what remains before the kitchen's money is committed | Declined for this design: no estimate exists before a build. Both personas asked for it, so it is listed as a known gap |
 | Large view on the phone | Declined: the phone's own zoom and text size do this, and the screen already uses its full width |
 | A time in the shift list, names on the Open buttons, undo after a cancellation | Declined: these are changes to the sample app, which the kitchen would ask for in this very step |
+
+### Round 3, Codex lane
+
+Volunteer: 8 interactions did not work. NGO: 4. All 12 are fixed. Most of them came from two states at once, such as no credit and a new sign-off.
+
+| Finding | Fix |
+| --- | --- |
+| A newer version was built, and a new screen was drawn, while the project had no credit | Credit is one fact of the project: without it nothing is drawn or built, and the words Priya typed stay in the box |
+| The build plan said "Every screen is signed off" after a screen was reopened | It says which screen is open, and it is written again after the last sign-off |
+| Signing off dropped an unconfirmed draft without a word | The sign-off card says that it deletes the draft |
+| Removing a screen left its PRD criteria uncovered, and the coverage check did not say so | The check lists them, with "Put the screen back" |
+| Maya's problem was called fixed before she checked it | "Changed in v3. She has not checked it yet", then "fixed in v3" after her OK |
+| A suggestion kept "Your question is with Maya" after her answer, or after the question was taken back | The suggestion follows its question |
+| A second question hid the decision that Priya owes Maya | What Priya must settle comes first in the list |
+| "Show my request" opened a sent request as a draft | The button goes away when the request is sent |
+| A picked part moved to another shift | The part names its shift and stays with it |
+| The tour of My shifts pointed at a Cancel button that was not there | With no shifts, it says so |
+| "Can try again" and "is retrying" for the same failed drawing | "Priya needs to try again" everywhere |
+| Maya's answer to a new question was the answer to another one (found by the flow script) | Fixed |
+
+| Hint | Decision |
+| --- | --- |
+| Say how many screens Maya has checked | Applied: "0 of 4 checked", and the bar counts only that |
+| Keep the version that is still being built in view inside the new one | Applied: a line in the sign-off card |
+| "Tell Priya this screen is right" in place of "Looks right" | Declined: the founder settled the words |
+| One place to check the whole plan | Declined: that is the build plan's own screen |
+| Sign-in instructions above the email box | Declined: a change to the sample app |
+| Cost before a commitment; Large view on the phone | Declined, as in round 2 |
