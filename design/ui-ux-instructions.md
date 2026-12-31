@@ -290,7 +290,8 @@ Volunteer consent and funding kickoff precede PRD work. The NGO can keep editing
   revoked, credit **stays on the project**, project re-opens with rematch priority (REQ-027).
 - **Fit decline is a transition to `cancelled`, not a state (d89):** the declined project
   stays visible in the NGO's complete project list, carrying its durable decline record
-  (cause, date, reshaping suggestion). The **only reverse transition in the table**: the
+  (cause, date, reshaping suggestion). Its public project page says only "Not going ahead"
+  and drops the later steps; the NGO's note there points to the reason (d129). The **only reverse transition in the table**: the
   platform admin, disposing the decline's review item as OVERTURNED, reopens Discovery —
   same conversation, NGO notified. Human-chosen cancellations (the NGO's own, the background-review
   decline) remain irreversibly terminal. Credit released to the general balance at decline

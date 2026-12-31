@@ -333,14 +333,16 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await shownHeld(w)).toBe(Number(hold));
   });
 
-  it("charges only the provider cost when the fee is zero", async () => {
+  it("adds no fee now, and adds the fee when one is set", async () => {
     const credit = 20n * hold;
     const w = await closedProject(credit);
+    expect(feeBps).toBe(0n);
+    const cost = tokenCost(rates, USAGE);
     const rolledBack = new Error("roll back the fee setting");
     let left: bigint | undefined;
     const run = sql.begin(async (transaction) => {
       const tx = transaction as Sql;
-      await tx`update public.prd_money_config set value = 0 where key = 'fee-basis-points'`;
+      await tx`update public.prd_money_config set value = 1000 where key = 'fee-basis-points'`;
       const work = await start(w.project, "screen-1", "first-draft", MODEL, tx);
       await call(work.workId, `${work.workId}:0`, tx);
       await settle(work.workId, `${work.workId}:0`, USAGE, tx);
@@ -348,7 +350,7 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
       throw rolledBack;
     });
     await expect(run).rejects.toBe(rolledBack);
-    expect(left).toBe(credit - tokenCost(rates, USAGE));
+    expect(left).toBe(credit - cost - roundedDivide(cost, 10n));
     expect(await balance(w.project)).toBe(credit);
   });
 
