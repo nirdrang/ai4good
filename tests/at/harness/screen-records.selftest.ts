@@ -684,6 +684,34 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     await expect(closing).rejects.toBe(rolledBack);
   });
 
+  it("frees an expired hold and keeps a retry when the address of the worker is wrong", async () => {
+    const w = await planned();
+    const [failed, lost] = [await claimed(w), await claimed(w)];
+    expect(await fail(w, failed)).toBe(true);
+    await interrupt(w);
+    expect(await held(w)).toBe(String(hold));
+    const rolledBack = new Error("roll back the address");
+    const working = sql.begin(async (transaction) => {
+      const tx = transaction as Sql;
+      await tx`select vault.update_secret(id, 'not a url', 'screen_draft_url')
+        from vault.secrets where name = 'screen_draft_url_paused'`;
+      await sweep(tx);
+      await act(w, { kind: "retry", screen: failed.screen.id }, w.dev, tx);
+      const rows = await tx`select id, state, lease_until from public.screens
+        where project_id = ${w.project}::uuid order by ordinal`;
+      expect([...rows]).toMatchObject([
+        { id: failed.screen.id, state: "drafting", lease_until: null },
+        { id: lost.screen.id, state: "drafting", lease_until: null },
+      ]);
+      const left = await value(
+        tx`select public.project_credit_held_micros(${w.project}::uuid)::text as r`,
+      );
+      expect(left).toBe("0");
+      throw rolledBack;
+    });
+    await expect(working).rejects.toBe(rolledBack);
+  });
+
   it("names the criteria without a screen, through cover, skip, remove and restore", async () => {
     const w = await planned();
     expect((await read(w)).coverage, "not before every screen is drawn").toBeNull();

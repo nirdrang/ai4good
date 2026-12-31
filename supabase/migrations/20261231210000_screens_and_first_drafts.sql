@@ -336,6 +336,8 @@ begin
     body := jsonb_build_object('projectId', p_project),
     headers := jsonb_build_object('content-type', 'application/json', 'authorization', 'Bearer ' || v_key, 'apikey', v_key)
   );
+exception when others then
+  raise warning 'screen_kick of %: %', p_project, sqlerrm;
 end;
 $$;
 
@@ -369,11 +371,7 @@ set search_path = ''
 as $$
 begin
   insert into public.screen_flows (project_id) values (new.project_id) on conflict do nothing;
-  begin
-    perform public.screen_kick(new.project_id);
-  exception when others then
-    raise warning 'screen_kick of %: %', new.project_id, sqlerrm;
-  end;
+  perform public.screen_kick(new.project_id);
   return null;
 end;
 $$;
