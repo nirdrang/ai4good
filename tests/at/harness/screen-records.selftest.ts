@@ -697,8 +697,8 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
         from vault.secrets where name = 'screen_draft_url_paused'`;
       await sweep(tx);
       await act(w, { kind: "retry", screen: failed.screen.id }, w.dev, tx);
-      const rows = await tx`select id, state, lease_until from public.screens
-        where project_id = ${w.project}::uuid order by ordinal`;
+      const rows = (await tx`select id, state, lease_until from public.screens
+        where project_id = ${w.project}::uuid order by ordinal`) as object[];
       expect([...rows]).toMatchObject([
         { id: failed.screen.id, state: "drafting", lease_until: null },
         { id: lost.screen.id, state: "drafting", lease_until: null },
