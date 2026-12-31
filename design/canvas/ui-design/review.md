@@ -320,6 +320,23 @@ The two practice-shift findings had one cause. The practice state belonged to a 
 | Must have and nice to have beside each plan line; PRD or "plan" | Not applied. The PRD screen owns the plan and its words |
 | Cost, bigger print, "Questions and requests", sample shifts | Repeats of earlier hints. The decisions stay |
 
+### Round 13, Codex pre-check without Gemini
+
+Volunteer: 2 interactions did not work. NGO: 3. All five are fixed.
+
+| Finding | Result |
+| --- | --- |
+| A message about one shift opened beside another shift | Messages, requests and questions name the shift and open it |
+| "Comment on a part" did nothing during the tour | It ends the tour and starts the comment |
+| Hours and "with a friend" were gone in the large view | Not repeated in the large view. They were gone while a person picks a part, so they now stay there |
+| The warning about a dead link stayed after the screen was put back | It goes away with the cause |
+| "Open" beside a note wrote an order for the AI | It opens the screen and says what is missing. Only "Fix it first" fills the text box. This replaces the round 12 decision |
+
+| Hint | Decision |
+| --- | --- |
+| Start the two-step sign-off again after a look at a draft | Applied |
+| Spending limit and cost, larger print on the phone, controls nearer to the change, one last check of the whole plan | Repeats of earlier hints. The decisions stay |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
