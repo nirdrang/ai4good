@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseSection, renderSection } from "../../../supabase/functions/_shared/prd/file.ts";
 import type { SectionDocument } from "../../../supabase/functions/_shared/prd/file.ts";
 import { STACK_ENV, sqlClient, stackFromEnv, type Stack } from "./live-stack.ts";
+import { creditProject } from "./prd-credit.ts";
 import { madeSha, openWithoutGithub } from "./prd-git.ts";
 
 type Sql = ReturnType<typeof sqlClient>;
@@ -202,7 +203,7 @@ async function world(stack: Stack, sql: Sql): Promise<World> {
   await sql`insert into public.discovery_confirmations
     (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
     values (${project}::uuid, 1, ${ngo}::uuid, 'Maya Levi', clock_timestamp(), '[]'::jsonb)`;
-  await sql`select public.prd_fund_credit(${project}::uuid, ${"1000"}::numeric, 'selftest funds')`;
+  await creditProject(stack, sql, project, 1_000_000_000n);
   await openWithoutGithub(sql, dev, org, project);
   return { dev, ngo, stranger, org, project };
 }

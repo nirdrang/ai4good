@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { STACK_ENV, sqlClient, stackFromEnv, type Stack } from "./live-stack.ts";
+import { creditProject, platformAdmin } from "./prd-credit.ts";
 import { openWithoutGithub } from "./prd-git.ts";
 
 type Sql = ReturnType<typeof sqlClient>;
@@ -37,12 +38,6 @@ function micros(text: unknown): bigint {
   if (!match) throw new Error(`expected a decimal amount, got ${JSON.stringify(text)}`);
   const value = BigInt(match[2]) * 1_000_000n + BigInt((match[3] ?? "").padEnd(6, "0"));
   return match[1] === "-" ? -value : value;
-}
-
-function dollars(amount: bigint): string {
-  const sign = amount < 0n ? "-" : "";
-  const size = amount < 0n ? -amount : amount;
-  return `${sign}${size / 1_000_000n}.${String(size % 1_000_000n).padStart(6, "0")}`;
 }
 
 function roundedDivide(numerator: bigint, denominator: bigint): bigint {
@@ -142,7 +137,8 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
       placeholder: boolean;
     }>;
     expect(config.map((row) => row.key)).toEqual(["fee-basis-points", "turn-reservation-usd"]);
-    expect(config.every((row) => row.placeholder === true)).toBe(true);
+    expect(config[0]).toMatchObject({ value: "0.000000", placeholder: false });
+    expect(config[1].placeholder).toBe(true);
     feeBps = micros(config[0].value);
     hold = micros(config[1].value);
     expect(hold > 0n).toBe(true);
@@ -153,8 +149,18 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
   });
 
   function credit(project: string, amount: bigint) {
-    return sql`select public.prd_fund_credit(${project}::uuid, ${dollars(amount)}::numeric,
-      'selftest funds') as r`;
+    return creditProject(stack, sql, project, amount);
+  }
+
+  async function projectCredit(project: string): Promise<bigint> {
+    const rows = (await sql`select public.project_fuel_available_micros(${project}::uuid)::text as credit`) as Array<{
+      credit: string;
+    }>;
+    return BigInt(rows[0].credit);
+  }
+
+  function move(w: World, amount: bigint) {
+    return sql`select public.allocate_project_credit(${w.ngo}::uuid, ${w.project}::uuid, ${String(amount)}::bigint)`;
   }
 
   async function revision(project: string): Promise<number> {
@@ -384,17 +390,9 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
     });
     expect(await mainSend(w)).toEqual({ allowed: false, block: "funds", reason: "funds" });
     expect(await reserveRefusal(w, w.dev, "main")).toBe("funds");
-    expect(await refusal(credit(w.project, 0n))).toBe("invalid-request");
-    expect(
-      await refusal(sql`select public.prd_fund_credit(${w.project}::uuid, 0.0000001, 'too fine')`),
-    ).toBe("invalid-request");
-    expect(await refusal(sql`select public.prd_fund_credit(${w.project}::uuid, 1, '  ')`)).toBe(
-      "invalid-request",
-    );
 
     const before = await sequence(w.project);
-    const credited = await one(credit(w.project, 1_000_000n));
-    expect(credited).toMatchObject({ allocationMicros: 1_000_000, availableMicros: 1_000_000 });
+    await credit(w.project, 1_000_000n);
     expect(await sequence(w.project)).toBe(before + 1);
     expect(await funds(w)).toEqual({
       allocationMicros: 1_000_000,
@@ -437,6 +435,51 @@ describe.skipIf(!live)("PRD money on the local stack", () => {
     expect(await refusal(ingest(turn, { kind: "end", outcome: "rejected" }))).toBe("stale");
     expect(await entries(turn, "release")).toEqual([hold]);
     expect(await funds(w)).toMatchObject({ pendingMicros: 0, availableMicros: 1_000_000 });
+  });
+
+  it("refuses the reply hold on a project with no project credit, even when the organisation holds credit", async () => {
+    const w = await world(stack, sql);
+    const admin = await platformAdmin(stack, sql);
+    await sql`select public.grant_platform_credit(${admin}::uuid, ${w.org}::uuid, 10000000::bigint, 'selftest funds')`;
+    expect(await projectCredit(w.project)).toBe(0n);
+    expect(await funds(w)).toMatchObject({ allocationMicros: 0, availableMicros: 0, replyFunded: false });
+    expect(await reserveRefusal(w, w.dev, "main")).toBe("funds");
+  });
+
+  it("lowers the project credit by exactly the settled provider cost and fee of a reply", async () => {
+    const w = await world(stack, sql);
+    await credit(w.project, 10_000_000n);
+    const before = await projectCredit(w.project);
+    expect(before).toBe(10_000_000n);
+    const turn = await reserveIn(w, w.dev, "main");
+    const table = await rates(turn);
+    expect(await projectCredit(w.project), "a hold is not a charge").toBe(before);
+    const usage: Usage = { input: 4_321, output: 765, cacheRead: 0, cacheWrite: 0 };
+    const cost = tokenCost(table, usage);
+    await ingest(turn, modelEnd("sesn_credit", `${turn}:0`, usage));
+    await ingest(turn, { kind: "end", outcome: "answered" });
+    const charged = cost + feeOf(cost);
+    expect(await projectCredit(w.project)).toBe(before - charged);
+    expect(await funds(w)).toMatchObject({
+      allocationMicros: Number(before),
+      settledMicros: Number(charged),
+      availableMicros: Number(before - charged),
+    });
+  });
+
+  it("refuses moving credit back out of a project when it would cut into an unreleased reply hold", async () => {
+    const w = await world(stack, sql);
+    const amount = 10n * hold;
+    await credit(w.project, amount);
+    const turn = await reserveIn(w, w.dev, "main");
+    expect(await refusal(move(w, hold - amount - 1n))).toBe("insufficient-project-credit");
+    await move(w, hold - amount);
+    expect(await projectCredit(w.project)).toBe(hold);
+    expect(await funds(w)).toMatchObject({ pendingMicros: Number(hold), availableMicros: 0 });
+    expect(await refusal(move(w, -1n))).toBe("insufficient-project-credit");
+    await ingest(turn, { kind: "end", outcome: "rejected" });
+    await move(w, -hold);
+    expect(await projectCredit(w.project)).toBe(0n);
   });
 
   it("settles several model requests in one turn once each, with the fee apart and six decimals kept", async () => {
