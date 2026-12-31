@@ -32,6 +32,7 @@ export type LocatorStep = {
 export type ScreenFile = { name: string; mimeType: string; base64: string };
 
 export type ScreenPage = {
+  tab(url: string): Promise<ScreenPage>;
   click(chain: LocatorStep[], at?: { x: number; y: number }): Promise<void>;
   fill(chain: LocatorStep[], text: string): Promise<void>;
   press(chain: LocatorStep[], key: string): Promise<void>;
@@ -347,6 +348,7 @@ function startHost(): ScreenHost {
 function pageApi(host: ScreenHost, pageId: number): ScreenPage {
   const args = (chain: LocatorStep[], extra: Record<string, unknown> = {}) => ({ page: pageId, chain, ...extra });
   return {
+    tab: async (url) => pageApi(host, await host.call<number>('tab', { page: pageId, url }, 20_000)),
     click: (chain, at) => host.call('click', args(chain, { at }), 10_000),
     fill: (chain, text) => host.call('fill', args(chain, { text }), 10_000),
     press: (chain, key) => host.call('press', args(chain, { key }), 10_000),
