@@ -17,10 +17,12 @@ export type ProfileInput = Omit<OrgProfile, "vetting">;
 
 type ProjectBase = { readonly id: string; readonly title: string; readonly when: string };
 
+export type BriefProgress = "confirmed" | "published" | "matched";
+
 export type ProjectSummary =
   | (ProjectBase & { readonly stage: "draft" })
   | (ProjectBase & { readonly stage: "discovery"; readonly waitingQuestions: number })
-  | (ProjectBase & { readonly stage: "brief-ready" })
+  | (ProjectBase & { readonly stage: "brief-ready"; readonly brief: BriefProgress })
   | (ProjectBase & {
       readonly stage: "declined";
       readonly reason: string;
