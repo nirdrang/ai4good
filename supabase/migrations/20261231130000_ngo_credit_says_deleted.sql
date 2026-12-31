@@ -35,3 +35,5 @@ returns jsonb language sql stable security definer set search_path = '' as $$
      order by m.created_at, m.org_id limit 1
   ) mine
 $$;
+revoke execute on function public.ngo_credit(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.ngo_credit(uuid) to service_role;
