@@ -2818,7 +2818,17 @@ function session(s: ServerState, viewer: Viewer) {
         },
       ]),
       chat: s.chat.concat([
-        { k: "event", text: "Now · Priya posted a question to Maya from Shift sign-up form" },
+        {
+          k: "event",
+          text:
+            x.state === "held"
+              ? "Now · Priya queued a question to Maya from Shift sign-up form. Your rule holds it until " +
+                x.at +
+                " " +
+                x.day +
+                "."
+              : "Now · Priya posted a question to Maya from Shift sign-up form",
+        },
       ]),
     });
   };
