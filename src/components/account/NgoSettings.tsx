@@ -92,12 +92,12 @@ export function NgoSettings({ form = null, dirty = false, ...props }: NgoSetting
               closeTestId: testIds.back,
               content: (
                 <ProjectCreditPage
-                  key={project.id}
+                  key={`${project.id} ${project.deleted}`}
                   book={book}
                   credit={credit}
                   project={project}
-                  startWith={page.direction}
-                  startCents={page.cents}
+                  startWith={project.deleted ? "back" : page.direction}
+                  startCents={project.deleted ? null : page.cents}
                   returnTo={page.returnTo}
                   headingRef={titleRef}
                   onOpenProject={(projectId, direction, cents) =>

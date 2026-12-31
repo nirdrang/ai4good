@@ -8,6 +8,9 @@ export const CREDIT_SCENARIOS = [
   "none-donated-held",
   "held",
   "deleted",
+  "deleted-late",
+  "deleted-empty-late",
+  "none-donated-deleted-late",
   "part-cent",
   "part-cent-held",
   "fails",
@@ -32,6 +35,7 @@ export type FirstMove =
   | "refused"
   | "other-moves-first"
   | "reply-starts-first"
+  | "project-deleted-first"
   | "applied-answer-lost"
   | "lost-before-applied";
 
@@ -117,7 +121,21 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
     credit: sample({ donated: 0, scheduling: { heldMicros: 5 * DOLLAR } }),
   },
   held: { ...NORMAL, credit: sample({ scheduling: { heldMicros: HELD_MICROS } }) },
-  deleted: { ...NORMAL, credit: sample({ scheduling: { deleted: true } }) },
+  deleted: {
+    ...NORMAL,
+    credit: sample({ scheduling: { heldMicros: HELD_MICROS, deleted: true } }),
+  },
+  "deleted-late": {
+    ...NORMAL,
+    credit: sample({ mealCounts: { leftMicros: 20 * DOLLAR } }),
+    firstMove: "project-deleted-first",
+  },
+  "deleted-empty-late": { ...NORMAL, firstMove: "project-deleted-first" },
+  "none-donated-deleted-late": {
+    ...NORMAL,
+    credit: NONE_DONATED,
+    firstMove: "project-deleted-first",
+  },
   "part-cent": {
     ...NORMAL,
     credit: sample({ scheduling: { leftMicros: 5 * DOLLAR - REPLY_COST_MICROS } }),

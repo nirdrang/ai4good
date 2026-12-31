@@ -143,6 +143,8 @@ export async function startCreditRelay(stackUrl: string): Promise<CreditRelay> {
       if (fault === "other-moves-first")
         await (order.direction === "add" ? otherAdds() : seed.allocate(projectId, -2 * DOLLAR));
       if (fault === "reply-starts-first") await seed.openReply(projectId, HELD_MICROS);
+      if (fault === "project-deleted-first")
+        await seed.deleteProject(seed.projectIds.get("weekly-meal-counts")!);
       const answer = await forward(real);
       return fault === "applied-answer-lost" ? cut(response) : sendCredit(response, answer);
     }

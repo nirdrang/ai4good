@@ -1063,3 +1063,83 @@ atTest("AT-007.53", "the browser Back button and the keyboard on the credit page
     }
   },
 });
+
+atTest("AT-007.54", "a deleted project that still holds credit", UI, {
+  default: async (ctx) => {
+    for (const viewport of SIZES) {
+      await withCredit(ctx, { credit: "deleted", viewport }, async (screen) => {
+        await screen.inSettings({
+          donated: "$180.00",
+          projects: {
+            [SCHEDULING]: "Deleted project · $5.00 left, $0.60 of it held for a reply",
+            [MEAL_COUNTS]: "$0.00 left",
+          },
+        });
+        await screen.openProject(SCHEDULING);
+        await screen.headingFocused("the page starts at its heading");
+        await saysItIsDeleted(screen);
+        await screen.controlsFit("the credit page of a deleted project");
+        expect(await screen.quick()).toEqual(["All $4.40"]);
+        await screen.move("4");
+        await screen.reads(
+          testIds.moved,
+          `$4.00 moved back from ${SCHEDULING}. You now have $184.00 of donated credit.`,
+        );
+        await saysItIsDeleted(screen);
+        await screen.back(SCHEDULING);
+        await screen.openProject(MEAL_COUNTS);
+        await screen.chosen("add");
+        await screen.absent(testIds.deleted);
+      });
+    }
+    await withCredit(ctx, { credit: "deleted-late", viewport: "phone" }, async (screen) => {
+      await screen.openProject(MEAL_COUNTS);
+      await screen.move("10");
+      await screen.reads(
+        testIds.moveFailed,
+        `$10.00 was not added to ${MEAL_COUNTS}. The project is deleted.`,
+      );
+      await saysItIsDeleted(screen);
+      expect(await screen.typed(), "the amount to add is not kept as an amount to move back").toBe(
+        "",
+      );
+      await screen.move("20");
+      await screen.reads(
+        testIds.moved,
+        `$20.00 moved back from ${MEAL_COUNTS}. You now have $200.00 of donated credit.`,
+      );
+      await screen.inSettings({ donated: "$200.00", projects: { [SCHEDULING]: "$5.00 left" } });
+      await screen.gone(row(MEAL_COUNTS), "a deleted project with no credit leaves the list");
+    });
+    await withCredit(ctx, { credit: "deleted-empty-late", viewport: "phone" }, async (screen) => {
+      await screen.openProject(MEAL_COUNTS);
+      await screen.move("10");
+      await screen.reads(
+        testIds.moveFailed,
+        `$10.00 was not added to ${MEAL_COUNTS}. The project is no longer in your list.`,
+      );
+      await screen.gone(row(MEAL_COUNTS), "the deleted project is not in the list");
+    });
+    await withCredit(
+      ctx,
+      { credit: "none-donated-deleted-late", viewport: "phone" },
+      async (screen) => {
+        await screen.openProject(MEAL_COUNTS);
+        await screen.page.click(id(testIds.sourceProject));
+        await screen.onProject(SCHEDULING);
+        await screen.move("40");
+        await screen.shows(id(testIds.moved), "the credit moves back");
+        await screen.absent(testIds.nextProject);
+      },
+    );
+  },
+});
+
+async function saysItIsDeleted(screen: CreditScreen): Promise<void> {
+  await screen.reads(
+    testIds.deleted,
+    "This project is deleted, so it cannot take more credit. You can still move its unused credit back to your donated credit.",
+  );
+  await screen.absent(testIds.addTab, testIds.backTab);
+  expect(await screen.text(testIds.moveForm)).not.toContain("Add");
+}

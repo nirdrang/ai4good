@@ -1,5 +1,7 @@
 # Resume note, item 610 (deleted project still offers Add)
 
-- Done: failing tests, then the server half. Migration `20261231130000_ngo_credit_says_deleted.sql` adds `deleted` to each project in the credit answer, and `src/lib/ngo-credit-port.ts` reads it. `tests/at/harness/project-credit.selftest.ts` passes on the local stack.
-- Running: the persona vote, in `/mnt/project-files/ux-quorum/610/` (rule.md, key.json, seats, votes). Five Claude seats, three Codex seats.
-- Next: build the winning option in `ProjectCreditPage.tsx` and `CreditSections.tsx`, also for a project that is deleted while its page is open; the sample-data scenario `deleted`; the acceptance test; the REQ-006 sentence; the vote in `design/canvas/ngo-credit/review.md`.
+- Built: `deleted` in the credit answer; no Add and no switch on a deleted project's credit page; "Deleted project" in the list; the message for a project deleted while its page is open. New test AT-007.54, decision d127. The votes are in `design/canvas/ngo-credit/review.md`.
+- Checked: loop tier of req-007, 30 green and 21 red as declared. Integration tier is running (`/tmp/lead/integ.log`).
+- Open: a second vote on the new wording (`votes2/` in the vote folder), the comment audit, interrogate with Claude and Codex (no Gemini: small fix, the coordinator's scope).
+- Then: pull request, CI, merge, `/controller done 610`.
+- `loop/decomp/check-tree.ps1` fails for req-001, req-004 and req-007 on main too; this item does not change those lists.

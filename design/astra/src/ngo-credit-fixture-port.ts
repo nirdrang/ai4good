@@ -48,6 +48,10 @@ export function creditFixturePort(selection: {
         project.id === projectId ? { ...project, ...to(project) } : project,
       ),
     };
+    credit = {
+      ...credit,
+      projects: credit.projects.filter(({ deleted, leftMicros }) => !deleted || leftMicros >= CENT),
+    };
   }
 
   function otherAdds() {
@@ -67,7 +71,7 @@ export function creditFixturePort(selection: {
     if (applied.has(id)) return true;
     if (ended.has(id)) return false;
     const project = credit.projects.find((item) => item.id === projectId);
-    if (!project) return false;
+    if (!project || (project.deleted && direction === "add")) return false;
     const micros = cents * CENT;
     const most =
       direction === "add" ? credit.donatedMicros : project.leftMicros - project.heldMicros;
@@ -108,6 +112,8 @@ export function creditFixturePort(selection: {
       if (fault === "other-moves-first") otherMovesFirst(order);
       if (fault === "reply-starts-first")
         change(order.projectId, () => ({ heldMicros: HELD_MICROS }));
+      if (fault === "project-deleted-first")
+        change("weekly-meal-counts", () => ({ deleted: true }));
       const moved = apply(order);
       if (fault === "applied-answer-lost") throw new Error("the sample answer was lost");
       return { moved, credit };

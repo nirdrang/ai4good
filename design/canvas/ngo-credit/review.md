@@ -319,3 +319,24 @@ Claude's first hint, that the credit page shows no line about old amounts, was a
 | "Project" in place of "request" when there is no posted project | Gemini | Declined: an NGO posts a request, and the same line says that it becomes a project |
 | Show the format message while typing | Gemini | Declined, as in round 1 |
 | Back to the first project; credit on the home page; link to the draft; say what is left after credit is added; what $5 buys; the declined project; "US dollars" beside the amount; say that the balance changed when the move still fits | Claude, Codex, Gemini | Declined, as in the earlier rounds |
+
+## A deleted project that still holds credit
+
+Item 610, 2026-12-31. The server refuses every add to a deleted project, but the credit page offered Add. Ballots, screens and votes: `/mnt/project-files/ux-quorum/610/` in the project files.
+
+Eight NGO admin personas voted, five on Claude and three on Codex. Gemini was left out because its weekly quota was nearly used up. Six of eight settles a choice.
+
+| Choice | Votes | Result |
+| --- | --- | --- |
+| The credit page has no Add and no switch, or the switch stays with Add greyed out | 8 to 0 for no Add | Built: one sentence says why, and the form moves credit back |
+| The row in Settings says "Deleted project", or does not change | 8 to 0 for "Deleted project" | Built |
+| Is "You can still move its unused credit back" clear? | 4 yes, 4 no: it does not say where the credit goes | Changed: "back to your donated credit" |
+
+| Hint | Decision |
+| --- | --- |
+| "Choose a project to add credit or move unused credit back" is not true of a deleted project (4 voters) | Declined: the line is about the whole list, the row says "Deleted project", and its page says what can be done |
+| Say that the project leaves the list when its credit is back; say where to check the amount (2 voters) | Declined: the message after the move names the amount and the new donated credit |
+| Say who deleted the project, and when | Declined: the credit answer does not hold it, and it does not change what the admin can do |
+| The amount starts empty; the line about what credit pays for does not help here | Declined, as in the earlier rounds: the page is the same for every project |
+
+When a project is deleted while its credit page is open, an add moves nothing, the message says that the project is deleted, and the page changes to the move back. The amount that was typed is cleared, because it was an amount to add.
