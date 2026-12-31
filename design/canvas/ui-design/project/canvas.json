@@ -1,0 +1,256 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-31T06:30:00Z"
+ },
+ "title": "UI Design screens",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "VolList.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · All screens",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · A screen with persona suggestions",
+   "is_interactive": true
+  },
+  "VolRequest.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · The NGO asks for a change",
+   "is_interactive": true
+  },
+  "VolSettle.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · The NGO is not sure",
+   "is_interactive": true
+  },
+  "VolReady.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Ready to sign off",
+   "is_interactive": true
+  },
+  "VolSigned.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Right after sign-off",
+   "is_interactive": true
+  },
+  "VolProblem.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · A problem after sign-off",
+   "is_interactive": true
+  },
+  "VolBoardWait.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 · The board does not answer",
+   "is_interactive": true
+  },
+  "VolNoCredit.dc.html": {
+   "x": 3760,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "9 · The build waits for credit",
+   "is_interactive": true
+  },
+  "VolDrafting.dc.html": {
+   "x": 4230,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "10 · First drafts still running",
+   "is_interactive": true
+  },
+  "VolDone.dc.html": {
+   "x": 4700,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "11 · Every screen signed off",
+   "is_interactive": true
+  },
+  "NgoFirst.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "12 · First visit",
+   "is_interactive": true
+  },
+  "NgoQuestions.dc.html": {
+   "x": 470,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "13 · Questions",
+   "is_interactive": true
+  },
+  "NgoChanged.dc.html": {
+   "x": 940,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "14 · The change is made",
+   "is_interactive": true
+  },
+  "NgoApproved.dc.html": {
+   "x": 1410,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "15 · Right after sign-off",
+   "is_interactive": true
+  },
+  "NgoNoCredit.dc.html": {
+   "x": 1880,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "16 · The build waits for credit",
+   "is_interactive": true
+  },
+  "NgoDrafting.dc.html": {
+   "x": 2350,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "17 · First drafts still running",
+   "is_interactive": true
+  },
+  "NgoDone.dc.html": {
+   "x": 2820,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "18 · Every screen approved",
+   "is_interactive": true
+  },
+  "Desk.dc.html": {
+   "x": 0,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "19 · Volunteer",
+   "is_interactive": true
+  },
+  "DeskRequest.dc.html": {
+   "x": 1360,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "20 · Volunteer, the NGO asks for a change",
+   "is_interactive": true
+  },
+  "DeskReady.dc.html": {
+   "x": 2720,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "21 · Volunteer, ready to sign off",
+   "is_interactive": true
+  },
+  "DeskSigned.dc.html": {
+   "x": 4080,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "22 · Volunteer, right after sign-off",
+   "is_interactive": true
+  },
+  "DeskNgo.dc.html": {
+   "x": 5440,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "23 · NGO, first visit",
+   "is_interactive": true
+  },
+  "DeskNgoApproved.dc.html": {
+   "x": 6800,
+   "y": 2488,
+   "w": 1280,
+   "h": 900,
+   "title": "24 · NGO, right after sign-off",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "VolList.dc.html",
+  "Main.dc.html",
+  "VolRequest.dc.html",
+  "VolSettle.dc.html",
+  "VolReady.dc.html",
+  "VolSigned.dc.html",
+  "VolProblem.dc.html",
+  "VolBoardWait.dc.html",
+  "VolNoCredit.dc.html",
+  "VolDrafting.dc.html",
+  "VolDone.dc.html",
+  "NgoFirst.dc.html",
+  "NgoQuestions.dc.html",
+  "NgoChanged.dc.html",
+  "NgoApproved.dc.html",
+  "NgoNoCredit.dc.html",
+  "NgoDrafting.dc.html",
+  "NgoDone.dc.html",
+  "Desk.dc.html",
+  "DeskRequest.dc.html",
+  "DeskReady.dc.html",
+  "DeskSigned.dc.html",
+  "DeskNgo.dc.html",
+  "DeskNgoApproved.dc.html"
+ ],
+ "notes": {
+  "rowphonedev": {
+   "x": 0,
+   "y": -240,
+   "text": "Volunteer · phone",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "rowphonengo": {
+   "x": 0,
+   "y": 1004,
+   "text": "NGO · phone",
+   "kind": "title1",
+   "maxW": 1840
+  },
+  "rowdesktopdev": {
+   "x": 0,
+   "y": 2248,
+   "text": "Desktop",
+   "kind": "title1",
+   "maxW": 1840
+  }
+ },
+ "designSystems": []
+}
