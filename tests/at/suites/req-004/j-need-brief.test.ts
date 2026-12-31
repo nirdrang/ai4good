@@ -1946,7 +1946,9 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       const edited = await eventually('the edit makes a new revision', async () => revisionOf(await screen.review.text()), (next) => next > revision);
       const retick = TEXT.review.changeNote(edited, TEXT.review.need, [TEXT.review.boxes.reviewed]);
       expect(await screen.review.text(), 'a change after finishing asks for a new tick').toContain(retick);
+      const withJumpBar = await screen.review.scrollAreaBox();
       await screen.review.goToFinish();
+      expect(await screen.review.scrollAreaBox(), 'hiding the jump bar does not move the page under a tap').toEqual(withJumpBar);
       await screen.review.tick(TEXT.ack.reviewed(edited));
       await screen.review.tick(TEXT.ack.gaps(2));
       await screen.review.tick(TEXT.ack.data);
@@ -2075,6 +2077,14 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
       expect(await screen.composer.messageCount(), 'the finished chat has no message box').toBe(0);
       expect(await screen.card.count(), 'the finished chat shows no question to answer').toBe(0);
       expect(await screen.chatText(), 'the finished chat says it takes no replies and where to answer').toContain(TEXT.chatClosed(true));
+    });
+    await withDiscovery(ctx, { scenario: 'finish-open', viewport: 'landscape' }, async (screen) => {
+      await screen.review.ready();
+      await screen.review.goToFinish();
+      await screen.review.tick(TEXT.ack.reviewed(given.revision));
+      await screen.review.tick(TEXT.ack.gaps(2));
+      await screen.review.tick(TEXT.ack.data);
+      await screen.review.finish();
     });
     const confirmed = GIVEN['confirmed-tier-1'];
     await withDiscovery(ctx, { scenario: 'confirmed-tier-1', viewport: 'desktop' }, async (screen) => {
