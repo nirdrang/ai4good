@@ -64,7 +64,7 @@ the machine, or "nothing else changed".
 | `REQUEST lane id=.. agent=.. cwd=.. prompt=.. result=..` | Start that agent type. The first line of its prompt is `Read <poteto-mode folder>/worker.md before anything else.`, then the working folder, the prompt file and the result file. Start all lanes of one message together. Status: `done`, `failed` or `partial`, and the result path. |
 | `REQUEST card file=..` | Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
 | `REQUEST watch pr=..` | Call `subscribe_pr_activity`. Forward each event that needs work. |
-| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. |
+| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. For `STOPPED hold`, resume the lead when the hold is lifted, with the message that lifts it. |
 | `DONE ..` | Check the pull request or the result yourself, then post it. |
 
 - Never answer a question that is meant for the founder, and never answer from the old task.
