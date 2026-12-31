@@ -210,6 +210,33 @@ Volunteer: 6 interactions did not work. NGO: 7. 12 are fixed. One could not be r
 | Cost; bigger print on the phone; other words for "Looks right"; the whole request in one view | Declined, as in earlier rounds |
 | Separate counts for covered requirements, drafts and broken links | Declined: the coverage check names each one |
 
+### Round 8, Claude lane
+
+Volunteer: 5 interactions did not work. NGO: 1. All 6 are fixed.
+
+| Finding | Fix |
+| --- | --- |
+| The page jumped to the end of the chat when the AI test users posted | It stays where it is |
+| With no credit, "Looks right" and sign-off promised a build | Both say before the tap that the build waits (one finding for each role) |
+| Discarding a draft of Maya's answer lost the answer | The answer comes back |
+| Maya's answer about a signed screen did not show there | It shows, and starts a draft of the next version |
+| Pointing at a part led nowhere from the Questions tab | It opens the chat |
+
+| Hint | Decision |
+| --- | --- |
+| Warn at sign-off about an answer that is not used; list such answers under "Needs you" | Applied |
+| "Draft it on the screen" for a question that Priya settled herself | Applied |
+| Ask "Is this new for the kitchen's plan?" above the choices | Applied |
+| Back to v2 after discarding the only v3 draft; say what changed in the version list; name the persona in a decline | Applied |
+| "Ask Maya to add credit" on the waiting screen; say when the coverage check runs | Applied |
+| A mark on Questions for Priya's replies; take back a request that is sent | Applied |
+| "Sending costs nothing"; a clearer reply to a problem; no "first sketch" on a changed screen | Applied |
+| On an approved screen, "Comment on a part" opens the problem report | Applied |
+| An idea that Maya agreed to does not enter the plan by itself | Known gap: the way to change the plan belongs to the coordinator |
+| Cost and balance; pause a build that a new version replaces | Known gap: no estimate exists |
+| A question from Maya must not block her "Looks right" | Declined: an open question holds the screen, for both |
+| Next action always in view; Large view and bigger print on the phone; changes to the sample app | Declined, as in earlier rounds |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
@@ -229,7 +256,30 @@ Volunteer: 6 interactions did not work. NGO: 7. 12 are fixed. One could not be r
 | The planning package was "written once" and also written again | "Once for each set of signed-off versions" |
 | No case for the progress count | Added to AT-036.19 |
 
+### Adversarial review, Claude
+
+14 findings, each shown by a run. All are fixed on the boards or in the text.
+
+| Finding | Result |
+| --- | --- |
+| A reopened screen lost its open problem report | It stays, with both buttons, and sign-off names it |
+| Removing the last unsigned screen never started the planning package | It starts |
+| An answer was drawn with no credit | It waits for credit |
+| "Looks right" ignored a correction that was not sent | It checks every reply box |
+| A plan that stopped kept parts of old versions after a new sign-off | The plan is written again from the start |
+| The AI guessed Maya's answer about a friend, and could turn it around | It reads yes and no, and asks again when it is not sure |
+| "Looks right" was taken back without a word | It says so |
+| With no credit, praise and plain questions became requests | They get the normal reply |
+| The AI test users said that a dead link worked | They name it |
+| Targets under 44 pixels | 44 pixels |
+| The NGO's bar counts checked screens, not three steps | Written into the requirement and the case |
+| Two handles for one control, and one handle for two | One each |
+| Four behaviors with no case | Written into the cases. A screen with a signed version cannot be removed, and screens can be added at any time |
+| "Written once" in five places; the NGO did not read "nice to have" | Corrected; the NGO reads it on the changed screen. REQ-025 still asks for the NGO's acknowledgement before completion |
+
 ## Rules for screen build
+
+- The NGO's card on Your projects says "Nothing to do now" while the volunteer designs the screens. When a screen waits for the NGO, the card needs its own line and a dark button that opens the screens, as it has for questions ("Next: answer Maya. 2 questions wait for your answer"). The words need a persona vote. The other lines are settled by the card's own item.
 
 - Text that was not sent survives a reload. The boards cannot show this.
 - A change takes 7 to 10 seconds to draw. The chat says "Drawing your change", and the person can go on using the page. The preview draws at once.
