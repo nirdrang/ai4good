@@ -49,6 +49,7 @@ export class InvitationPage {
     readonly viewport: Viewport,
     readonly answerBy: string,
     private readonly recorded: (() => Promise<InvitationCall[]>) | null = null,
+    readonly volunteer: { id: string; email: string } | null = null,
   ) {}
 
   get width(): number {
@@ -110,6 +111,7 @@ type Sut = {
 type Seed = {
   matchId: string;
   volunteerId: string;
+  volunteerEmail: string;
   answerBy: string;
   seededAt: string;
   session: unknown;
@@ -327,6 +329,7 @@ async function seedInvitation(
     return {
       matchId,
       volunteerId: volunteer.accountId,
+      volunteerEmail,
       answerBy: seeded!.answer_by,
       seededAt: seeded!.seeded_at,
       session: login.json,
@@ -472,6 +475,7 @@ function useInvitationScreens() {
                 given.viewport,
                 seed.answerBy,
                 recordedCalls(stack, seed),
+                { id: seed.volunteerId, email: seed.volunteerEmail },
               )
             : new InvitationPage(
                 opened.page,
@@ -491,6 +495,28 @@ function useInvitationScreens() {
 }
 
 export const invitationScreens = useInvitationScreens;
+
+export async function endSessions(accountId: string): Promise<void> {
+  const sql = sqlClient(stackFromEnv());
+  try {
+    await sql`delete from auth.sessions where user_id = ${accountId}::uuid`;
+  } finally {
+    await sql.close();
+  }
+}
+
+export async function signInAgain(page: ScreenPage, email: string): Promise<void> {
+  await page.click(id(testIds.signInButton));
+  await eventually(
+    "the sign-in form opens",
+    () => page.count([{ testId: "signin-form" }]),
+    (count) => count > 0,
+    15_000,
+  );
+  await page.fill([{ testId: "signin-email" }], email);
+  await page.fill([{ testId: "signin-password" }], PASSWORD);
+  await page.click([{ testId: "signin-submit" }]);
+}
 
 export async function checkAnswerBySetAtFirstRead(
   ctx: AtContext<"req-007", "matching">,

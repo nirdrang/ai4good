@@ -1,3 +1,4 @@
+import type { OpenSession } from "../account/session";
 import type { OrgProfile, ProfileDraft, ProfileInput, ProjectSummary } from "./model";
 
 export type Person = { readonly name: string; readonly email: string };
@@ -13,6 +14,7 @@ export type HomeSnapshot =
     };
 
 export interface OrgHomePort {
+  readonly session?: OpenSession<ProfileDraft>;
   load(): Promise<HomeSnapshot>;
   saveProfile(input: ProfileInput): Promise<HomeSnapshot>;
   discardDraft(projectId: string): Promise<HomeSnapshot>;

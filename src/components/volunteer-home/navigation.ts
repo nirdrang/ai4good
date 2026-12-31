@@ -10,7 +10,7 @@ import {
   type ProfileDraft,
   type ProfileInput,
 } from "./model";
-import type { HomeSnapshot, ReadyHome } from "./port";
+import type { HomeSnapshot, ProfileEdits, ReadyHome } from "./port";
 
 export type Page = "home" | "profile" | "signed-out";
 
@@ -70,6 +70,7 @@ export type Event =
       readonly snapshot: HomeSnapshot;
       readonly page: Page;
       readonly focusHeading: boolean;
+      readonly kept?: ProfileEdits | null;
     }
   | { readonly type: "open-profile"; readonly how: HistoryMove }
   | { readonly type: "go-home"; readonly how: HistoryMove; readonly intent: Intent }
@@ -199,6 +200,8 @@ function withForm(
 }
 
 export function reduce(state: State, event: Event): State {
+  if (state.page === "signed-out" && event.type !== "signed-in" && event.type !== "popped")
+    return state;
   switch (event.type) {
     case "loaded": {
       const snapshot = event.snapshot;
@@ -210,7 +213,7 @@ export function reduce(state: State, event: Event): State {
       const banner = snapshot.notice ? noticeText(snapshot.notice, snapshot.project) : null;
       const base: State = { ...initialState, snapshot, page: "home", banner, focus: heading };
       return event.page === "profile"
-        ? { ...base, page: "profile", banner: null, form: newForm(snapshot) }
+        ? { ...base, page: "profile", banner: null, form: { ...newForm(snapshot), ...event.kept } }
         : base;
     }
     case "open-profile": {
