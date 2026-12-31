@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { TrialHome } from "@/components/ngo-trial";
 import { PageHeading } from "../parts";
 import type { NgoAsk, NgoSent } from "../port";
 import { useCoordinator, type NgoDraft } from "../state";
@@ -12,6 +13,7 @@ export function NgoHome() {
   return (
     <div className="flex max-w-[760px] flex-col gap-4">
       <PageHeading>Hi {project.ngo}</PageHeading>
+      <TrialHome onSeeProgress={() => go({ view: "pm" })} />
       <section className="flex flex-col gap-2.5 rounded-xl border bg-card px-4 py-3.5">
         <h2 className="m-0 text-base font-bold">
           Questions from {project.volunteer}
