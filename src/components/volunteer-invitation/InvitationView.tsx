@@ -546,6 +546,7 @@ function IfYouAccept({ ngo }: { ngo: string }) {
 export function InvitationView(props: ViewProps) {
   const { invitation, match, phone, onOpen } = props;
   const stopped = match.kind === "invited" && invitation.projectStopped;
+  const answerable = match.kind === "invited" && !stopped;
   return (
     <>
       <div className="flex flex-col gap-1.5">
@@ -582,7 +583,7 @@ export function InvitationView(props: ViewProps) {
           ) : null}
         </p>
       </div>
-      {match.kind === "invited" && !stopped ? (
+      {answerable ? (
         <p data-testid={testIds.invitationIntro} className="text-base leading-6">
           The ai4good team invites you to build this project.{" "}
           {invitation.interestOn === null
@@ -595,7 +596,7 @@ export function InvitationView(props: ViewProps) {
           . Until you accept, nothing is shared with you beyond this page.
         </p>
       ) : null}
-      {match.kind === "invited" && !stopped ? (
+      {answerable ? (
         <p data-testid={testIds.invitationCutoff} className="text-base leading-6">
           {cutoffLine(invitation.answerBy)}
         </p>
@@ -615,7 +616,7 @@ export function InvitationView(props: ViewProps) {
         <DeclinedPanel invitation={invitation} match={match} onOpen={onOpen} />
       ) : null}
       {match.kind === "expired" ? <ExpiredPanel invitation={invitation} onOpen={onOpen} /> : null}
-      {(match.kind === "invited" && !stopped) || match.kind === "started" ? (
+      {answerable || match.kind === "started" ? (
         <div
           className={
             phone ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-7"
