@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { decideProjectCredit } from "../../../supabase/functions/_shared/project-credit.ts";
+import {
+  decideProjectCredit,
+  renderProjectCredit,
+} from "../../../supabase/functions/_shared/project-credit.ts";
 import type { AccountWriteRouteInput } from "../../../supabase/functions/_shared/write-routes.ts";
 import {
   authPost,
@@ -81,6 +84,14 @@ describe("the shipped project credit decision", () => {
         kind: "invalid-request",
         status: 400,
       });
+  });
+
+  it("does not answer a missing outcome as a refused move", () => {
+    expect(renderProjectCredit({ moved: false, credit: null })).toEqual({
+      moved: false,
+      credit: null,
+    });
+    expect(() => renderProjectCredit({ credit: null })).toThrow("outcome");
   });
 });
 

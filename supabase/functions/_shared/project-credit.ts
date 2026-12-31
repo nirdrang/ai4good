@@ -75,6 +75,7 @@ export function decideProjectCredit({
 }
 
 export function renderProjectCredit(value: unknown): Record<string, unknown> {
-  if (!isRecord(value)) throw new Error("move_project_credit answered without an outcome");
-  return { moved: value.moved === true, credit: value.credit };
+  if (!isRecord(value) || typeof value.moved !== "boolean")
+    throw new Error("move_project_credit answered without an outcome");
+  return { moved: value.moved, credit: value.credit };
 }
