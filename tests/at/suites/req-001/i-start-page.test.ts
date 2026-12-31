@@ -78,6 +78,23 @@ atTest(
         expect(await page.count([{ testId: 'volunteer-github-note' }])).toBe(0);
       });
 
+      if (viewport === 'phone') {
+        const tab = await driver.open({ viewport, url: (base) => `${base}/sign-in?step=sign-up&as=admin` });
+        try {
+          await shows(tab.page, 'signup-form');
+          expect(await chosen(tab.page, 'type-ngo')).toBe(false);
+          expect(await chosen(tab.page, 'type-volunteer')).toBe(false);
+          await tab.page.click([{ testId: 'signup-submit' }]);
+          await eventually(
+            'the type picker is marked invalid',
+            () => tab.page.attribute([{ testId: 'type-ngo' }, { role: 'radio' }], 'aria-invalid'),
+            (value) => value === 'true',
+          );
+        } finally {
+          await tab.close();
+        }
+      }
+
       for (const testId of ['start-sign-in', 'start-sign-in-bottom']) {
         await visit(async (page) => {
           await page.click([{ testId }]);

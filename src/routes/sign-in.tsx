@@ -41,7 +41,10 @@ function readRoute(location: { search: string; state: { authDepth?: number } }):
 function SignInPage() {
   const navigate = useNavigate();
   const router = useRouter();
-  const { as: accountType } = Route.useSearch();
+  const [accountType] = useState(() => {
+    const as = new URLSearchParams(router.history.location.search).get("as");
+    return (["ngo", "volunteer"] as const).find((type) => type === as);
+  });
   const [route, setRoute] = useState(() => readRoute(router.history.location));
   const [returnTo] = useState(() => {
     const path = new URLSearchParams(router.history.location.search).get("return");
