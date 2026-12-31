@@ -240,6 +240,21 @@ describe.skipIf(!live)("screen work spends project credit on the local stack", (
     expect(await balance(w.project)).toBe(0n);
   });
 
+  it("shows a PRD hold as held on the credit screen, and refuses to move it back", async () => {
+    const w = await world(stack, sql);
+    await creditProject(stack, sql, w.project, 10n * hold);
+    const revision = (await sql`select current_revision from public.prd_records
+      where project_id = ${w.project}::uuid`) as Array<{ current_revision: unknown }>;
+    const turn = await one(sql`select public.prd_turn_reserve(${w.dev}::uuid, ${w.project}::uuid,
+      'main', 'prd-1', ${Number(revision[0].current_revision)},
+      '{"kind":"text","text":"Hello"}'::jsonb, 'hash-1') as r`);
+    expect(await shownHeld(w)).toBe(Number(hold));
+    expect(await refusal(move(w, -9n * hold - 1n))).toBe("insufficient-project-credit");
+    await one(sql`select public.prd_turn_ingest(${String(turn.turnId)}::uuid,
+      '{"kind":"end","outcome":"rejected"}'::jsonb) as r`);
+    expect(await shownHeld(w)).toBe(0);
+  });
+
   it("charges only the provider cost when the fee is zero", async () => {
     const credit = 20n * hold;
     const w = await closedProject(credit);

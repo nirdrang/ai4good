@@ -165,7 +165,7 @@ as $$
      and ended_at is null;
 $$;
 
-create function public.project_held_micros(p_project uuid)
+create function public.project_credit_held_micros(p_project uuid)
 returns bigint
 language sql
 stable
@@ -178,7 +178,11 @@ as $$
         from public.discovery_turns
        where project_id = p_project and billing = 'fuel' and status = 'open'
     ), 0)
-    + (public.prd_funds(p_project)->>'pendingMicros')::bigint
+    + public.prd_micros((
+      select sum(greatest(r.amount - public.prd_turn_spend(r.turn_id), 0))
+        from public.prd_reservations r
+       where r.project_id = p_project and r.released_at is null
+    ))
     + public.prd_micros(public.screen_project_held(p_project))
   )::bigint;
 $$;
@@ -186,7 +190,7 @@ $$;
 revoke execute on function public.screen_work_spend(uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_project_spend(uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_project_held(uuid) from public, anon, authenticated, service_role;
-revoke execute on function public.project_held_micros(uuid) from public, anon, authenticated, service_role;
+revoke execute on function public.project_credit_held_micros(uuid) from public, anon, authenticated, service_role;
 
 create or replace function public.project_fuel_available_micros(p_project_id uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
@@ -240,7 +244,7 @@ begin
   if p_amount_micros > 0 and p_amount_micros > v_donation then
     raise exception 'the donation credit holds less than the amount to move' using errcode = '22023', detail = 'insufficient-donation-credit';
   end if;
-  v_held := public.project_held_micros(p_project_id);
+  v_held := public.project_credit_held_micros(p_project_id);
   if p_amount_micros < 0 and p_amount_micros < v_held - v_project_credit then
     raise exception 'the project credit holds less than the amount to move back' using errcode = '22023', detail = 'insufficient-project-credit';
   end if;
@@ -273,7 +277,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
              ) order by p.created_at, p.id)
         from public.projects p
         cross join lateral (select public.project_fuel_available_micros(p.id) as left_micros) c
-        cross join lateral (select public.project_held_micros(p.id) as held_micros) h
+        cross join lateral (select public.project_credit_held_micros(p.id) as held_micros) h
        where p.org_id = mine.org_id
          and not exists (select 1 from public.need_intakes n where n.project_id = p.id and n.stage = 'draft')
          and (
@@ -388,7 +392,7 @@ begin
     raise exception 'no rate version is in effect for %', v_model
       using errcode = '22023', detail = 'invalid-request';
   end if;
-  if public.project_fuel_available_micros(p_project) - public.project_held_micros(p_project)
+  if public.project_fuel_available_micros(p_project) - public.project_credit_held_micros(p_project)
     < public.prd_micros(v_hold) then
     raise exception 'there is not enough project credit left for screen work'
       using errcode = '22023', detail = 'funds';

@@ -25,14 +25,14 @@ The settled request row is the ledger entry, so no second table can drift from i
 
 Start, settle and end return the same record: `workId`, `kind`, `state`, `holdMicros`, `spentMicros`.
 
-Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_project_held(project)`, and `project_held_micros(project)`, which adds the open planning-chat holds, the PRD holds and the screen holds.
+Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_project_held(project)`, and `project_credit_held_micros(project)`, which adds the open planning-chat holds, the PRD holds and the screen holds. It reads the PRD reservations itself and not `prd_funds`, so that `prd_funds` can later subtract this total without calling itself.
 
 `prd_request_price(...)` is taken out of `prd_settle_event`, so the price of a request, with its rate card limit, is written once for PRD and screens.
 
 ## One balance
 - `project_fuel_available_micros` gets one more term: minus `screen_project_spend`.
-- `allocate_project_credit` checks a move back against `project_held_micros`. Nothing else in it changes.
-- `ngo_credit`, which feeds the NGO credit screen, shows `project_held_micros` as held. It counted planning-chat holds only, so it offered credit that a move back would then refuse.
+- `allocate_project_credit` checks a move back against `project_credit_held_micros`. Nothing else in it changes.
+- `ngo_credit`, which feeds the NGO credit screen, shows `project_credit_held_micros` as held. It counted planning-chat holds only, so it offered credit that a move back would then refuse.
 - Start, call, settle and end lock `prd_records` first, as PRD turns and credit moves do. So a move back never reads a balance from before a charge and a hold from after it.
 - `prd_funds` stays as item 611 leaves it. Screen work needs a closed PRD, and a closed PRD takes no turn and never reopens, so a PRD turn cannot be admitted while a screen hold is open.
 
