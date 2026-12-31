@@ -21,6 +21,7 @@ export const INTAKE_SCENARIOS = [
   "intake-empty",
   "intake-filled",
   "intake-posted",
+  "intake-declined",
   "intake-signed-out",
 ] as const;
 export type IntakeScenario = (typeof INTAKE_SCENARIOS)[number];
@@ -42,6 +43,12 @@ const SAMPLE = {
   title: "Volunteer scheduling",
   description:
     "We serve hot meals three evenings a week with about 60 volunteers. Shifts are booked in a WhatsApp group and on a paper sheet in the kitchen, so some evenings have eight helpers and others have one. Our coordinator spends every Sunday evening phoning people to fill the gaps. We want volunteers to see the open shifts and sign up themselves, and we want to see who is coming each evening.",
+};
+
+const DECLINE = {
+  when: "Declined 28 December",
+  reason: "The shift tool needs a developer to keep it running for years.",
+  nextStep: "A simple sign-up form that your staff can change themselves.",
 };
 
 const OTHER_CARDS: PublicCard[] = [
@@ -95,14 +102,22 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
   let draft: DraftText | null =
     scenario === "intake-filled" ? { ...SAMPLE, urgency: "soon" } : null;
   const projects: PostedProject[] =
-    scenario === "intake-posted"
+    scenario === "intake-posted" || scenario === "intake-declined"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
+  const declinedId = scenario === "intake-declined" ? projects[0].id : null;
   let posts = projects.length;
   const port: IntakePort = {
     async load() {
-      return ok({ viewer, draft, projects: [...projects] });
+      return ok({
+        viewer,
+        draft,
+        projects: projects.map((project) => ({
+          ...project,
+          decline: project.id === declinedId ? DECLINE : null,
+        })),
+      });
     },
     async saveDraft(next) {
       await wait(delay.save);
@@ -158,13 +173,16 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       return ok(null);
     },
     async publicList() {
-      const own: PublicCard[] = [...projects].reverse().map((project) => ({
-        ...project,
-        orgName: DANA.orgName,
-        state: "intake",
-        posted: "Posted today",
-        mine: viewer !== null,
-      }));
+      const own: PublicCard[] = projects
+        .filter((project) => project.id !== declinedId)
+        .reverse()
+        .map((project) => ({
+          ...project,
+          orgName: DANA.orgName,
+          state: "intake",
+          posted: "Posted today",
+          mine: viewer !== null,
+        }));
       return ok([...own, ...OTHER_CARDS]);
     },
     async discoveryOpening(projectId) {

@@ -15,7 +15,7 @@ import { testIds } from '../../../../src/components/project-intake/testids.ts';
 
 export { testIds };
 
-export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-signed-out';
+export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-declined' | 'intake-signed-out';
 export type IntakeGiven = { scenario: IntakeScenario; viewport: Viewport };
 
 type IntakeCtx = { atId: string; open(): Promise<{ w: { email(name: string): string }; sut: NeedsSut }> };
@@ -26,6 +26,11 @@ export const ORG = 'Harbor Community Kitchen';
 export const SAMPLE_TITLE = 'Volunteer scheduling';
 const SAMPLE_DESCRIPTION =
   'We serve hot meals three evenings a week with about 60 volunteers. Shifts are booked in a WhatsApp group and on a paper sheet in the kitchen, so some evenings have eight helpers and others have one. Our coordinator spends every Sunday evening phoning people to fill the gaps. We want volunteers to see the open shifts and sign up themselves, and we want to see who is coming each evening.';
+export const DECLINE = {
+  when: 'Declined 28 December',
+  reason: 'The shift tool needs a developer to keep it running for years.',
+  nextStep: 'A simple sign-up form that your staff can change themselves.',
+};
 const DANA_EMAIL = 'dana@harborkitchen.org';
 const PASSWORD = 'correct horse battery staple';
 
@@ -55,13 +60,23 @@ async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx[
     await sql`update auth.users set email = 'retired-' || id || '@example.test' where email = ${DANA_EMAIL}`;
     await sql`update auth.users set email = ${DANA_EMAIL} where id = ${dana.accountId}::uuid`;
     await sql`update public.organizations set name = ${ORG} where id = ${dana.organizationId}::uuid`;
-    if (scenario === 'intake-filled' || scenario === 'intake-posted') {
+    if (scenario === 'intake-filled' || scenario === 'intake-posted' || scenario === 'intake-declined') {
       const draft = await sut.startNeed(dana.session, { organizationId: dana.organizationId, title: SAMPLE_TITLE,
         description: SAMPLE_DESCRIPTION, urgency: 'soon' });
       if (!draft.ok) throw new Error(draft.reason);
-      if (scenario === 'intake-posted') {
+      if (scenario !== 'intake-filled') {
         const submitted = await sut.submitNeed(dana.session, { organizationId: dana.organizationId, projectId: draft.need.projectId });
         if (!submitted.ok) throw new Error(submitted.reason);
+      }
+      if (scenario === 'intake-declined') {
+        const [turn] = (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+            user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
+          values (${draft.need.projectId}::uuid, ${dana.organizationId}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb,
+            0, 0, 0, 0, now(), now()) returning id`) as { id: string }[];
+        if (!turn) throw new Error('no discovery turn for the declined project');
+        await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping, declined_at)
+          values (${draft.need.projectId}::uuid, ${dana.organizationId}::uuid, ${turn.id}::uuid, 'developer-maintenance',
+            ${DECLINE.reason}, ${DECLINE.nextStep}, '2026-12-28T12:00:00Z')`;
       }
     }
     if (scenario === 'intake-signed-out') return { organizationId: dana.organizationId, session: null };

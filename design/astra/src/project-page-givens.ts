@@ -56,6 +56,9 @@ export const isBriefPublished = (given: ProjectPageGiven): boolean =>
   given.publishedBeforeDecline === true ||
   (isMatched(given) && !given.matchedBeforePublishing);
 
+export const hasScope = (given: ProjectPageGiven): boolean =>
+  given.stage !== "not-going-ahead" || given.publishedBeforeDecline === true;
+
 export const PROJECT_PAGE_GIVEN = {
   "ngo-prd": { who: "ngo-admin", stage: "prd", waiting: true },
   "ngo-prd-caught-up": { who: "ngo-admin", stage: "prd", waiting: false },
