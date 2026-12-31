@@ -1,7 +1,7 @@
 create table public.project_credit_orders (
   account_id uuid not null references public.accounts (id),
   order_id uuid not null,
-  entry_id uuid references public.fuel_ledger_entries (id),
+  entry_id uuid,
   created_at timestamptz not null default clock_timestamp(),
   primary key (account_id, order_id)
 );
