@@ -386,4 +386,54 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(lastReply(w)).toContain("press Start a thread now under D-9 on the dev board");
     expect(w.dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9")?.pull).not.toBeNull();
   });
+
+  it("acts on an offer only while it is current: anything else ends it", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya after 18:00" });
+    s.act({ type: "remind" });
+    expect(s.act({ type: "memory-remove", list: "rules", index: 3 }).check?.yesLabel).toBe(
+      "Send it now",
+    );
+    expect(s.act({ type: "check", answer: "no" }).check).toBeNull();
+    expect(s.say("add a calendar view").check?.yesLabel).toBe("Add the suggestion");
+    const later = s.say("send it");
+    expect(lastReply(later)).toBe("I sent nothing yet.");
+    expect(later.check?.yesLabel).toBe("Send it now");
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+    s.act({ type: "thread-pause", tid: "t2", paused: true });
+    const yes = s.say("yes");
+    expect(yes.check).toBeNull();
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+    s.say("send it");
+    expect(lastReply(s.say("do it"))).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
+  });
+
+  it("adds a thread entry when a held message is sent, from the same change as chat and Questions", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya after 18:00" });
+    s.act({ type: "remind" });
+    const freed = s.act({ type: "memory-remove", list: "rules", index: 3 });
+    expect(lastThreadReply(freed, "t4")).toContain("It stays with me until you send it.");
+    const sent = s.act({ type: "check", answer: "yes" });
+    expect(lastReply(sent)).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
+    expect(lastThreadReply(sent, "t4")).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
+    expect(sent.push.rows[0]).toMatchObject({ label: "Sent" });
+  });
+
+  it("reads each pull request number in the earlier messages from its thread", () => {
+    const history = sample()
+      .view()
+      .chat.history.flatMap((e) =>
+        e.kind === "message"
+          ? e.parts.map((p) => (p.kind === "text" ? p.text : ""))
+          : e.kind === "thread"
+            ? [e.text]
+            : [],
+      )
+      .join(" ");
+    expect(history).toContain("Opened pull request #9.");
+    expect(history).toContain("Confirm merge of #9");
+    expect(history).not.toContain("#12");
+  });
 });
