@@ -2,6 +2,8 @@ import type { ThreadId, View, Viewer } from "./port";
 
 export type CoordinatorRoute = { readonly view: View; readonly tid: ThreadId | null };
 
+export const SCROLL_KEY = "coordinatorTop";
+
 const VIEWS: readonly View[] = [
   "chat",
   "threads",

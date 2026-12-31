@@ -18,7 +18,7 @@ import { ThreadPage } from "./pages/ThreadPage";
 import { Threads } from "./pages/Threads";
 import { PrChip, StepRing } from "./parts";
 import type { CoordinatorPort, CoordinatorWorld, Viewer } from "./port";
-import type { CoordinatorRoute } from "./route";
+import { SCROLL_KEY, type CoordinatorRoute } from "./route";
 import { CoordinatorProvider, useCoordinator } from "./state";
 import { testIds } from "./testids";
 import { menuLabel, navItems, pushLabel, stepText, threadNavTitle, type NavKey } from "./view";
@@ -107,20 +107,11 @@ function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
   const setNavOpen = useCallback((open: boolean) => patch({ navOpen: open }), [patch]);
   const navRef = useRef<HTMLElement | null>(null);
 
-  const shown = useRef(route);
-  const creditsFrom = useRef(client.creditsFrom);
-  creditsFrom.current = client.creditsFrom;
   useLayoutEffect(() => {
     const main = mainRef.current;
-    const from = creditsFrom.current;
-    const returning =
-      shown.current.view === "credits" &&
-      from !== null &&
-      from.route.view === route.view &&
-      from.route.tid === route.tid;
-    shown.current = { view: route.view, tid: route.tid };
     if (!main) return;
-    if (returning) main.scrollTop = from.top;
+    const saved: unknown = window.history.state?.[SCROLL_KEY];
+    if (typeof saved === "number") main.scrollTop = saved;
     else main.scrollTop = route.view === "chat" ? main.scrollHeight : 0;
   }, [route.view, route.tid, mainRef]);
 

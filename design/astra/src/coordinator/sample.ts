@@ -85,7 +85,7 @@ export type ServerState = {
   readonly facts: readonly MemoryLine[];
   readonly suggestions: readonly Suggestion[];
   readonly step: Readonly<Record<string, number>>;
-  readonly invited: Readonly<Record<string, boolean>>;
+  readonly invited: Readonly<Record<string, Reminded>>;
   readonly mayaAsks: readonly { readonly tid: string; readonly text: string }[];
   readonly mayaAskDone: Readonly<Record<number, "added">>;
   readonly pend: Pend | null;

@@ -467,16 +467,26 @@ function session(s: ServerState, viewer: Viewer) {
     const now = holdOf(rules).hold;
     const asks = o.asks || s.asks;
     const heldQs = asks.filter((a) => a.state === "open" && heldAsk.test(a.ago));
-    if (s.reminded !== "held" && !heldQs.length) return null;
+    const heldInv = ids.filter((id) => s.invited[id] === "held");
+    if (s.reminded !== "held" && !heldQs.length && !heldInv.length) return null;
     if (was && now && was.at === now.at && was.day === now.day) return null;
     const what = (s.reminded === "held" ? ["your reminder about D-5"] : [])
       .concat(heldQs.length ? [heldQs.length > 1 ? "your questions" : "your question"] : [])
+      .concat(
+        heldInv.length
+          ? [
+              (heldInv.length > 1 ? "your invitations to " : "your invitation to ") +
+                heldInv.map(tname).join(" and "),
+            ]
+          : [],
+      )
       .join(" and ");
+    const many = (s.reminded === "held" ? 1 : 0) + heldQs.length + heldInv.length > 1;
     const say = now
       ? "Your rules changed, so " +
         what +
         " now " +
-        ((s.reminded === "held") !== !!heldQs.length && heldQs.length < 2 ? "goes" : "go") +
+        (many ? "go" : "goes") +
         " to Maya at " +
         now.at +
         " " +
@@ -487,6 +497,33 @@ function session(s: ServerState, viewer: Viewer) {
       : "No rule holds messages to Maya now, so I sent her " + what + " at " + NOW + ".";
     const patch: Partial<Mutable<ServerState>> = {
       ...(s.reminded === "held" && !now ? { reminded: true as const } : {}),
+      ...(heldInv.length && !now
+        ? { invited: { ...s.invited, ...Object.fromEntries(heldInv.map((id) => [id, true])) } }
+        : {}),
+      ...(heldInv.length
+        ? {
+            tlog: heldInv.reduce(
+              (tlog, id) =>
+                addLog(tlog, id, [
+                  {
+                    who: "AI",
+                    text: now
+                      ? "Your rules changed, so Maya gets the invitation at " +
+                        now.at +
+                        " " +
+                        now.day +
+                        ", not " +
+                        (was ? was.at + " " + was.day : NOW) +
+                        "."
+                      : "No rule holds messages to Maya now, so she got the invitation at " +
+                        NOW +
+                        " and can reply here.",
+                  },
+                ]),
+              o.tlog || s.tlog,
+            ),
+          }
+        : {}),
       asks: asks.map((a) =>
         heldQs.indexOf(a) < 0
           ? a
@@ -498,7 +535,13 @@ function session(s: ServerState, viewer: Viewer) {
       "ask",
       now ? "Moved" : "Sent",
       say,
-      s.reminded === "held" ? "t4" : heldQs[0].tid === "pc" ? null : heldQs[0].tid,
+      s.reminded === "held"
+        ? "t4"
+        : heldQs.length
+          ? heldQs[0].tid === "pc"
+            ? null
+            : heldQs[0].tid
+          : heldInv[0],
     ];
     return { patch, row };
   };
@@ -580,7 +623,8 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const freshPush = (t: string) => {
+  const freshPush = (t: string, resume = false) => {
+    const resumed = resume ? pausedLive : [];
     const nowHold = startHeldAt(NOW);
     const first = !s.extra.length && !nowHold;
     const nid = "t6";
@@ -597,14 +641,18 @@ function session(s: ServerState, viewer: Viewer) {
       extra,
       status: { ...s.status, ...(first ? { [nid]: "working" as const } : {}) },
       step: { ...s.step, ...(first ? { [nid]: 0 } : {}) },
-      tlog: first
-        ? addLog(s.tlog, nid, [
-            {
-              who: "AI",
-              text: "Started by your coordinator under your push: D-9 had no open blockers. Reading the item and its checks now.",
-            },
-          ])
-        : s.tlog,
+      ...(resumed.length ? { paused: {} } : {}),
+      tlog: resumed.reduce(
+        (tlog, id) => addLog(tlog, id, [{ who: "AI", text: resumedText(id) }]),
+        first
+          ? addLog(s.tlog, nid, [
+              {
+                who: "AI",
+                text: "Started by your coordinator under your push: D-9 had no open blockers. Reading the item and its checks now.",
+              },
+            ])
+          : s.tlog,
+      ),
       pushLog: s.pushLog.concat(
         first
           ? [
@@ -639,12 +687,14 @@ function session(s: ServerState, viewer: Viewer) {
         ...(t ? [{ k: "me" as const, text: t }] : []),
         {
           k: "ai",
-          text: first
-            ? "Push is on. Here is what I did on your boards: pulled R-5 Export hours for you (In Progress, bound to you) and started a thread for D-9 Hours export, which was already in the backlog under it. I keep starting work as items unblock. I stop and ask you for merges, product questions, deploys, deletes and anything beyond the project credits."
-            : nowHold
-              ? "Push is on. " + holdText
-              : "Push is on again. I read both boards: nothing new is unblocked right now. D-7 Shift swap starts as soon as D-4 merges." +
-                hrsNote,
+          text:
+            (first
+              ? "Push is on. Here is what I did on your boards: pulled R-5 Export hours for you (In Progress, bound to you) and started a thread for D-9 Hours export, which was already in the backlog under it. I keep starting work as items unblock. I stop and ask you for merges, product questions, deploys, deletes and anything beyond the project credits."
+              : nowHold
+                ? "Push is on. " + holdText
+                : "Push is on again. I read both boards: nothing new is unblocked right now. D-7 Shift swap starts as soon as D-4 merges." +
+                  hrsNote) +
+            (resumed.length ? " I also resumed " + resumed.map(tname).join(", ") + "." : ""),
         },
       ]),
     });
@@ -945,7 +995,9 @@ function session(s: ServerState, viewer: Viewer) {
             }),
           },
           pause: {
-            text: "Do you want me to pause the push? Threads that are already running keep going.",
+            text:
+              "Do you want me to pause the push?" +
+              (running.length ? " Threads that are already running keep going." : ""),
             label: "Pause the push",
             go: (): Patch => ({ handoff: "ask", chat: sayAi(pauseText) }),
           },
@@ -1127,7 +1179,16 @@ function session(s: ServerState, viewer: Viewer) {
     "i",
   );
   const allOn = new RegExp(
-    "^(please |ok,? |yes,? )*(resume|start|restart) (all|everything|every)( of)?( the| my)?( paused)?( threads?| work)?" +
+    "^(please |ok,? |yes,? )*(resume|start|restart) (all|everything)( of it| (the |my )?work)?" +
+      tail,
+    "i",
+  );
+  const threadsOff = new RegExp(
+    "^(please |ok,? |yes,? )*(pause|stop) (the |my )*(running )?threads?" + tail,
+    "i",
+  );
+  const threadsOn = new RegExp(
+    "^(please |ok,? |yes,? )*(resume|restart|unpause|start) (all |every |each |the |my |of )*(paused |stopped |running )*threads?( too| as well)?" +
       tail,
     "i",
   );
@@ -1801,6 +1862,42 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
+    if (threadsOn.test(t)) {
+      const pushNow =
+        s.handoff === "auto"
+          ? " The push stays on."
+          : " The push stays " +
+            (s.handoff === "off" ? "off" : "paused") +
+            ", so nothing new starts.";
+      chatWith(
+        t,
+        pausedLive.length
+          ? "I resumed " + pausedLive.map(tname).join(", ") + "." + pushNow
+          : "No thread is paused, so I changed nothing." + pushNow,
+        pausedLive.length ? { paused: {} } : {},
+      );
+      return;
+    }
+    if (threadsOff.test(t)) {
+      const pushNow =
+        s.handoff === "auto"
+          ? ' The push stays on, so new work can still start. Say "pause the push" to stop that too.'
+          : " The push stays " + (s.handoff === "off" ? "off" : "paused") + ".";
+      chatWith(
+        t,
+        running.length
+          ? "I paused " + running.map(tname).join(", ") + "." + pushNow
+          : "No thread is running, so I changed nothing." + pushNow,
+        running.length
+          ? { paused: { ...s.paused, ...Object.fromEntries(running.map((id) => [id, true])) } }
+          : {},
+      );
+      return;
+    }
+    if (s.fresh && allOn.test(t)) {
+      freshPush(t, true);
+      return;
+    }
     if (allOn.test(t)) {
       const was = Object.keys(s.paused).filter((id) => s.paused[id]);
       chatWith(
@@ -1990,7 +2087,7 @@ function session(s: ServerState, viewer: Viewer) {
   };
 
   const threadRefs = ids
-    .filter((id) => isDev || s.invited[id])
+    .filter((id) => isDev || s.invited[id] === true)
     .map((id) => ({ id, title: base[id].title }));
 
   const ngoSay = (tid: string, t: string) =>
@@ -2445,7 +2542,7 @@ function session(s: ServerState, viewer: Viewer) {
     }
     set({
       mayaOk: null,
-      invited: { ...s.invited, [tid]: true },
+      invited: { ...s.invited, [tid]: heldByRule ? "held" : true },
       tlog: addLog(s.tlog, tid, [
         {
           who: "AI",
@@ -2640,12 +2737,7 @@ function session(s: ServerState, viewer: Viewer) {
           if (on && !c.on)
             set({
               handoff: "ask",
-              chat: s.chat.concat([
-                {
-                  k: "ai",
-                  text: "Push paused. I start nothing new until you resume it. Running threads keep going.",
-                },
-              ]),
+              chat: s.chat.concat([{ k: "ai", text: pauseText }]),
               pushLog: s.pushLog.concat([
                 [
                   "now",
@@ -2717,7 +2809,7 @@ function session(s: ServerState, viewer: Viewer) {
         return;
       case "say":
         if (c.place === "chat") sendChat(c.text, c.about || "");
-        else if (base[c.place] && (isDev || s.invited[c.place]))
+        else if (base[c.place] && (isDev || s.invited[c.place] === true))
           sendSteer(c.place, c.text, c.confirming);
         return;
       case "check":
@@ -3651,7 +3743,7 @@ function session(s: ServerState, viewer: Viewer) {
                 : "";
         if (whose) c.note = { text: (c.note ? c.note.text + " · " : "") + whose, tone: "waiting" };
         const mine = openAsks.find((a) => ts.indexOf(a.tid) >= 0);
-        const inv = ts.find((id) => s.invited[id]);
+        const inv = ts.find((id) => s.invited[id] === true);
         if (mine)
           c.link = { label: "Answer Priya’s question", tone: "waiting", action: open("ngoHome") };
         else if (inv)
@@ -3835,7 +3927,7 @@ function session(s: ServerState, viewer: Viewer) {
       .reverse()
       .forEach((r) => rows.unshift(row("now", r[0], r[1], r[2], r[3])));
 
-    const shownThreads = ids.filter((id) => isDev || s.invited[id]);
+    const shownThreads = ids.filter((id) => isDev || s.invited[id] === true);
     const progressPercent = Math.round((dn / tot) * 100);
     const nWork = by(["working", "review", "paused"]);
     const nWait = by(["you", "ngo", "answered"]);
@@ -3994,7 +4086,7 @@ function session(s: ServerState, viewer: Viewer) {
             own: a.own || "",
             reminded: a.id === "a1" && s.reminded === true,
             changing: !!a.answerText,
-            canOpenThread: !!s.invited[a.tid],
+            canOpenThread: s.invited[a.tid] === true,
             chatTopic: "Priya’s question on " + a.blocks,
           })),
         sent: s.asks
@@ -4008,7 +4100,7 @@ function session(s: ServerState, viewer: Viewer) {
         invites: isDev
           ? []
           : Object.keys(s.invited)
-              .filter((id) => s.invited[id])
+              .filter((id) => s.invited[id] === true)
               .map((id) => ({ id, title: tname(id) })),
         weekly: [
           "Volunteers can sign in with Google. Done.",

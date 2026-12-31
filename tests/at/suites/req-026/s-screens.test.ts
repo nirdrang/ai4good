@@ -254,8 +254,62 @@ atTest("AT-026.32", "pausing the push shows everywhere and warns about running t
           "the resumed thread is listed",
         );
         await screen.gone(id(testIds.threadsGroup, { text: "Paused" }), "no thread is left paused");
+
+        const runningNow = [SIGN_UP, REMINDERS, HOURS];
+        await screen.toChat();
+        await screen.page.click(id(testIds.pushToggle));
+        await pausedEverywhere(screen, runningNow);
+        await screen.nav("questions");
+        await screen.says(
+          "Other threads go on meanwhile.",
+          "Questions says other threads go on while some run",
+        );
+        await screen.toChat();
+        if (viewport === "desktop") await screen.page.click(id(testIds.pushAll));
+        else await screen.say("stop all");
+        await pausedEverywhere(screen, []);
+        await screen.nav("questions");
+        await screen.says("No thread is running now.", "Questions says nothing runs");
+        await screen.saysNot(
+          "Other threads go on meanwhile",
+          "Questions never says threads go on when none runs",
+        );
+        await screen.toChat();
+
+        await screen.say("Resume all paused threads");
+        await screen.says(
+          `I resumed ${SIGN_UP}, ${REMINDERS}, ${ROLES}, ${HOURS}. The push stays paused, so nothing new starts.`,
+          "a typed resume of the threads resumes the threads only",
+        );
+        await pausedEverywhere(screen, runningNow);
+        await screen.say("Resume all paused threads");
+        await screen.says(
+          "No thread is paused, so I changed nothing. The push stays paused",
+          "with no paused thread it says so and changes nothing",
+        );
+        await pausedEverywhere(screen, runningNow);
       });
     }
+
+    await withCoordinator(ctx, { viewport: "desktop", scenario: "push" }, async (screen) => {
+      await screen.say("Resume all paused threads");
+      await screen.says(
+        "No thread is paused, so I changed nothing. The push stays off",
+        "before the first push a typed resume of the threads leaves the push off",
+      );
+      expect(await screen.pushPill(), "the push stays off").not.toBe("Push on");
+      expect(
+        await screen.count(id(testIds.threadNav, { text: HOURS })),
+        "Hours export did not start",
+      ).toBe(0);
+      await screen.say("resume all");
+      await onEverywhere(screen);
+      await screen.contains(
+        id(testIds.threadNav, { text: HOURS }),
+        HOURS,
+        "a typed resume of everything starts the waiting unblocked work, as the button does",
+      );
+    });
   },
 });
 
@@ -1361,6 +1415,32 @@ atTest("AT-026.38", "the credits page is one project-wide bar", UI, {
             await screen.count(id(testIds.creditsGauge)),
             "the browser's Back after Back never opens the credits page again",
           ).toBe(0);
+          await eventually(
+            `${where}: the browser's Back restores the scroll position of any page`,
+            () => screen.top(anchor),
+            (y) => Math.abs(y - before) < 2,
+          );
+
+          if (viewer === "ngo") {
+            const open = within(await screen.keyed(testIds.boardCard, "R-2"), {
+              role: "button",
+              name: "Open the discussion",
+            });
+            await screen.page.scrollIntoView(open);
+            const shown = await screen.top(anchor);
+            expect(shown, "the discussion link sits below the top of the page").toBeLessThan(
+              before - 100,
+            );
+            await screen.page.click(open);
+            await screen.gone(anchor, "the discussion opens");
+            await screen.page.back();
+            await screen.shows(anchor, "Back from a discussion returns to the page");
+            await eventually(
+              "at the scroll position it was opened from",
+              () => screen.top(anchor),
+              (y) => Math.abs(y - shown) < 2,
+            );
+          }
         },
       );
     }

@@ -12,7 +12,8 @@ export function Questions() {
       <PageHeading>Questions</PageHeading>
       <p className="m-0 text-[13px] text-muted-foreground">
         Every open question in the project, for you and for {world.project.ngo}. A thread that waits
-        on one spends nothing. Other threads go on meanwhile.
+        on one spends nothing.{" "}
+        {world.push.running.length ? "Other threads go on meanwhile." : "No thread is running now."}
       </p>
       {world.questions.map((group) => (
         <Card

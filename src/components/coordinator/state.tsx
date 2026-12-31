@@ -21,7 +21,7 @@ import type {
   MemoryList,
   ThreadId,
 } from "./port";
-import type { CoordinatorRoute } from "./route";
+import { SCROLL_KEY, type CoordinatorRoute } from "./route";
 
 export type NgoDraft = {
   readonly pick: number | null;
@@ -57,7 +57,7 @@ export type ClientState = {
   readonly focus: Destination["focus"] | null;
   readonly highlight: readonly string[];
   readonly navOpen: boolean;
-  readonly creditsFrom: { readonly route: CoordinatorRoute; readonly top: number } | null;
+  readonly creditsFrom: CoordinatorRoute | null;
 };
 
 const INITIAL_CLIENT: ClientState = {
@@ -166,17 +166,20 @@ export function CoordinatorProvider({
         navOpen: false,
         memoryGone: here.view === "memory" && to.view !== "memory" ? null : current.memoryGone,
         ...(to.about !== undefined ? { chatAbout: to.about } : {}),
-        ...(to.view === "credits" && here.view !== "credits"
-          ? { creditsFrom: { route: here, top: mainRef.current?.scrollTop ?? 0 } }
-          : {}),
+        ...(to.view === "credits" && here.view !== "credits" ? { creditsFrom: here } : {}),
       });
+      const top = mainRef.current?.scrollTop ?? 0;
+      const leave = () => {
+        window.history.replaceState({ ...window.history.state, [SCROLL_KEY]: top }, "");
+        navigate(next);
+      };
       if (!navOpenRef.current) {
         patch(change);
-        navigate(next);
+        leave();
         return;
       }
       flushSync(() => patch(change));
-      void backSettled().then(() => navigate(next));
+      void backSettled().then(leave);
     },
     [navigate, patch, mainRef],
   );
