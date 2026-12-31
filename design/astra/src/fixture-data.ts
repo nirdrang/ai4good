@@ -942,7 +942,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "plan-started") return planStartedState();
   if (scenario === "plan-starting") return planStartingState();
   if (scenario === "daily-empty") return dailyEmptyState();
-  if (scenario === "mid-interview" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
+  if (scenario === "mid-interview" || scenario === "ai-down-reply" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();
   const three =
     scenario === "first-reply-three-files" ||

@@ -1,0 +1,27 @@
+PASS Projects page, provider says failed inside a 200 | The planning chat can't start right now The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later. Try again Go to the home page
+PASS no writing dots
+PASS new chat, provider says failed inside a 200 | The planning chat can't start right now The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later. Try again Go to the home page
+PASS stalled provider, first page, notice after 121 s
+PASS stalled provider, second page of the same chat, notice after 129 s
+PASS Try again opens the chat when the AI is back
+PASS running chat, failed, notice after 0 s | Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.
+PASS both texts are in the box | Our operations lead decides, failed. She works on Sundays.
+PASS running chat, hang, notice after 120 s | Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.
+PASS both texts are in the box | Our operations lead decides, hang. She works on Sundays.
+turns: [{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"settled","billing":"opening","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0}]
+PASS no turn stays reserved, and every failed turn is charged 0
+FAIL the kept text goes through when the AI is back
+1 FAILED
+
+The last check failed because the drive script closed the browser before the reply ended, which cancels it. Second run, with a wait for the stored turn and without the stalled provider:
+
+PASS Projects page, provider says failed inside a 200 | The planning chat can't start right now The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later. Try again Go to the home page
+PASS no writing dots
+PASS new chat, provider says failed inside a 200 | The planning chat can't start right now The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later. Try again Go to the home page
+PASS Try again opens the chat when the AI is back
+PASS running chat, failed, notice after 0 s | Your answer was not sent, because the AI isn't available right now. It is still here, and it cost nothing. Try again later.
+PASS both texts are in the box | Our operations lead decides, failed. She works on Sundays.
+turns: [{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"settled","billing":"opening","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0}]
+PASS no turn stays reserved, and every failed turn is charged 0
+PASS the kept text goes through when the AI is back
+ALL PASS
