@@ -191,19 +191,18 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     }
     case "edit": {
       const draft = { ...state.draft, ...event.patch };
-      const empty = isBlank(draft);
       return {
         ...state,
         draft,
-        hasDraft: !empty,
-        save: empty ? "idle" : "saving",
+        hasDraft: !isBlank(draft),
+        save: "saving",
         ack: false,
         ackTried: false,
         discarded: false,
       };
     }
     case "saved":
-      return state.hasDraft ? { ...state, save: "saved" } : state;
+      return { ...state, save: state.hasDraft ? "saved" : "idle" };
     case "review": {
       const problems = formProblems(state.draft);
       if (hasProblems(problems)) {
@@ -333,13 +332,13 @@ function reduce(state: IntakeState, event: Event): IntakeState {
   }
 }
 
-function unsavedEdits(state: IntakeState): IntakeEdits | null {
+function unsavedEdits(state: IntakeState, signingOut: boolean): IntakeEdits | null {
   const project = state.projects.find((item) => item.id === state.current);
   const card =
-    state.view === "edit-card" && project && !sameText(state.cardText, project)
+    !signingOut && state.view === "edit-card" && project && !sameText(state.cardText, project)
       ? { id: project.id, text: state.cardText }
       : null;
-  const draft = state.save === "saving" && !isBlank(state.draft) ? state.draft : null;
+  const draft = state.save === "saving" ? state.draft : null;
   return card || draft ? { card, draft } : null;
 }
 
@@ -350,6 +349,7 @@ export function useIntake(port: IntakePort, start: StartView) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const saveRevision = useRef(0);
   const savePending = useRef(false);
+  const signingOut = useRef(false);
   const openingAsked = useRef(new Set<ProjectId>());
   const portQueue = useRef<Promise<unknown>>(Promise.resolve());
   const enqueue = useCallback(<T>(run: () => Promise<T>): Promise<T> => {
@@ -362,7 +362,7 @@ export function useIntake(port: IntakePort, start: StartView) {
     clearTimeout(saveTimer.current);
     savePending.current = false;
     const { viewer } = latest.current;
-    const edits = unsavedEdits(latest.current);
+    const edits = unsavedEdits(latest.current, signingOut.current);
     if (viewer?.kind === "member" && edits) port.session?.keep(viewer.email, edits);
     dispatch({ type: "signed-out" });
   }, [port]);
@@ -520,6 +520,7 @@ export function useIntake(port: IntakePort, start: StartView) {
       cardFocused: () => dispatch({ type: "card-focused" }),
       account: (open: boolean) => dispatch({ type: "account", open }),
       signOut: async () => {
+        signingOut.current = true;
         if (savePending.current) {
           clearTimeout(saveTimer.current);
           savePending.current = false;

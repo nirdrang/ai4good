@@ -2,7 +2,8 @@
 
 State: the three fixes and their tests are on the branch. AT-001.53, .56, .57 and .58 pass on the real
 database; .56 and .58 are red on the old source, .57 was red before the fix. 14 scenarios pass on a production build.
-Open: the reviews (Codex, Claude), the comment audit, full runs, pull request, merge, `/controller done 860`.
+The Codex review had two findings, both fixed (card changes kept by the tab's own Sign out, a cleared draft that came back).
+Open: the Claude review, the comment audit, full runs on the final head, pull request, merge, `/controller done 860`.
 
 - The intake has one `OpenSession` for each organisation. It keeps the changed card and the unsaved draft
   together. A refused save, or a sign-out in another tab, goes through one `ended()` in `use-intake.ts`.

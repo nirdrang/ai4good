@@ -577,6 +577,17 @@ atTest(
         }
       };
       await eventually('the kept text is saved', saved, (rows) => rows[0]?.description === 'Nobody knows who opens the kitchen.', 15_000);
+
+      await page.fill([{ testId: 'problem-description-input' }], '');
+      await eventually('the shorter draft is saved', saved, (rows) => rows.length === 1 && !rows[0]!.description, 15_000);
+      await endSession(editor.email);
+      await page.fill([{ testId: 'project-title-input' }], '');
+      await shows(page, 'sign-in-again', 'the cleared draft gives way to the signed-out page');
+      await page.click([{ testId: 'sign-in-again' }]);
+      await signIn(page, editor.email);
+      await shows(page, 'project-title-input', 'the cleared form opens again after sign-in');
+      expect(await page.value([{ testId: 'project-title-input' }])).toBe('');
+      await eventually('the cleared draft is gone', saved, (rows) => rows.length === 0, 15_000);
     });
   },
 );
