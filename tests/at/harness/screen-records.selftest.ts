@@ -22,7 +22,7 @@ type Read = {
   plan: { state: string } | null;
   requirements: unknown[];
   screens: Screen[];
-  removed: Array<{ id: string; title: string; criteria: Named[] }>;
+  removed: Array<{ id: string; title: string; criteria: Named[]; linkedFrom: string[] }>;
   coverage: {
     criteria: Array<Named & { removedScreenId: string | null; suggestedTitle: string }>;
     skipped: Named[];
@@ -175,10 +175,24 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
       ${JSON.stringify(plan)}::text::jsonb) as r`);
   }
 
-  function saveDraw(unit: Claim, source = `source of ${unit.screen.key}`): Promise<boolean> {
-    return value(
-      sql`select public.screen_draw_save(${unit.screen.id}::uuid, ${unit.attempt}, ${source}) as r`,
-    );
+  function saveDraw(
+    unit: Claim,
+    source = `source of ${unit.screen.key}`,
+    links: string[] = [],
+  ): Promise<boolean> {
+    return value(sql`select public.screen_draw_save(${unit.screen.id}::uuid, ${unit.attempt}, ${source},
+      array(select jsonb_array_elements_text(${JSON.stringify(links)}::text::jsonb))) as r`);
+  }
+
+  function call(w: World, unit: Claim, request = 0): Promise<string> {
+    return value(sql`select public.screen_unit_call(${w.project}::uuid,
+      ${unit.unit === "plan" ? null : unit.screen.id}::uuid, ${unit.attempt},
+      ${`${unit.workId}:${request}`}) as r`);
+  }
+
+  function settle(unit: Claim, output: number, request = 0) {
+    return sql`select public.screen_work_settle(${unit.workId}::uuid, ${`${unit.workId}:${request}`},
+      ${JSON.stringify({ input: 0, output, cacheRead: 0, cacheWrite: 0 })}::text::jsonb)`;
   }
 
   function fail(w: World, unit: Claim): Promise<boolean> {
@@ -396,6 +410,9 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     }
     const twice = { name: "Rota", stories: [] };
     expect(await wrong({ requirements: [...PLAN.requirements, twice] })).toBe("invalid-request");
+    await expect(savePlan(w, attempt, { ...PLAN, requirements: [] })).rejects.toThrow(
+      "at least one requirement",
+    );
     expect(await wrong({ requirements: [PLAN.requirements[0]] }), "a story has no home").toBe(
       "invalid-request",
     );
@@ -462,8 +479,11 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     const w = await closedProject();
     expect(await fail(w, await claimed(w))).toBe(true);
     expect(await claim(w)).toBeNull();
-    expect(await refusal(act(w, { kind: "confirm-none" }))).toBe("not-ready");
+    await act(w, { kind: "confirm-none" });
+    expect((await read(w)).noScreensConfirmed).toBe(true);
     await act(w, { kind: "retry", screen: null });
+    expect((await read(w)).noScreensConfirmed).toBe(false);
+    expect(await refusal(act(w, { kind: "confirm-none" }))).toBe("not-ready");
     const again = await claimed(w);
     expect(again).toMatchObject({ unit: "plan", attempt: 2 });
     expect(await savePlan(w, 2)).toBe(true);
@@ -500,6 +520,139 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     expect(await states(w)).toEqual(["ready", "drafting", "drafting"]);
     await saveDraw(first);
     expect((await claimed(w)).screen.key).toBe("rota");
+  });
+
+  it("gives a project three units at a time", async () => {
+    const screens = ["one", "two", "three", "four"].map((key) => ({
+      ...PLAN.screens[0],
+      key,
+      title: key,
+    }));
+    const w = await planned(undefined, { ...PLAN, screens, startKey: "one" });
+    const units = [await claimed(w), await claimed(w), await claimed(w)];
+    expect(await claim(w)).toBeNull();
+    await saveDraw(units[1]!);
+    expect((await claimed(w)).screen.key).toBe("four");
+  });
+
+  it("goes on with the current attempt only, and stops for a removed screen", async () => {
+    const w = await planned();
+    const lost = await claimed(w);
+    expect(await call(w, lost)).toBe("go");
+    await interrupt(w);
+    await sql`select public.screen_reap(${w.project}::uuid)`;
+    expect(await call(w, lost, 1), "nobody has the screen").toBe("stop");
+    const current = await claimed(w);
+    expect(await call(w, lost, 1)).toBe("stop");
+    expect(await call(w, current)).toBe("go");
+    await settle(current, 10);
+
+    const { id } = current.screen;
+    await act(w, { kind: "remove", screen: id });
+    expect(await call(w, current, 1)).toBe("stop");
+    expect(await held(w)).toBe("0");
+    await act(w, { kind: "restore", screen: id });
+    expect(await states(w)).toEqual(["ready", "drafting", "drafting"]);
+    expect((await claimed(w)).screen.id).toBe(id);
+  });
+
+  it("stops the plan of a deleted project", async () => {
+    const w = await closedProject();
+    const plan = await claimed(w);
+    await sql`update public.projects set deleted_at = clock_timestamp() where id = ${w.project}::uuid`;
+    expect(await call(w, plan)).toBe("stop");
+    expect(await held(w)).toBe("0");
+  });
+
+  it("puts a drawing back to waiting when the credit is gone, and fails it when only its hold is", async () => {
+    const w = await planned(3n * hold);
+    const [costly, waiting] = [await claimed(w), await claimed(w)];
+    expect(await call(w, costly)).toBe("go");
+    expect(await call(w, waiting)).toBe("go");
+    await settle(waiting, 10);
+    await settle(costly, 10_000);
+    for (let request = 1; (await call(w, costly, request)) === "go"; request += 1) {
+      await settle(costly, 10_000, request);
+    }
+    expect(await call(w, costly, 99), "there is other credit").toBe("spent");
+    expect(await call(w, waiting, 1)).toBe("go");
+    await settle(waiting, 600_000, 1);
+    expect(await call(w, costly, 99)).toBe("credit");
+    expect(await call(w, waiting, 2)).toBe("credit");
+    expect(await states(w)).toEqual(["ready", "credit", "credit"]);
+    expect(await held(w)).toBe("0");
+    expect(await claim(w)).toBeNull();
+    await creditProject(stack, sql, w.project, 100n * hold);
+    expect((await claimed(w)).screen.id).toBe(costly.screen.id);
+  });
+
+  it("names the listed screens whose latest drawing links to a removed one", async () => {
+    const w = await planned();
+    const shifts = await claimed(w);
+    await saveDraw(shifts, "first", ["rota", "gone"]);
+    const rota = await claimed(w);
+    await saveDraw(rota, "second", ["shifts", "rota"]);
+    const links = async () => (await read(w)).removed.map(({ id, linkedFrom }) => [id, linkedFrom]);
+    await act(w, { kind: "remove", screen: rota.screen.id });
+    await act(w, { kind: "skip", criterion: "S2.1" });
+    expect(await links()).toEqual([[rota.screen.id, [shifts.screen.id]]]);
+    await sql`insert into public.screen_revisions (screen_id, number, source, links, maker)
+      values (${shifts.screen.id}::uuid, 2, 'third', '{}', 'ai')`;
+    expect(await links()).toEqual([[rota.screen.id, []]]);
+    await act(w, { kind: "remove", screen: shifts.screen.id });
+    expect(await links()).toEqual([
+      [shifts.screen.id, []],
+      [rota.screen.id, []],
+    ]);
+  });
+
+  it("puts a skipped criterion back in the check when its screen is removed again", async () => {
+    const w = await drawn();
+    const { id } = (await read(w)).screens[1];
+    await act(w, { kind: "remove", screen: id });
+    await act(w, { kind: "skip", criterion: "S2.1" });
+    await act(w, { kind: "skip", criterion: "S1.2" });
+    await act(w, { kind: "remove", screen: id });
+    expect((await read(w)).coverage?.skipped, "a repeat").toHaveLength(2);
+    await act(w, { kind: "restore", screen: id });
+    await act(w, { kind: "remove", screen: id });
+    expect((await read(w)).coverage).toMatchObject({
+      criteria: [{ id: "S2.1" }],
+      skipped: [{ id: "S1.2" }],
+    });
+  });
+
+  it("never reads old state under a new sequence", async () => {
+    const w = await planned(undefined, { ...PLAN, screens: [], startKey: null });
+    const before = await read(w, w.ngo);
+    let reading: Promise<Read> | undefined;
+    await sql.begin(async (transaction) => {
+      const tx = transaction as Sql;
+      await tx`lock table public.screens in access exclusive mode`;
+      reading = json(other`select public.screens_read(${w.ngo}::uuid, ${w.project}::uuid) as r`);
+      reading.catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await act(w, { kind: "confirm-none" }, w.dev, tx);
+    });
+    const now = await read(w, w.ngo);
+    expect(now).toMatchObject({ sequence: before.sequence + 1, noScreensConfirmed: true });
+    expect((await reading!).sequence).toBe(before.sequence);
+  });
+
+  it("closes the PRD when the address of the worker is wrong", async () => {
+    const w = await world(stack, sql);
+    const rolledBack = new Error("roll back the address");
+    const closing = sql.begin(async (transaction) => {
+      const tx = transaction as Sql;
+      await tx`select vault.update_secret(id, 'not a url', 'screen_draft_url')
+        from vault.secrets where name = 'screen_draft_url_paused'`;
+      await close(w, tx);
+      const state = await value(tx`select state as r from public.screen_flows
+        where project_id = ${w.project}::uuid`);
+      expect(state).toBe("drafting");
+      throw rolledBack;
+    });
+    await expect(closing).rejects.toBe(rolledBack);
   });
 
   it("names the criteria without a screen, through cover, skip, remove and restore", async () => {
@@ -586,7 +739,9 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     const w = await drawn();
     const add = (title: string, requirement = "Booking", id: string = crypto.randomUUID()) =>
       act(w, { kind: "add", id, title, requirement });
-    expect(await refusal(add("  "))).toBe("name-missing");
+    for (const title of ["  ", "\u200b", "\u00a0", "?!"]) {
+      expect(await refusal(add(title)), JSON.stringify(title)).toBe("name-missing");
+    }
     expect(await refusal(add("x".repeat(81)))).toBe("name-long");
     expect(await refusal(add(" open SHIFTS "))).toBe("name-taken");
     expect(await refusal(add("Payments", "Money"))).toBe("requirement-unknown");
@@ -722,8 +877,8 @@ describe.skipIf(!live)("screens and first drafts on the local stack", () => {
     expect(await refusal(preview(w, screens[1].id))).toBe("not-ready");
     expect(await refusal(preview(w, first.screen.id, 2))).toBe("not-ready");
     await drawAll(w);
-    await sql`insert into public.screen_revisions (screen_id, number, source, maker)
-      values (${first.screen.id}::uuid, 2, 'second', 'ai')`;
+    await sql`insert into public.screen_revisions (screen_id, number, source, links, maker)
+      values (${first.screen.id}::uuid, 2, 'second', '{}', 'ai')`;
     const rota = { key: "rota", title: "Rota", source: "source of rota" };
     expect((await preview(w, first.screen.id, 1)).screens).toEqual([shifts, rota]);
     expect(await preview(w, screens[1].id, 1)).toMatchObject({

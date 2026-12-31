@@ -187,13 +187,14 @@ describe("the drafting job", () => {
     dataSource: PLAN.dataSource,
   };
 
-  function database(claims: () => unknown, priced = true) {
+  function database(claims: () => unknown, priced = true, next = "go") {
     const calls: { name: string; args: Record<string, unknown> }[] = [];
     const rpc: SettleDatabase = async (name, args) => {
       calls.push({ name, args });
       if (name === "prd_model_priced") return { ok: true, value: priced };
       if (name === "screen_claim") return { ok: true, value: claims() };
       if (name === "screen_commit_claim") return { ok: true, value: null };
+      if (name === "screen_unit_call") return { ok: true, value: next };
       return { ok: true, value: true };
     };
     return { rpc, called: (name: string) => calls.filter((call) => call.name === name) };
@@ -244,6 +245,37 @@ describe("the drafting job", () => {
     expect(called("screen_unit_fail")).toHaveLength(1);
     expect(called("screen_work_settle"), "its cost is not known").toEqual([]);
     expect(called("screen_kick")).toEqual([]);
+  });
+
+  it.each(["stop", "credit"])("ends a unit without a request on the word %s", async (next) => {
+    let left = 1;
+    const { rpc, called } = database(() => (left-- > 0 ? claim : null), true, next);
+    const { model, asked } = scripted(good());
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    expect(called("screen_unit_call")).toHaveLength(1);
+    expect(asked).toEqual([]);
+    expect(called("screen_unit_fail")).toEqual([]);
+  });
+
+  it("asks again for a drawing that imports a name the sample data does not export", async () => {
+    let left = 1;
+    const { rpc, called } = database(() => (left-- > 0 ? claim : null));
+    const wrong = DETAILS.replace("{ shifts }", "{ bookings as shifts }");
+    const { model, asked } = scripted({ details: [wrong, DETAILS] });
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    expect(asked[1]!.prompt).toContain("It exports shifts.");
+    expect(called("screen_draw_save")).toMatchObject([{ args: { p_source: `${DETAILS}\n` } }]);
+  });
+
+  it.each([
+    ["plan", { ...claim, unit: "plan", prd: [] }, "at least one requirement, also when there are"],
+  ])("tells the model the rule of a %s", async (_unit, unit, rule) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let left = 1;
+    const { rpc } = database(() => (left-- > 0 ? unit : null));
+    const { model } = scripted({});
+    await runScreenWork({ rpc, settings: SETTINGS, model, github: repository().github }, "p");
+    expect(JSON.stringify(model.doGenerateCalls[0]!.prompt)).toContain(rule);
   });
 
   it("asks the model for medium effort", async () => {
@@ -353,6 +385,16 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
     return { asked, done: runScreenWork(deps, w.project) };
   }
 
+  const act = (w: World, action: Record<string, unknown>) =>
+    read("screens_act", { p_actor: w.dev, p_project: w.project, p_action: action });
+  async function held(w: World): Promise<string> {
+    const [row] =
+      (await sql`select public.project_credit_held_micros(${w.project}::uuid)::text as r`) as {
+        r: string;
+      }[];
+    return row!.r;
+  }
+
   type Screen = {
     id: string;
     key: string;
@@ -360,7 +402,12 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
     revisions: { number: number; createdAt: string; commitSha: string | null }[];
   };
   const screens = (w: World) =>
-    read<{ plan: { state: string }; screens: Screen[] }>("screens_read", {
+    read<{
+      plan: { state: string };
+      requirements: { name: string }[];
+      screens: Screen[];
+      removed: { id: string; linkedFrom: string[] }[];
+    }>("screens_read", {
       p_actor: w.dev,
       p_project: w.project,
     });
@@ -501,11 +548,7 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
       4n * (await spent(w, "plan:%")),
     );
 
-    await read("screens_act", {
-      p_actor: w.dev,
-      p_project: w.project,
-      p_action: { kind: "retry", screen: id },
-    });
+    await act(w, { kind: "retry", screen: id });
     const again = run(w, { details: [DETAILS] });
     await again.done;
     expect(again.asked.map((one) => one.unit)).toEqual(["details"]);
@@ -527,6 +570,45 @@ describe.skipIf(!live)("first drafts on the local stack", () => {
     const [shifts, details] = (await screens(w)).screens;
     expect(await spent(w, `draw:${shifts!.id}:%`)).toBe(0n);
     expect(await spent(w, `draw:${details!.id}:%`)).toBe(hold);
+  });
+
+  it.each(["removed", "deleted"])(
+    "asks for no repair after the screen or the project is %s",
+    async (how) => {
+      const w = await closed();
+      let answer: (source: string) => void = () => {};
+      const waiting = new Promise<string>((resolve) => (answer = resolve));
+      const first = run(w, { ...good(), details: [waiting, BAD, BAD, BAD] });
+      await vi.waitFor(async () => {
+        expect(await states(w)).toEqual({ ...READY, details: "drafting" });
+        expect(first.asked).toHaveLength(3);
+      });
+      const { id } = (await screens(w)).screens[1]!;
+      if (how === "removed") await act(w, { kind: "remove", screen: id });
+      else
+        await sql`update public.projects set deleted_at = clock_timestamp()
+          where id = ${w.project}::uuid`;
+      answer(BAD);
+      await first.done;
+      expect(first.asked).toHaveLength(3);
+      expect(await held(w)).toBe("0");
+      if (how === "deleted") return;
+      await act(w, { kind: "restore", screen: id });
+      const again = run(w, { details: [DETAILS] });
+      await again.done;
+      expect(again.asked).toHaveLength(1);
+      expect(await states(w)).toEqual(READY);
+    },
+  );
+
+  it("names the listed screens that link to a removed one", async () => {
+    const w = await closed();
+    await run(w, good()).done;
+    const [shifts, details] = (await screens(w)).screens;
+    await act(w, { kind: "remove", screen: details!.id });
+    expect((await screens(w)).removed).toMatchObject([
+      { id: details!.id, linkedFrom: [shifts!.id] },
+    ]);
   });
 
   it("waits for credit without a request, and starts when there is credit", async () => {

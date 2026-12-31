@@ -45,6 +45,7 @@ create table public.screen_revisions (
   screen_id uuid not null references public.screens (id) on delete cascade,
   number integer not null check (number >= 1),
   source text not null check (length(btrim(source)) > 0),
+  links text[] not null,
   maker text not null,
   work_id uuid references public.screen_work (id),
   written_sha text check (written_sha ~ '^[0-9a-f]{40}$'),
@@ -54,7 +55,7 @@ create table public.screen_revisions (
 );
 
 create trigger screen_revisions_immutable
-  before update of id, screen_id, number, source, maker, work_id, created_at or delete on public.screen_revisions
+  before update of id, screen_id, number, source, links, maker, work_id, created_at or delete on public.screen_revisions
   for each row execute function public.prd_row_immutable();
 
 create table public.screen_criteria_skips (
@@ -156,10 +157,10 @@ set search_path = ''
 as $$
   select btrim(left(btrim(coalesce(
     (
-      select nullif(btrim(u->>'title'), '')
+      select btrim(u->>'title')
         from public.screen_flows f
        cross join jsonb_array_elements(f.uncovered) u
-       where f.project_id = p_project and u->>'criterion' = p_criterion
+       where f.project_id = p_project and u->>'criterion' = p_criterion and u->>'title' ~ '[[:alnum:]]'
        limit 1
     ),
     (select body from public.screen_criteria(p_project) where id = p_criterion)
@@ -366,7 +367,11 @@ set search_path = ''
 as $$
 begin
   insert into public.screen_flows (project_id) values (new.project_id) on conflict do nothing;
-  perform public.screen_kick(new.project_id);
+  begin
+    perform public.screen_kick(new.project_id);
+  exception when others then
+    raise warning 'screen_kick of %: %', new.project_id, sqlerrm;
+  end;
   return null;
 end;
 $$;
@@ -399,7 +404,8 @@ declare
 begin
   perform public.screen_reap(p_project);
   v_flow := public.screen_flow_locked(p_project);
-  if v_flow.project_id is null then
+  if v_flow.project_id is null
+    or (select count(*) from public.screen_units where project_id = p_project and lease_until is not null) >= 3 then
     return null;
   end if;
   select * into v_unit
@@ -538,8 +544,8 @@ as $$
 declare
   v_title text := btrim(coalesce(p_title, ''));
 begin
-  if v_title = '' then
-    raise exception 'a screen has a name' using errcode = '22023', detail = 'name-missing';
+  if v_title !~ '[[:alnum:]]' then
+    raise exception 'a screen name has a letter or a digit' using errcode = '22023', detail = 'name-missing';
   end if;
   if length(v_title) > 80 then
     raise exception 'a screen name has at most 80 characters' using errcode = '22023', detail = 'name-long';
@@ -581,12 +587,15 @@ begin
     raise exception 'a plan names its requirements, screens, uncovered criteria and sample data'
       using errcode = '22023', detail = 'invalid-request';
   end if;
-  if jsonb_array_length(p_plan->'requirements') = 0
-    or exists (
-      select 1 from jsonb_array_elements(p_plan->'requirements') r
-       group by btrim(coalesce(r->>'name', ''))
-      having count(*) > 1 or btrim(coalesce(r->>'name', '')) = ''
-    ) then
+  if jsonb_array_length(p_plan->'requirements') = 0 then
+    raise exception 'a plan lists at least one requirement, also when there are no stories'
+      using errcode = '22023', detail = 'invalid-request';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_plan->'requirements') r
+     group by btrim(coalesce(r->>'name', ''))
+    having count(*) > 1 or btrim(coalesce(r->>'name', '')) = ''
+  ) then
     raise exception 'a plan lists requirements with different names'
       using errcode = '22023', detail = 'invalid-request';
   end if;
@@ -630,7 +639,7 @@ begin
 end;
 $$;
 
-create function public.screen_draw_save(p_screen uuid, p_attempt integer, p_source text)
+create function public.screen_draw_save(p_screen uuid, p_attempt integer, p_source text, p_links text[])
 returns boolean
 language plpgsql
 volatile
@@ -643,8 +652,8 @@ begin
   ) then
     return false;
   end if;
-  insert into public.screen_revisions (screen_id, number, source, maker, work_id)
-  select id, 1, p_source, 'ai', work_id from public.screens where id = p_screen;
+  insert into public.screen_revisions (screen_id, number, source, links, maker, work_id)
+  select id, 1, p_source, p_links, 'ai', work_id from public.screens where id = p_screen;
   return true;
 end;
 $$;
@@ -657,6 +666,42 @@ security definer
 set search_path = ''
 as $$
   select public.screen_unit_finish(p_project, p_screen, p_attempt, 'failed');
+$$;
+
+create function public.screen_unit_call(p_project uuid, p_screen uuid, p_attempt integer, p_event_id text)
+returns text
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_flow public.screen_flows%rowtype;
+  v_unit public.screen_units%rowtype;
+begin
+  v_flow := public.screen_flow_locked(p_project);
+  select * into v_unit
+    from public.screen_units
+   where project_id = p_project
+     and screen_id is not distinct from p_screen
+     and attempt = p_attempt
+     and lease_until is not null;
+  if not found then
+    return 'stop';
+  end if;
+  if v_unit.removed or v_flow.project_id is null then
+    perform public.screen_unit_finish(p_project, p_screen, p_attempt, 'drafting');
+    return 'stop';
+  end if;
+  if public.screen_work_call(v_unit.work_id, p_event_id) then
+    return 'go';
+  end if;
+  if public.project_fuel_available_micros(p_project) <= 0 then
+    perform public.screen_unit_finish(p_project, p_screen, p_attempt, 'credit');
+    return 'credit';
+  end if;
+  return 'spent';
+end;
 $$;
 
 create function public.screen_commit_claim(p_project uuid)
@@ -856,15 +901,17 @@ set search_path = ''
 as $$
 declare
   v_dev boolean;
+  v_sequence bigint;
   v_flow public.screen_flows%rowtype;
   v_read jsonb;
 begin
   perform public.assert_account_active(p_actor);
   v_dev := public.screen_reader(p_actor, p_project) = 'dev';
+  select snapshot_sequence into v_sequence from public.prd_records where project_id = p_project;
   select * into v_flow from public.screen_flows where project_id = p_project;
   v_read := jsonb_build_object(
     'role', case when v_dev then 'dev' else 'ngo' end,
-    'sequence', (select snapshot_sequence from public.prd_records where project_id = p_project),
+    'sequence', v_sequence,
     'plan', case when v_flow.project_id is not null then jsonb_build_object('state', v_flow.state) end,
     'screens', (
       select coalesce(jsonb_agg(
@@ -899,7 +946,15 @@ begin
     'requirements', coalesce(v_flow.requirements, '[]'::jsonb),
     'removed', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'id', s.id, 'title', s.title, 'criteria', public.screen_criteria_named(p_project, s.criteria)
+        'id', s.id, 'title', s.title, 'criteria', public.screen_criteria_named(p_project, s.criteria),
+        'linkedFrom', (
+          select coalesce(jsonb_agg(l.id order by l.ordinal), '[]'::jsonb)
+            from public.screens l
+           cross join lateral (
+             select links from public.screen_revisions where screen_id = l.id order by number desc limit 1
+           ) latest
+           where l.project_id = p_project and l.removed_at is null and s.key = any (latest.links)
+        )
       ) order by s.ordinal), '[]'::jsonb)
         from public.screens s
        where s.project_id = p_project and s.removed_at is not null
@@ -984,7 +1039,8 @@ begin
   if v_flow.project_id is null then
     raise exception 'the project has no closed PRD' using errcode = '22023', detail = 'invalid-request';
   end if;
-  if v_kind in ('add', 'cover', 'confirm-none') and v_flow.state <> 'ready' then
+  if (v_kind in ('add', 'cover') and v_flow.state <> 'ready')
+    or (v_kind = 'confirm-none' and v_flow.state not in ('ready', 'failed')) then
     raise exception 'the screens are not planned yet' using errcode = '22023', detail = 'not-ready';
   end if;
   if v_kind in ('cover', 'skip', 'unskip')
@@ -1034,8 +1090,12 @@ begin
         v_changed := true;
       end if;
     when 'remove' then
-      update public.screens set removed_at = clock_timestamp() where id = v_screen.id and removed_at is null;
-      v_changed := found;
+      if v_screen.removed_at is null then
+        update public.screens set removed_at = clock_timestamp() where id = v_screen.id;
+        delete from public.screen_criteria_skips
+         where project_id = p_project and criterion = any (v_screen.criteria);
+        v_changed := true;
+      end if;
     when 'restore' then
       if v_screen.removed_at is not null then
         perform public.screen_refuse_taken(p_project, v_screen.title);
@@ -1054,6 +1114,9 @@ begin
         v_unit.state := 'drafting';
         v_unit.tries := 0;
         perform public.screen_unit_write(v_unit);
+        if v_unit.screen_id is null then
+          update public.screen_flows set no_screens_at = null, no_screens_by = null where project_id = p_project;
+        end if;
         v_changed := true;
       end if;
     when 'skip' then
@@ -1114,7 +1177,8 @@ revoke execute on function public.screen_key_for(uuid, text) from public, anon, 
 revoke execute on function public.screen_refuse_taken(uuid, text) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_add(uuid, uuid, text, text, text, text, text[], text) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_plan_save(uuid, integer, jsonb) from public, anon, authenticated, service_role;
-revoke execute on function public.screen_draw_save(uuid, integer, text) from public, anon, authenticated, service_role;
+revoke execute on function public.screen_draw_save(uuid, integer, text, text[]) from public, anon, authenticated, service_role;
+revoke execute on function public.screen_unit_call(uuid, uuid, integer, text) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_unit_fail(uuid, uuid, integer) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_commit_claim(uuid) from public, anon, authenticated, service_role;
 revoke execute on function public.screen_commit_locked(uuid, uuid) from public, anon, authenticated, service_role;
@@ -1130,7 +1194,8 @@ grant execute on function public.screen_scope(uuid) to service_role;
 grant execute on function public.screen_kick(uuid) to service_role;
 grant execute on function public.screen_claim(uuid, text) to service_role;
 grant execute on function public.screen_plan_save(uuid, integer, jsonb) to service_role;
-grant execute on function public.screen_draw_save(uuid, integer, text) to service_role;
+grant execute on function public.screen_draw_save(uuid, integer, text, text[]) to service_role;
+grant execute on function public.screen_unit_call(uuid, uuid, integer, text) to service_role;
 grant execute on function public.screen_unit_fail(uuid, uuid, integer) to service_role;
 grant execute on function public.screen_commit_claim(uuid) to service_role;
 grant execute on function public.screen_commit_written(uuid, uuid, text) to service_role;

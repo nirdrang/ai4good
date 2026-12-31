@@ -26,7 +26,7 @@ import {
   type DrawClaim,
   type PlanClaim,
 } from "./prompts.ts";
-import { dataProblems, screenProblems } from "./source.ts";
+import { dataProblems, linkedScreens, screenProblems } from "./source.ts";
 
 const WORKERS = 3;
 const CLAIM_MS = 100_000;
@@ -41,8 +41,8 @@ type Job = {
   project: string;
 };
 type Plan = {
-  requirements: unknown[];
-  screens: { key: string; criteria: string[] }[];
+  requirements: { name: string }[];
+  screens: { key: string; requirement: string; criteria: string[] }[];
   startKey: string | null;
   uncovered: { criterion: string }[];
   dataSource: string;
@@ -81,18 +81,27 @@ async function called(
   return result.value;
 }
 
+const unitOf = (job: Job, claim: Claim) => ({
+  p_project: job.project,
+  p_screen: claim.unit === "plan" ? null : claim.screen.id,
+  p_attempt: claim.attempt,
+});
+
 async function ask(
   job: Job,
   claim: Claim,
   request: number,
   messages: ModelMessage[],
   abortSignal: AbortSignal,
-): Promise<string> {
+): Promise<string | null> {
   abortSignal.throwIfAborted();
   const event = { p_work: claim.workId, p_event_id: `${claim.workId}:${request}` };
-  if ((await called(job, "screen_work_call", event)) !== true) {
-    throw new Error("the paid work allows no more model requests");
-  }
+  const next = await called(job, "screen_unit_call", {
+    ...unitOf(job, claim),
+    p_event_id: event.p_event_id,
+  });
+  if (next === "stop" || next === "credit") return null;
+  if (next !== "go") throw new Error("the paid work allows no more model requests");
   const settle = async (usage: PrdUsage | null) => {
     if (usage !== null) await called(job, "screen_work_settle", { ...event, p_usage: usage });
   };
@@ -136,8 +145,15 @@ function planOf(answer: string): Plan | null {
   try {
     const plan: unknown = JSON.parse(answer);
     return isRecord(plan) &&
+      Array.isArray(plan.requirements) &&
+      plan.requirements.every((one) => isRecord(one) && typeof one.name === "string") &&
       Array.isArray(plan.screens) &&
-      plan.screens.every((screen) => isRecord(screen) && Array.isArray(screen.criteria)) &&
+      plan.screens.every(
+        (screen) =>
+          isRecord(screen) &&
+          typeof screen.requirement === "string" &&
+          Array.isArray(screen.criteria),
+      ) &&
       Array.isArray(plan.uncovered) &&
       plan.uncovered.every(isRecord) &&
       typeof plan.dataSource === "string"
@@ -185,6 +201,7 @@ async function saveDraw(job: Job, claim: DrawClaim, answer: string): Promise<str
     p_screen: claim.screen.id,
     p_attempt: claim.attempt,
     p_source: source,
+    p_links: linkedScreens(source),
   });
 }
 
@@ -195,6 +212,7 @@ async function runUnit(job: Job, claim: Claim): Promise<void> {
     let problems: string[] = [];
     for (let request = 0; request < MAX_REQUESTS; request += 1) {
       const answer = await ask(job, claim, request, messages, abortSignal);
+      if (answer === null) return;
       problems =
         claim.unit === "plan"
           ? await savePlan(job, claim, answer)
@@ -208,11 +226,7 @@ async function runUnit(job: Job, claim: Claim): Promise<void> {
     console.error(
       `screen work ${unit} of ${job.project}: ${error instanceof Error ? error.message : String(error)}`,
     );
-    await job.database("screen_unit_fail", {
-      p_project: job.project,
-      p_screen: claim.unit === "plan" ? null : claim.screen.id,
-      p_attempt: claim.attempt,
-    });
+    await job.database("screen_unit_fail", unitOf(job, claim));
   }
 }
 

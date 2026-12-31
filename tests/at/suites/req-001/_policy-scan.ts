@@ -160,6 +160,8 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the screen job saves the plan for the attempt that screen_claim gave it; no account acts in this call',
   screen_draw_save:
     'the screen job saves a drawing for the attempt that screen_claim gave it; no account acts in this call',
+  screen_unit_call:
+    'the screen job asks if the attempt that screen_claim gave it goes on; no account acts in this call',
   screen_unit_fail:
     'the screen job reports that the attempt that screen_claim gave it failed; no account acts in this call',
   screen_commit_claim:

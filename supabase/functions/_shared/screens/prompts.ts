@@ -37,7 +37,7 @@ export const PLAN_RULES = `${SETTING}
 
 Plan the screens. Another model then draws each screen alone, from your brief and your sample data, and does not see the other drawings.
 
-requirements: group the stories by what a person wants to get done. Each has a short, different name and the ids of its stories, such as "S1". Every story is in exactly one.
+requirements: group the stories by what a person wants to get done. Each has a short, different name and the ids of its stories, such as "S1". Every story is in exactly one. There is at least one requirement, also when there are no stories.
 
 screens: go through each journey from start to end, for each kind of user. Plan as few screens as the journeys need. A confirmation, an error or an empty list is a state of a screen and not a screen of its own. If the app has more than one kind of user, make the start screen a simple choice of who is using it, unless one natural first screen serves them all. A PRD about something with no screens gives an empty list.
 - key: the file name, in lower-case words joined by "-", starting with a letter. Never "kit", "data" or "flow".
