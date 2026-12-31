@@ -1,0 +1,100 @@
+import type { Credit, ProjectCredit } from "../../../src/components/ngo-credit/port";
+
+export const CREDIT_SCENARIOS = [
+  "normal",
+  "none-donated",
+  "held",
+  "part-cent",
+  "fails",
+  "changed",
+  "held-late",
+  "lost-applied",
+  "lost-dropped",
+  "offline",
+  "load-fails",
+  "no-projects",
+  "no-credit",
+] as const;
+export type CreditScenario = (typeof CREDIT_SCENARIOS)[number];
+
+export type FirstMove =
+  | "answered"
+  | "refused"
+  | "other-moves-first"
+  | "reply-starts-first"
+  | "applied-answer-lost"
+  | "lost-before-applied";
+
+export type CreditGiven = {
+  readonly credit: Credit;
+  readonly firstMove: FirstMove;
+  readonly firstSettleFails: boolean;
+  readonly firstReadFails: boolean;
+};
+
+export const CREDIT_MOVE_MS = { test: 300, demo: 900 } as const;
+
+const DOLLAR = 1_000_000;
+
+export const HELD_MICROS = 600_000;
+const REPLY_COST_MICROS = 12_235;
+
+function sample(input: {
+  donated?: number;
+  scheduling?: Partial<ProjectCredit>;
+  mealCountsLeft?: number;
+}): Credit {
+  return {
+    donatedMicros: input.donated ?? 180 * DOLLAR,
+    boughtMicros: 0,
+    projects: [
+      {
+        id: "volunteer-scheduling",
+        title: "Volunteer scheduling",
+        leftMicros: 5 * DOLLAR,
+        heldMicros: 0,
+        ...input.scheduling,
+      },
+      {
+        id: "weekly-meal-counts",
+        title: "Weekly meal counts report",
+        leftMicros: input.mealCountsLeft ?? 0,
+        heldMicros: 0,
+      },
+    ],
+    drafts: ["Food donation log"],
+  };
+}
+
+const NORMAL: CreditGiven = {
+  credit: sample({}),
+  firstMove: "answered",
+  firstSettleFails: false,
+  firstReadFails: false,
+};
+
+export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
+  normal: NORMAL,
+  "none-donated": {
+    ...NORMAL,
+    credit: sample({
+      donated: 0,
+      scheduling: { leftMicros: 165 * DOLLAR },
+      mealCountsLeft: 20 * DOLLAR,
+    }),
+  },
+  held: { ...NORMAL, credit: sample({ scheduling: { heldMicros: HELD_MICROS } }) },
+  "part-cent": {
+    ...NORMAL,
+    credit: sample({ scheduling: { leftMicros: 5 * DOLLAR - REPLY_COST_MICROS } }),
+  },
+  fails: { ...NORMAL, firstMove: "refused" },
+  changed: { ...NORMAL, firstMove: "other-moves-first" },
+  "held-late": { ...NORMAL, firstMove: "reply-starts-first" },
+  "lost-applied": { ...NORMAL, firstMove: "applied-answer-lost" },
+  "lost-dropped": { ...NORMAL, firstMove: "lost-before-applied" },
+  offline: { ...NORMAL, firstMove: "applied-answer-lost", firstSettleFails: true },
+  "load-fails": { ...NORMAL, firstReadFails: true },
+  "no-projects": { ...NORMAL, credit: { ...sample({}), projects: [] } },
+  "no-credit": { ...NORMAL, credit: sample({ donated: 0, scheduling: { leftMicros: 0 } }) },
+};

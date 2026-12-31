@@ -1,19 +1,19 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { CreditSourceContext } from "@/components/account/credit-source";
+import { CreditProvider } from "@/components/ngo-credit";
 import App from "./App";
-import { ORG_HOME_CREDIT } from "./org-home-fixture-data";
+import { creditFixturePort, creditSelection } from "./ngo-credit-fixture-port";
 import "./tailwind.css";
 import "./styles.css";
 
-const sampleCredit = async () => ORG_HOME_CREDIT;
+const creditPort = creditFixturePort(creditSelection());
 
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     <React.StrictMode>
-      <CreditSourceContext.Provider value={sampleCredit}>
+      <CreditProvider port={creditPort}>
         <App />
-      </CreditSourceContext.Provider>
+      </CreditProvider>
     </React.StrictMode>,
   );
