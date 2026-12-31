@@ -254,6 +254,16 @@ describe.skipIf(process.platform === "win32")("thread-reset.sh", () => {
     expect(run.stdout).toMatch(/^RESTART NEEDED: .*1\.22\.0.*unknown/m);
   });
 
+  it("names no loaded version when the process is listed under two", () => {
+    publishPstack("1.23.0");
+    markLoaded("1.23.0");
+    const run = reset();
+    expect(run.status, run.output).toBe(3);
+    expect(run.stdout).toMatch(
+      /^RESTART NEEDED: pstack 1\.23\.0 is installed, .*unknown.*listed under 1\.22\.0 and 1\.23\.0$/m,
+    );
+  });
+
   it("moves a squash-merged branch to main and keeps its old commits", () => {
     const { old, main } = squashMergedBranch();
     const run = reset();
