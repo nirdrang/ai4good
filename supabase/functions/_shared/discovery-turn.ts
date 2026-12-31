@@ -397,14 +397,12 @@ async function actReply(
     },
     failure: reason,
   });
-  const providerFailed = (reason: string) => {
+  const failedTelling = (told: typeof AI_UNAVAILABLE | typeof AI_ANSWER_UNUSABLE) => (reason: string) => {
     console.error(`discovery-message: ${reason}`);
-    return failed(JSON.stringify(AI_UNAVAILABLE));
+    return failed(JSON.stringify(told));
   };
-  const unusable = (reason: string) => {
-    console.error(`discovery-message: ${reason}`);
-    return failed(JSON.stringify(AI_ANSWER_UNUSABLE));
-  };
+  const providerFailed = failedTelling(AI_UNAVAILABLE);
+  const unusable = failedTelling(AI_ANSWER_UNUSABLE);
   const current = briefFromReservation(value);
   let request = { ...prepared, maxTokens: reservation.turn.max_output_tokens };
   let topicPlan: TopicPlan | null = null;
