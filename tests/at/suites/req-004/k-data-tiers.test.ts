@@ -5,7 +5,7 @@ import { DATA_TOPIC_ID, type DataKind } from '../../../../supabase/functions/_sh
 import { SCOPE_COPY } from '../../../../supabase/functions/_shared/scope-copy.ts';
 import type { DiscoverySut, Session } from './_contract.ts';
 import { agreeKeyTopics } from './_brief.ts';
-import type { AnthropicMessagesSim } from '../../harness/contracts.ts';
+import type { AnthropicMessagesSim, ScriptedReply } from '../../harness/contracts.ts';
 import { tierFinalPinProblems } from './_source-pins.ts';
 
 const ROTA = {
@@ -62,6 +62,62 @@ async function finish(sut: DiscoverySut, session: Session, organizationId: strin
 
 const contacts = { text: 'Name and phone only', certain: true, message: 'We keep each volunteer name and phone number.' };
 const PII = { kinds: ['ordinary-pii'] as DataKind[], reason: 'Volunteer names and phone numbers.' };
+
+async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessagesSim, email: string) {
+  const { session, organizationId } = await sut.provisionNgo(email, { emailVerified: true });
+  const { projectId } = await sut.startDiscoveryNeed(session, organizationId, ROTA);
+  const project = { organizationId, projectId };
+  const rating = async () => (await briefOf(sut, session, projectId)).dataTier;
+  const say = (message: string, replies: ScriptedReply[], answer?: { text: string; certain: boolean }) => {
+    const request = { ...project, message, ...(answer === undefined ? {} : { answers: [{ questionId: DATA_TOPIC_ID, choice: 'other', text: answer.text, certain: answer.certain }] }) };
+    if (sut.sendScriptedMessage) return sut.sendScriptedMessage(session, request, replies);
+    anthropic.script(replies);
+    return sut.sendMessage(session, request);
+  };
+  const change = async (request: Record<string, unknown>) => {
+    const before = await briefOf(sut, session, projectId);
+    expect(await sut.briefAction(session, { ...project, baseRevision: before.revision, revision: before.revision, ...request })).toMatchObject({ ok: true });
+  };
+  const report = (kind: DataKind) => ({ kind: 'tool' as const, name: 'data_report', input: { kinds: [kind], reason: `The answer names ${kind} data.` }, usage: USAGE });
+  const silent = { kind: 'text' as const, text: 'Recorded.', usage: USAGE };
+
+  const early = { kind: 'tool' as const, name: 'reply', usage: USAGE, input: { text: 'Noted.', questions: [], openQuestions: [],
+    agreed: [{ topicId: DATA_TOPIC_ID, answer: 'Names and phones' }] } };
+  expect(await say('We keep names and phones.', [early])).toMatchObject({ ok: true });
+  const unasked = await briefOf(sut, session, projectId);
+  expect(unasked.topics.find((topic) => topic.id === DATA_TOPIC_ID)?.state.kind, 'the data question is asked before its answer is agreed').toBe('open');
+  expect(unasked.questions.map((question) => question.topicId)).toContain(DATA_TOPIC_ID);
+  expect(unasked.dataTier).toBeNull();
+
+  expect(await say(contacts.message, [reply('Recorded.', PII)], contacts)).toMatchObject({ ok: true });
+  expect(await rating()).toMatchObject({ tier: 1, kinds: ['ordinary-pii'] });
+
+  const medical = { text: 'Names and medical conditions', certain: true };
+  const rated = await briefOf(sut, session, projectId);
+  expect(await say('We also keep medical conditions.', [reply('Recorded.'), silent], medical), 'a reply that never reports the data is not stored').toMatchObject({ ok: false });
+  expect(await briefOf(sut, session, projectId)).toEqual(rated);
+  expect(await say('We also keep medical conditions.', [reply('Recorded.'), report('health')], medical)).toMatchObject({ ok: true });
+  expect(await rating(), 'the rating follows a changed chat answer').toMatchObject({ tier: 2, kinds: ['health'] });
+
+  expect(await say('Shift times only.', [reply('Recorded.'), report('none')], { text: 'Shift times only', certain: true })).toMatchObject({ ok: true });
+  expect(await rating()).toMatchObject({ tier: 0, kinds: ['none'] });
+  await change({ action: 'edit', sectionId: 'usersToday', text: 'Six coordinators' });
+  expect(await rating(), 'a change to another section keeps the rating').toMatchObject({ tier: 0, kinds: ['none'] });
+
+  await change({ action: 'edit', sectionId: DATA_TOPIC_ID, text: 'Client medical notes' });
+  expect(await rating(), 'an answer changed in the brief counts as sensitive until the AI rates it').toMatchObject({ tier: 2, kinds: ['unsure'], responsibility: 'ngo' });
+  expect(await say('What comes next?', [reply('Next question.'), report('health')])).toMatchObject({ ok: true });
+  expect(await rating(), 'the next reply rates the answer from the brief').toMatchObject({ tier: 2, kinds: ['health'] });
+
+  expect(await say('Shift times only.', [reply('Recorded.', { kinds: ['none'], reason: 'Shift times only.' })], { text: 'Shift times only', certain: true })).toMatchObject({ ok: true });
+  await change({ action: 'accept', topicId: DATA_TOPIC_ID });
+  expect(await rating(), 'a used suggestion counts as sensitive until the AI rates it').toMatchObject({ tier: 2, kinds: ['unsure'] });
+  await change({ action: 'undo', topicId: DATA_TOPIC_ID });
+  expect(await rating(), 'undo brings back the answer and its rating').toMatchObject({ tier: 0, kinds: ['none'] });
+
+  expect(await say('We are no longer sure.', [reply('Kept open.')], { text: 'We have not decided what to keep', certain: false })).toMatchObject({ ok: true });
+  expect(await rating(), 'an answer that becomes unsure is Tier 2').toMatchObject({ tier: 2, kinds: ['unsure'] });
+}
 
 atTest('AT-004.26', 'Discovery asks what data the tool will handle before it assigns a tier', {
   default: async ({ open }) => {
@@ -138,6 +194,7 @@ atTest('AT-004.29', 'health, immigration, abuse-victim and financial data are ne
 atTest('AT-004.30', 'an unsure data answer, or an unsure report, gives Tier 2', {
   default: async ({ open }) => {
     const { w, sut, h } = await open();
+    await ratingFollowsAnswers(sut, h.vendors.anthropic, w.email('tiers-30-changes'));
     const unsure = await tierFlow(sut, h.vendors.anthropic, w.email('tiers-30-answer'), {
       first: { message: 'Hello.' },
       answer: { text: 'We have not decided what to keep', certain: false, message: 'We are not sure what data the tool will keep.' },

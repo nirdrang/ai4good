@@ -34,6 +34,7 @@ export type DiscoverySut = NeedsSut & {
   writeSpendRowAsOperator(row: SpendRow): Promise<void>;
   spendRows(organizationId: string): Promise<SpendRow[]>;
   sendMessage(session: Session | null, request: DiscoveryMessageRequest): Promise<DiscoveryMessageOutcome>;
+  sendScriptedMessage?(session: Session, request: DiscoveryMessageRequest, replies: readonly import('../../harness/contracts.ts').ScriptedReply[]): Promise<DiscoveryMessageOutcome>;
   briefAction(session: Session | null, request: Record<string, unknown> & { organizationId: string; projectId: string }): Promise<({ ok: true } & ReturnType<typeof import('../../../../supabase/functions/_shared/discovery-brief-write.ts').renderDiscoveryBrief>) | WriteRefusal>;
   seedCauseLabelsAsOperator(labels: string[]): Promise<void>;
   causeLabelRows(): Promise<CauseLabelRow[]>;

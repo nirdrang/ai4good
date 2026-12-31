@@ -3,9 +3,12 @@ import { authPost, functionPost, functionPostRaw, sqlClient, type Stack } from '
 import { CapabilityPending } from '../../harness/pending.ts';
 import { AWAITED } from './_pending.ts';
 import { reserveSettings, DISCOVERY_REQUEST_SETTINGS, DISCOVERY_TURN_DEADLINE_SECONDS } from '../../../../supabase/functions/_shared/discovery-metering.ts';
-import { turnViewFromSql, renderReservation, renderDiscoveryMessage, discoveryDecline, type DiscoveryTurnSqlRow } from '../../../../supabase/functions/_shared/discovery-turn.ts';
+import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, turnViewFromSql, renderReservation, renderDiscoveryMessage, discoveryDecline, type CallerReads, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../../supabase/functions/_shared/discovery-turn.ts';
 import { canonicalLabel } from '../../../../supabase/functions/_shared/discovery-brief.ts';
-import { parseWriteRefusalKind } from '../../../../supabase/functions/_shared/write-routes.ts';
+import { DISCOVERY_SKILLS } from '../../../../supabase/functions/_shared/discovery-skills/index.ts';
+import { planToolInput, TEST_TOPIC_PLAN } from '../../harness/discovery-topic-plan.ts';
+import type { NeedIntakeSqlRow } from '../../../../supabase/functions/_shared/need-intake.ts';
+import { parseWriteRefusalKind, type AccountWriteRouteInput } from '../../../../supabase/functions/_shared/write-routes.ts';
 import { renderDiscoverySwitch } from '../../../../supabase/functions/_shared/discovery-switch.ts';
 import type { DiscoverySut, DiscoveryMessageOutcome, DiscoveryConversationView, DiscoverySwitchAuditRow, WriteRefusal } from './_contract.ts';
 import type { Allowance } from '../../../../supabase/functions/_shared/discovery-allowance.ts';
@@ -71,6 +74,56 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
         kind: answer.status === 401 ? 'unauthenticated' : parseWriteRefusalKind(answer.json.kind),
         reason: String(answer.json.reason ?? answer.json.message) };
       return answer.json as Extract<DiscoveryMessageOutcome, { ok: true }>;
+    },
+    sendScriptedMessage: async (session, request, replies) => {
+      const caller = { id: session.accountId, githubHandle: null, githubUserId: null, emailVerified: true };
+      const decision = decideDiscoveryMessage({ caller, target: request.organizationId,
+        body: { mode: 'answer', userMessageId: crypto.randomUUID(), answers: [], expectedCharge: 'free', ...request },
+        standing: { orgExists: true, orgRole: 'admin' } } as unknown as AccountWriteRouteInput);
+      if (!decision.ok) return decision;
+      const reads: CallerReads = {
+        organization: async () => ({ ok: true, rows: [] }), seatsOf: async () => ({ ok: true, rows: [] }), projectsOf: async () => ({ ok: true, rows: [] }),
+        project: async (id) => ({ ok: true, rows: await sql`select id, name, org_id, assigned_volunteer_id from public.projects where id = ${id}::uuid` as { id: string; name: string; org_id: string; assigned_volunteer_id: string | null }[] }),
+        need: async (id) => ({ ok: true, rows: await sql`select * from public.need_intakes where project_id = ${id}::uuid` as NeedIntakeSqlRow[] }),
+        discoveryTurnsOf: async (id) => {
+          const rows = await sql`select to_jsonb(t) as turn from public.discovery_turns t where project_id = ${id}::uuid order by seq` as { turn: unknown }[];
+          return { ok: true, rows: rows.map((row) => decoded(row.turn) as DiscoveryTurnSqlRow) };
+        },
+        discoveryScopesOf: async () => ({ ok: true, rows: [] }),
+        discoveryBriefOf: async (id) => {
+          const rows = await sql`select public.discovery_brief_payload(${id}::uuid) as brief` as { brief: unknown }[];
+          return { ok: true, value: decoded(rows[0]!.brief) };
+        },
+        discoveryAllowance: async () => ({ ok: true, value: {} }),
+      };
+      const script = [...replies];
+      const create: MessagesPort['create'] = async (asked) => {
+        if (asked.toolChoice?.name === 'plan_topics') {
+          return { ok: true, text: '', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, model: asked.model, toolUse: { name: 'plan_topics', input: planToolInput(TEST_TOPIC_PLAN) } };
+        }
+        const next = script.shift();
+        if (next === undefined) throw new Error(`no scripted reply for ${asked.toolChoice?.name}`);
+        if (next.kind === 'error') return { ok: false, status: next.status, reason: next.reason };
+        return { ok: true, text: next.text ?? '', stopReason: 'tool_use', usage: next.usage, model: asked.model,
+          toolUse: next.kind === 'tool' ? { name: next.name, input: next.input } : null };
+      };
+      const port: MessagesPort = { model: DISCOVERY_REQUEST_SETTINGS.model, create, stream: create };
+      const prepared = await discoveryPrepare(port, DISCOVERY_SKILLS)(caller, decision.args, reads);
+      if (!prepared.ok) return prepared;
+      const args = prepared.args;
+      try {
+        const reserved = await sql`select public.discovery_turn_reserve(${args.p_account_id}::uuid, ${args.p_organization_id}::uuid,
+          ${args.p_project_id}::uuid, ${args.p_message}::text, ${JSON.stringify(args.p_settings)}::text::jsonb) as value` as { value: unknown }[];
+        const acted = await discoveryAct(port)(decoded(reserved[0]!.value), args);
+        if (acted.args === null) throw new Error('a new message was answered with a stored reply');
+        const settle = acted.args;
+        const settled = await sql`select public.discovery_turn_settle(${settle.p_account_id}::uuid, ${settle.p_turn_id}::uuid,
+          ${settle.p_outcome}::text, ${settle.p_assistant_message}::text, ${settle.p_input_tokens}::integer, ${settle.p_output_tokens}::integer,
+          ${settle.p_stop_reason}::text, ${settle.p_served_model}::text, ${JSON.stringify(settle.p_elicitation)}::text::jsonb,
+          ${JSON.stringify(settle.p_decline)}::text::jsonb, ${JSON.stringify(settle.p_requests)}::text::jsonb) as value` as { value: unknown }[];
+        if (acted.failure !== null) return { ok: false, kind: 'refused', status: 502, reason: acted.failure };
+        return { ok: true, ...renderDiscoveryMessage(decoded(settled[0]!.value)) };
+      } catch (error) { return sqlRefusal(error); }
     },
     briefAction: async (session, request) => {
       const answer = await functionPost(opts.stack, 'discovery-brief', request, inner.bearerOf(session));
