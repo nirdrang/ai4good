@@ -242,6 +242,7 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     case "loaded": {
       const view = viewFor(event.snapshot, event.kept);
       const loaded = { ...initialState, snapshot: event.snapshot, view };
+      if (event.kept) return { ...loaded, focus: focusOn(initialState, HEADING, 0) };
       const resume = event.resume;
       if (!resume || view.kind !== "home") return loaded;
       return {

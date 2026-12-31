@@ -60,6 +60,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
     let live = true;
     const stop = port.onSessionEnded?.(() => {
       live = false;
+      dispatch({ type: "session-ended" });
       port.load().then(
         (snapshot) => dispatch({ type: "signed-out", snapshot }),
         () => dispatch({ type: "load-failed" }),

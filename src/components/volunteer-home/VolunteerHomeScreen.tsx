@@ -107,8 +107,19 @@ export function VolunteerHomeScreen({
         const kept = port.session?.take(snapshot.volunteer.email) ?? null;
         const page = kept ? "profile" : entry && "page" in entry ? entry.page : startOn;
         origin.current = entry && "page" in entry ? (entry.from ?? null) : null;
-        dispatch({ type: "loaded", snapshot, page, focusHeading, kept });
+        dispatch({
+          type: "loaded",
+          snapshot,
+          page,
+          focusHeading: focusHeading || kept !== null,
+          kept,
+        });
         at.current = entry?.at ?? 0;
+        if (kept) {
+          writeEntry({ at: at.current, page: "home" }, "replace");
+          writeEntry({ at: ++at.current, page: "profile" }, "push");
+          return;
+        }
         const shown = shownPage(page, snapshot);
         writeEntry(
           origin.current

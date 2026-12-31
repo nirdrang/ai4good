@@ -344,6 +344,7 @@ atTest(
         await signIn(page, editor.email);
         await shows(page, 'org-profile-form', 'the form opens again after sign-in');
         expect(await page.value([{ testId: 'org-mission' }])).toBe(mission);
+        await eventually('focus is on the form heading', () => page.focused([{ role: 'heading', name: 'Edit the organisation profile' }]), (focused) => focused);
         if (!save) return;
         await page.click([{ testId: 'org-profile-save' }]);
         await eventually('the form closes once saved', () => page.count([{ testId: 'org-profile-form' }]), (count) => count === 0, 15_000);
@@ -374,9 +375,15 @@ atTest(
       await second.click([{ testId: 'account-button' }]);
       await second.click([{ testId: 'account-sign-out' }]);
       await shows(page, 'signed-out-sign-in', 'the volunteer form gives way to the signed-out page');
+      await page.go(-1);
       await page.click([{ testId: 'signed-out-sign-in' }]);
       await signIn(page, volunteerEmail);
       await shows(page, 'profile-form', 'the volunteer form opens again after sign-in');
+      expect(await page.value([{ testId: 'profile-form-bio' }])).toBe('I build tools for food banks.');
+      await eventually('focus is on the form heading', () => page.focused([{ role: 'heading', name: 'Your profile' }]), (focused) => focused);
+      await page.go(-1);
+      await shows(page, 'profile-form-discard', 'Back asks before it drops the edits');
+      await page.click([{ testId: 'profile-form-discard-no' }]);
       expect(await page.value([{ testId: 'profile-form-bio' }])).toBe('I build tools for food banks.');
     });
   },
