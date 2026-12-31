@@ -71,6 +71,10 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_close_points: 'unreachable-by-client-roles',
   screen_work: 'unreachable-by-client-roles',
   screen_work_requests: 'unreachable-by-client-roles',
+  screen_flows: 'unreachable-by-client-roles',
+  screens: 'unreachable-by-client-roles',
+  screen_revisions: 'unreachable-by-client-roles',
+  screen_criteria_skips: 'unreachable-by-client-roles',
   fuel_ledger_entries: 'unreachable-by-client-roles',
   project_credit_orders: 'unreachable-by-client-roles',
   board_items: 'unreachable-by-client-roles',
@@ -148,6 +152,22 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the screen edge records what the provider reported for work that screen_work_start already admitted; no account acts in this call',
   screen_work_end:
     'the screen edge ends work that screen_work_start already admitted; no account acts in this call',
+  screen_kick:
+    'the database or the screen job asks for one more run of the screen job; no account acts in this call',
+  screen_claim:
+    'the screen job takes the next plan or drawing of a closed PRD under its own lease; no account acts in this call',
+  screen_plan_save:
+    'the screen job saves the plan for the attempt that screen_claim gave it; no account acts in this call',
+  screen_draw_save:
+    'the screen job saves a drawing for the attempt that screen_claim gave it; no account acts in this call',
+  screen_unit_fail:
+    'the screen job reports that the attempt that screen_claim gave it failed; no account acts in this call',
+  screen_commit_claim:
+    'the screen job takes the next drawing to commit under its own lease; no account acts in this call',
+  screen_commit_written:
+    'the screen job records a commit under the token that screen_commit_claim gave it; no account acts in this call',
+  screen_commit_landed:
+    'the screen job records a landed commit under the token that screen_commit_claim gave it; no account acts in this call',
   coord_raise_ask:
     'the coordinator turn raises an ask for the assigned volunteer of the project, whom it reads in the same call; no account acts in this call',
   coord_push_step:
