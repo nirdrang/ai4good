@@ -9,3 +9,8 @@ Plan (loop/items/item-567/architecture.md):
 Canvas + player served from /tmp/canvas-567 (player from artifact MMzfyMadS3XcJAnhoyE9m4, not committed).
 
 Progress 07:58Z: lanes merged (5ed041ff), loop tier 12/12 green (72bb862a). Codex round 1 (reports in codex-review/): vol 5, NGO 3 reported; 6 real, chip second press is spec. Fix lane prompt /tmp/lead/fix1.md. Next: round 2 Codex, then hints to persona vote, deslop, comment audit, interrogate, PR.
+
+Progress 17:55Z: PR 871 open (Closes #567). Codex rounds 1-11 in codex-review/; NGO ALL WORKS rounds 6, 7, 11. Last fixes: 9e55775d (fix7), fix8 lane next (/tmp/lead/fix8.md).
+Persona vote on hints H1-H9 (usability-hints.md) sent to thread "Judge open UX decisions with personas" (cmsg_01NG9wx5DWLeT9BV68uXZnZPNoQiTGDMWEu5gGAHemmy9K); merge waits on its answer.
+Declined with reason: "resume all" turns push on (decisions 20, 23); credit numbers (decision 4); item-specific ask-first rule (decision 36); answer press under no-credits rule (decision 9, also in vote notes).
+Left: build vote yes-hints, deslop, comment audit (pstack:comment-sicko), interrogate (codex, agy once, claude), CI green, merge, /controller done 567.
