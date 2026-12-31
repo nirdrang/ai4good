@@ -332,13 +332,15 @@ export function replyTool(topicIds: readonly string[], aboutFile = false): Reply
   };
 }
 
-function replyFields(input: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key.trim(), value] as const)
-    .filter(([key, value]) => value !== null || !(REPLY_OPTIONAL as readonly string[]).includes(key)));
+export function replyFields(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const fields = Object.entries(value).map(([key, field]) => [key.trim(), field] as const);
+  if (new Set(fields.map(([key]) => key)).size !== fields.length) return null;
+  return Object.fromEntries(fields.filter(([key, field]) => field !== null || (key !== 'causeLabels' && key !== 'fit')));
 }
 
 export function parseReplyInput(value: unknown, topicIds: readonly string[], aboutFile = false): ReplyUpdate | null {
-  const input = isRecord(value) ? replyFields(value) : null;
+  const input = replyFields(value);
   if (input === null || !replyKeysValid(input, aboutFile)) return null;
   const text = stringValue(input.text);
   if (text === null || !Array.isArray(input.questions) || !Array.isArray(input.agreed) || !Array.isArray(input.openQuestions)) {
@@ -381,7 +383,7 @@ export function parseReplyInput(value: unknown, topicIds: readonly string[], abo
       || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
     causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))].filter((label) => label !== '' && label !== 'unknown');
   }
-  const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
+  const noKinds = input.data === null || isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
   const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);
   if (data === null) return null;
   const fit = input.fit === undefined ? undefined : parseFit(input.fit);

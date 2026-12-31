@@ -180,7 +180,7 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => {
     seen.push(request);
     return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal data.' })
-      : answer('reply', { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
+      : answer('reply', { ' text': 'I corrected it.', ' data': null, questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
         fileFacts: [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }] });
   } };
   const earlier = settledTurn(1, '2026-01-01T09:00:00+00:00', { request_settings: { model: 'm', max_tokens: 1, effort: 'low', about_file: aboutFile } });
@@ -194,6 +194,7 @@ it('sends the corrected digest to settle and reports the change, also after a se
     need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value, usage }, prepared.args);
   expect(acted.failure).toBeNull();
   expect(seen.map((request) => request.toolChoice?.name)).toEqual(['reply', 'data_report']);
+  expect(seen[1]!.messages.at(-2)).toEqual({ role: 'assistant', content: 'I corrected it.' });
   expect(seen[0]!.messages[0]!.content).toBe('About the file "rota.pdf": Message 1');
   expect(seen[0]!.messages.at(-1)!.content).toBe('About the file "rota.pdf": We are 50 now.');
   expect(acted.args?.p_elicitation).toMatchObject({

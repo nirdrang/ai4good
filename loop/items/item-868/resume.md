@@ -17,6 +17,7 @@ Not done here:
 - A label list on a hosted database may already hold `unknown`. The change stops new briefs from using it, but does not delete the row. Not checked.
 
 Full integration runs of req-004: run 1 on b0a77519 matches. Run 2 on cd74e059, with main merged, differs in AT-004.59 only. Run 3 on 9cac63d6, with the label fix, matches: 49 green, 21 red as declared. Run 4 goes on the final code after the reviews.
-Reviews: Codex in the review thread, Claude lane and comment audit by the host. Gemini is a dropout, no allowance until 2 January.
+Codex on 9cac63d6 found three faults in the new reply reading, all fixed with tests: two fields that became one name could lower the data rating, a null data report skipped the follow-up question, and the follow-up request lost the text of a reply with a padded `text` name.
+Reviews: Codex done, Claude lane and comment audit by the host. Gemini is a dropout, no allowance until 2 January.
 Logs: /mnt/project-files/unreliable-chat-tests/item-868/.
 Next: settle the reviews, open the pull request, checks, merge under the brief's Closing section, `/controller done 868`.
