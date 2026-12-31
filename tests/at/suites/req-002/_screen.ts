@@ -280,6 +280,16 @@ async function seedRequirements(
        where s.project_id = ${projectId}::uuid`;
 }
 
+export async function answerQuestions(projectId: string): Promise<void> {
+  const sql = sqlClient(stackFromEnv());
+  try {
+    await sql`update public.prd_questions set status = 'complete'
+      where project_id = ${projectId}::uuid and status in ('posted', 'answering')`;
+  } finally {
+    await sql.close();
+  }
+}
+
 async function seedOrgHome(
   stack: Stack,
   world: World,
@@ -358,8 +368,10 @@ async function seedOrgHome(
         if (match.volunteer !== null) {
           const volunteer = await sut.provisionVolunteer(w.email(`volunteer-${projectId}`));
           await sql`update auth.identities
-            set identity_data = identity_data || jsonb_build_object('full_name', ${match.volunteer}::text)
+            set identity_data = identity_data || jsonb_build_object('full_name', ${given.volunteerNameBlank ? "\u00a0" : match.volunteer}::text)
             where user_id = ${volunteer.accountId}::uuid and provider = 'github'`;
+          if (given.volunteerNameBlank)
+            await sql`update public.volunteer_profiles set github_handle = ${match.volunteer} where account_id = ${volunteer.accountId}::uuid`;
           await sql`update public.projects set assigned_volunteer_id = ${volunteer.accountId}::uuid where id = ${projectId}::uuid`;
         }
         switch (match.work.kind) {

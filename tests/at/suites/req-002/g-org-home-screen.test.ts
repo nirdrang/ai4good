@@ -17,6 +17,7 @@ import {
   orgHomeScreens,
   testIds,
   TOUCH,
+  answerQuestions,
   signInWithPassword,
   type OrgHomePage,
 } from "./_screen.ts";
@@ -683,6 +684,11 @@ const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty"
     stage: "Writing the requirements",
     line: "Nothing to do now. Maya accepted your project. Next, Maya writes the requirements, the list of what the tool must do.",
   },
+  "home-matched-handle": {
+    ...OPEN_PAGE,
+    stage: "Writing the requirements",
+    line: "Nothing to do now. meal-helper accepted your project. Next, meal-helper writes the requirements, the list of what the tool must do.",
+  },
   "home-matched-unpublished": {
     ...OPEN_PAGE,
     stage: "Writing the requirements",
@@ -904,21 +910,49 @@ atTest(
           if (also) await opensAndReturns(screen, MEAL_COUNTS, also);
         });
       }
-      await withOrgHome(
-        ctx,
-        { scenario: "home-requirements-waiting", viewport: "phone" },
-        async (screen) => {
+      const quiet = ORG_HOME_SECOND_MATCHED.title;
+      for (const [scenario, order] of [
+        ["home-requirements-waiting", [MEAL_COUNTS, DRAFT_TITLE, quiet]],
+        ["home-vetted", [DRAFT_TITLE, MEAL_COUNTS, quiet]],
+      ] as const) {
+        await withOrgHome(ctx, { scenario, viewport: "phone" }, async (screen) => {
           const titles: string[] = [];
           await screen.everyRole("article", async ([article]) => {
             titles.push(await screen.page.text([article!, { role: "heading" }]));
           });
-          const quiet = ORG_HOME_SECOND_MATCHED.title;
-          expect(
-            titles.filter((title) => [MEAL_COUNTS, DRAFT_TITLE, quiet].includes(title)),
-            "a matched project with waiting questions comes first, one that needs nothing later",
-          ).toEqual([MEAL_COUNTS, DRAFT_TITLE, quiet]);
-        },
-      );
+          expect
+            .soft(
+              titles.filter((title) => (order as readonly string[]).includes(title)),
+              `${scenario}: a project that needs the admin comes before one that needs nothing`,
+            )
+            .toEqual([...order]);
+        });
+      }
+      if (TIER === "integration")
+        await withOrgHome(
+          ctx,
+          { scenario: "home-requirements-waiting", viewport: "phone" },
+          async (screen) => {
+            await screen.page.click(inCard(MEAL_COUNTS, testIds.projectAnswerQuestions));
+            const url = await eventually(
+              "the requirements open",
+              () => screen.page.url(),
+              (at) => REAL_TARGETS[testIds.projectAnswerQuestions].url.test(at),
+            );
+            await screen.gone(id(testIds.homeHeading), "Your projects is left");
+            await answerQuestions(url.split("/").at(-1)!);
+            await screen.page.back();
+            await screen.shows(
+              inCard(MEAL_COUNTS, testIds.projectOpenPage),
+              "no question waits any more",
+              15_000,
+            );
+            await screen.isFocused(
+              inCard(MEAL_COUNTS, testIds.projectOpenPage),
+              "with every question answered, focus moves to the button that replaced it",
+            );
+          },
+        );
     },
   },
 );

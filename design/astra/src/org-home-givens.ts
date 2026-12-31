@@ -8,6 +8,7 @@ export const ORG_HOME_SCENARIOS = [
   "home-published",
   "home-published-changed",
   "home-matched",
+  "home-matched-handle",
   "home-matched-unpublished",
   "home-matched-changed",
   "home-requirements",
@@ -29,6 +30,7 @@ export type OrgHomeGiven = Readonly<{
   publishedBriefChanged?: boolean;
   match?: OrgHomeMatch;
   matchedUnpublished?: boolean;
+  volunteerNameBlank?: boolean;
   secondMatch?: OrgHomeMatch;
 }>;
 
@@ -39,12 +41,20 @@ export const ORG_HOME_GIVEN = {
   "first-sign-in": { profileFinished: false, withProjects: false, vetted: false },
   "home-empty": { profileFinished: true, withProjects: false, vetted: false },
   "home-projects": { profileFinished: true, withProjects: true, vetted: false },
-  "home-vetted": { profileFinished: true, withProjects: true, vetted: true },
+  "home-vetted": {
+    ...VETTED_WITH_PROJECTS,
+    secondMatch: { volunteer: MAYA, work: { kind: "screens" } },
+  },
   "home-published": { profileFinished: true, withProjects: true, vetted: true, brief: "published" },
   "home-published-changed": { ...VETTED_WITH_PROJECTS, publishedBriefChanged: true },
   "home-matched": {
     ...VETTED_WITH_PROJECTS,
     match: { volunteer: MAYA, work: { kind: "not-started" } },
+  },
+  "home-matched-handle": {
+    ...VETTED_WITH_PROJECTS,
+    match: { volunteer: "meal-helper", work: { kind: "not-started" } },
+    volunteerNameBlank: true,
   },
   "home-matched-unpublished": {
     ...VETTED_WITH_PROJECTS,
