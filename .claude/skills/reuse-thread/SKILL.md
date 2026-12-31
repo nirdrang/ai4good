@@ -23,6 +23,19 @@ give the command a 10 minute timeout.
 cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/thread-reset.sh > /tmp/thread-reset.sh && bash /tmp/thread-reset.sh
 ```
 
+When it ends with `RESTART NEEDED:` or `CLEAN SLATE READY`, first check the loaded pstack yourself
+(founder 2026-12-31: "Also when you reuse a thread and reset you should verify it's pstack version
+comparing to latest"). The script reads marker files, and they can list one process under two
+versions.
+
+1. Load `pstack:principle-prove-it-works` with the Skill tool, even if you loaded it before. The
+   version in the path of its "Base directory" line is the one this session runs. The latest one is
+   in the script's `RESTART NEEDED:` or `pstack:` line.
+2. Start your first status line in the thread with both: `pstack: <loaded> loaded, <latest> latest`.
+3. If they differ, do what `RESTART NEEDED:` says below, also after `CLEAN SLATE READY`.
+
+Then act on the script's last line:
+
 - `STOP:` means the old task left something, or a step failed. Report the line and start nothing.
   Do not clean up around it.
 - `RESTART NEEDED:` means that the newest pstack is installed, but this session runs an older one,
@@ -35,16 +48,6 @@ cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/th
 - `NOT signed in` or a failed prompt for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.
 - `CLEAN SLATE READY`: go on. The script deletes no branch and no worktree. Report the worktrees
   and the free disk it lists. Only the founder decides what to delete.
-
-After `RESTART NEEDED:` or `CLEAN SLATE READY`, check the loaded pstack yourself (founder
-2026-12-31: "Also when you reuse a thread and reset you should verify it's pstack version comparing
-to latest"). The script reads marker files, and they can list one process under two versions.
-
-1. Load `pstack:principle-prove-it-works` with the Skill tool, even if you loaded it before. The
-   version in the path of its "Base directory" line is the one this session runs.
-2. Compare it with the latest version, which the script names in its `RESTART NEEDED:` or `pstack:`
-   line. If they differ, do what `RESTART NEEDED:` says, also after `CLEAN SLATE READY`.
-3. Start your first status line in the thread with both: `pstack: <loaded> loaded, <latest> latest`.
 
 ## 2. Start the lead
 
