@@ -341,6 +341,37 @@ Volunteer: 2 interactions did not work. NGO: 3. All five are fixed.
 
 Grok sits in Gemini's place for this round. Founder, 2026-12-31, in the ai4good-pm chat, relayed by the coordinator: "We still have 2 days in grok plan use it instead of Gemini". All three lanes use the same pages, canvas version `1798745580-7e6b`.
 
+Claude as the NGO: ALL WORKS. The other lanes report 16 problems: Codex 5, Claude 2, Grok 9. 14 are fixed, one could not be repeated, and one works as intended.
+
+| Finding | Result |
+| --- | --- |
+| Codex: with a silent board, the text for v2 and v3 did not agree about which build starts | One rule in one sentence: v2 still starts when the board answers, and v3 takes its place at its own sign-off |
+| Codex: "ready to sign off" stood above an answer that is not used | The answer comes first, and the status says that it is not used |
+| Codex: "Open my request" showed another shift | The picture shows the shift of the request |
+| Codex: Undo after "Do not send" lost words that were not saved | "Do not send" is off while the words are being edited |
+| Codex: a tick in the practice app was gone after a comparison | Each version keeps it |
+| Claude: a second sign-off said "The build started" while the board was silent | Every sign-off waits while the board is silent, and the question before it says so |
+| Claude: without credit, the page said for a moment that the build starts | It says "waits for credit" at once |
+| Grok: "Add a screen" had a requirement that nobody chose | The volunteer must choose one |
+| Grok: "This is my first draft" stayed after v2 | The message says "I drew the first version" |
+| Grok: old "Sent" notes stayed after Priya's reply, in three places | News from Priya takes the old note away |
+| Grok: the practice sign-in did not say that it worked | It says "You are signed in. Practice only." |
+| Grok: "maya" got the message for an empty address | It gets its own message |
+| Grok: the friend tick did not lower "3 places left" before the claim | Works as intended: a place is taken when the shift is claimed |
+| Grok: the friend box did not come back after a claim | Not repeated: it comes back after the shift is cancelled, and a check now guards it |
+
+| Hint | Decision |
+| --- | --- |
+| Replies from Priya are hard to find | Applied: "New from Priya" is first under Questions, and the list of screens says "Priya replied to you" |
+| "Answer" opened the screen, but the box made a new request | Applied: the box answers Priya |
+| The AI said that it drew a change, but it only marked the place | Applied: it says that Priya draws it |
+| "I do not understand" became a request | Applied: the AI offers to show the NGO around |
+| The welcome card stays too long; the practice claim looks real | Applied |
+| A grey note at sign-off has no warning | Applied |
+| An edit of Maya's draft that the AI did not draw | Applied: the words are marked as a note |
+| Undo for a decline; Maya's answer inside her own request; the sent picture stays in view | Not applied. The words stay in Questions, and a declined idea can be typed again |
+| Cost and balance, larger print and Large view on the phone, the row of screens, decisions nearer to the picture | Repeats of earlier hints. The decisions stay |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
