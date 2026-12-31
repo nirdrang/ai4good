@@ -226,6 +226,7 @@ const SIGNED_OUT_ROUTES = {
   '/invitations/$matchId': 'sign-in',
   '/discovery/$organizationId/$projectId': 'sign-in',
   '/prd/$organizationId/$projectId': 'sign-in',
+  '/projects/$organizationId/$projectId/coordinator': 'sign-in',
 } as const;
 
 function appRoutes(): string[] {
