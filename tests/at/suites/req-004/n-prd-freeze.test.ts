@@ -7,13 +7,14 @@ import type { SettleDatabase } from '../../../../supabase/functions/_shared/writ
 import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { functionPost, stackFromEnv } from '../../harness/live-stack.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
+import { creditProject } from '../../harness/prd-credit.ts';
 import { openWithoutGithub } from '../../harness/prd-git.ts';
 import { eventually } from '../../harness/screen.ts';
 import { TEXT } from '../../../../src/components/discovery/a11y.ts';
 import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import { uploadFile, waitForFile } from '../req-032/_files.ts';
-import { bearer, creditProject, PASSWORD } from '../req-007/_match.ts';
+import { bearer, PASSWORD } from '../req-007/_match.ts';
 import { hintRpc } from '../req-036/_tools.ts';
 import { atTest } from './_bind.ts';
 import type { DiscoverySut } from './_contract.ts';
@@ -91,7 +92,7 @@ async function invite(sut: DiscoverySut, w: World, seed: Seed, tag: string) {
   const volunteerId = await linkedVolunteer(seed, volunteerEmail);
   const adminEmail = w.email(`${tag}-admin`);
   await sut.provisionPlatformAdmin(adminEmail);
-  await creditProject(stack, seed.ngo, seed.projectId);
+  await creditProject(stack, seed.sql, seed.projectId, 5_000_000n);
   const made = await functionPost(stack, 'match-volunteer', { projectId: seed.projectId, volunteerId, reason: 'pilot match by the founder' }, await bearer(stack, adminEmail));
   expect(made.status, JSON.stringify(made.json)).toBe(200);
   return {
@@ -472,7 +473,6 @@ atTest(
         await match.openPlan();
         expect(await planRevision(seed), 'the plan starts from the second confirmed brief').toBe(second.brief.revision);
 
-        await seed.sql`select public.prd_fund_credit(${seed.projectId}::uuid, 5::numeric, 'test funds')`;
         const rpc = hintRpc(stackFromEnv());
         const reserve = async (intent: Record<string, unknown>) => {
           const [plan] = await seed.sql`select current_revision from public.prd_records where project_id = ${seed.projectId}::uuid` as { current_revision: string | number }[];
