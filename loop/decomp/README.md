@@ -1,16 +1,16 @@
 # loop/decomp — the decomposition manifests (P1)
 
-Canonical source for the buildout's Linear content. Per the adopted way-of-work (d83) and
+Canonical source for the buildout's board content. Per the adopted way-of-work (d83) and
 d82's two-tree model: **the PM tree is pushed from these manifests once, after the founder's
-tree review; the dev tree is materialized lazily per requirement by `/pm-next` from the same
-manifest.** Linear is the working mirror; these files are the truth (`/doc-sync` keeps them
+tree review; the dev tree is materialized lazily per requirement by `/controller` from the same
+manifest.** The board (this repository's GitHub issues) is the working mirror; these files are the truth (`/doc-sync` keeps them
 aligned; sync-stamps prove currency).
 
 ## Manifest format (`req-0NN.md`)
 
 ```
 # DECOMP REQ-0NN — <title>
-pm-item: <Linear ID once pushed> · wave: <wave> · surface: backend|ui|mixed|skill
+pm-item: item-<number> (<old Linear number>) · wave: <wave> · surface: backend|ui|mixed|skill
 sync-stamp: <commit> · <dNN>
 depends-on: REQ-…, REQ-…            ← machine-readable set of TRUE PREREQUISITE edges only —
                                       the whole graph must topologically order; becomes PM
@@ -55,7 +55,7 @@ bijection script) → the founder's TREE REVIEW artifact → only then the PM pu
 
 **The PM board holds ONLY the 29 requirement items (d87).** W0 bring-up items and the
 7 design batch items are DEV-board items: bring-up closes via the GitHub integration on
-merge; design batches are managed with plain Linear calls and closed manually on their
+merge; design batches are managed with `loop/work/board.ts` and closed manually on their
 real evidence (design gate green + founder gallery sign-off, recorded in git).
 
 - **W0 Bring-up** — infra items (harness, staging, CI, work skill + drills, at-config) — DEV board (d87).
