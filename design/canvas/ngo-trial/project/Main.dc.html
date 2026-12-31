@@ -99,7 +99,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <sc-if value="{{ r.hasReason }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #334155">Priya: “{{ r.reason }}”</p></sc-if>
 <sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" data-testid="trial-fixed-undo" onClick="{{ r.undo }}" style="align-self: flex-start">Undo</button></sc-if>
 <sc-if value="{{ r.openedHere }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-fixed-opened" style="margin: 0; font-size: 13px; color: #334155">Your app opened in a new tab. Come back here to say whether the fix works.</p></sc-if>
-<sc-if value="{{ r.isFixed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn pri" data-testid="trial-fixed-try" onClick="{{ r.tryHere }}">Try your app</button><button type="button" class="btn" data-testid="trial-fixed-ok" onClick="{{ r.ok }}" style="border-color: #86efac; background: #f0fdf4">It works now</button><button type="button" class="btn" data-testid="trial-fixed-again" onClick="{{ r.again }}" style="border-color: #fdba74; background: #fff7ed">Still not working</button></div></sc-if>
+<sc-if value="{{ r.isFixed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn pri" data-testid="trial-fixed-try" onClick="{{ r.tryHere }}">Try your app</button><button type="button" class="btn" data-testid="trial-fixed-ok" onClick="{{ r.ok }}" style="border-color: #86efac; background: #f0fdf4">{{ r.part }} works now</button><button type="button" class="btn" data-testid="trial-fixed-again" onClick="{{ r.again }}" style="border-color: #fdba74; background: #fff7ed">Still not working</button></div></sc-if>
 </article>
 </sc-for>
 </section>
@@ -187,7 +187,7 @@ class Component extends DCLogic {
       { id: 'hours', name: 'Hours export', done: false }
     ];
   }
-  scrollTo(id) { setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'nearest' }); }, 30); }
+  scrollTo(id) { setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'nearest' }); }, 120); }
   go(page) { this.setState({ page, navOpen: false, worksOpen: false, askDiscard: false }); }
   newForm(part, about) { return { part: part || '', text: '', blocks: false, about: about || null }; }
   renderVals() {
@@ -215,10 +215,11 @@ class Component extends DCLogic {
       hasReason: !!r.reason, reason: r.reason || '',
       isFixed: r.status === 'fixed' && isTrial,
       canUndo: r.status === 'works' && isTrial && !!r.byYou,
+      dropped: r.dropped || null,
       openedHere: r.status === 'fixed' && isTrial && st.openedFrom === r.id,
       tryHere: () => this.setState({ openedFrom: r.id }),
-      ok: () => this.setState({ follow: st.follow && st.follow.about && st.follow.about.id === r.id ? null : st.follow, reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'works', byYou: true }) : x), flash: 'Thanks. Priya sees that ' + r.part.toLowerCase() + ' works now.' }),
-      undo: () => this.setState({ reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'fixed', byYou: false }) : x), flash: 'Taken back. Priya sees that the fix still waits for your check.' }),
+      ok: () => { const dropped = st.follow && st.follow.about && st.follow.about.id === r.id ? st.follow : null; this.setState({ follow: dropped ? null : st.follow, reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'works', byYou: true, dropped }) : x), flash: 'Thanks. Priya sees that ' + r.part.toLowerCase() + ' works now.' }); },
+      undo: () => this.setState({ follow: r.dropped || st.follow, reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'fixed', byYou: false, dropped: null }) : x), flash: 'Taken back. Priya sees that the fix still waits for your check.' }),
       again: () => this.setState({ page: 'report', navOpen: false, editing: 'follow', follow: st.follow && st.follow.about && st.follow.about.id === r.id ? st.follow : this.newForm(r.part, r), flash: '' })
     }));
     const keepOn = !f.blocks, blocksOn = f.blocks;
