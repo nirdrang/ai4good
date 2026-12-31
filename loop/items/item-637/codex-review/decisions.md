@@ -11,3 +11,8 @@
 | 1 | Codex | Say whether Priya sees what the NGO asks the chat. | Hint | Declined. | Coordinator chat, not this screen. |
 
 Gemini: a recorded dropout every round until 2 January 21:55 Israel time (no allowance), as the coordinator asked on 2026-12-31.
+
+## Vote 1: Discard on the unsent-report strip (round 2 finding)
+
+Option A, today's build and the canvas: one tap on the strip's Discard throws a typed report away. Option B: the strip asks "Throw away what you wrote?" first, as the form's Discard does. The new reason beyond the design record: on a phone, Continue and Discard sit side by side, so one mis-tap loses a typed report. Both options fit, so the NGO personas vote (/ux-decision). Eight voters, Codex 4 and Claude 4; Gemini has no allowance and its seats go to the others. Six of eight settles it; a split goes to a fresh judge.
+Codex votes (gpt-6.2-sol, high): B, A, B, B. Claude votes: pending. Ballot and votes in loop/items/item-637/vote-1/.
