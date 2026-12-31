@@ -49,6 +49,16 @@ it('reads an open question sent as a bare topic id, taking its importance from t
   expect(parseReplyInput({ text: 'x', questions: [], agreed: [], openQuestions: ['nope'] }, TOPICS)).toBeNull();
 });
 
+it('reads a complete reply that sends an optional field as null or with a space in its name', () => {
+  const reply = { text: 'Noted.', questions: [], agreed: [{ topicId: 'owner', answer: 'Our operations lead' }], openQuestions: [] };
+  const fit = { verdict: 'fits', cause: 'none', reason: '', reshaping: '' };
+  expect(parseReplyInput({ ...reply, data: null, fit }, TOPICS)).toEqual({ ...reply, fit: { verdict: 'fits', reason: '' } });
+  expect(parseReplyInput({ ...reply, causeLabels: null, fit: null }, TOPICS)).toEqual(reply);
+  expect(parseReplyInput({ ...reply, ' fit': fit }, TOPICS)).toEqual({ ...reply, fit: { verdict: 'fits', reason: '' } });
+  expect(parseReplyInput({ ...reply, agreed: null }, TOPICS)).toBeNull();
+  expect(parseReplyInput({ ...reply, ' fit': { ...fit, verdict: 'maybe' } }, TOPICS)).toBeNull();
+});
+
 it('asks for the data report again when the reply names no kind of data', () => {
   const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
   if (asked.kind !== 'changed') throw new Error('info was not asked');

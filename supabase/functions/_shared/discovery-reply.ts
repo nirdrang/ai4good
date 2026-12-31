@@ -332,8 +332,14 @@ export function replyTool(topicIds: readonly string[], aboutFile = false): Reply
   };
 }
 
-export function parseReplyInput(input: unknown, topicIds: readonly string[], aboutFile = false): ReplyUpdate | null {
-  if (!isRecord(input) || !replyKeysValid(input, aboutFile)) return null;
+function replyFields(input: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(input).map(([key, value]) => [key.trim(), value] as const)
+    .filter(([key, value]) => value !== null || !(REPLY_OPTIONAL as readonly string[]).includes(key)));
+}
+
+export function parseReplyInput(value: unknown, topicIds: readonly string[], aboutFile = false): ReplyUpdate | null {
+  const input = isRecord(value) ? replyFields(value) : null;
+  if (input === null || !replyKeysValid(input, aboutFile)) return null;
   const text = stringValue(input.text);
   if (text === null || !Array.isArray(input.questions) || !Array.isArray(input.agreed) || !Array.isArray(input.openQuestions)) {
     return null;
