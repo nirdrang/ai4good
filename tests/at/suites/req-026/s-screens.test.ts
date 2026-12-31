@@ -908,6 +908,44 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
       );
     }
 
+    for (const rule of ["Never message Maya before 19:30", "Never message Maya before 7.30 pm"]) {
+      const given = [asVolunteer({ type: "memory-add", text: rule })];
+      await withCoordinator(
+        ctx,
+        { viewport: "desktop", start: "thread", tid: "t1", given },
+        async (screen) => {
+          await screen.page.click(id(testIds.askNgoFromThread));
+          await screen.page.click(id(testIds.ngoQuestionPost));
+          await screen.says(
+            "she sees it at 19:30 today",
+            `"${rule}": the post waits until the hour and says so`,
+          );
+          await screen.toChat();
+          await screen.page.click(
+            within(id(testIds.planItem, { text: "Maya has not answered" }), {
+              testId: testIds.planAction,
+            }),
+          );
+          await screen.says(
+            "the reminder waits until today 19:30",
+            `"${rule}": the reminder at 19:10 waits and says so`,
+          );
+          await screen.saysNot("Done. I sent Maya a reminder", `"${rule}": nothing is sent early`);
+        },
+      );
+      await withCoordinator(
+        ctx,
+        { viewport: "desktop", start: "thread", tid: "t3", given },
+        async (screen) => {
+          await screen.page.click(id(testIds.threadInvite));
+          await screen.says(
+            "she gets the invitation at 19:30 today",
+            `"${rule}": the invitation waits until the hour and says so`,
+          );
+        },
+      );
+    }
+
     const never = asVolunteer({ type: "memory-add", text: "Never message Maya" });
     await withCoordinator(
       ctx,
@@ -1129,6 +1167,44 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
       );
     });
 
+    await withCoordinator(
+      ctx,
+      {
+        viewport: "desktop",
+        scenario: "push",
+        given: [asVolunteer({ type: "memory-add", text: "Never start work after 18:00" })],
+      },
+      async (screen) => {
+        await screen.page.click(id(testIds.pushToggle));
+        await screen.says(
+          '"Never start work after 18:00" holds new starts now, so I started nothing',
+          "turning the push on at 19:10 obeys a start-time rule and says so",
+        );
+        await eventually(
+          "the push is on",
+          () => screen.pushPill(),
+          (t) => t === "Push on",
+        );
+        expect(
+          await screen.count(id(testIds.threadNav, { text: HOURS })),
+          "Hours export did not start",
+        ).toBe(0);
+      },
+    );
+    await withCoordinator(ctx, { viewport: "desktop", scenario: "push" }, async (screen) => {
+      await screen.page.click(id(testIds.pushToggle));
+      await screen.contains(
+        id(testIds.threadNav, { text: HOURS }),
+        HOURS,
+        "with no start rule the push starts Hours export",
+      );
+      const rows = (await pushRows(screen)).join("\n");
+      expect(rows, "the push starts the D-9 already on the board").toContain(
+        "D-9 Hours export was already in the backlog",
+      );
+      expect(rows, "and never claims to file it").not.toContain("had no build items");
+    });
+
     await withCoordinator(ctx, { viewport: "desktop", start: "memory" }, async (screen) => {
       await screen.contains(
         id(testIds.memoryRules),
@@ -1245,6 +1321,12 @@ atTest("AT-026.38", "the credits page is one project-wide bar", UI, {
               : { key: "questions" as const, anchor: id(testIds.questionsGroup) };
           await screen.nav(other.key);
           await screen.shows(other.anchor, `${where}: another page shows`);
+          if (screen.phone) {
+            await screen.openMenu();
+            await screen.page.back();
+            await screen.gone(id(testIds.navBackdrop), `${where}: Back closes the open menu`);
+            await screen.shows(other.anchor, `${where}: and stays on the page`);
+          }
           await screen.openMenu();
           await screen.page.click(id(testIds.creditsChip));
           await screen.shows(id(testIds.creditsGauge), `${where}: the chip opens the credits page`);

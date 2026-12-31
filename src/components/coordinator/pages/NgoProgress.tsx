@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCard, Progress, Tone } from "../port";
 import { useCoordinator } from "../state";
@@ -20,21 +21,32 @@ const LINK_DOT: Record<Tone, string> = {
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export function NgoProgress() {
-  const { world } = useCoordinator();
+  const { world, client } = useCoordinator();
   const board = world.pm;
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const marked = client.highlight;
+
+  useEffect(() => {
+    const first = marked[0];
+    if (!first) return;
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-testid="${testIds.boardCard}"][data-testkey="${first}"]`)
+      ?.scrollIntoView({ block: "center" });
+  }, [marked]);
+
   return (
     <div className="flex max-w-[760px] flex-col">
       <h1 className="m-0 mb-1 text-[22px] font-bold">{board.title}</h1>
       <p className="m-0 mb-4 text-sm text-slate-600">{board.sub}</p>
       <ProgressCard progress={world.ngo.progress} />
-      <div className="grid grid-cols-1 gap-3">
+      <div ref={listRef} className="grid grid-cols-1 gap-3">
         {board.columns.map((column) => (
           <section key={column.label} className="flex flex-col gap-2 rounded-xl bg-slate-50 p-2.5">
             <h2 className="m-0.5 mx-1 text-[13px] font-bold text-slate-700">
               {column.label} · {column.cards.length}
             </h2>
             {column.cards.map((card) => (
-              <Card key={card.id} card={card} />
+              <Card key={card.id} card={card} marked={marked.includes(card.id)} />
             ))}
           </section>
         ))}
@@ -164,13 +176,17 @@ function ProgressCard({ progress }: { progress: Progress }) {
   );
 }
 
-function Card({ card }: { card: BoardCard }) {
+function Card({ card, marked }: { card: BoardCard; marked: boolean }) {
   const { run } = useCoordinator();
   return (
     <div
       data-testid={testIds.boardCard}
       data-testkey={card.id}
-      className="flex flex-col gap-1.5 rounded-xl border bg-background px-3 py-2.5"
+      data-marked={marked || undefined}
+      className={cn(
+        "flex flex-col gap-1.5 rounded-xl border bg-background px-3 py-2.5",
+        marked && "outline-2 outline-amber-500 outline-solid",
+      )}
     >
       <span className="text-sm font-semibold">{card.title}</span>
       <span className="text-xs text-slate-600">{card.sub}</span>

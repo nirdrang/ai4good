@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useBackCloses } from "@/components/discovery/use-back-closes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Credits } from "./pages/Credits";
@@ -100,16 +101,11 @@ function Notice({
 }
 
 function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
-  const { world, route, client, go } = useCoordinator();
+  const { world, route, client, go, patch } = useCoordinator();
   const phone = useIsMobile();
-  const [navOpen, setNavOpen] = useState(false);
+  const navOpen = client.navOpen;
+  const setNavOpen = useCallback((open: boolean) => patch({ navOpen: open }), [patch]);
   const navRef = useRef<HTMLElement | null>(null);
-  const page = `${route.view}:${route.tid ?? ""}`;
-  const [navPage, setNavPage] = useState(page);
-  if (navPage !== page) {
-    setNavPage(page);
-    setNavOpen(false);
-  }
 
   const shown = useRef(route);
   const creditsFrom = useRef(client.creditsFrom);
@@ -144,17 +140,15 @@ function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [navOpen]);
+  }, [navOpen, setNavOpen]);
 
-  const leave = (to: Parameters<typeof go>[0]) => {
-    setNavOpen(false);
-    go(to);
-  };
+  useBackCloses(phone && navOpen, () => setNavOpen(false));
+
   const showNav = !phone || navOpen;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-      <Header phone={phone} onMenu={() => setNavOpen((open) => !open)} />
+      <Header phone={phone} onMenu={() => setNavOpen(!navOpen)} />
       <div className="relative flex min-h-0 flex-1">
         {phone && navOpen && (
           <div
@@ -177,7 +171,7 @@ function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
               key={item.key}
               navKey={item.key}
               current={route.view === item.view}
-              onClick={() => leave({ view: item.view })}
+              onClick={() => go({ view: item.view })}
             >
               <span className="grow">{item.label}</span>
               {item.badge > 0 && (
@@ -204,7 +198,7 @@ function Frame({ mainRef }: { mainRef: RefObject<HTMLElement | null> }) {
                   aria-current={
                     route.view === "thread" && route.tid === thread.id ? "page" : "false"
                   }
-                  onClick={() => leave({ view: "thread", tid: thread.id })}
+                  onClick={() => go({ view: "thread", tid: thread.id })}
                   className={cn(
                     "flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent",
                     route.view === "thread" && route.tid === thread.id && "bg-accent",

@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
+import { backSettled } from "@/components/discovery/use-back-closes";
 import type {
   Action,
   Command,
@@ -53,6 +55,7 @@ export type ClientState = {
   readonly catchUp: boolean;
   readonly focus: Destination["focus"] | null;
   readonly highlight: readonly string[];
+  readonly navOpen: boolean;
   readonly creditsFrom: { readonly route: CoordinatorRoute; readonly top: number } | null;
 };
 
@@ -75,6 +78,7 @@ const INITIAL_CLIENT: ClientState = {
   catchUp: true,
   focus: null,
   highlight: [],
+  navOpen: false,
   creditsFrom: null,
 };
 
@@ -122,6 +126,8 @@ export function CoordinatorProvider({
   const queue = useRef<Promise<void>>(Promise.resolve());
   const routeRef = useRef(route);
   routeRef.current = route;
+  const navOpenRef = useRef(client.navOpen);
+  navOpenRef.current = client.navOpen;
 
   const patch = useCallback((change: ClientPatch) => {
     setClient((current) => ({
@@ -144,17 +150,24 @@ export function CoordinatorProvider({
         view: to.view,
         tid: to.view === "thread" ? (to.tid ?? null) : null,
       };
-      patch((current) => ({
+      const change = (current: ClientState): Partial<ClientState> => ({
         confirm: null,
         focus: to.focus ?? null,
         highlight: to.highlight ?? [],
+        navOpen: false,
         memoryGone: here.view === "memory" && to.view !== "memory" ? null : current.memoryGone,
         ...(to.about !== undefined ? { chatAbout: to.about } : {}),
         ...(to.view === "credits" && here.view !== "credits"
           ? { creditsFrom: { route: here, top: mainRef.current?.scrollTop ?? 0 } }
           : {}),
-      }));
-      navigate(next);
+      });
+      if (!navOpenRef.current) {
+        patch(change);
+        navigate(next);
+        return;
+      }
+      flushSync(() => patch(change));
+      void backSettled().then(() => navigate(next));
     },
     [navigate, patch, mainRef],
   );
