@@ -14,9 +14,17 @@ Done:
 - Rejected: a stage column guarded by an update trigger (hidden actor setting); a switchable
   online check stub (a later answer adds a precondition without a new stage or record migration).
 
+Since then:
+- Writer lane done (decision renumbered d127, migration 20261231130000 after merging main).
+- Lead fixes: completion check locks the project; AT-005.5.68 tests behaviour, not function text.
+- deslop: no changes. PR 764 opened, assigned to nirdrang.
+- interrogate, Codex gpt-6.2-sol xhigh: 4 findings, all verified and fixed in aed6c928 (whitespace note,
+  whitespace repository, repository recorded last, backfill of PRDs closed then diverged). New test
+  cases fail on the old migration and pass on the fix. Integration 10 green / 56 declared, exact match.
+
 Next:
-- Writer lane writer-1 (prompt /tmp/lead/writer-1.md, result /tmp/lead/writer-1.out.md).
-- Then review the diff, verify loop and integration, deslop, comment audit, open the PR,
-  interrogate (Gemini at most one run on the final version), CI, merge, /controller done 612.
+- Opus adversary (worktree .claude/worktrees/i612-opus) and the comment audit, through the host.
+- Fix verified findings, then one Gemini adversary on the final version (dropout is recorded if
+  unavailable), CI green, merge under the standing rule, /controller done 612.
 
 Open with the founder (do not decide): NGO OK before online; who merges a change.
