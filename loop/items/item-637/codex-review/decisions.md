@@ -9,6 +9,12 @@
 | 1 | Codex | "4 of 6 parts" beside "7 parts" and "40%" confuses. | Hint | Declined here, carried to screen wiring. | Two independent sample worlds; in wiring both read the PM tree, one source. |
 | 1 | Codex | Rename the "Questions and updates" menu entry. | Hint | Declined. | Coordinator menu, decided in its own design. |
 | 1 | Codex | Say whether Priya sees what the NGO asks the chat. | Hint | Declined. | Coordinator chat, not this screen. |
+| 2 | Codex | Discard on the unsent-report strip drops a typed report at once; the form's Discard asks first. | Does not work | Vote 1 below: B, ask first (d51eee4f). | Both fit; the personas chose. |
+| 2 | Codex | The chat does not say who puts the app online. | Does not work | Declined, as round 1. | Open founder decision. |
+| 2 | Codex | A "Your reports" shortcut even with no fix waiting. | Hint | Declined. | The reports sit right under the card; the fix link exists for the case that matters. |
+| 3 | Codex | After a send-back, the green "you told Priya it works" line shows with no Undo. | Does not work | Behaviour kept, wording fixed: "Before you sent the app back, you told Priya it works for you". | The PRD keeps the statement on record after a send-back and allows Undo only during the trial; the line was the build's own (no board), and it read as current. |
+| 3 | Codex | After checking a fix the page jumps to the top. | Hint | Fixed: the message is pinned under the header, as the canvas has it, instead of scrolling to it. | Review record item 6. |
+| 3 | Codex | The chat, the menu name, who puts it online, and the two sample worlds' counts. | Does not work and hints | Declined, as rounds 1 and 2. | Open founder decision, coordinator code, sample-data limit carried to wiring. |
 
 Gemini: a recorded dropout every round until 2 January 21:55 Israel time (no allowance), as the coordinator asked on 2026-12-31.
 

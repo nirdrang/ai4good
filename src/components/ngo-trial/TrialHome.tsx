@@ -35,18 +35,13 @@ export function TrialHome({ onSeeProgress }: { onSeeProgress: () => void }) {
 }
 
 function Flash({ trial }: { trial: Trial }) {
-  const ref = useRef<HTMLDivElement | null>(null);
   const { flash } = trial.client;
-  useEffect(() => {
-    if (flash) ref.current?.scrollIntoView({ block: "nearest" });
-  }, [flash]);
   if (!flash) return null;
   return (
     <div
-      ref={ref}
       role="status"
       data-testid={trialIds.flash}
-      className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+      className="fixed inset-x-3 top-[60px] z-40 mx-auto flex max-w-[736px] items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800 shadow-md"
     >
       <span className="grow">{flash}</span>
       <button
@@ -355,7 +350,8 @@ function BuildingCard({ trial, onSeeProgress }: { trial: Trial; onSeeProgress: (
       )}
       {world.works && (
         <p data-testid={trialIds.worksDone} className="m-0 text-sm text-green-800">
-          You told {volunteer} it works for you · {world.works.at}
+          Before you sent the app back, you told {volunteer} it works for you ·{" "}
+          {world.works.at}
         </p>
       )}
       <Button

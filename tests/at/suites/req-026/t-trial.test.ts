@@ -107,6 +107,11 @@ atTest("AT-026.44", "the NGO reports a problem or sends the app back", UI, {
       await screen.leave();
       await screen.shows(t("draft"), "the unsent report shows on the home page");
       await screen.none("the form is closed", "reportForm");
+      await screen.page.click(t("draftDiscard"));
+      await screen.shows(t("discardAsk"), "the strip's Discard asks first when something is typed");
+      await screen.page.click(t("discardNo"));
+      await screen.gone(t("discardAsk"), "Keep it keeps the unsent report");
+      await screen.shows(t("draft"), "the unsent report is still offered");
       await screen.page.click(t("draftContinue"));
       expect(await screen.page.value(t("reportText")), "the unsent text is kept").toBe(
         "Names missing",
@@ -145,7 +150,7 @@ atTest("AT-026.44", "the NGO reports a problem or sends the app back", UI, {
       );
       await screen.none("the trial is over", "card", "reportOpen", "draft", "followDraft");
       expect(await screen.text(t("worksDone")), "the earlier statement stays on record").toContain(
-        "You told Priya it works for you",
+        "Before you sent the app back, you told Priya it works for you",
       );
     });
 
