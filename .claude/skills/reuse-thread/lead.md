@@ -31,8 +31,8 @@ skill, results and blockers go there. The founder does not see your final text.
 
 New messages in the thread do not reach you while you run, and the host cannot pass them on. Right
 before each merge and each board change, `/controller` steps included, call `read_thread` with no
-`thread_id` and read back to the message that gave this task, not only to your own start. A message
-from the coordinator or another thread also shows `"author":"agent"`; its body has
+`thread_id` and read back to and including the message that gave this task, not only to your own
+start. A message from the coordinator or another thread also shows `"author":"agent"`; its body has
 `"direction":"received"`.
 
 If the founder, the coordinator or another thread asks to hold or stop that step, and no later

@@ -44,6 +44,7 @@ Rename the thread and start a new checklist for the new task. Then start one age
 ```text
 Read /home/user/ai4good/.claude/skills/reuse-thread/lead.md before anything else.
 Task: <the founder's messages about the new task, word for word, with their ids>
+Open holds: <messages that ask to hold a merge or a board change and are not lifted, word for word, with their ids, or "none">
 Item: <board id and title, or "none">
 Thread: <thread id> · Checkout: /home/user/ai4good on branch <branch>
 First push: <"plain", or "needs --force-with-lease", from the reset report>
