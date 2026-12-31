@@ -484,3 +484,154 @@ atTest(
     }
   },
 );
+
+atTest(
+  'AT-001.56',
+  'the changes to a posted card and the text of a new draft survive a session that ends, for the same person only',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'an ended session needs the real routes on the stack');
+    }
+    const world = await ctx.open();
+    const editor = await ngo(world, 'card-editor', 'finished');
+    const other = await ngo(world, 'card-other', 'finished');
+    await postCard(editor.organizationId, 'Donation pickup calendar');
+    const projects = `/projects/${editor.organizationId}`;
+    const changed = 'Drivers miss one pickup in five.';
+
+    const editCard = async (page: ScreenPage) => {
+      await page.click([{ testId: 'project-edit-card' }]);
+      await shows(page, 'card-edit-save', 'the card editor opens');
+      await page.fill([{ testId: 'problem-description-input' }], changed);
+    };
+    const description = (page: ScreenPage) => page.value([{ testId: 'problem-description-input' }]);
+
+    const openProjects = async (page: ScreenPage) => {
+      await signIn(page, editor.email);
+      await at(page, 'sign-in opens home', (url) => url.pathname === '/home');
+      await shows(page, 'home-heading', 'home shows');
+    };
+
+    for (const how of ['save', 'other tab'] as const) {
+      await opened((base) => `${base}/sign-in`, async (first) => {
+        await openProjects(first);
+        const page = await first.tab(new URL(projects, await first.url()).href);
+        await editCard(page);
+        if (how === 'save') {
+          await endSession(editor.email);
+          await page.click([{ testId: 'card-edit-save' }]);
+        } else {
+          await first.click([{ testId: 'account-button' }]);
+          await first.click([{ testId: 'account-sign-out' }]);
+        }
+        await shows(page, 'sign-in-again', 'the card editor gives way to the signed-out page');
+        await page.click([{ testId: 'sign-in-again' }]);
+        await signIn(page, editor.email);
+        await shows(page, 'card-edit-save', 'the card editor opens again after sign-in');
+        expect(await description(page)).toBe(changed);
+        await eventually('focus is on the editor heading', () => page.focused([{ role: 'heading', name: 'Edit the public card' }]), (focused) => focused);
+        if (how === 'other tab') return;
+        await page.click([{ testId: 'card-edit-save' }]);
+        await shows(page, 'home-notice', 'the kept changes can be saved');
+        await page.click([{ testId: 'project-edit-card' }]);
+        expect(await description(page)).toBe(changed);
+        await page.fill([{ testId: 'problem-description-input' }], 'Drivers miss pickups.');
+        await page.click([{ testId: 'card-edit-save' }]);
+        await shows(page, 'home-notice', 'the card has its first text again');
+      });
+    }
+
+    await opened((base) => `${base}/sign-in`, async (first) => {
+      await openProjects(first);
+      const page = await first.tab(new URL(projects, await first.url()).href);
+      await editCard(page);
+      await endSession(editor.email);
+      await page.click([{ testId: 'card-edit-save' }]);
+      await page.click([{ testId: 'sign-in-again' }]);
+      await signIn(page, other.email);
+      await eventually('the other organisation sees the public list', () => page.count([{ role: 'heading', name: 'Projects looking for help' }]), (count) => count === 1, 15_000);
+      expect(await page.count([{ testId: 'card-edit-save' }])).toBe(0);
+      expect(await page.aria([{ role: 'main' }])).not.toContain(changed);
+    });
+
+    await opened((base) => `${base}/sign-in`, async (first) => {
+      await openProjects(first);
+      const page = await first.tab(new URL(`${projects}?view=form`, await first.url()).href);
+      await page.fill([{ testId: 'project-title-input' }], 'Volunteer rota');
+      await eventually('the draft is saved', () => page.text([{ testId: 'draft-save-state' }]), (text) => text.includes('Saved'), 15_000);
+      await endSession(editor.email);
+      await page.fill([{ testId: 'problem-description-input' }], 'Nobody knows who opens the kitchen.');
+      await shows(page, 'sign-in-again', 'the draft gives way to the signed-out page');
+      await page.click([{ testId: 'sign-in-again' }]);
+      await signIn(page, editor.email);
+      await shows(page, 'problem-description-input', 'the draft opens again after sign-in');
+      expect(await page.value([{ testId: 'project-title-input' }])).toBe('Volunteer rota');
+      expect(await description(page)).toBe('Nobody knows who opens the kitchen.');
+      const saved = async () => {
+        const sql = sqlClient(stack!);
+        try {
+          return await sql`select description from public.need_intakes where org_id = ${editor.organizationId}::uuid and stage = 'draft'` as { description: string }[];
+        } finally {
+          await sql.close();
+        }
+      };
+      await eventually('the kept text is saved', saved, (rows) => rows[0]?.description === 'Nobody knows who opens the kitchen.', 15_000);
+    });
+  },
+);
+
+atTest(
+  'AT-001.57',
+  'a volunteer on the organisation home learns that the page is for organisations and can go to the volunteer home',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'the wrong account type needs the real routes on the stack');
+    }
+    const email = await volunteer(await ctx.open(), 'wrong-home');
+    for (const path of ['/home', '/home?view=profile']) {
+      await opened((base) => `${base}/volunteer`, async (first) => {
+        await signIn(first, email);
+        await shows(first, 'home-heading', 'the volunteer home opens');
+        const page = await first.tab(new URL(path, await first.url()).href);
+        await shows(page, 'organisations-only', `${path} says who it is for`);
+        const button = await page.box([{ testId: 'organisations-only-home' }]);
+        expect(button!.height).toBeGreaterThanOrEqual(44);
+        await page.click([{ testId: 'organisations-only-home' }]);
+        await at(page, 'the button opens the volunteer home', (url) => url.pathname === '/volunteer');
+        await shows(page, 'home-heading', 'the volunteer home shows');
+      });
+    }
+  },
+);
+
+atTest(
+  'AT-001.58',
+  'a volunteer whose profile save meets an ended session signs in again and finds the edits',
+  { surface: 'ui', timeoutMs: { integration: 300_000 } },
+  async (ctx) => {
+    if (stack === null) {
+      throw new AtPending(ctx.atId, 'sut-missing', 'an ended session needs the real routes on the stack');
+    }
+    const email = await volunteer(await ctx.open(), 'save-volunteer');
+    const bio = 'I build tools for food banks.';
+    await opened((base) => `${base}/volunteer?view=profile`, async (page) => {
+      await signIn(page, email);
+      await shows(page, 'profile-form', 'the profile form opens');
+      await page.fill([{ testId: 'profile-form-bio' }], bio);
+      await endSession(email);
+      await page.click([{ testId: 'profile-form-save' }]);
+      await shows(page, 'signed-out-sign-in', 'the form gives way to the signed-out page');
+      await page.click([{ testId: 'signed-out-sign-in' }]);
+      await signIn(page, email);
+      await shows(page, 'profile-form', 'the form opens again after sign-in');
+      expect(await page.value([{ testId: 'profile-form-bio' }])).toBe(bio);
+      await page.click([{ testId: 'profile-form-save' }]);
+      await eventually('the form closes once saved', () => page.count([{ testId: 'profile-form' }]), (count) => count === 0, 15_000);
+      await page.reload();
+      await page.click([{ testId: 'profile-edit' }]);
+      expect(await page.value([{ testId: 'profile-form-bio' }])).toBe(bio);
+    });
+  },
+);
