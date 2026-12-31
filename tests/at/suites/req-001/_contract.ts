@@ -230,6 +230,7 @@ export type WriteSubject =
     }
   | { readonly route: 'prd-message'; readonly projectId: string }
   | { readonly route: 'prd-action'; readonly projectId: string }
+  | { readonly route: 'screens-action'; readonly projectId: string }
   | { readonly route: 'match-volunteer'; readonly projectId: string; readonly volunteerId: string; readonly reason: string }
   | { readonly route: 'answer-match'; readonly matchId: string }
   | { readonly route: 'move-project-credit'; readonly orderId: string }

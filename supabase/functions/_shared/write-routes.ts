@@ -113,6 +113,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'prd_action' },
     standing: { kind: 'account-required', admits: ['volunteer', 'ngo'] },
   },
+  'screens-action': {
+    surface: { kind: 'edge', rpc: 'screens_act' },
+    standing: { kind: 'account-required', admits: ['volunteer'] },
+  },
 } as const satisfies Record<string, { surface: RouteSurface; standing: RouteStanding }>;
 
 export type WriteRouteName = keyof typeof WRITE_ROUTES;
@@ -201,6 +205,12 @@ export const WRITE_REFUSAL_KINDS = [
   'expired',
   'unknown-cause',
   'github-unavailable',
+  'criterion-unknown',
+  'requirement-unknown',
+  'name-missing',
+  'name-long',
+  'name-taken',
+  'has-screens',
 ] as const;
 
 export type WriteRefusalKind = (typeof WRITE_REFUSAL_KINDS)[number];

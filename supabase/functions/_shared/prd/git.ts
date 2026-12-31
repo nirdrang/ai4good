@@ -237,7 +237,7 @@ async function reusableRoot(
   return { ok: true };
 }
 
-async function onMain(
+export async function onMain(
   github: GithubRepo,
   repo: string,
   sha: string,
@@ -304,7 +304,7 @@ async function markDiverged(
   return marked.ok ? { ok: false, reason: DIVERGED } : marked;
 }
 
-async function checkMainProtection(
+export async function checkMainProtection(
   project: string,
   repo: string,
   deps: GitDeps,

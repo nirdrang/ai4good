@@ -2,6 +2,7 @@ import { decideDiscoveryMessage, type DiscoveryReserveArgs } from '../../../../s
 import { decideDiscoveryScope, type DiscoveryScopeArgs } from '../../../../supabase/functions/_shared/scope.ts';
 import { decideDiscoveryBrief, type DiscoveryBriefCommitArgs } from '../../../../supabase/functions/_shared/discovery-brief-write.ts';
 import { decidePrdAction, decidePrdDraft, decidePrdMessage, decidePrdOpen, projectTarget } from '../../../../supabase/functions/_shared/prd/routes.ts';
+import { decideScreensAction } from '../../../../supabase/functions/_shared/screens/routes.ts';
 import { AT_CONFIG } from '../../harness/atconfig.ts';
 import type { ControlledClock } from '../../harness/clock.ts';
 import type { FixtureWorld, FixtureWorldStore } from '../../harness/fixtures.ts';
@@ -1189,6 +1190,16 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
               token: 'close|prd|1|1',
               requestId: 'req-001-action',
             },
+            null,
+          );
+          return run.ok ? { ok: true } : run;
+        },
+        'screens-action': async () => {
+          if (subject.route !== 'screens-action') throw new Error('unreachable');
+          const run = runWrite(
+            { name: 'screens-action', decide: decideScreensAction },
+            session,
+            { projectId: subject.projectId, action: { kind: 'confirm-none' } },
             null,
           );
           return run.ok ? { ok: true } : run;

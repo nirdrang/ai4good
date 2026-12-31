@@ -194,6 +194,14 @@ export function readPrdSnapshot(
   });
 }
 
+export function readScreens(actorId: string, projectId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('screens_read', { p_actor: actorId, p_project: projectId });
+}
+
+export function readScreenPreview(actorId: string, projectId: string, screenId: string, revision: number | null): Promise<RpcOutcome> {
+  return callDatabaseFunction('screen_preview', { p_actor: actorId, p_project: projectId, p_screen: screenId, p_number: revision });
+}
+
 export function readIntakeHome(accountId: string, organizationId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('intake_home', { p_account_id: accountId, p_organization_id: organizationId });
 }
@@ -344,7 +352,7 @@ export function discoveryFileWorker() {
   };
 }
 
-function serviceWorker() {
+export function serviceWorker() {
   const key = requireEnv('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
   const authorization = `Bearer ${key}`;
   return {
@@ -379,7 +387,7 @@ export function notificationWorker() {
   };
 }
 
-function rpcRefusal(outcome: Extract<RpcOutcome, { ok: false }>): Response {
+export function rpcRefusal(outcome: Extract<RpcOutcome, { ok: false }>): Response {
   const status = rpcRefusalStatus(outcome);
   const kind = status === 409 ? parseWriteRefusalKind(outcome.details) : 'refused';
   const stale = kind === 'stale-revision' ? staleBriefDetail(outcome.hint) : null;
