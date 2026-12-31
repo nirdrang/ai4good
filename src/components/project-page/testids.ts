@@ -12,7 +12,7 @@ export const testIds = {
   navProjects: "nav-projects",
   navPublicList: "nav-public-list",
   navWork: "nav-work",
-  ngoNothingToDo: "ngo-nothing-to-do",
+  ngoNextStep: "ngo-next-step",
   ngoVetting: "ngo-vetting",
   ngoWaitingJump: "ngo-waiting-jump",
   placeholderBack: "placeholder-back",
