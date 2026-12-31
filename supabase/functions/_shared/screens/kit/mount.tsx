@@ -7,7 +7,7 @@ export type Flow = {
   screens: readonly { key: string; title: string }[];
   missing: Readonly<Record<string, "removed" | "drafting">>;
 };
-type Screens = Record<string, ComponentType>;
+type Screens = ReadonlyMap<string, ComponentType>;
 type Place = { screen: string; params: Record<string, string> };
 
 const tell = (message: Record<string, string>) => window.parent.postMessage(message, "*");
@@ -23,7 +23,7 @@ function PlainLine({ children }: { children: string }) {
     <main className="screen">
       <p>{children}</p>
       {nav.canGoBack && (
-        <button type="button" className="quiet" onClick={nav.back}>
+        <button type="button" className="quiet" onClick={() => nav.back()}>
           Back
         </button>
       )}
@@ -55,10 +55,10 @@ function App({
   onOpen: (screen: string) => void;
 }) {
   const [path, setPath] = useState<Place[]>([{ screen: flow.start, params: {} }]);
-  const [values, setValues] = useState<Record<string, unknown>>({});
+  const [values, setValues] = useState<ReadonlyMap<string, unknown>>(new Map());
   const [notice, setNotice] = useState("");
   const here = path[path.length - 1]!;
-  const Current = Object.hasOwn(screens, here.screen) ? screens[here.screen] : undefined;
+  const Current = screens.get(here.screen);
 
   useEffect(() => {
     if (!Current) return;
@@ -70,7 +70,7 @@ function App({
   const nav = useMemo(
     () => ({
       go: (screen: string, params = {}) => {
-        if (!Object.hasOwn(screens, screen)) return setNotice(missingLine(flow, screen));
+        if (!screens.has(screen)) return setNotice(missingLine(flow, screen));
         setNotice("");
         setPath((past) => [...past, { screen, params }]);
       },
@@ -86,7 +86,7 @@ function App({
   const store = useMemo(
     () => ({
       values,
-      set: (key: string, value: unknown) => setValues((all) => ({ ...all, [key]: value })),
+      set: (key: string, value: unknown) => setValues((all) => new Map(all).set(key, value)),
     }),
     [values],
   );

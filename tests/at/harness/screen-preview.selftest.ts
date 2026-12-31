@@ -5,6 +5,7 @@ import { chromium, type Browser, type FrameLocator, type Page } from "playwright
 import { build, type Rollup } from "vite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
+  pageAround,
   previewPage,
   type PreviewInput,
 } from "../../../supabase/functions/_shared/screens/page.ts";
@@ -76,10 +77,9 @@ type Opened = {
   point: (on: boolean) => Promise<void>;
 };
 
-async function open(input: PreviewInput): Promise<Opened> {
+async function open(html: string, from = browser): Promise<Opened> {
   const { default: server } = await vi.importActual<Server>("../../../src/server.ts");
-  const html = await previewPage(input);
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await from.newPage({ viewport: { width: 390, height: 844 } });
   const outside: string[] = [];
   await page.route(PLATFORM, async (route) => {
     const response = await server.fetch(new Request(PLATFORM), {}, {});
@@ -150,12 +150,12 @@ const FLOW: PreviewInput = {
     { key: "details", title: "Details", source: DETAILS },
     {
       key: "broken",
-      title: "Broken",
-      source: `throw new Error("no"); export default function Broken() { return null; }`,
+      title: "Broken </script> <!-- screen",
+      source: `const all: string[] = []; export default function Broken() { return all[0].length; }`,
     },
   ],
   missing: { old: "removed", next: "drafting" },
-  dataSource: `export const shifts: { id: string; name: string }[] = [{ id: "a", name: "Morning" }, { id: "b", name: "Evening </script> <!-- shift" }];`,
+  dataSource: `export const shifts: { id: string; name: string }[] = [{ id: "a", name: "Morning" }, { id: "b", name: "Evening </script> shift" }];`,
 };
 
 describe("the preview", () => {
@@ -172,12 +172,12 @@ describe("the preview", () => {
 
   it("moves between screens and keeps shared state", async () => {
     expect(screenProblems(LIST, ["list", "details", "old", "next", "broken"])).toEqual([]);
-    const { page, frame, told } = await open(FLOW);
+    const { page, frame, told } = await open(await previewPage(FLOW));
     await frame.getByLabel("Your name").fill("Dana");
     await frame.getByRole("button", { name: "Evening" }).press("Enter");
     await expect
       .poll(() => frame.locator('[data-el="who"]').innerText())
-      .toBe("Dana takes Evening </script> <!-- shift");
+      .toBe("Dana takes Evening </script> shift");
     await frame.getByRole("button", { name: "Back" }).click();
     await expect.poll(() => frame.getByLabel("Your name").inputValue()).toBe("Dana");
     await expect
@@ -187,7 +187,7 @@ describe("the preview", () => {
   });
 
   it("says why a link opens nothing, and shows a plain line for a screen with an error", async () => {
-    const { page, frame, told } = await open(FLOW);
+    const { page, frame, told } = await open(await previewPage(FLOW));
     await frame.getByRole("button", { name: "Old" }).click();
     await expect
       .poll(() => frame.getByRole("status").innerText())
@@ -205,7 +205,7 @@ describe("the preview", () => {
   });
 
   it("gives the part that the next tap marks, and does not press it", async () => {
-    const { page, frame, told, point } = await open(FLOW);
+    const { page, frame, told, point } = await open(await previewPage(FLOW));
     await expect.poll(told).toEqual([{ screen: "list" }]);
     await point(true);
     await frame.locator("[data-pointing]").waitFor();
@@ -223,8 +223,40 @@ describe("the preview", () => {
     await page.close();
   });
 
+  it("runs each way to import, export and name a value", async () => {
+    const { page, frame } = await open(
+      await previewPage({
+        start: "ways",
+        screens: [
+          {
+            key: "ways",
+            title: "Ways",
+            source: `import word, { shown, three as third, four, five } from "./data"
+import { Screen, Text } from "./kit"
+const late = [() => word]
+import * as all from "./data"
+[0].length
+const name = "three"
+const { [name]: again } = all as any
+export default () => <Screen el="ways" title="Ways"><Text el="said">{[late[0]()[0], shown, third, four, five(), again, all[(name, "four")]].join(" ")}</Text></Screen>`,
+          },
+        ],
+        missing: {},
+        dataSource: `const hidden = "one"
+export { hidden as shown }
+export default ["two"]
+export const { three, list: [four] } = { three: "three", list: ["four"] }
+export function five() { return "five" }`,
+      }),
+    );
+    await expect
+      .poll(() => frame.locator('[data-el="said"]').innerText())
+      .toBe("two one three four five three four");
+    await page.close();
+  });
+
   it("has targets of at least 44 pixels", async () => {
-    const { page, frame } = await open(FLOW);
+    const { page, frame } = await open(await previewPage(FLOW));
     await frame.getByRole("heading", { name: "Shifts" }).waitFor();
     for (const target of await frame.locator("button, input").all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -232,7 +264,7 @@ describe("the preview", () => {
   });
 
   it("takes messages from its own frame only", async () => {
-    const { page, told } = await open(FLOW);
+    const { page, told } = await open(await previewPage(FLOW));
     await expect.poll(told).toEqual([{ screen: "list" }]);
     await page.evaluate(() => window.postMessage({ type: "screen", screen: "details" }, "*"));
     await page.evaluate(
@@ -247,16 +279,134 @@ describe("the preview", () => {
   });
 });
 
-describe("the protection holds for", () => {
+describe("a screen that", () => {
+  const FIRST = `import { Button, Screen, useNav } from "./kit";
+export default function First() {
+  const nav = useNav();
+  return <Screen el="first" title="First"><Button el="on" onTap={() => nav.go("second")}>Go on</Button></Screen>;
+}`;
+  const second = (body: string, before = "") => `import { useReducer, useState } from "react";
+import { Button, Card, Choice, Field, Screen, Text, useNav, useShared } from "./kit";
+${before}
+export default function Second() { ${body} }`;
+  const goOn = async (source: string) => {
+    const opened = await open(
+      await previewPage({
+        start: "first",
+        screens: [
+          { key: "first", title: "First", source: FIRST },
+          { key: "second", title: "Second", source },
+        ],
+        missing: {},
+        dataSource: "",
+      }),
+    );
+    await opened.frame.getByRole("button", { name: "Go on" }).click();
+    return opened;
+  };
+  const fine = `return <Screen el="second" title="Second" />;`;
+
+  it.each([
+    ["breaks a rule", second(fine, "window;")],
+    ["cannot be read", second(fine, "const a = ;")],
+    [
+      "has a sign that ends a script",
+      second(fine, "const a = 1; const b = a </script/.lastIndex;"),
+    ],
+    ["has text that is no text", second(fine, `const a = "\0\ud800";`)],
+    ["has the start of a comment", second(fine, "const a = 1; let b = 2; const c = a <!--b;")],
+    [
+      "is nested deeply",
+      second(fine, `const a = 1; const b = ${"-(".repeat(900)}a${")".repeat(900)};`),
+    ],
+    ["makes a refused name", second(`const name = "con" + "structor"; return [][name].name;`)],
+    [
+      "takes a refused name",
+      second(`const name = "con" + "structor"; const { [name]: a } = []; return a.name;`),
+    ],
+    [
+      "shares a refused name",
+      second(`const [a] = useShared<any>("__proto__", null); return a.toString();`),
+    ],
+    ["changes the language", second(`(Math as any).max = () => 1; ${fine}`)],
+    [
+      "copies a part",
+      second(`const part: any = <Text el="a">A</Text>; return { ...part, type: "label" } as any;`),
+    ],
+    ["makes a part by hand", second(`return { type: "label", props: { children: "A" } } as any;`)],
+  ])("%s shows the error line, and the flow goes on", async (_name, source) => {
+    const { page, frame } = await goOn(source);
+    await frame.getByText("This screen has an error and cannot be shown.").waitFor();
+    expect(await frame.locator("label").count()).toBe(0);
+    await frame.getByRole("button", { name: "Back" }).click();
+    await frame.getByRole("heading", { name: "First" }).waitFor();
+    await page.close();
+  });
+
+  it("changes what it got still goes back", async () => {
+    const { page, frame } = await goOn(
+      second(`const nav: any = useNav(); const [said, say] = useState("waiting");
+nav.back = (...all: unknown[]) => say("back " + all.length);
+return <Screen el="second" title="Second"><Text el="said">{said}</Text></Screen>;`),
+    );
+    await frame.getByRole("button", { name: "Back" }).click();
+    await expect.poll(() => frame.locator('[data-el="said"]').innerText()).toBe("back 0");
+    await page.close();
+  });
+
+  it("asks what a tap gives gets only its own values", async () => {
+    const { page, frame } = await goOn(
+      second(`const [said, add] = useReducer((all: string[], one: string) => [...all, one], []);
+const tell = (name: string) => (...all: unknown[]) => add(name + JSON.stringify(all));
+const one = { id: "b", label: "Pick" };
+const options: any = { length: 1, 0: one, map: (make: any) => [make(one), add("map")] };
+return (
+  <Screen el="second" title="Second">
+    <Button el="button" onTap={tell("button")}>Press</Button>
+    <Card el="card" onTap={tell("card")}><Text el="card-text">Open</Text></Card>
+    <Choice el="choice" options={options} value="a" onPick={tell("choice")} />
+    <Field el="field" label="Name" value="" onChange={tell("field")} />
+    <Text el="said">{said.join(" ")}</Text>
+  </Screen>
+);`),
+    );
+    await frame.getByRole("button", { name: "Press" }).click();
+    await frame.getByRole("button", { name: "Open" }).click();
+    await frame.getByRole("button", { name: "Pick" }).click();
+    await frame.getByLabel("Name").fill("Dana");
+    await expect
+      .poll(() => frame.locator('[data-el="said"]').innerText())
+      .toBe('button[] card[] choice["b"] field["Dana"]');
+    await page.close();
+  });
+});
+
+describe.each(["chromium-headless-shell", "chromium"])("in %s the page itself stops", (channel) => {
   const PORT = 18_998;
   const calls = createSocket("udp4");
   let packets = 0;
+  let own: Browser;
   beforeAll(async () => {
+    own = await chromium.launch({ headless: true, channel });
     calls.on("message", () => (packets += 1));
     await new Promise<void>((ready) => calls.bind(PORT, "127.0.0.1", ready));
   });
-  afterAll(() => {
+  afterAll(async () => {
     calls.close();
+    await own?.close();
+  });
+
+  it("an outside file, by its policies alone", async () => {
+    const html = await previewPage(FLOW);
+    const policies = html.match(/<meta http-equiv[^>]*>/g)!.join("");
+    const hash = html.match(/sha256-[^']+/)![0];
+    const { page, frame, outside } = await open(
+      `${policies}<script crossorigin integrity="${hash}" src="${OUTSIDE}a.js"></script><p>Ready</p>`,
+      own,
+    );
+    await frame.getByText("Ready").waitFor();
+    expect(outside).toEqual([]);
+    await page.close();
   });
 
   const call = (from: string) =>
@@ -274,12 +424,12 @@ describe("the protection holds for", () => {
     [
       "a call from a nested page",
       nested(`"<script>(async () => {" + ${JSON.stringify(call("window"))} + "})()</scr" + "ipt>"`),
-      "done",
+      "refused",
     ],
     [
       "a call from a nested copy of the page script",
       `if (window.parent !== window.top) { ${call("window")} } ${nested(`document.querySelector("script").outerHTML`)}`,
-      "done",
+      "refused",
     ],
     [
       "text that ends a script",
@@ -292,6 +442,35 @@ describe("the protection holds for", () => {
       `await new Promise((yes, no) => { const picture = new Image(); picture.onload = yes; picture.onerror = no; picture.src = "${OUTSIDE}a.svg"; });`,
       "refused",
     ],
+    ["another element", `document.head.append(document.createElement("link"));`, "refused"],
+    [
+      "another element from a new document",
+      `document.head.append(document.implementation.createHTMLDocument?.("").createElement("link") ?? document.createElement("link"));`,
+      "refused",
+    ],
+    [
+      "another element with a namespace",
+      `document.createElementNS("http://www.w3.org/1999/xhtml", "link");`,
+      "refused",
+    ],
+    [
+      "each way to make elements from text",
+      `const text = "<i>text</i>"; const root = document.body;
+      const tries = [
+        ...Object.getOwnPropertyNames(Element.prototype).filter((name) => /HTML/.test(name) && !name.startsWith("get")).flatMap((name) => [() => root[name](text), () => (root[name] = text)]),
+        () => root.insertAdjacentHTML("beforeend", text), () => (root.innerHTML = text), () => root.setHTMLUnsafe(text),
+        () => (root.attachShadow({ mode: "open" }).innerHTML = text),
+        () => root.append(new DOMParser().parseFromString(text, "text/html").body),
+        () => root.append(Document.parseHTMLUnsafe(text).body),
+        () => root.append(document.createRange().createContextualFragment(text)),
+        () => { root.contentEditable = "true"; getSelection().selectAllChildren(root); document.execCommand("insertHTML", false, text); },
+        () => document.write(text),
+      ];
+      for (const one of tries) try { one(); } catch {}
+      if (!document.querySelector("i") && !root.shadowRoot?.querySelector("i")) throw new Error("none");`,
+      "refused",
+    ],
+    ["the pages before this one", `history.back();`, "refused"],
     ["the platform page", `window.parent.document.title;`, "refused"],
     ["the browser storage", `window.localStorage.length;`, "refused"],
     ["moving the platform page", `window.top.location = "${OUTSIDE}top";`, "refused"],
@@ -302,19 +481,27 @@ describe("the protection holds for", () => {
     ],
   ])("%s", async (_name, body, expected) => {
     packets = 0;
-    const source = `import { useEffect, useState } from "react";
-import { Screen, Text } from "./kit";
-export default function Case() {
-  const [said, say] = useState("waiting");
-  useEffect(() => { (async () => { ${body} })().then(() => say("done"), () => say("refused")); }, []);
-  return <Screen el="case" title="Case"><Text el="said">{said}</Text></Screen>;
+    const module = `($) => {
+  const { useEffect, useState } = $.import("react");
+  const { jsx } = $.import("react/jsx-runtime");
+  const { Screen, Text } = $.import("./kit");
+  $.exports.default = () => {
+    const [said, say] = useState("waiting");
+    useEffect(() => { (async () => { ${body} })().then(() => say("done"), () => say("refused")); }, []);
+    return jsx(Screen, { el: "case", title: "Case", children: jsx(Text, { el: "said", children: said }) });
+  };
 }`;
-    const { page, frame, outside, told } = await open({
-      start: "case",
-      screens: [{ key: "case", title: "Case", source }],
-      missing: {},
-      dataSource: "",
-    });
+    const html = await pageAround(
+      {
+        start: "case",
+        screens: [{ key: "case", title: "Case", source: "" }],
+        missing: {},
+        dataSource: "",
+      },
+      null,
+      [module],
+    );
+    const { page, frame, outside, told } = await open(html, own);
     await eventually("the screen opens", told, (all) => all.length > 0);
     if (expected)
       await expect.poll(() => frame.locator('[data-el="said"]').innerText()).toBe(expected);

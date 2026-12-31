@@ -7,7 +7,7 @@ type Nav = {
   canGoBack: boolean;
   params: Params;
 };
-type Store = { values: Record<string, unknown>; set: (key: string, value: unknown) => void };
+type Store = { values: ReadonlyMap<string, unknown>; set: (key: string, value: unknown) => void };
 
 export const NavContext = createContext<Nav>({
   go: () => {},
@@ -15,7 +15,7 @@ export const NavContext = createContext<Nav>({
   canGoBack: false,
   params: {},
 });
-export const StoreContext = createContext<Store>({ values: {}, set: () => {} });
+export const StoreContext = createContext<Store>({ values: new Map(), set: () => {} });
 
 /** Move between screens, and read the params that the last screen passed to go. */
 export const useNav = () => useContext(NavContext);
@@ -23,7 +23,7 @@ export const useNav = () => useContext(NavContext);
 /** State that every screen of the flow shares, by key. */
 export function useShared<T>(key: string, initial: T): [T, (value: T) => void] {
   const { values, set } = useContext(StoreContext);
-  return [key in values ? (values[key] as T) : initial, (value) => set(key, value)];
+  return [values.has(key) ? (values.get(key) as T) : initial, (value) => set(key, value)];
 }
 
 /** Every part takes `el`: a stable kebab-case handle that names it, unique on its screen. */
@@ -36,7 +36,7 @@ export function Screen({ el, title, children }: Part & { title: string }) {
     <main data-el={el} className="screen">
       <header>
         {nav.canGoBack && (
-          <button type="button" data-el="back" className="quiet" onClick={nav.back}>
+          <button type="button" data-el="back" className="quiet" onClick={() => nav.back()}>
             Back
           </button>
         )}
@@ -66,7 +66,7 @@ export function Card({ el, onTap, children }: Part & { onTap?: () => void }) {
       </div>
     );
   return (
-    <button type="button" data-el={el} className="card" onClick={onTap}>
+    <button type="button" data-el={el} className="card" onClick={() => onTap()}>
       {children}
     </button>
   );
@@ -106,7 +106,7 @@ export function Button({
       data-el={el}
       className={kind}
       aria-disabled={disabled}
-      onClick={disabled ? undefined : onTap}
+      onClick={disabled ? undefined : () => onTap()}
     >
       {children}
     </button>
@@ -127,7 +127,7 @@ export function Choice({
 }) {
   return (
     <div data-el={el} role="group" className="choice">
-      {options.map((option) => (
+      {Array.from(options, (option) => (
         <button
           type="button"
           key={option.id}
