@@ -497,12 +497,13 @@ function Composer() {
     const text = client.chatDraft;
     if (!text.trim()) return;
     patch({ chatDraft: "", chatAbout: "" });
+    scrollToEnd();
     void act({
       type: "say",
       place: "chat",
       text,
       ...(client.chatAbout ? { about: client.chatAbout } : {}),
-    }).then(scrollToEnd);
+    });
   }
 
   function key(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -527,7 +528,10 @@ function Composer() {
             <Button
               type="button"
               data-testid={testIds.typedCheckYes}
-              onClick={() => void act({ type: "check", answer: "yes" }).then(scrollToEnd)}
+              onClick={() => {
+                scrollToEnd();
+                void act({ type: "check", answer: "yes" });
+              }}
             >
               {check.yesLabel}
             </Button>
@@ -535,7 +539,10 @@ function Composer() {
               type="button"
               variant="outline"
               data-testid={testIds.typedCheckNo}
-              onClick={() => void act({ type: "check", answer: "no" }).then(scrollToEnd)}
+              onClick={() => {
+                scrollToEnd();
+                void act({ type: "check", answer: "no" });
+              }}
             >
               No, do nothing
             </Button>

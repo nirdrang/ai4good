@@ -958,6 +958,26 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         await screen.shows(id(testIds.threadPeople), "a second press makes one exception");
       },
     );
+    for (const viewport of SIZES)
+      await withCoordinator(
+        ctx,
+        {
+          viewport,
+          start: "thread",
+          tid: "t3",
+          given: [asVolunteer({ type: "memory-add", text: "Never invite Maya to a thread" })],
+        },
+        async (screen) => {
+          await screen.page.click(id(testIds.threadInvite));
+          await screen.says(
+            "not to invite Maya, so I did not invite her",
+            `${viewport}: a rule against inviting the NGO holds the invitation with the reason`,
+          );
+          await screen.absent("a held invitation", testIds.threadPeople);
+          await screen.page.click(id(testIds.threadInvite));
+          await screen.shows(id(testIds.threadPeople), "a second press makes one exception");
+        },
+      );
     await withCoordinator(
       ctx,
       { viewport: "phone", start: "thread", tid: "t1", given: [never] },
@@ -1705,6 +1725,16 @@ atTest("AT-026.42", "chat answers agree with the boards", UI, {
       );
       await screen.say("no");
       await screen.says("I sent nothing to Priya.", "No sends nothing");
+      const newest = [
+        { role: "main" },
+        { text: "I sent nothing to Priya.", position: "last" as const },
+      ];
+      await eventually(
+        "the newest reply is in sight above the message box",
+        async () => [await screen.page.box(newest), await screen.page.box(id(testIds.chatInput))],
+        ([reply, input]) =>
+          reply !== null && input !== null && reply.y >= 0 && reply.y + reply.height <= input.y,
+      );
       await screen.saysNot("I sent your question to Priya", "nothing goes to Priya without a yes");
     });
 

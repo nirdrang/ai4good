@@ -40,8 +40,8 @@ export function NgoChat() {
     if (!text) return;
     const about = client.chatAbout;
     patch({ chatDraft: "", chatAbout: "" });
-    void act({ type: "say", place: "chat", text, ...(about ? { about } : {}) }).then(scrollToEnd);
     scrollToEnd();
+    void act({ type: "say", place: "chat", text, ...(about ? { about } : {}) });
   };
 
   return (

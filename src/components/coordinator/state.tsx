@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -136,12 +137,20 @@ export function CoordinatorProvider({
     }));
   }, []);
 
-  const scrollToEnd = useCallback(() => {
-    requestAnimationFrame(() => {
-      const main = mainRef.current;
-      if (main) main.scrollTop = main.scrollHeight;
-    });
+  const endWanted = useRef(false);
+  const toEnd = useCallback(() => {
+    const main = mainRef.current;
+    if (main) main.scrollTop = main.scrollHeight;
   }, [mainRef]);
+  const scrollToEnd = useCallback(() => {
+    endWanted.current = true;
+    toEnd();
+  }, [toEnd]);
+  useLayoutEffect(() => {
+    if (!endWanted.current) return;
+    endWanted.current = false;
+    toEnd();
+  }, [world, toEnd]);
 
   const go = useCallback(
     (to: Destination) => {

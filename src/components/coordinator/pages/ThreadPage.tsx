@@ -481,8 +481,8 @@ function Steer({ thread }: { thread: Thread }) {
     if (!text) return;
     const confirming = client.confirm?.tid === thread.id ? client.confirm.kind : undefined;
     setDraft("");
-    void act({ type: "say", place: thread.id, text, ...(confirming ? { confirming } : {}) });
     scrollToEnd();
+    void act({ type: "say", place: thread.id, text, ...(confirming ? { confirming } : {}) });
   };
   const key = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) send(event);

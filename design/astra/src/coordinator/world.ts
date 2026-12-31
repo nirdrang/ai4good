@@ -182,60 +182,72 @@ function session(s: ServerState, viewer: Viewer) {
       );
   };
   const negRule = (x: string) => /\b(never|do not|don't|dont|don’t|no|not|nothing)\b/i.test(x);
-  const hours = s.rules
-    .map((x) => ({ text: clock(x.text) }))
-    .reduce(
-      (o, x) => {
-        const neg = negRule(x.text);
-        const between = x.text.match(/maya\b.*\bbetween (\d{1,2}:\d{2}) and (\d{1,2}:\d{2})/i);
-        const put = (k: "from" | "to", h: string) => o[k].push(h.padStart(5, "0"));
-        if (between) {
-          if (!neg) {
-            put("from", between[1]);
-            put("to", between[2]);
+  const hoursOf = (rules: ServerState["rules"]) =>
+    rules
+      .map((x) => ({ text: clock(x.text) }))
+      .reduce(
+        (o, x) => {
+          const neg = negRule(x.text);
+          const between = x.text.match(/maya\b.*\bbetween (\d{1,2}:\d{2}) and (\d{1,2}:\d{2})/i);
+          const put = (k: "from" | "to", h: string) => o[k].push(h.padStart(5, "0"));
+          if (between) {
+            if (!neg) {
+              put("from", between[1]);
+              put("to", between[2]);
+            }
+            return o;
           }
+          if (/\bmaya\b/i.test(x.text))
+            Array.from(x.text.matchAll(/\b(after|before) (\d{1,2}:\d{2})/gi)).forEach((m) =>
+              put((m[1].toLowerCase() === "after") === neg ? "to" : "from", m[2]),
+            );
           return o;
-        }
-        if (/\bmaya\b/i.test(x.text))
-          Array.from(x.text.matchAll(/\b(after|before) (\d{1,2}:\d{2})/gi)).forEach((m) =>
-            put((m[1].toLowerCase() === "after") === neg ? "to" : "from", m[2]),
-          );
-        return o;
-      },
-      { from: ["08:00"], to: [] as string[] },
-    );
-  const sendFrom = hours.from.sort().pop() as string;
-  const cut = hours.to.length ? hours.to.sort()[0] : "";
+        },
+        { from: ["08:00"], to: [] as string[] },
+      );
+  const holdOf = (rules: ServerState["rules"]) => {
+    const hours = hoursOf(rules);
+    const from = hours.from.sort().pop() as string;
+    const cut = hours.to.length ? hours.to.sort()[0] : "";
+    const hold: { at: string; day: "today" | "tomorrow"; why: string } | null =
+      cut && mins(NOW) >= mins(cut)
+        ? { at: from, day: "tomorrow", why: "nothing goes to Maya after " + cut }
+        : mins(NOW) < mins(from)
+          ? { at: from, day: "today", why: "nothing goes to Maya before " + from }
+          : null;
+    return { from, cut, hold };
+  };
+  const { from: sendFrom, cut, hold: mayaHold } = holdOf(s.rules);
   const lateRule = !!cut;
-  const mayaHold: { at: string; day: "today" | "tomorrow"; why: string } | null =
-    cut && mins(NOW) >= mins(cut)
-      ? { at: sendFrom, day: "tomorrow", why: "nothing goes to Maya after " + cut }
-      : mins(NOW) < mins(sendFrom)
-        ? { at: sendFrom, day: "today", why: "nothing goes to Maya before " + sendFrom }
-        : null;
   const heldByRule = !!mayaHold;
   const sendAt = mayaHold ? mayaHold.at : sendFrom;
   const heldWhen = mayaHold ? mayaHold.at + " " + mayaHold.day : "";
   const heldDayAt = mayaHold ? mayaHold.day + " " + mayaHold.at : "";
   const heldWhy = mayaHold ? "Your rule says " + mayaHold.why : "";
-  const noRemind = s.rules.some(
-    (r) =>
-      /\b(never|do not|don't|dont|no)\b.*\b(remind|reminders?|messages?|contact|write|text|send|email|ask|tell)\b.*\bmaya\b/i.test(
-        r.text,
-      ) && !/\b(after|before) \d/i.test(clock(r.text)),
-  );
-  const noMsg =
-    noRemind &&
-    s.rules.some(
-      (r) =>
-        !/\b(after|before) \d/i.test(clock(r.text)) &&
-        /\b(never|do not|don't|dont|no)\b.*\b(messages?|contact|write|text|send|email|ask|tell)\b.*\bmaya\b/i.test(
-          r.text.replace(
-            /\b(send|write|text|email|ask|tell|give)\b(?=[^,.;]*\breminders?\b)/gi,
-            "",
-          ),
-        ),
-    );
+  const MAYA_ACTS = {
+    message: /\b(messages?|messaging|contact\w*|write|text|send|email|ask|tell)\b/i,
+    remind: /\b(remind\w*)\b/i,
+    invite: /\b(invit\w*)\b/i,
+    post: /\b(post\w*)\b/i,
+  };
+  type MayaAct = keyof typeof MAYA_ACTS;
+  const barred = (act: MayaAct) =>
+    s.rules.some((r) => {
+      const c = clock(r.text);
+      if (/\b(after|before|between) \d/i.test(c) || !/\bmaya\b/i.test(c)) return false;
+      const neg = c.match(/\b(never|do not|don't|dont|no)\b/i);
+      if (!neg) return false;
+      const rest = c
+        .slice((neg.index || 0) + neg[0].length)
+        .replace(
+          /\b(send|write|text|email|ask|tell|give)\b(?=[^,.;]*\b(reminders?|invit\w*)\b)/gi,
+          "",
+        );
+      return MAYA_ACTS[act].test(rest) || (act !== "message" && MAYA_ACTS.message.test(rest));
+    });
+  const barWord = (act: MayaAct) => (barred("message") ? "message" : barred(act) ? act : "");
+  const noRemind = !!barWord("remind");
+  const noMsg = barred("message");
   const holdStart = (t0: string) => {
     const t = t0.replace(/^(rule|remember|note)( that)?\W*\s*/i, "");
     if (
@@ -420,7 +432,7 @@ function session(s: ServerState, viewer: Viewer) {
               null,
             ],
       );
-    if (o.reminded && o.reminded !== s.reminded)
+    if (o.reminded && o.reminded !== s.reminded && !o.rules)
       out.push([
         "ask",
         "Reminder",
@@ -449,6 +461,48 @@ function session(s: ServerState, viewer: Viewer) {
     return out;
   };
 
+  const heldAsk = /^goes to Maya at /;
+  const moveHeld = (rules: ServerState["rules"], o: Partial<Mutable<ServerState>>) => {
+    const was = mayaHold;
+    const now = holdOf(rules).hold;
+    const asks = o.asks || s.asks;
+    const heldQs = asks.filter((a) => a.state === "open" && heldAsk.test(a.ago));
+    if (s.reminded !== "held" && !heldQs.length) return null;
+    if (was && now && was.at === now.at && was.day === now.day) return null;
+    const what = (s.reminded === "held" ? ["your reminder about D-5"] : [])
+      .concat(heldQs.length ? [heldQs.length > 1 ? "your questions" : "your question"] : [])
+      .join(" and ");
+    const say = now
+      ? "Your rules changed, so " +
+        what +
+        " now " +
+        ((s.reminded === "held") !== !!heldQs.length && heldQs.length < 2 ? "goes" : "go") +
+        " to Maya at " +
+        now.at +
+        " " +
+        now.day +
+        ", not " +
+        (was ? was.at + " " + was.day : NOW) +
+        "."
+      : "No rule holds messages to Maya now, so I sent her " + what + " at " + NOW + ".";
+    const patch: Partial<Mutable<ServerState>> = {
+      ...(s.reminded === "held" && !now ? { reminded: true as const } : {}),
+      asks: asks.map((a) =>
+        heldQs.indexOf(a) < 0
+          ? a
+          : { ...a, ago: now ? "goes to Maya at " + now.at + " " + now.day : "today " + NOW },
+      ),
+      chat: (o.chat || s.chat).concat([{ k: "ai", text: say }]),
+    };
+    const row: LogEvent = [
+      "ask",
+      now ? "Moved" : "Sent",
+      say,
+      s.reminded === "held" ? "t4" : heldQs[0].tid === "pc" ? null : heldQs[0].tid,
+    ];
+    return { patch, row };
+  };
+
   const set = (p: Patch) => {
     const { view, tid, confirmStop, confirmMerge, askDraftOpen, ...o0 } = p;
     if (view) fx.open = tid ? { view, tid } : { view };
@@ -470,7 +524,9 @@ function session(s: ServerState, viewer: Viewer) {
             },
           ]);
       });
-    const e = evs(o);
+    const moved = o.rules ? moveHeld(o.rules, o) : null;
+    if (moved) Object.assign(o, moved.patch);
+    const e = evs(o).concat(moved ? [moved.row] : []);
     acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
   };
 
@@ -944,8 +1000,10 @@ function session(s: ServerState, viewer: Viewer) {
         ? 'Send this to Maya? "' +
           pd0.q +
           '"' +
-          (noMsg
-            ? " Your rule in Memory says not to message her, so this is one exception."
+          (barWord("post")
+            ? " Your rule in Memory says not to " +
+              (barWord("post") === "post" ? "post to" : "message") +
+              " her, so this is one exception."
             : heldByRule
               ? " Your rule holds it until " + heldWhen + "."
               : "")
@@ -2321,13 +2379,16 @@ function session(s: ServerState, viewer: Viewer) {
 
   const postAskMaya = (askText: string) => {
     if (!askText.trim()) return;
-    if (noMsg && s.mayaOk !== "post") {
+    if (barWord("post") && s.mayaOk !== "post") {
       set({
         mayaOk: "post",
         tlog: addLog(s.tlog, "t1", [
           {
             who: "AI",
-            text: "Your rule in Memory says not to message Maya, so I did not post it. Press Post to Maya again to make one exception.",
+            text:
+              "Your rule in Memory says not to " +
+              (barWord("post") === "post" ? "post to" : "message") +
+              " Maya, so I did not post it. Press Post to Maya again to make one exception.",
           },
         ]),
       });
@@ -2367,13 +2428,16 @@ function session(s: ServerState, viewer: Viewer) {
   };
 
   const invite = (tid: string) => {
-    if (noMsg && s.mayaOk !== "invite") {
+    if (barWord("invite") && s.mayaOk !== "invite") {
       set({
         mayaOk: "invite",
         tlog: addLog(s.tlog, tid, [
           {
             who: "AI",
-            text: "Your rule in Memory says not to message Maya, so I did not invite her. Press Invite Maya again to make one exception.",
+            text:
+              "Your rule in Memory says not to " +
+              barWord("invite") +
+              " Maya, so I did not invite her. Press Invite Maya again to make one exception.",
           },
         ]),
       });
@@ -2889,7 +2953,9 @@ function session(s: ServerState, viewer: Viewer) {
           tcardEntry(
             "t6",
             e.byCoordinator
-              ? "I started this during your push when it became unblocked."
+              ? s.fresh
+                ? "You turned the push on, and it started this item, which was waiting with nothing blocking it."
+                : "I started this during your push when it became unblocked."
               : "You started this with Pull and start. It reports back here.",
           ),
         ),
@@ -3030,10 +3096,15 @@ function session(s: ServerState, viewer: Viewer) {
     if (d9auto)
       item(
         "next",
-        "I started Hours export while you were away",
-        (s.handoff === "auto"
-          ? "It became unblocked during your push."
-          : "Pausing the push starts nothing new, but this thread keeps running and using credits.") +
+        s.fresh ? "Your push started Hours export" : "I started Hours export while you were away",
+        (s.fresh
+          ? "You turned the push on, and it started D-9 Hours export, which was waiting in the backlog with nothing blocking it." +
+            (s.handoff === "auto"
+              ? ""
+              : " The push is paused now, but this thread keeps running and using credits.")
+          : s.handoff === "auto"
+            ? "It became unblocked during your push."
+            : "Pausing the push starts nothing new, but this thread keeps running and using credits.") +
           " Stop it from its thread if you do not want it.",
         "Open",
         open("thread", "t6"),
@@ -3309,7 +3380,7 @@ function session(s: ServerState, viewer: Viewer) {
             a.blocks +
             (a.id === "a1" && s.reminded
               ? s.reminded === "held"
-                ? " · reminder at " + sendAt
+                ? " · reminder at " + heldWhen
                 : " · reminded"
               : ""),
           q: a.q,
@@ -3391,7 +3462,7 @@ function session(s: ServerState, viewer: Viewer) {
           (base[a.tid] ? " · blocks " + base[a.tid].item : "") +
           (a.id === "a1" && s.reminded
             ? s.reminded === "held"
-              ? " · reminder at " + sendAt
+              ? " · reminder at " + heldWhen
               : " · reminded " + NOW
             : ""),
       ),
