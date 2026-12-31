@@ -3773,9 +3773,9 @@ function session(s: ServerState, viewer: Viewer) {
           isDev
             ? undefined
             : {
-                "To do": "Requests not started",
-                "In progress": "Requests in progress",
-                Done: "Requests done",
+                "To do": "Not started yet",
+                "In progress": "Being built or waiting on an answer",
+                Done: "Done",
               },
         ),
       },
@@ -3849,6 +3849,8 @@ function session(s: ServerState, viewer: Viewer) {
           questionsForNgo: openAsks.length,
           questionsForVolunteer: ids.filter((id) => ["you", "answered"].indexOf(st(id)) >= 0)
             .length,
+          setOn: "Dec 10",
+          lastWeekLabel: "Dec 8",
           lastWeek: 4,
           thisWeek: dn - 4,
           paceLine: "Faster than last week. " + (tot - dn) + " steps left.",
