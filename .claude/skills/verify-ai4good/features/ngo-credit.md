@@ -16,8 +16,9 @@ Settings calls it when it opens. See [credit-screen.md](credit-screen.md).
 
 - Amounts are micros of a US dollar; one cent is 10,000.
 - `donatedMicros` is donated credit not yet given to a project. `boughtMicros` is 0.
-- `projects` holds `{id, title, leftMicros, heldMicros}` in the order they were created.
-  `heldMicros` is credit reserved by an open planning chat reply.
+- `projects` holds `{id, title, leftMicros, heldMicros, deleted}` in the order they were created.
+  `heldMicros` is credit reserved by an open planning chat reply. `deleted` says that the project
+  cannot take more credit.
 - A draft is never in `projects`; its title is in `drafts`, or "Untitled draft".
 - A declined or deleted project is listed only while it has one cent or more left, so that the
   credit can be moved back.

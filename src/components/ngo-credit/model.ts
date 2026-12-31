@@ -100,9 +100,12 @@ function heldAmount({ heldMicros }: ProjectCredit): string | null {
   return cents > 0 ? money(cents) : `less than ${money(1)}`;
 }
 
+export const DELETED_PROJECT =
+  "This project is deleted, so it cannot take more credit. You can still move its unused credit back to your donated credit.";
+
 export function leftText(project: ProjectCredit): string {
   const held = heldAmount(project);
-  const left = `${money(wholeCents(project.leftMicros))} left`;
+  const left = `${project.deleted ? "Deleted project · " : ""}${money(wholeCents(project.leftMicros))} left`;
   return held ? `${left}, ${held} of it held for a reply` : left;
 }
 
@@ -182,15 +185,22 @@ export function outcomeText(
   const amount = money(order.cents);
   const done = doneText(order);
   const movable = movableCents(credit, order.projectId, direction);
+  const project = findProject(credit, order.projectId);
+  const donatedNow = `You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
+  if (kind !== "moved" && direction === "add" && (!project || project.deleted))
+    return [
+      `${amount} was not ${done}.`,
+      project ? "The project is deleted." : "The project is no longer in your list.",
+      ...(amountsMayBeOld ? [] : [donatedNow]),
+    ].join(" ");
   switch (kind) {
     case "moved":
       return direction === "add"
         ? `${amount} ${done}.`
-        : `${amount} ${done}. You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
+        : `${amount} ${done}. ${donatedNow}`;
     case "unchanged":
       return `${amount} was not ${done}.${amountsMayBeOld ? "" : " Your amounts are unchanged."} Try again.`;
     case "changed": {
-      const project = findProject(credit, order.projectId);
       const held = project && direction === "back" ? heldNow(project) : null;
       return [
         `${amount} was not ${done}. Your amounts changed after you opened this page.`,

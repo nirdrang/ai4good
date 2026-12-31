@@ -107,6 +107,7 @@ export async function startCreditRelay(stackUrl: string): Promise<CreditRelay> {
     }
 
     const otherAdds = () => seed.allocate(seed.projectIds.get("weekly-meal-counts")!, 172 * DOLLAR);
+    const otherDeletes = () => seed.deleteProject(seed.projectIds.get("weekly-meal-counts")!);
 
     async function read(response: ServerResponse, call: Call) {
       if (firstReadFails) {
@@ -116,6 +117,7 @@ export async function startCreditRelay(stackUrl: string): Promise<CreditRelay> {
       reads += 1;
       const fault = reads === 2 ? given.reread : "answered";
       if (fault === "changed") await otherAdds();
+      if (fault === "deleted") await otherDeletes();
       const answer = await forward(call);
       if (reads > 1 && given.reread !== "answered") await pause(fault === "late" ? 2 : 1);
       return fault === "fails" ? cut(response) : sendCredit(response, answer);
@@ -143,6 +145,7 @@ export async function startCreditRelay(stackUrl: string): Promise<CreditRelay> {
       if (fault === "other-moves-first")
         await (order.direction === "add" ? otherAdds() : seed.allocate(projectId, -2 * DOLLAR));
       if (fault === "reply-starts-first") await seed.openReply(projectId, HELD_MICROS);
+      if (fault === "project-deleted-first") await otherDeletes();
       const answer = await forward(real);
       return fault === "applied-answer-lost" ? cut(response) : sendCredit(response, answer);
     }
