@@ -184,7 +184,7 @@ describe.skipIf(!live)("the project credit functions on the local stack", () => 
   const credit = (donated: number, projectId: string, left: number) => ({
     donatedMicros: donated,
     boughtMicros: 0,
-    projects: [{ id: projectId, title: "Rota", leftMicros: left, heldMicros: 0 }],
+    projects: [{ id: projectId, title: "Rota", leftMicros: left, heldMicros: 0, deleted: false }],
     drafts: [],
   });
 
@@ -345,12 +345,37 @@ describe.skipIf(!live)("the project credit functions on the local stack", () => 
         donatedMicros: 100 * DOLLAR - 3 * DOLLAR - 10_000 - 9_999,
         boughtMicros: 0,
         projects: [
-          { id: at("Posted"), title: "Posted", leftMicros: 0, heldMicros: 0 },
-          { id: at("Declined"), title: "Declined", leftMicros: 3 * DOLLAR, heldMicros: 600_000 },
-          { id: at("Deleted"), title: "Deleted", leftMicros: 10_000, heldMicros: 0 },
+          { id: at("Posted"), title: "Posted", leftMicros: 0, heldMicros: 0, deleted: false },
+          {
+            id: at("Declined"),
+            title: "Declined",
+            leftMicros: 3 * DOLLAR,
+            heldMicros: 600_000,
+            deleted: false,
+          },
+          { id: at("Deleted"), title: "Deleted", leftMicros: 10_000, heldMicros: 0, deleted: true },
         ],
         drafts: ["Untitled draft"],
       },
+    });
+  });
+
+  it("refuses credit for a deleted project, says that it is deleted, and moves its credit back", async () => {
+    const admin = await ngo(100 * DOLLAR);
+    const rota = await project(admin, "Rota");
+    await allocate(admin, rota, 10 * DOLLAR);
+    await sql`update public.projects set deleted_at = now() where id = ${rota}::uuid`;
+    const held = credit(90 * DOLLAR, rota, 10 * DOLLAR);
+    expect((await send(admin, add(crypto.randomUUID(), rota, 500))).json).toEqual({
+      ok: true,
+      moved: false,
+      credit: { ...held, projects: [{ ...held.projects[0], deleted: true }] },
+    });
+    const back = { ...add(crypto.randomUUID(), rota, 1_000), direction: "back" };
+    expect((await send(admin, back)).json).toEqual({
+      ok: true,
+      moved: true,
+      credit: { ...held, donatedMicros: 100 * DOLLAR, projects: [] },
     });
   });
 
