@@ -628,6 +628,7 @@ export class DiscoveryPage {
       await eventually('Finish Discovery opens the review', () => this.page.visible([this.reviewRoot()]), (open) => open);
     },
     jumpVisible: (): Promise<boolean> => this.page.visible([landmark('button', TEXT.review.goToFinish)]),
+    scrollAreaBox: (): Promise<Box> => waitBox(this.page, [this.reviewRoot(), { testId: 'review-scroll' }], 'the scroll area of the review'),
     goToFinish: async (): Promise<void> => {
       await this.page.click([landmark('button', TEXT.review.goToFinish)]);
       await eventually(

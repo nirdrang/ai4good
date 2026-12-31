@@ -279,7 +279,7 @@ function PhoneReview({
           </span>
         </div>
       </header>
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
+      <div ref={scroller} data-testid="review-scroll" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
         {banner}
         <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.phoneIntro}</p>
         {review.open.length > 0 ? (
