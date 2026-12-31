@@ -11,6 +11,7 @@ import { messagesAddressedTo } from './_mail-witness.ts';
 
 const SWEEP_WAIT_MS = 150_000;
 const POLL_MS = 1_000;
+const APP = 'http://127.0.0.1:8080';
 
 type StoredDelivery = {
   id: string;
@@ -22,6 +23,8 @@ type StoredDelivery = {
   key: string;
   subject: string;
 };
+
+const lastLine = (body: string) => body.trim().split(/\r?\n/).at(-1);
 
 describe('AT-REQ-016 E — the running backend delivers', () => {
   atTest(
@@ -135,21 +138,24 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
             'the recipient did not receive exactly the one queued email',
           ).toEqual([{ to: [ngo.email], subject: email.subject, key: email.key }]);
           expect(email.subject).toBe('Your organisation is vetted by ai4good');
+          expect(lastLine((await notificationMail())[0]!.body), 'the vetting email has no link to the page of the NGO').toBe(`${APP}/home`);
 
           const matchDelivered = await deliveriesOf(matchEventId);
           expect(matchDelivered, 'the running backend left a match delivery unsent').toMatchObject([
             { channel: 'email', state: 'sent', process: expect.stringMatching(/^notification-pass:/) },
             { channel: 'inapp', state: 'sent', process: expect.stringMatching(/^notification-pass:/) },
           ]);
+          const matchMail = await notificationMail(volunteer.email);
           expect(
-            (await notificationMail(volunteer.email)).map(({ to, subject, body, key }) => ({ to, subject, body: body.trim(), key })),
+            matchMail.map(({ to, subject, key }) => ({ to, subject, key })),
             'the volunteer did not receive exactly the one match email',
           ).toEqual([{
             to: [volunteer.email],
             subject: 'A project match is ready for your consent',
-            body: 'A project match is ready. Read the brief. You accept or decline on the invitation page, which shows the date to answer by.',
             key: matchDelivered[0]!.key,
           }]);
+          expect(matchMail[0]!.body).toContain('A project match is ready. Read the brief. You accept or decline on the invitation page, which shows the date to answer by.');
+          expect(lastLine(matchMail[0]!.body), 'the match email has no link to the invitation').toBe(`${APP}/invitations/${matched.json.matchId}`);
 
           const consentDelivered = await deliveriesOf(consentEventId);
           expect(consentDelivered, 'the running backend left a consent delivery unsent').toMatchObject([
@@ -163,6 +169,9 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           ).toEqual([{ to: [matchedNgo.email], subject: `A volunteer accepted your project: ${title}`, key: consentDelivered[0]!.key }]);
           expect(consentMail[0]!.body).toContain(`, a volunteer developer, accepted your project "${title}".`);
           expect(consentMail[0]!.body).toContain('Nothing to do now.');
+          expect(lastLine(consentMail[0]!.body), 'the email about the accept has no link to the project page').toBe(
+            `${APP}/sign-in?return=/projects/${matchedNgo.organizationId}/${projectId}`,
+          );
           expect(consentMail[0]!.body).not.toMatch(/\b(fund|pay|donat|credit|money)|[{}]/i);
         } finally {
           await setNotificationSweep(sql, false);

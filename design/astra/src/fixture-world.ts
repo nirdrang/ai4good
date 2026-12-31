@@ -12,6 +12,7 @@ import type {
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
 import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
+import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
@@ -299,6 +300,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
 
   const world: FixtureWorld = {
     async load() {
+      if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
       return { ok: true, value: structuredClone(state) };
     },
     read() {
@@ -325,6 +328,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (!about && allRequiredAgreed(state.brief) && request.answers.length === 0) {
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
+      if (scenario === "ai-down-reply") return { ok: false, refusal: AI_UNAVAILABLE };
       rollDay();
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {

@@ -484,6 +484,7 @@ deno_version = 2
 NOTIFICATION_SMTP_HOST = "inbucket"
 NOTIFICATION_SMTP_PORT = "1025"
 NOTIFICATION_SENDER = "notifications@ai4good.local"
+APP_PUBLIC_URL = "http://127.0.0.1:8080"
 
 # REQ-001's edge functions. `verify_jwt` is STATED rather than inherited. The six write
 # functions and the two authenticated reads operate on behalf of an already-authenticated

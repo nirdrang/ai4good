@@ -39,6 +39,16 @@ Whoever has this file can change everything in the pilot. Keep it on your comput
 
 Before each session, run `git pull` and `bun install`.
 
+## Put links in the emails
+
+Until you do this once, the emails go out without links to the app.
+
+1. On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then the **Variables** tab.
+2. Add a repository variable named `PREVIEW_APP_PUBLIC_URL`. Its value is the site's address, starting with `https://`, with nothing after the host name, such as `https://app.example.org`.
+3. Open **Actions**, then **Preview deploy**, and select **Run workflow**.
+
+If the address is not valid, the emails still go out, without links.
+
 ## Take an NGO to a match
 
 ### 1. Vet the NGO
@@ -171,11 +181,11 @@ Never delete or change a row here.
 
 ### The AI is down, or a spending cap is reached
 
-Both look the same to an NGO. In the planning chat, it sees a line such as `the provider answered 429`. Its message goes back into the box, and it loses no free reply. In a new planning chat, it sees "You can't open this planning chat" and a sentence about a wrong link. If the NGO uses its own account and the right link, the AI is the likely cause.
+Both look the same to an NGO. In a chat under way, it sees "Your answer was not sent, because the AI isn't available right now." Its message goes back into the box, and it loses no free reply. In a new planning chat, it sees "The planning chat can't start right now" and a **Try again** button.
 
 If the screen says **No free replies left today**, nothing is broken. The NGO waits for the next day (UTC), or you move credit to its project.
 
-The number narrows down the cause. A new planning chat shows no number, and neither does a lost connection. Then check your OpenAI account and the OpenAI status page.
+The NGO's screen does not show the cause. In the Supabase dashboard, open **Edge Functions**, then `discovery-message`, then **Logs**. Look for a line such as `discovery-message: the provider answered 429`. If the line has no number, the app got no usable answer. Then check your OpenAI account and the OpenAI status page.
 
 | Number | Cause | What to do |
 |---|---|---|

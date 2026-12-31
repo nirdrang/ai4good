@@ -232,6 +232,11 @@ export const TEXT = {
     home: "Go to the home page",
     signOut: "Sign out",
   },
+  aiUnavailable: {
+    title: "The planning chat can't start right now",
+    body: "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
+    retry: "Try again",
+  },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,
   keptAnswer: (title: string, answer: string) => `You kept ${title}: ${answer}`,
   usedSuggestion: (title: string, answer: string) => `You used the suggestion for ${title}: ${answer}`,
