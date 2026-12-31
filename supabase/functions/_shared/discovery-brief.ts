@@ -63,7 +63,7 @@ export type DataKind = (typeof DATA_KINDS)[number];
 export const DATA_TOPIC_ID = 'info';
 
 export type Tier = 0 | 1 | 2;
-export type DataTier = { tier: Tier; kinds: DataKind[]; reason: string; responsibility: 'ngo' };
+export type DataTier = { tier: Tier; kinds: DataKind[]; reason: string; responsibility: 'ngo'; awaitingReport?: true };
 
 const TIER_OF_KIND: Record<DataKind, Tier> = {
   'none': 0,
@@ -561,6 +561,7 @@ function applyEdit(version: BriefVersion, command: Extract<BriefCommand, { kind:
   const previous = answerOf(topic);
   if (!editTopic(topic, command.text, document)) return unchanged(version);
   if (topic.state.kind === 'agreed' && topic.state.source.kind === 'edit') topic.state.source.revision = revision;
+  rateEditedAnswer(document, topic, previous);
   const kept = answerOf(topic) === previous;
   if (previous !== null && !kept) markDependents(document, topic.id, new Set());
   const line = personLine(revision, `You ${kept ? 'kept' : 'changed'} ${sectionTitle(document, command.sectionId)}: ${command.text}`);
@@ -592,6 +593,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
     answerMessageId: line.id,
   };
   clearBlocker(document, next);
+  rateEditedAnswer(document, next, previous);
   if (previous !== null && previous !== answerOf(next)) markDependents(document, next.id, new Set());
   return changed(document, revision, line, []);
 }
@@ -607,6 +609,7 @@ function applyUndo(version: BriefVersion, command: Extract<BriefCommand, { kind:
   document.topics = clone(command.previous.topics);
   document.questions = clone(command.previous.questions);
   document.questionOrder = [...command.previous.questionOrder];
+  document.dataTier = clone(command.previous.dataTier);
   const revision = version.revision + 1;
   return changed(document, revision, personLine(revision, `You undid the suggestion for ${topic.title}`), []);
 }
@@ -850,29 +853,49 @@ function applyModelOpen(document: BriefDocument, item: ReplyOpenUpdate, round: n
 }
 
 const UNSURE_REPORT: ReplyDataReport = { kinds: ['unsure'], reason: 'The NGO is not sure what data the tool will handle.' };
+const UNRATED_REPORT: ReplyDataReport = { kinds: ['unsure'], reason: 'The latest answer about data is not rated yet.' };
 
-function applyDataReport(document: BriefDocument, report: ReplyDataReport | undefined, round: number): void {
-  const question = document.questions[DATA_TOPIC_ID];
+export function dataAnswer(document: BriefDocument): string | null {
   const topic = document.topics[DATA_TOPIC_ID];
-  if (!question || !topic || question.askedInRound >= round || !hasAnswer(topic)) return;
-  const notSure = topic.state.kind === 'not-sure';
-  const applied = report?.kinds.length ? report : (notSure && document.dataTier === null ? UNSURE_REPORT : undefined);
-  if (applied === undefined) return;
+  return topic === undefined ? null : answerOf(topic);
+}
+
+function rateData(document: BriefDocument, report: ReplyDataReport): void {
   document.dataTier = {
-    tier: tierFor(applied.kinds, notSure),
-    kinds: [...applied.kinds],
-    reason: applied.reason,
+    tier: tierFor(report.kinds, document.topics[DATA_TOPIC_ID]?.state.kind === 'not-sure'),
+    kinds: [...report.kinds],
+    reason: report.reason,
     responsibility: 'ngo',
+    ...(report === UNRATED_REPORT ? { awaitingReport: true as const } : {}),
   };
 }
 
-export function dataReportMissing(document: BriefDocument, report: ReplyDataReport | undefined, round: number): boolean {
-  const question = document.questions[DATA_TOPIC_ID];
-  const topic = document.topics[DATA_TOPIC_ID];
-  if (question === undefined || topic === undefined || question.askedInRound >= round) return false;
-  if (report?.kinds.length === 0) return hasAnswer(topic);
-  const state = topic.state;
-  return report === undefined && state.kind === 'agreed' && state.source.kind === 'chat' && state.source.round === round;
+function rateEditedAnswer(document: BriefDocument, topic: StoredTopic, previous: string | null): void {
+  if (topic.id !== DATA_TOPIC_ID || answerOf(topic) === previous) return;
+  rateData(document, topic.state.kind === 'not-sure' ? UNSURE_REPORT : UNRATED_REPORT);
+}
+
+function dataAsked(previous: BriefDocument): boolean {
+  return previous.questions[DATA_TOPIC_ID] !== undefined || dataAnswer(previous) !== null;
+}
+
+function ratingOutdated(document: BriefDocument, previous: BriefDocument): boolean {
+  return document.dataTier === null || document.dataTier.awaitingReport === true || dataAnswer(document) !== dataAnswer(previous);
+}
+
+function applyDataReport(document: BriefDocument, previous: BriefDocument, report: ReplyDataReport | undefined): void {
+  if (dataAnswer(document) === null) return;
+  const asked = dataAsked(previous);
+  if (asked && report?.kinds.length) rateData(document, report);
+  else if (!ratingOutdated(document, previous)) return;
+  else if (document.topics[DATA_TOPIC_ID]?.state.kind === 'not-sure') rateData(document, UNSURE_REPORT);
+  else if (!asked) rateData(document, UNRATED_REPORT);
+}
+
+export function dataReportMissing(document: BriefDocument, previous: BriefDocument, report: ReplyDataReport | undefined): boolean {
+  if (dataAnswer(document) === null || !dataAsked(previous)) return false;
+  if (report !== undefined) return report.kinds.length === 0;
+  return document.topics[DATA_TOPIC_ID]?.state.kind === 'agreed' && ratingOutdated(document, previous);
 }
 
 /** Answers land first. A model entry that repeats an answer already stored does not change the brief. */
@@ -924,7 +947,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
       .filter((label) => label !== '' && label.length <= SCOPE_CAUSE_LABEL_MAX_CHARS && !document.removedCauseLabels.includes(label))
       .slice(0, SCOPE_CAUSE_LABELS_MAX);
   }
-  applyDataReport(document, input.update.data, input.round);
+  applyDataReport(document, current.document, input.update.data);
   if (input.update.fit !== undefined && document.fit?.verdict !== 'declined') document.fit = { ...input.update.fit };
   const modelChanged = JSON.stringify(document) !== before;
   if (!modelChanged) return answered.kind === 'changed' ? answered : unchanged(current);
