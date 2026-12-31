@@ -13,5 +13,10 @@
 - Findings fixed: a decline from a page opened before the stop said the wrong thing; a failed second read after a refused
   accept showed the brief again; no test guarded the race. AT-007.57 now holds the decline open while the accept waits, and
   fails on a function that checks before the project lock.
-- Next: the full integration suites req-007 and req-014 with the gateway script, pull request, green CI, hold
-  check, merge, `/controller done 869`.
+- Second Claude review, of the fix commit: complete, all three hold, no regression. The one limit (both reads fail) is in the
+  pull request.
+- Main's email link migration (20261231200000) also replaces `answer_volunteer_match`. The refusal is rebuilt on that version
+  as 20261231220000. After that merge: integration req-007 36 green and req-014 10 green, as declared. Two starts used of each.
+- Pull request 876 is open and green. The merge waits for the founder: the Codex review did not finish, and the question
+  about such stops is with them.
+- Next: the founder's answer, hold check, merge, `/controller done 869`.
