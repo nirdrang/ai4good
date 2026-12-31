@@ -26,6 +26,9 @@ const ALL_PARTICIPANTS: readonly ProjectPageScenario[] = [
   "ngo-design",
   "ngo-design-caught-up",
   "ngo-looking",
+  "ngo-chat-running",
+  "ngo-brief-confirmed",
+  "ngo-brief-unvetted",
   "volunteer-prd",
   "volunteer-design",
 ];
@@ -45,19 +48,16 @@ const DESIGN_VIEWERS: readonly ProjectPageScenario[] = [
   "unassigned-volunteer-design",
   "platform-admin-design",
 ];
-const PUBLIC_OF = {
-  looking: "public-looking",
-  prd: "public-prd",
-  design: "public-design",
-  "design-changed": "public-design-changed",
-  "looking-unpublished": "public-chat-running",
-  "prd-unpublished": "public-prd-unpublished",
-} as const satisfies Record<string, ProjectPageScenario>;
-const publicOf = (scenario: ProjectPageScenario) => {
-  const given: ProjectPageGiven = PROJECT_PAGE_GIVEN[scenario];
-  if (given.briefUnpublished)
-    return PUBLIC_OF[given.stage === "looking" ? "looking-unpublished" : "prd-unpublished"];
-  return PUBLIC_OF[given.changeAsked ? "design-changed" : given.stage];
+const PUBLIC_SCENARIOS = PROJECT_PAGE_SCENARIOS.filter(
+  (scenario) => PROJECT_PAGE_GIVEN[scenario].who === "public",
+);
+const publicFacts = (given: ProjectPageGiven) =>
+  JSON.stringify([given.stage, given.changeAsked, given.matchedBeforePublishing, given.unvetted]);
+const publicOf = (scenario: ProjectPageScenario): ProjectPageScenario => {
+  const facts = publicFacts(PROJECT_PAGE_GIVEN[scenario]);
+  const found = PUBLIC_SCENARIOS.find((item) => publicFacts(PROJECT_PAGE_GIVEN[item]) === facts);
+  if (!found) throw new Error(`no public scenario shows the same project as ${scenario}`);
+  return found;
 };
 const BRIEF_UNPUBLISHED: readonly ProjectPageScenario[] = [
   "public-chat-running",
@@ -90,7 +90,7 @@ async function bodyWithoutPrivateParts(screen: ProjectPage, what: string): Promi
     testIds.ngoWaitingJump,
     testIds.publicPreviewOpen,
     testIds.publicScopeNote,
-    testIds.ngoNothingToDo,
+    testIds.ngoNextStep,
   ])
     if ((await screen.count(testId)) > 0) cut(flat(await screen.text(testId)));
   return flat(body);
@@ -110,7 +110,7 @@ async function privatePartsAbsent(screen: ProjectPage, what: string): Promise<vo
     testIds.prdWorkspaceOpen,
     testIds.prdReadOpen,
     testIds.designWorkspaceOpen,
-    testIds.ngoNothingToDo,
+    testIds.ngoNextStep,
     ...FILE_OPEN,
   ])
     expect(await screen.count(testId), `${what}: no ${testId}`).toBe(0);
@@ -144,7 +144,7 @@ atTest(
     }
     const publicBody: Partial<Record<ProjectPageScenario, string>> = {};
     const reference: Partial<Record<ProjectPageScenario, string>> = {};
-    for (const scenario of Object.values(PUBLIC_OF))
+    for (const scenario of PUBLIC_SCENARIOS)
       await withPage(ctx, { scenario, viewport: "desktop" }, async (screen) => {
         publicBody[scenario] = await mainText(screen);
         reference[scenario] = await bodyWithoutPrivateParts(screen, scenario);
@@ -352,20 +352,53 @@ atTest(
           "Only you see this part until a volunteer is matched",
         );
         expect(await screen.count(testIds.ngoWaitingJump), `${viewport}: no waiting`).toBe(0);
-        expect(await screen.text(testIds.ngoNothingToDo), `${viewport}: nothing to do`).toBe(
+        expect(await screen.text(testIds.ngoNextStep), `${viewport}: nothing to do`).toBe(
           "Nothing to do now. We email you when a volunteer accepts.",
         );
         expect(await screen.count(testIds.projectVolunteerConsent), `${viewport}: no consent`).toBe(
           0,
         );
       });
+      for (const [scenario, note] of [
+        [
+          "ngo-chat-running",
+          "Next: finish the planning chat. Continue it from Your projects. Volunteers can read the brief after you publish it.",
+        ],
+        [
+          "ngo-brief-confirmed",
+          "Next: publish your brief. In Your projects, press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
+        ],
+        [
+          "ngo-brief-unvetted",
+          "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
+        ],
+      ] as const)
+        await withPage(ctx, { scenario, viewport }, async (screen) => {
+          const what = `${viewport} ${scenario}`;
+          expect(await screen.text(testIds.ngoNextStep), `${what}: the NGO's next step`).toBe(note);
+          expect(await screen.text(testIds.publicScopeNote), `${what}: scope note`).toBe(
+            "This page is public. Anyone can see it, except Your workspaces, the note about your next step, and opening the files.",
+          );
+          expect(await screen.text(testIds.wsPrdState), `${what}: PRD state`).toBe("Not started");
+        });
     }
+    await withPage(ctx, { scenario: "ngo-prd", viewport: "phone" }, async (screen) => {
+      expect(await screen.count(testIds.ngoNextStep), "after a match: no next-step note").toBe(0);
+    });
   },
 );
 
-const NOW_STEP = { looking: "matched", prd: "prd", design: "design" } as const;
+const NOW_STEP = {
+  chat: "discovery",
+  "brief-written": "discovery",
+  looking: "matched",
+  prd: "prd",
+  design: "design",
+} as const;
 const STEPS = ["posted", "discovery", "matched", "prd", "design", "build", "handoff"] as const;
 const STATUS = {
+  chat: "Planning chat in progress",
+  "brief-written": "Brief written, not published",
   looking: "Looking for a volunteer",
   prd: "Writing the requirements",
   design: "Designing the screens",
@@ -377,6 +410,11 @@ atTest(
   UI,
   async (ctx) => {
     const runs: [ProjectPageScenario, keyof typeof NOW_STEP][] = [
+      ["ngo-chat-running", "chat"],
+      ["public-chat-running", "chat"],
+      ["ngo-brief-confirmed", "brief-written"],
+      ["public-brief-confirmed", "brief-written"],
+      ["public-prd-unpublished", "prd"],
       ["ngo-looking", "looking"],
       ["public-looking", "looking"],
       ["ngo-prd", "prd"],
@@ -431,7 +469,15 @@ atTest(
         ).toBe("step");
         const matched = await screen.page.text(id("step-matched"));
         expect(matched, `${scenario}: the match step`).toContain(
-          stage === "looking" ? "Looking for a volunteer" : "Volunteer matched",
+          stage === "prd" || stage === "design" ? "Volunteer matched" : "Looking for a volunteer",
+        );
+        const ngo = PROJECT_PAGE_IDENTITY.ngo.name;
+        expect(await screen.page.text(id("step-discovery")), `${scenario}: the brief`).toContain(
+          stage === "chat"
+            ? `${ngo} and the AI are writing the brief.`
+            : stage === "brief-written" || scenario === "public-prd-unpublished"
+              ? `The brief is written. ${ngo} has not published it.`
+              : `${ngo} and the AI wrote the brief.`,
         );
         expect(await screen.text(testIds.projectStatus), `${scenario}: chip`).toBe(STATUS[stage]);
       });
@@ -490,7 +536,9 @@ async function barIs(
 
 async function barsAre(
   screen: ProjectPage,
-  want: Record<Exclude<Step, "posted" | "discovery" | "handoff">, Parameters<typeof barIs>[2]>,
+  want: Record<Exclude<Step, "posted" | "discovery" | "handoff">, Parameters<typeof barIs>[2]> & {
+    discovery?: Parameters<typeof barIs>[2];
+  },
   what: string,
 ): Promise<void> {
   const all = {
@@ -513,7 +561,12 @@ atTest(
   "each project step has its own progress bar counted from its own work",
   UI,
   async (ctx) => {
-    for (const scenario of ["ngo-prd", "volunteer-prd", "public-prd"] as const)
+    for (const scenario of [
+      "ngo-prd",
+      "volunteer-prd",
+      "public-prd",
+      "public-prd-unpublished",
+    ] as const)
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         await barsAre(
           screen,
@@ -526,11 +579,17 @@ atTest(
           scenario,
         );
       });
-    for (const scenario of ["ngo-looking", "public-looking"] as const)
+    for (const [scenario, discovery] of [
+      ["ngo-looking", "done"],
+      ["public-looking", "done"],
+      ["ngo-chat-running", { uncounted: "This bar fills when the brief is published." }],
+      ["public-brief-confirmed", { uncounted: "This bar fills when the brief is published." }],
+    ] as const)
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         await barsAre(
           screen,
           {
+            discovery,
             matched: { uncounted: "This bar fills when a volunteer accepts." },
             prd: { uncounted: "The goal is set when the topics are listed." },
             design: { uncounted: AFTER_CLOSE },
@@ -591,7 +650,7 @@ atTest(
   async (ctx) => {
     const publicMain = new Map<string, string>();
     for (const viewport of SIZES)
-      for (const scenario of Object.values(PUBLIC_OF))
+      for (const scenario of PUBLIC_SCENARIOS)
         await withPage(ctx, { scenario, viewport }, async (screen) => {
           publicMain.set(`${scenario} ${viewport}`, await mainText(screen));
         });
@@ -836,6 +895,7 @@ atTest(
       "volunteer-prd",
       "ngo-design",
       "ngo-looking",
+      "ngo-brief-confirmed",
       "public-design",
       "platform-admin-design",
     ];

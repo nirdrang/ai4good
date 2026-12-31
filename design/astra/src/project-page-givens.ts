@@ -11,8 +11,12 @@ export const PROJECT_PAGE_SCENARIOS = [
   "public-prd",
   "public-design",
   "public-design-changed",
+  "ngo-chat-running",
   "public-chat-running",
   "ngo-brief-confirmed",
+  "public-brief-confirmed",
+  "ngo-brief-unvetted",
+  "public-brief-unvetted",
   "public-prd-unpublished",
   "no-role-design",
   "other-ngo-design",
@@ -32,11 +36,19 @@ export type ProjectPageWho =
 
 export type ProjectPageGiven = Readonly<{
   who: ProjectPageWho;
-  stage: "looking" | "prd" | "design";
+  stage: "chat" | "brief-written" | "looking" | "prd" | "design";
   waiting: boolean;
   changeAsked?: true;
-  briefUnpublished?: "chat-running" | "confirmed";
+  matchedBeforePublishing?: true;
+  editedAfterConfirming?: true;
+  unvetted?: true;
 }>;
+
+export const isMatched = (given: ProjectPageGiven): boolean =>
+  given.stage === "prd" || given.stage === "design";
+
+export const isBriefPublished = (given: ProjectPageGiven): boolean =>
+  given.stage === "looking" || (isMatched(given) && !given.matchedBeforePublishing);
 
 export const PROJECT_PAGE_GIVEN = {
   "ngo-prd": { who: "ngo-admin", stage: "prd", waiting: true },
@@ -51,23 +63,32 @@ export const PROJECT_PAGE_GIVEN = {
   "public-prd": { who: "public", stage: "prd", waiting: true },
   "public-design": { who: "public", stage: "design", waiting: true },
   "public-design-changed": { who: "public", stage: "design", waiting: true, changeAsked: true },
-  "public-chat-running": {
-    who: "public",
-    stage: "looking",
-    waiting: false,
-    briefUnpublished: "chat-running",
-  },
-  "ngo-brief-confirmed": {
+  "ngo-chat-running": {
     who: "ngo-admin",
-    stage: "looking",
+    stage: "chat",
     waiting: false,
-    briefUnpublished: "confirmed",
+    editedAfterConfirming: true,
+  },
+  "public-chat-running": { who: "public", stage: "chat", waiting: false },
+  "ngo-brief-confirmed": { who: "ngo-admin", stage: "brief-written", waiting: false },
+  "public-brief-confirmed": { who: "public", stage: "brief-written", waiting: false },
+  "ngo-brief-unvetted": {
+    who: "ngo-admin",
+    stage: "brief-written",
+    waiting: false,
+    unvetted: true,
+  },
+  "public-brief-unvetted": {
+    who: "public",
+    stage: "brief-written",
+    waiting: false,
+    unvetted: true,
   },
   "public-prd-unpublished": {
     who: "public",
     stage: "prd",
     waiting: true,
-    briefUnpublished: "confirmed",
+    matchedBeforePublishing: true,
   },
   "no-role-design": { who: "no-role", stage: "design", waiting: true },
   "other-ngo-design": { who: "other-ngo-admin", stage: "design", waiting: true },

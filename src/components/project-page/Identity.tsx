@@ -1,6 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { STATUS_LABEL, volunteerConsent, type ProjectPageView, type WaitingJump } from "./model";
+import {
+  STATUS_LABEL,
+  volunteerConsent,
+  type NgoNextStep,
+  type ProjectPageView,
+  type WaitingJump,
+} from "./model";
 import { testIds } from "./testids";
 import { CARD, CHIP, FOCUS, SMALL, TONE } from "./ui";
 
@@ -13,11 +19,11 @@ export function IdentityCard(props: {
   scopeNote: string | null;
   canPreview: boolean;
   jump: WaitingJump | null;
-  nothingToDo: boolean;
+  nextStep: NgoNextStep | null;
   onPreview: () => void;
   onJump: (jump: WaitingJump) => void;
 }) {
-  const { view, phone, jump } = props;
+  const { view, phone, jump, nextStep } = props;
   const { project } = view;
   return (
     <section
@@ -71,12 +77,12 @@ export function IdentityCard(props: {
           {jump.text}
         </Button>
       ) : null}
-      {props.nothingToDo ? (
+      {nextStep ? (
         <p
-          data-testid={testIds.ngoNothingToDo}
+          data-testid={testIds.ngoNextStep}
           className="rounded-[10px] border border-border bg-background px-3.5 py-3 text-sm leading-5"
         >
-          <strong>Nothing to do now.</strong> We email you when a volunteer accepts.
+          <strong>{nextStep.lead}</strong> {nextStep.text}
         </p>
       ) : null}
       <h1
