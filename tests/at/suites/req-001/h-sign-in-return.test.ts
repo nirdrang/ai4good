@@ -559,7 +559,7 @@ atTest(
       await openProjects(first);
       const page = await first.tab(new URL(`${projects}?view=form`, await first.url()).href);
       await page.fill([{ testId: 'project-title-input' }], 'Volunteer rota');
-      await eventually('the draft is saved', () => page.text([{ testId: 'draft-save-state' }]), (text) => text.includes('Saved'), 15_000);
+      await eventually('the draft is saved', () => page.text([{ testId: 'draft-save-state' }]), (text) => text.includes('Draft saved'), 15_000);
       await endSession(editor.email);
       await page.fill([{ testId: 'problem-description-input' }], 'Nobody knows who opens the kitchen.');
       await shows(page, 'sign-in-again', 'the draft gives way to the signed-out page');
@@ -596,6 +596,7 @@ atTest(
         await shows(first, 'home-heading', 'the volunteer home opens');
         const page = await first.tab(new URL(path, await first.url()).href);
         await shows(page, 'organisations-only', `${path} says who it is for`);
+        expect(await page.text([{ testId: 'organisations-only' }])).toMatch(/You are signed in as .+, a volunteer account\./);
         const button = await page.box([{ testId: 'organisations-only-home' }]);
         expect(button!.height).toBeGreaterThanOrEqual(44);
         await page.click([{ testId: 'organisations-only-home' }]);
@@ -619,6 +620,9 @@ atTest(
     await opened((base) => `${base}/volunteer?view=profile`, async (page) => {
       await signIn(page, email);
       await shows(page, 'profile-form', 'the profile form opens');
+      await page.fill([{ testId: 'profile-form-skill-input' }], 'Go');
+      await page.press([{ testId: 'profile-form-skill-input' }], 'Enter');
+      await page.fill([{ testId: 'profile-form-hours' }], '4');
       await page.fill([{ testId: 'profile-form-bio' }], bio);
       await endSession(email);
       await page.click([{ testId: 'profile-form-save' }]);
