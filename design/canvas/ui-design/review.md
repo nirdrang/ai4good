@@ -288,6 +288,38 @@ Volunteer: 3 interactions did not work. NGO: 1. All four are fixed.
 | Show what a choice adds to the plan | Applied: "The plan gets this line" is above the accept button |
 | Cost, bigger print, "Messages with Priya", decision in sight, both versions side by side, shift hours | Repeats of earlier hints. The decisions stay |
 
+### Round 12, Claude pre-check without Gemini
+
+Volunteer: 3 interactions did not work. NGO: 4. All seven are fixed.
+
+The two practice-shift findings had one cause. The practice state belonged to a view (Before, Latest, or a draft) and not to the version that the view shows. Earlier fixes kept that rule, so the problem came back. Now each version has one practice state, and the views of that version share it.
+
+| Finding | Result |
+| --- | --- |
+| "Edit the draft with the AI" did nothing on the Questions tab | Every button that needs the text box opens it |
+| "Ask Maya to add credit" forgot that it was used | It stays "Maya is asked" until there is credit |
+| The note about a kept draft stayed after that draft was gone | It goes away with the draft |
+| The page said that a practice shift was in the other version, but it was not | The views of one version share the practice shifts |
+| A practice shift was gone after a visit to another screen | Same cause, same fix |
+| The number on Questions stayed after the reply was read | A reply that arrives while Questions is open counts as read |
+| "Before" was gone after "Looks right" and a request that was not sent | Taking back "Looks right" brings the comparison back, in each case |
+
+| Hint | Decision |
+| --- | --- |
+| The Send button is far down; "Sent" is out of view | Applied: "Not sent yet" and "Sent" are at the top |
+| All and Questions show different numbers for the volunteer | Applied: one count. The list also shows "Maya reports a problem" and "Maya answered you" |
+| "Open" in the note about a missing link helps less than "Fix it first" | Applied: both fill the text box |
+| Retry fails without a reason when there is no credit | Applied: the reason is on the card |
+| What can the NGO do after an approval? | Applied: "After that, you can still tell her about a problem" |
+| The NGO's words looked like part of the app | Applied: "Your words, for Priya to draw" |
+| A correction starts with an empty box | Applied: it starts with the last answer |
+| A second request that is not sent is hidden in the list | Applied: "Waiting for Priya, 1 not sent" |
+| A sent problem has no way back | Applied: it says "Waiting for Priya", with Open and Take it back |
+| "Draft, not confirmed" and "Request not sent yet" for one thing | Applied: the NGO reads "Request not sent yet" |
+| Reply to Priya after a no; a link to the running build after a reopen; Undo after leaving the screen | Not applied. "Ask for a change" and the version line in the list cover the need |
+| Must have and nice to have beside each plan line; PRD or "plan" | Not applied. The PRD screen owns the plan and its words |
+| Cost, bigger print, "Questions and requests", sample shifts | Repeats of earlier hints. The decisions stay |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
