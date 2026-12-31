@@ -2447,41 +2447,39 @@ export async function at00134(ctx: Ctx): Promise<void> {
   await registerConfirmAndSignIn(sut, email);
 
   const limit = configuredSignInLimit();
+  const refillMs = 300_000 / limit;
   const attackerAddress = '203.0.113.34';
   const ownerAddress = '203.0.113.35';
+  const signedIn = { status: 200, errorCode: null, signedIn: true };
+  const wrongPassword = { status: 400, errorCode: 'invalid_credentials', signedIn: false };
+  const limited = { status: 429, errorCode: 'over_request_rate_limit', signedIn: false };
+
   const auth = await startRateLimitedAuth();
   try {
-    let refusedAt = 0;
-    for (let attempt = 1; attempt <= limit + 1 && refusedAt === 0; attempt += 1) {
-      const answer = await auth.signIn(attackerAddress, email, 'not the password');
-      if (answer.status === 429) {
-        expect(answer, 'the refusal was not a rate-limit refusal').toEqual({
-          status: 429,
-          errorCode: 'over_request_rate_limit',
-          accessToken: null,
-        });
-        refusedAt = attempt;
-      } else {
-        expect(answer, `wrong-password sign-in ${attempt} was not answered as a wrong password`).toEqual({
-          status: 400,
-          errorCode: 'invalid_credentials',
-          accessToken: null,
-        });
-      }
-    }
-    expect(refusedAt, `${limit + 1} sign-ins from one address were all let through`).not.toBe(0);
-    expect(refusedAt, 'the first sign-in was already refused, so nothing within the limit was served').not.toBe(1);
+    const attack = (attempts: number, password: string) =>
+      Promise.all(Array.from({ length: attempts }, () => auth.signIn(attackerAddress, email, password)));
+
+    const attackStarted = Date.now();
+    const guesses = await attack(limit + 1, 'not the password');
+    const served = guesses.filter((answer) => answer.status !== 429);
+    const refused = guesses.filter((answer) => answer.status === 429);
+    expect(served, 'no sign-in within the limit was served').not.toEqual([]);
+    expect(refused, `${limit + 1} sign-ins from one address were all let through`).not.toEqual([]);
+    for (const answer of served) expect(answer, 'a sign-in within the limit was not answered as a wrong password').toEqual(wrongPassword);
+    for (const answer of refused) expect(answer, 'a refusal was not a rate-limit refusal').toEqual(limited);
 
     expect(
       await auth.signIn(ownerAddress, email, PASSWORD),
       'the owner could not sign in from another address while the first address was limited',
-    ).toEqual({ status: 200, errorCode: null, accessToken: expect.any(String) });
+    ).toEqual(signedIn);
 
-    await wait((2 * 300_000) / limit);
-    expect(
-      await auth.signIn(attackerAddress, email, PASSWORD),
-      'the limited address could not sign in after the limit had time to refill',
-    ).toEqual({ status: 200, errorCode: null, accessToken: expect.any(String) });
+    await wait(5 * refillMs);
+    const later = await attack(20, PASSWORD);
+    const refilled = 1 + (Date.now() - attackStarted) / refillMs;
+    const allowed = later.filter((answer) => answer.status !== 429);
+    expect(allowed, 'the limited address could not sign in after the limit had time to refill').not.toEqual([]);
+    for (const answer of allowed) expect(answer, 'a sign-in within the refilled limit failed').toEqual(signedIn);
+    expect(allowed.length, `the limit refilled faster than ${limit} sign-ins in 5 minutes`).toBeLessThanOrEqual(refilled);
   } finally {
     auth.stop();
   }

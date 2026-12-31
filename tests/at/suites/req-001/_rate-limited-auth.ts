@@ -6,8 +6,9 @@ import { REPO_ROOT } from '../../harness/check.ts';
 import { childEnv, readLocalConfig } from '../../harness/local-stack.ts';
 
 const HEALTH_TIMEOUT_MS = 30_000;
+const CONTAINER_LIFETIME_SECONDS = 300;
 
-type SignInAnswer = { status: number; errorCode: string | null; accessToken: string | null };
+type SignInAnswer = { status: number; errorCode: string | null; signedIn: boolean };
 
 type RateLimitedAuth = {
   signIn(address: string, email: string, password: string): Promise<SignInAnswer>;
@@ -66,10 +67,8 @@ export async function startRateLimitedAuth(): Promise<RateLimitedAuth> {
   // Auth limits by address only when this names the address header, and the Supabase CLI has no key for it.
   settings.GOTRUE_RATE_LIMIT_HEADER = 'X-Forwarded-For';
 
-  const stop = (): void => {
-    spawnSync('docker', ['rm', '-f', name], { env: childEnv() });
-  };
-  stop();
+  const removeLeftover = () => spawnSync('docker', ['rm', '-f', name], { env: childEnv() });
+  removeLeftover();
   try {
     docker(
       [
@@ -77,7 +76,7 @@ export async function startRateLimitedAuth(): Promise<RateLimitedAuth> {
         '--network', Object.keys(container.NetworkSettings.Networks)[0]!,
         '-p', '127.0.0.1::9999',
         ...Object.keys(settings).flatMap((key) => ['-e', key]),
-        container.Config.Image, 'auth',
+        container.Config.Image, 'timeout', String(CONTAINER_LIFETIME_SECONDS), 'auth',
       ],
       settings,
     );
@@ -91,12 +90,14 @@ export async function startRateLimitedAuth(): Promise<RateLimitedAuth> {
           body: JSON.stringify({ email, password }),
         });
         const body = (await response.json()) as { error_code?: string; access_token?: string };
-        return { status: response.status, errorCode: body.error_code ?? null, accessToken: body.access_token ?? null };
+        return { status: response.status, errorCode: body.error_code ?? null, signedIn: Boolean(body.access_token) };
       },
-      stop,
+      stop: () => {
+        docker(['rm', '-f', name]);
+      },
     };
   } catch (error) {
-    stop();
+    removeLeftover();
     throw error;
   }
 }
