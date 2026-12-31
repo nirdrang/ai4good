@@ -65,7 +65,7 @@ export type Pend = {
   readonly lab?: string;
   readonly was?: ThreadStatus;
   readonly dec?: string;
-  readonly msg?: { readonly kind: MayaKind; readonly ref: string; readonly words: string };
+  readonly msg?: { readonly kind: "remind" | "tell"; readonly ref: string; readonly words: string };
 };
 
 export type EventTag = "start" | "move" | "ask" | "file" | "check";

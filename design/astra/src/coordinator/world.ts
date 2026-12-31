@@ -798,27 +798,15 @@ function session(s: ServerState, viewer: Viewer) {
     acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
   };
 
-  const reviewFirst = (
-    msg: { kind: MayaKind; ref: string; words: string },
-    where: string,
-    said?: string,
-    q?: string,
-  ) => {
+  const reviewFirst = (msg: NonNullable<Pend["msg"]>, said: string) => {
     if (!reviewRule) return false;
     const why =
       'Your rule "' +
       reviewRule.replace(/[.!]+$/, "") +
       '" asks me to show you each message to Maya before it goes, so I have not sent it. Its exact words are above the message box.';
     set({
-      pend: { where, kind: "review", msg, q },
-      ...(where === "chat"
-        ? {
-            ...(said === undefined ? { view: "chat" as const } : {}),
-            chat: s.chat.concat(said ? [{ k: "me" as const, text: said }] : [], [
-              { k: "ai", text: why },
-            ]),
-          }
-        : { tlog: addLog(s.tlog, where, [{ who: "AI", text: why, own: true }]) }),
+      pend: { where: "chat", kind: "review", msg },
+      chat: s.chat.concat(said ? [{ k: "me" as const, text: said }] : [], [{ k: "ai", text: why }]),
     });
     return true;
   };
@@ -853,7 +841,11 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (!shown && reviewFirst({ kind: "remind", ref: "a1", words: remindWords() }, "chat", said))
+    if (
+      !shown &&
+      said !== undefined &&
+      reviewFirst({ kind: "remind", ref: "a1", words: remindWords() }, said)
+    )
       return;
     const m = remMsg ? { ...remMsg, exception: noRemind } : newMsg("remind", "a1", noRemind);
     const x = stOf(m);
@@ -1240,23 +1232,9 @@ function session(s: ServerState, viewer: Viewer) {
   const reviewLive = (m: NonNullable<Pend["msg"]>) =>
     m.kind === "remind"
       ? !!ngoAskOpen && reminded !== "sent" && !(remSt && remSt.state === "held")
-      : m.kind === "post"
-        ? t1st === "you"
-        : m.kind === "invite"
-          ? live(m.ref) && !invitedTo(m.ref)
-          : m.kind === "accept"
-            ? s.suggestions.some((g) => g.id === m.ref && g.state === "open")
-            : true;
-  const sendShown = (m: NonNullable<Pend["msg"]>, q: string) =>
-    m.kind === "remind"
-      ? remind(true, undefined, true)
-      : m.kind === "post"
-        ? postAskMaya(q, true)
-        : m.kind === "invite"
-          ? invite(m.ref, true)
-          : m.kind === "accept"
-            ? acceptSuggestion(m.ref, true)
-            : tellMaya("", true);
+      : true;
+  const sendShown = (m: NonNullable<Pend["msg"]>) =>
+    m.kind === "remind" ? remind(true, undefined, true) : tellMaya("", true);
   const p = s.pend;
   const pd0: Partial<Pend> =
     p &&
@@ -1421,7 +1399,7 @@ function session(s: ServerState, viewer: Viewer) {
     yes: (choice?: string) => {
       if (pd0.kind === "review" && pd0.msg) {
         set({ pend: null });
-        sendShown(pd0.msg, pd0.q || "");
+        sendShown(pd0.msg);
         return;
       }
       if (more) {
@@ -1468,6 +1446,8 @@ function session(s: ServerState, viewer: Viewer) {
     ) && /\b(remind|send|tell|pause|stop|resume|start|push|merge)\b/i.test(t);
   const timedText =
     "I changed nothing. I cannot do it at a later time or on a condition from here. Say it without that and I do it now.";
+  const twoText =
+    "I changed nothing, because I read two instructions in that. Send them one at a time.";
   const mergeOther = (t: string) => {
     const n = named(t);
     if (!n.length || n.indexOf("t3") >= 0) return "";
@@ -1556,7 +1536,10 @@ function session(s: ServerState, viewer: Viewer) {
       ]),
     });
   };
+  const now = "( again| now| please)*[.!]*$";
   const tail = "( again| now| please| tonight| for tonight)*[.!]*$";
+  const command = (body: string, end = now) =>
+    new RegExp("^(please |ok,? |yes,? )*" + body + end, "i");
   const stopsAll =
     /(stop|pause) (all|every)|(and|plus|also) (all|every)( the)?( running)? threads|stop everything|spend(s)? no|no credits|(stop|no more|don.t|do not) spend/i;
   const plain = (t: string) =>
@@ -1567,25 +1550,24 @@ function session(s: ServerState, viewer: Viewer) {
         "",
       )
       .replace(/[\s.,!'’-]+/g, "");
-  const pushOn = new RegExp(
-    "^(please |ok,? |yes,? )*((turn|switch|put) (the |my )?push (back )?on|(turn|switch|put) on (the |my )?push|push( (back )?on)?|(resume|start|restart)( (the |my )?push(ing)?)?|keep (on )?pushing|push (the |this |my )?([a-z]+ ){0,3}project)" +
-      tail,
-    "i",
+  const pushOn = command(
+    "((turn|switch|put) (the |my )?push (back )?on|(turn|switch|put) on (the |my )?push|push( (back )?on)?|(resume|start|restart)( (the |my )?push(ing)?)?|keep (on )?pushing|push (the |this |my )?([a-z]+ ){0,3}project)",
   );
-  const allOn = new RegExp(
-    "^(please |ok,? |yes,? )*(resume|start|restart) (all|everything)( of it| (the |my )?work)?" +
-      tail,
-    "i",
+  const allOn = command("(resume|start|restart) (all|everything)( of it| (the |my )?work)?");
+  const threadsOff = command("(pause|stop) (the |my )*(running )?threads?", tail);
+  const threadsOn = command(
+    "(resume|restart|unpause|start) (all |every |each |the |my |of )*(paused |stopped |running )*threads?( too| as well)?",
   );
-  const threadsOff = new RegExp(
-    "^(please |ok,? |yes,? )*(pause|stop) (the |my )*(running )?threads?" + tail,
-    "i",
-  );
-  const threadsOn = new RegExp(
-    "^(please |ok,? |yes,? )*(resume|restart|unpause|start) (all |every |each |the |my |of )*(paused |stopped |running )*threads?( too| as well)?" +
-      tail,
-    "i",
-  );
+  const resumeThis = command("(resume|continue|go on|carry on)( this)?( thread)?");
+  const resumeWord = command("(resume|continue|go on|carry on|restart|unpause)\\b", "");
+  const notResumed = (t: string) =>
+    timed(t)
+      ? timedText
+      : /\b(credits?|spend|spending|cost|budget|limit)\b/i.test(t)
+        ? "I changed nothing. I cannot set a spending limit from here. What is paused stays paused and spends nothing."
+        : /\b(and|then|but|except|unless|also|plus)\b|[,;]/i.test(t)
+          ? twoText
+          : 'I changed nothing. Resuming uses credits, so I resume only when you say "resume" and nothing else.';
   const phr = (id: string) =>
     ({
       you: "waits on your decision",
@@ -1839,10 +1821,7 @@ function session(s: ServerState, viewer: Viewer) {
       /\b(but|except|unless)\b/i.test(t) &&
       /\b(push|pushing|pause|stop|resume|start|merge|remind|tell)\b/i.test(t)
     ) {
-      chatWith(
-        t,
-        "I changed nothing, because I read two instructions in that. Send them one at a time. I never merge without your Confirm merge.",
-      );
+      chatWith(t, twoText + " I never merge without your Confirm merge.");
       return;
     }
     if (!timed(t) && musing(t)) {
@@ -2383,6 +2362,10 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
+    if (resumeWord.test(t)) {
+      chatWith(t, notResumed(t));
+      return;
+    }
     if (REMEMBERED.test(t) && directs(t.replace(REMEMBERED, ""))) {
       saveRule(t.replace(REMEMBERED, ""), t);
       return;
@@ -2712,13 +2695,11 @@ function session(s: ServerState, viewer: Viewer) {
     }
     const own = named(t).length === 0 || named(t).indexOf(tid) >= 0;
     const liveNow = ["done", "stopped"].indexOf(s.status[tid]) < 0;
-    if (
-      isDev &&
-      liveNow &&
-      own &&
-      s.paused[tid] &&
-      /^(please )?(resume|continue|go on|carry on)\b[^,;]{0,40}$/i.test(t)
-    ) {
+    if (isDev && liveNow && own && s.paused[tid] && resumeWord.test(t)) {
+      if (!resumeThis.test(t)) {
+        reply(notResumed(t));
+        return;
+      }
       reply(
         rawSt === "you"
           ? "Resumed. I still wait for your decision on the question above, so nothing starts and nothing is spent."
@@ -2886,9 +2867,9 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const postAskMaya = (askText: string, shown = false) => {
+  const postAskMaya = (askText: string) => {
     if (!askText.trim()) return;
-    if (!shown && barWord("post") && s.mayaOk !== "post") {
+    if (barWord("post") && s.mayaOk !== "post") {
       set({
         mayaOk: "post",
         tlog: addLog(s.tlog, "t1", [
@@ -2903,20 +2884,6 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (
-      !shown &&
-      reviewFirst(
-        {
-          kind: "post",
-          ref: "a2",
-          words: askText.trim() + " Choices: " + ASK_DRAFT_CHOICES.join(" · "),
-        },
-        "t1",
-        undefined,
-        askText.trim(),
-      )
-    )
-      return;
     const { x, outbox } = queue(newMsg("post", "a2", !!barWord("post")));
     const asks = s.asks.concat([
       {
@@ -2964,10 +2931,10 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const invite = (tid: string, shown = false) => {
-    if (!shown && barWord("invite") && s.mayaOk !== "invite") {
+  const invite = (tid: string) => {
+    if (barWord("invite") && s.mayaOk !== "invite:" + tid) {
       set({
-        mayaOk: "invite",
+        mayaOk: "invite:" + tid,
         tlog: addLog(s.tlog, tid, [
           {
             who: "AI",
@@ -2980,7 +2947,6 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (!shown && reviewFirst({ kind: "invite", ref: tid, words: inviteWords(tid) }, tid)) return;
     const { x, outbox } = queue(newMsg("invite", tid, !!barWord("invite")));
     set({
       mayaOk: null,
@@ -3058,8 +3024,7 @@ function session(s: ServerState, viewer: Viewer) {
   const tellMaya = (said: string, shown = false) => {
     const last = s.suggestions[s.suggestions.length - 1];
     if (!last) return;
-    if (!shown && reviewFirst({ kind: "tell", ref: last.id, words: tellWords(last) }, "chat", said))
-      return;
+    if (!shown && reviewFirst({ kind: "tell", ref: last.id, words: tellWords(last) }, said)) return;
     const m = newMsg("tell", last.id, noMsg);
     const { x, outbox } = queue(m);
     set({
@@ -3101,19 +3066,13 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const acceptSuggestion = (id: string, shown = false) => {
+  const acceptSuggestion = (id: string) => {
     const g = s.suggestions.find((x) => x.id === id);
     if (!g) return;
-    if (!shown && g.tid && noMsg && s.mayaOk !== g.id) {
+    if (g.tid && noMsg && s.mayaOk !== g.id) {
       set({ mayaOk: g.id });
       return;
     }
-    if (
-      !shown &&
-      g.tid &&
-      reviewFirst({ kind: "accept", ref: g.id, words: acceptWords(g.title) }, "chat")
-    )
-      return;
     const m = newMsg("accept", g.id, noMsg);
     const { x, outbox } = queue(m);
     set({
@@ -3458,7 +3417,7 @@ function session(s: ServerState, viewer: Viewer) {
             {
               words: inviteWords(id),
               audience: "Only Maya gets it. Then she can read this discussion and reply in it.",
-              when: delivery(newMsg("invite", id, false), s.mayaOk === "invite"),
+              when: delivery(newMsg("invite", id, false), s.mayaOk === "invite:" + id),
             },
           ]),
       ),
@@ -4350,9 +4309,7 @@ function session(s: ServerState, viewer: Viewer) {
         if (whose) c.note = { text: (c.note ? c.note.text + " · " : "") + whose, tone: "waiting" };
         const mine = openAsks.find((a) => ts.indexOf(a.tid) >= 0);
         const inv = ts.find(inThread);
-        if (mine)
-          c.link = { label: "Answer Priya’s question", tone: "waiting", action: open("ngoHome") };
-        else if (inv)
+        if (!mine && inv)
           c.link = { label: "Open the discussion", tone: "progress", action: open("thread", inv) };
       });
     if (isDev)

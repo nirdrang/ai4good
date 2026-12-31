@@ -1820,6 +1820,14 @@ atTest("AT-026.40", "the NGO phone home", UI, {
       await screen.shows(id(testIds.ngoQuestion), "the NGO's home page opens");
       await screen.absent("the NGO has no push", testIds.headPush, testIds.headAll);
       expect(await screen.text(id(testIds.menu)), "the menu button says Menu").toContain("Menu");
+      expect(
+        await screen.text(id(testIds.projectName)),
+        "the full project name has its own line under the header",
+      ).toBe("Harbor Community Kitchen · Volunteer scheduling");
+      expect(
+        await screen.page.style(id(testIds.projectName), "text-overflow"),
+        "and is never cut",
+      ).not.toBe("ellipsis");
       expect(await ngoBadge(screen), "the menu button counts the open questions").toBe("1");
       expect(await screen.page.attribute(id(testIds.menu), "aria-label")).toContain(
         "1 question from Priya waits for you",
@@ -1990,6 +1998,7 @@ atTest("AT-026.41", "the NGO progress card", UI, {
         expect(r1, "each part says whose answer it waits on").toContain(
           "waiting on your answer and on Priya",
         );
+        expect(r1, "with no second answer button").not.toContain("Answer Priya");
         expect(
           await screen.text(id(testIds.ngoProgressQuestions)),
           "the answer button sits beside the count",

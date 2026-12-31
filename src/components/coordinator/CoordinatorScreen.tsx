@@ -267,7 +267,6 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
   const { credits, project } = world;
   const openQuestions = world.viewer === "ngo" ? world.badges.ngoHome : 0;
   const volunteer = world.viewer === "volunteer";
-  const ownRows = phone && volunteer;
   return (
     <header className="shrink-0 border-b">
       <div className="flex h-[52px] items-center gap-2 px-2.5 md:h-14 md:gap-3.5 md:px-5">
@@ -297,7 +296,7 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
         <span className="flex min-w-0 flex-col leading-tight md:flex-row md:items-center md:gap-3.5">
           <span className="text-base font-bold tracking-tight md:text-xl">ai4good</span>
           <span aria-hidden="true" className="hidden h-[22px] w-px bg-border md:block" />
-          {!ownRows && (
+          {!phone && (
             <span
               data-testid={testIds.projectName}
               className="truncate text-[11px] text-muted-foreground md:text-sm"
@@ -325,15 +324,18 @@ function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
           {!phone && <span>{credits.label}</span>}
         </button>
       </div>
-      {ownRows && (
-        <>
-          <div data-testid={testIds.projectName} className="px-2.5 text-xs text-muted-foreground">
-            {project.organization} · {project.name}
-          </div>
-          <div data-testid={testIds.headRow} className="flex flex-wrap gap-2 px-2.5 pt-1 pb-1.5">
-            <PushButtons phone />
-          </div>
-        </>
+      {phone && (
+        <div
+          data-testid={testIds.projectName}
+          className={cn("px-2.5 text-xs text-muted-foreground", !volunteer && "pb-1.5")}
+        >
+          {project.organization} · {project.name}
+        </div>
+      )}
+      {phone && volunteer && (
+        <div data-testid={testIds.headRow} className="flex flex-wrap gap-2 px-2.5 pt-1 pb-1.5">
+          <PushButtons phone />
+        </div>
       )}
     </header>
   );
