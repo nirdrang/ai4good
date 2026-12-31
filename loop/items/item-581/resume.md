@@ -8,6 +8,7 @@
 - Architect: not run. No product type or signature changes; the only code change is a deletion.
 - Checkpoint. Blocking first steps: none. Independent workstreams: n/a, one test file. Shared state: one database,
   so only the lead runs integration. Smallest safe split: one writer, because the deletion and the test go together.
-- Now: writer lane 1 (writer-1.prompt.md) writes the change without a commit.
-- Next: lead reviews the diff, runs both tiers, breaks the SQL revision join to see red, then deslop, no-comments,
-  interrogate, pull request, merge, /controller done 581.
+- Done: writer lane 1 landed the change. AT-004.52 passes alone at integration. Four breaks of the database functions
+  (chat and check, each reading the newest or the first confirmed revision) turn it red. Deslop found nothing.
+- Now: comment check and interrogate round 1 (Claude Opus, Codex). Gemini runs once, on the final version.
+- Next: settle findings, full loop and integration runs on the final head, pull request, merge, /controller done 581.
