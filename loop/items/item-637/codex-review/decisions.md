@@ -18,6 +18,8 @@
 | 4 | Codex | After "works now" on a fix, the progress page says the part is "ready to try". | Does not work | Fixed: the part says "built · you said it works now". | Design decision 8: the progress page takes each part's state from its reports and must not contradict them. |
 | 4 | Codex | A report that names Maya and Harbor Community Kitchen before and after as if they changed. | Does not work | Not a defect. | The report names the same values on both sides; nothing changed on the page. |
 | 4 | Codex | Two buttons both called Undo; a Menu label; reports near the top; the chat, who puts it online, the sample counts. | Hints and does not work | Declined. | Undo sits inside the answer it takes back on the canvas; the menu is coordinator code; the rest as rounds 1 to 3. |
+| 5 | Codex | The chat says "Nothing waits on you" while a fix waits for the NGO's check. | Does not work | Carried to screen wiring; not fixable here. | The chat runs on the coordinator's sample world, which does not hold the trial's reports. In wiring the chat answers from the same source as the screen, and its "what waits on you" must count fixes waiting for a check. No interaction of the trial screen failed in round 5. |
+| 5 | Codex | Send-back on the first screen; rename and confirm "works now"; who puts it online; the sample counts. | Hints | Declined. | The canvas decided the two answers and the form (review record, hints declined); open founder decision; sample-data limit. |
 
 Gemini: a recorded dropout every round until 2 January 21:55 Israel time (no allowance), as the coordinator asked on 2026-12-31.
 
