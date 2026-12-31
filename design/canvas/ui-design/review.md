@@ -270,6 +270,24 @@ Both Gemini sessions stopped before a report: the weekly quota is used up until 
 
 All hints repeat earlier ones, and the decisions stay.
 
+### Round 12, Codex pre-check without Gemini
+
+This run checks the newest boards while the Gemini quota is empty. It does not replace the full round with all three lanes.
+
+Volunteer: 3 interactions did not work. NGO: 1. All four are fixed.
+
+| Finding | Result |
+| --- | --- |
+| On an approved screen, the NGO's comment went to Priya before she could read it again | It becomes a message "not sent yet", with Send to Priya, Edit the words, and Do not send with Undo |
+| "Ask Maya this" could send the same question many times | The button goes away while that question exists. The question card has the reminder |
+| "Ask Maya this" lost the selected part | The question keeps the part |
+| The note about the missing link stayed after sign-off, although the link was added | The note shows only while the link is missing |
+
+| Hint | Decision |
+| --- | --- |
+| Show what a choice adds to the plan | Applied: "The plan gets this line" is above the accept button |
+| Cost, bigger print, "Messages with Priya", decision in sight, both versions side by side, shift hours | Repeats of earlier hints. The decisions stay |
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.

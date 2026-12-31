@@ -246,6 +246,7 @@ class Component extends DCLogic {
     if (t.k === 'decline' || t.k === 'answerreq') return at(m.reqs, ['open']);
     if (t.k === 'editreq') return at(m.reqs, ['review']);
     if (t.k === 'repdecline') return at(m.reps, ['open']);
+    if (t.k === 'editrep') return at(m.reps, ['review']);
     if (t.k === 'settle') return at(m.qs, ['back']);
     if (t.k === 'reply') return at(m.qs, ['open', 'back', 'answered']);
     if (t.k === 'sgdecline' || (t.k === 'maya' && t.id)) return at(m.sc[id].sg, ['open']);
@@ -488,7 +489,7 @@ class Component extends DCLogic {
       this.rest(m);
       if (t.k === 'ask') return this.ngoAi(m, id, text, el, true);
       if (t.k === 'maya') {
-        const q = { id: this.nid(m, 'q'), sc: id, el, state: 'open', text, chips: [], replies: [], sg: t.id, ok: s.ok, okv: this.last(id).v }; m.qs.push(q); if (!s.signed) s.ok = null;
+        const q = { id: this.nid(m, 'q'), sc: id, el, state: 'open', text, chips: [], replies: [], sg: t.id, ok: s.ok, okv: this.last(id).v, from: (m.tg[key] || {}).preset }; m.qs.push(q); delete m.tg[key]; if (!s.signed) s.ok = null;
         if (t.id) { const g = s.sg.find((x) => x.id === t.id); if (g) g.st = 'asked'; }
         this.say(m, id, { who: 'dev', to: 'To Maya', ref: this.elLabel(id, el), text });
         m.view = { pid: null, side: 'new', v: null }; this.top();
@@ -500,13 +501,14 @@ class Component extends DCLogic {
       if (t.k === 'settle') { const q = m.qs.find((x) => x.id === t.id); q.state = 'settled'; q.note = text; this.say(m, id, { who: 'ev', text: 'You settled the question. Maya sees your note: “' + text + '”' }); this.top(); }
       if (t.k === 'reply') { const q = m.qs.find((x) => x.id === t.id); q.state = 'answered'; q.replies.push(text); q.fresh = true; if (s.signed) m.notice = 'Priya has your answer. The screen stays approved, and she can start a new version from it.'; this.top(); }
       if (t.k === 'editreq') { const r = m.reqs.find((x) => x.id === t.id); r.text = text; r.edited = true; const p = m.props[r.id]; if (p && r.scope !== 'Bring a friend') p.extras = [{ id: r.id, el: r.el, text }]; this.top(); }
-      if (t.k === 'report') { m.reps.push({ id: this.nid(m, 'p'), sc: id, el, state: 'open', text }); m.notice = 'Priya has your message. You can find it under Questions.'; this.top(); }
+      if (t.k === 'report') { m.reps.push({ id: this.nid(m, 'p'), sc: id, el, state: 'review', text }); this.top(); }
+      if (t.k === 'editrep') { m.reps.find((x) => x.id === t.id).text = text; this.top(); }
     });
   }
 
   devAi(m, id, text, el) {
     const s = m.sc[id], ref = this.elLabel(id, el), l = this.last(id);
-    this.say(m, id, { who: 'dev', ref, text });
+    this.say(m, id, { who: 'dev', ref, text, elk: el });
     if (s.signed && !s.reopen) s.refused = { text, el };
     if (s.signed && !s.reopen) return this.say(m, id, { who: 'ai', text: s.title + ' v' + s.signed + ' is signed off and locked, so I changed nothing. Start a v' + (l.v + 1) + ' draft first if you want to change it.', chips: [['Start a v' + (l.v + 1) + ' draft', 'reopen']] });
     if (this.noCredit) { m.texts[id + '|ai'] = text; m.el = el; return this.say(m, id, { who: 'ai', text: 'The project has no credit left, so I cannot draw this now. Your words stay in the box. Send them again after the kitchen adds credit.' }); }
@@ -526,7 +528,7 @@ class Component extends DCLogic {
   }
   fixedText(r) { const s = this.m.sc[r.sc]; return (s.okMax || 0) >= r.v || (s.signed || 0) >= r.v ? 'Maya’s problem, fixed in v' + r.v : 'Maya’s problem, changed in v' + r.v + '. She has not checked it yet'; }
   askedText(g) { const q = this.m.qs.find((x) => x.sg === g.id); return !q || q.state === 'open' ? 'Your question is with Maya' : q.state === 'answered' ? 'Maya answered: “' + q.replies[0] + '”' : q.state === 'back' ? 'Maya is not sure, so you decide' : 'You settled it: “' + q.note + '”'; }
-  elOf(text) { const w = this.m.sc[this.m.cur].msgs.filter((x) => x.who === 'ngo' && x.text === text).pop(); return w ? w.elk : null; }
+  elOf(text) { const w = this.m.sc[this.m.cur].msgs.filter((x) => ['ngo', 'dev'].includes(x.who) && !x.to && x.text === text).pop(); return w ? w.elk : null; }
   ngoAi(m, id, text, el, ask) {
     const s = m.sc[id], ref = this.elLabel(id, el);
     this.say(m, id, { who: 'ngo', ref, text, elk: el });
@@ -566,7 +568,7 @@ class Component extends DCLogic {
     if (k === 'missing') return this.setTarget('ask', '');
     if (k === 'explore') return this.up((m) => { this.say(m, m.cur, { who: 'ai', text: 'Go ahead. Tap anything in the practice app. To talk about one part, tap “Comment on a part”.' }); this.top(); });
     if (k === 'fx') return this.up((m) => { this.say(m, m.cur, { who: 'dev', text: FX[v].label }); this.aiDraft(m, m.cur, { [v]: true }, [], 'Here is the draft. Nothing changes until you confirm it.'); });
-    if (k === 'askthis') { this.setTarget('maya', '', v); return; }
+    if (k === 'askthis') { const el = this.elOf(v); this.setTarget('maya', '', v); return this.up((m) => { m.el = el; }); }
     if (k === 'reopen') return this.reopen(this.m.cur);
     if (k === 'friend') return this.up((m) => { if (!m.follow) return; const t = v === 'take' ? 'Yes, a friend takes a place.' : 'No, friends are extra.'; this.say(m, m.cur, { who: 'ngo', text: t }); this.friendReq(m, t, v); });
     if (k === 'askpriya') return this.up((m) => { m.reqs.push({ id: this.nid(m, 'r'), sc: m.cur, v: this.last(m.cur).v, kind: 'question', el: this.elOf(v), state: 'open', text: v, words: [v] }); m.sc[m.cur].ok = null; this.say(m, m.cur, { who: 'ev', text: 'Your question is with Priya' }); this.top(); });
@@ -670,7 +672,7 @@ class Component extends DCLogic {
         note: [stale, 'The AI cannot tell if this is new for the kitchen’s plan, so you decide. Building something new uses the project’s credit.'].filter(Boolean).join(' '),
         ask: 'Is this new for the kitchen’s plan?',
         chips: [['must', 'New: must have'], ['nice', 'New: nice to have'], ['no', 'Already in the plan']].map(([k, t]) => Object.assign(this.chip(t, () => this.up((x) => { const y = x.reqs.find((z) => z.id === r.id); y.pri = k; y.line = null; }), 'design-scope-choice'), { on: r.pri === k })),
-        ask2: r.pri === 'no' ? 'Which line of the plan covers it?' : '', chips2: r.pri === 'no' ? this.planLines(r.sc).map((c) => Object.assign(this.chip(c, () => this.up((x) => { x.reqs.find((y) => y.id === r.id).line = c; }), 'design-plan-line'), { on: r.line === c })) : [],
+        ask2: r.pri === 'no' ? 'Which line of the plan covers it?' : r.pri ? 'The plan gets this line: “' + (!r.scope ? r.text : m.props[r.id] && m.props[r.id].flags.friend === 'extra' ? FRIENDEXTRA : FRIENDCRIT) + '”' : '', chips2: r.pri === 'no' ? this.planLines(r.sc).map((c) => Object.assign(this.chip(c, () => this.up((x) => { x.reqs.find((y) => y.id === r.id).line = c; }), 'design-plan-line'), { on: r.line === c })) : [],
         btns: [this.btn((!r.pri || r.pri === 'no' ? 'Accept as v' : 'Add to the plan and accept as v') + n, () => this.acceptReq(r.id), 'main', 'design-request-accept', { off: !r.pri || (r.pri === 'no' && !r.line) }), this.btn('Edit the draft with the AI', () => { this.up((x) => { x.target = null; x.view.side = 'new'; }); this.focus(); }, 'out', 'design-request-edit'), this.btn('Ask Maya', () => this.setTarget('maya', ''), 'out', 'design-ask-ngo'), this.btn('Decline', () => this.setTarget('decline', r.id), 'out', 'design-request-decline'), this.btn('Close the draft for now', () => this.up((x) => { x.view = { pid: null, side: 'new', v: null }; this.top(); }), 'link', 'design-draft-close')]
       });
     }
@@ -680,6 +682,14 @@ class Component extends DCLogic {
     return this.card('design-request', r.id, 'none', { head: { accepted: 'Priya made your change', declined: 'Priya said no to your request', answered: 'Priya answered you' }[r.state], title: r.text, ref, lines: r.reason ? ['Priya: ' + r.reason] : [], btns: inList ? seeBtn : [] });
   }
 
+  repReview(r, inList) {
+    const m = this.m, ref = this.elLabel(r.sc, r.el), busy = !!m.target && m.target.k === 'editrep' && m.target.id === r.id, title = m.sc[r.sc].title;
+    if (inList) return this.card('design-problem', r.id, 'ngo', { title: r.text, ref: title, btns: [this.btn('Open my message', () => this.up((x) => { this.goto(x, r.sc); x.fromQ = true; }), 'main', 'design-problem-open')] });
+    return this.card('design-problem', r.id, 'ngo', { head: 'Your message to Priya, not sent yet', title: r.text, ref: ref ? 'About: ' + ref : '', note: busy ? 'Save your new words or tap Cancel in the box first. Then you can send.' : 'Sending costs nothing. The screen stays approved while Priya reads it.', btns: [
+      this.btn('Send to Priya', () => this.up((x) => { x.reps.find((y) => y.id === r.id).state = 'open'; x.notice = 'Priya has your message. You can find it under Questions.'; this.rest(x); this.top(); }), 'main', 'design-problem-send', { off: busy }),
+      this.btn('Edit the words', () => { this.up((x) => { x.target = { k: 'editrep', id: r.id }; const k = this.key(x); if (!(x.texts[k] || '').trim()) x.texts[k] = r.text; x.tg[k] = { target: x.target, el: null, preset: r.text }; }); this.focus(); }, 'out', 'design-problem-edit'),
+      this.btn('Do not send', () => this.up((x) => { x.reps = x.reps.filter((y) => y.id !== r.id); this.rest(x); x.notice = 'Your message is not sent.'; x.undo = () => { x.reps.push(r); }; this.top(); }), 'link', 'design-problem-discard')] });
+  }
   unused(id) { return this.m.qs.filter((q) => (!id || q.sc === id) && ['answered', 'settled'].includes(q.state) && !q.used && !q.old); }
   answerCard(q, inList) {
     const own = q.state === 'settled', t = this.m.sc[q.sc].title;
@@ -699,7 +709,7 @@ class Component extends DCLogic {
     const reqs = m.reqs.filter((x) => x.sc === id), qs = m.qs.filter((x) => x.sc === id), reps = m.reps.filter((x) => x.sc === id);
     const repCards = reps.map((r) => this.dev
       ? this.card('design-problem', r.id, r.state === 'open' ? 'ngo' : 'none', { head: { open: 'Maya reports a problem', declined: 'Maya’s problem, closed', fixed: this.fixedText(r) }[r.state], title: r.text, ref: r.el ? 'About: ' + this.elLabel(id, r.el) : '', lines: r.reason ? ['You: ' + r.reason] : [], note: r.state === 'open' && s.signed ? 'The screen stays signed off while you decide.' : '', btns: r.state === 'open' ? [this.btn('Start a v' + n + ' draft from this', () => this.up((x) => { if (this.noCredit) { x.notice = 'The project has no credit left, so the AI cannot draw this now. The problem stays here until the kitchen adds credit.'; this.top(); return; } if (s.signed) x.sc[id].reopen = true; this.aiDraft(x, id, {}, [{ id: this.nid(x, 'e'), el: r.el, text: r.text }], 'I started v' + n + ' from Maya’s words. Tell me what else to change.'); x.props[x.view.pid].rep = r.id; }), 'main', 'design-problem-draft'), this.btn('Close it with a reason', () => this.setTarget('repdecline', r.id), 'out', 'design-problem-decline')] : [] })
-      : this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, lines: r.reason ? ['Priya: ' + r.reason] : [], note: r.state === 'open' ? 'Waiting for Priya. The approval stays as it is.' : '' }));
+      : r.state === 'review' ? this.repReview(r) : this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, lines: r.reason ? ['Priya: ' + r.reason] : [], note: r.state === 'open' ? 'Waiting for Priya. The approval stays as it is.' : '' }));
     if (this.dev) {
       const answered = this.unused(id).map((q) => this.answerCard(q));
       Object.values(m.props).filter((p) => p.sc === id && p.src !== 'request').forEach((pend) => out.push(this.card('design-draft-open', pend.id, 'dev', { title: pend.src === 'persona' ? 'You have an unconfirmed fix for ' + s.sg.find((g) => g.id === pend.sg).who.split(',')[0] + '’s suggestion' : 'You have a draft that is not confirmed', btns: [this.btn('Open the draft', () => this.up((x) => { x.view = { pid: pend.id, side: 'new', v: null }; this.top(); }), 'main', 'design-draft-open-button')] })));
@@ -708,7 +718,7 @@ class Component extends DCLogic {
         if (s.reopen) out.push(this.card('design-reopened', 'reopen', 'dev', { title: 'v' + n + ' draft started', lines: ['Tell the AI what to change. ' + 'Nothing changes for v' + s.signed + ' until you confirm v' + n + '.'], btns: [this.btn('Stop, keep v' + s.signed, () => this.up((x) => { x.sc[id].reopen = false; Object.values(x.props).filter((p) => p.sc === id).forEach((p) => { const q = x.qs.find((y) => y.id === p.q); if (q) q.used = false; delete x.props[p.id]; }); }), 'out', 'design-reopen-cancel')] }));
         const b = { busy: ['…', 'Updating its item on the project’s board'], done: ['✓', 'Its item on the project’s board, “Build: ' + s.title + '”, now has v' + s.signed], wait: ['…', 'The project’s board does not answer. Trying again every few minutes. Your sign-off is saved.'] }[s.board];
         const c = { wait: ['…', 'The build starts when the board has the new version'], busy: ['…', 'Starting the build'], started: ['✓', 'The build started. ai4good’s build agent works on it with you'], credit: ['…', 'The build waits, because the project has no credit left'] }[s.build];
-        out.push(this.card('design-signed-off', 'signed', 'ok', { title: 'You signed off ' + s.title + ' v' + s.signed, items: [{ mark: '✓', t: 'The screen is locked at v' + s.signed }, { mark: b[0], t: b[1], tid: 'design-board-update' }, { mark: c[0], t: c[1], tid: 'design-build-start' }].concat(s.linked ? [{ mark: '!', t: 'Open note: My shifts has no way back to Find a shift', act: () => this.up((x) => this.goto(x, 'mine')) }] : []), btns: (s.build === 'started' ? [this.btn('Open the build', () => this.up((x) => { x.notice = 'The build has its own screen, so this preview ends here.'; this.top(); }), 'main', 'design-open-build')] : []).concat(s.build === 'credit' ? [this.btn(m.asked ? 'Maya is asked' : 'Ask Maya to add credit', () => this.up((x) => { x.asked = true; }), 'main', 'design-ask-credit', { off: m.asked })] : []).concat(s.reopen ? [] : [this.btn('Start a v' + n + ' draft', () => this.reopen(id), 'out', 'design-reopen')]) }));
+        out.push(this.card('design-signed-off', 'signed', 'ok', { title: 'You signed off ' + s.title + ' v' + s.signed, items: [{ mark: '✓', t: 'The screen is locked at v' + s.signed }, { mark: b[0], t: b[1], tid: 'design-board-update' }, { mark: c[0], t: c[1], tid: 'design-build-start' }].concat(s.linked && this.gapFor(id) ? [{ mark: '!', t: 'Open note: My shifts has no way back to Find a shift', act: () => this.up((x) => this.goto(x, 'mine')) }] : []), btns: (s.build === 'started' ? [this.btn('Open the build', () => this.up((x) => { x.notice = 'The build has its own screen, so this preview ends here.'; this.top(); }), 'main', 'design-open-build')] : []).concat(s.build === 'credit' ? [this.btn(m.asked ? 'Maya is asked' : 'Ask Maya to add credit', () => this.up((x) => { x.asked = true; }), 'main', 'design-ask-credit', { off: m.asked })] : []).concat(s.reopen ? [] : [this.btn('Start a v' + n + ' draft', () => this.reopen(id), 'out', 'design-reopen')]) }));
         out.push(...repCards.filter((c2, i) => reps[i].state !== 'open'));
         return out;
       }
@@ -733,8 +743,9 @@ class Component extends DCLogic {
       return out;
     }
     if (s.signed) {
+      out.push(...repCards.filter((c, i) => reps[i].state === 'review'));
       out.push(this.card('design-approved', 'approved', 'ok', { title: 'Priya approved this screen', items: [{ mark: '✓', t: 'It is locked, so it stays as you see it' }, s.build === 'credit' ? { mark: '…', t: 'Building waits until you add credit. Priya cannot add it' } : { mark: '✓', t: 'Priya’s team is building it' }], lines: ['You can keep trying it here.'], btns: (s.build === 'credit' ? [this.btn('Add credit in Settings', () => this.up((x) => { x.notice = 'Settings has its own screen, so this preview ends here.'; this.top(); }), 'main', 'design-add-credit')] : this.nextNgo() ? [this.btn('Next: ' + m.sc[this.nextNgo()].title, () => this.up((x) => this.goto(x, this.nextNgo())), 'main', 'design-next-screen')] : []).concat([this.btn('Tell Priya about a problem', () => this.setTarget('report', ''), 'out', 'design-problem-report')]) }));
-      out.push(...repCards); return out;
+      out.push(...repCards.filter((c, i) => reps[i].state !== 'review')); return out;
     }
     const openReq = reqs.filter((r) => r.state === 'open');
     out.push(...reqs.filter((r) => ['review', 'open'].includes(r.state)).map((r) => r.state === 'review' && !r.nopic ? this.card('design-request-waiting', r.id, 'ngo', { title: 'You have a request that is not sent', btns: [this.btn('Open my request', () => this.up((x) => { x.view = { pid: r.id, side: 'new', v: null }; this.top(); }), 'main', 'design-request-open')] }) : this.reqCard(r)));
@@ -759,7 +770,7 @@ class Component extends DCLogic {
   }
   chipsOf(x) {
     const m = this.m, s = m.sc[m.cur];
-    return x.used ? [] : (x.chips || []).filter(([, a]) => a.startsWith('show:') ? m.props[a.slice(5)] && !m.reqs.some((q) => q.id === a.slice(5) && q.state !== 'review' && !this.dev) : a.startsWith('fx:') ? !this.last(m.cur).flags[a.slice(3)] && (!s.signed || s.reopen) : a.startsWith('friend:') ? m.follow : a === 'reopen' ? s.signed && !s.reopen : a === 'missing' ? !s.signed : true);
+    return x.used ? [] : (x.chips || []).filter(([, a]) => a.startsWith('show:') ? m.props[a.slice(5)] && !m.reqs.some((q) => q.id === a.slice(5) && q.state !== 'review' && !this.dev) : a.startsWith('fx:') ? !this.last(m.cur).flags[a.slice(3)] && (!s.signed || s.reopen) : a.startsWith('friend:') ? m.follow : a === 'reopen' ? s.signed && !s.reopen : a === 'missing' ? !s.signed : a.startsWith('askthis:') ? !m.qs.some((q) => q.sc === m.cur && (q.from === a.slice(8) || q.text === a.slice(8))) : true);
   }
   nextNgo() { const m = this.m, i = m.order.indexOf(m.cur), o = m.order.slice(i + 1).concat(m.order.slice(0, i)); return o.find((x) => ['review', 'waiting-ngo'].includes(this.status(x).k)); }
   walk() {
@@ -837,7 +848,8 @@ class Component extends DCLogic {
       repdecline: ['Reply to Maya’s problem. This closes it', 'Write your reason', 'Send to Maya', NGO],
       reply: ['Reply to Priya', 'Write your answer', 'Send answer to Priya', NGO],
       editreq: ['Edit your request', '', 'Save the words', NGO],
-      report: ['Problem to Priya', 'What is wrong on this screen?', 'Send to Priya', NGO]
+      editrep: ['Edit your message', '', 'Save the words', NGO],
+      report: ['Problem to Priya', 'What is wrong on this screen?', 'Check my message', NGO]
     }[tk];
     const vp = m.view.pid && m.props[m.view.pid];
     const aiHead = tk === 'ai' && dev && vp && vp.src === 'request' ? 'To the AI: change the draft for Maya’s request' : cm[0];
@@ -851,8 +863,8 @@ class Component extends DCLogic {
       { t: 'Settled', cards: [...m.reps.filter((r) => r.state !== 'open').map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'fixed' ? this.fixedText(r) : 'Maya’s problem, closed', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['You: ' + r.reason] : [] })), ...m.reqs.filter((r) => ['accepted', 'declined', 'answered'].includes(r.state)).map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => ['answered', 'settled'].includes(q.state) && (q.used || q.old)).map((q) => this.qCard(q, true))], empty: 'Nothing is settled yet.' }
     ] : [
       { t: 'Questions for you', cards: m.qs.filter((q) => q.state === 'open').map((q) => this.qCard(q, true)), empty: 'Priya has no questions for you now.' },
-      ...(m.reqs.some((r) => r.state === 'review') ? [{ t: 'Not sent yet', cards: m.reqs.filter((r) => r.state === 'review').map((r) => this.card('design-request-waiting', r.id, 'ngo', { title: r.text, ref: m.sc[r.sc].title, btns: [this.btn('Open my request', () => this.up((x) => { this.goto(x, r.sc); x.view = { pid: r.nopic ? null : r.id, side: 'new', v: null }; x.fromQ = true; }), 'main', 'design-request-open')] })), empty: '' }] : []),
-      { t: 'What you sent to Priya', cards: [...m.reqs.filter((r) => r.state !== 'review').map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => q.state !== 'open').map((q) => this.qCard(q, true)), ...m.reps.map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['Priya: ' + r.reason] : [] }))], empty: 'You have not sent anything yet.' }
+      ...(m.reqs.concat(m.reps).some((r) => r.state === 'review') ? [{ t: 'Not sent yet', cards: m.reqs.filter((r) => r.state === 'review').map((r) => this.card('design-request-waiting', r.id, 'ngo', { title: r.text, ref: m.sc[r.sc].title, btns: [this.btn('Open my request', () => this.up((x) => { this.goto(x, r.sc); x.view = { pid: r.nopic ? null : r.id, side: 'new', v: null }; x.fromQ = true; }), 'main', 'design-request-open')] })).concat(m.reps.filter((r) => r.state === 'review').map((r) => this.repReview(r, true))), empty: '' }] : []),
+      { t: 'What you sent to Priya', cards: [...m.reqs.filter((r) => r.state !== 'review').map((r) => this.reqCard(r, true)), ...m.qs.filter((q) => q.state !== 'open').map((q) => this.qCard(q, true)), ...m.reps.filter((r) => r.state !== 'review').map((r) => this.card('design-problem', r.id, 'none', { head: r.state === 'open' ? 'You told Priya about a problem' : 'Priya replied to your problem', title: r.text, ref: [m.sc[r.sc].title, this.elLabel(r.sc, r.el)].filter(Boolean).join(' · '), lines: r.reason ? ['Priya: ' + r.reason] : [] }))], empty: 'You have not sent anything yet.' }
     ];
     const tab = (on) => 'flex:1;min-height:44px;border:0;border-bottom:3px solid ' + (on ? C : 'transparent') + ';background:#fff;color:' + (on ? '#0f172a' : '#475569') + ';font-size:14px;font-weight:600';
     const seg = (on) => 'flex:1;min-height:44px;border:0;border-radius:8px;font-size:14px;font-weight:600;' + (on ? 'background:' + C + ';color:#fff' : 'background:transparent;color:#334155');

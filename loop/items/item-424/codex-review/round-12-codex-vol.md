@@ -1,0 +1,29 @@
+## Works
+
+- **Finding my next job — VolList, Main and Desk.** I could see Find a shift, Shift details, My shifts and Sign in, their versions and who owed the next action. I could open a screen from the list, the phone tabs, the laptop sidebar, the arrows or Questions. The coverage check caught the missing cancellation notice. I could draft a screen for it, mark it as needing no screen, undo that choice, add a named screen, or remove and restore one.
+- **Trying the volunteer journey.** I could change weeks and dates, open shifts, bring a friend, claim a shift, check the remaining places, see my shifts, cancel and go back. I also tried the practice email and code fields, the laptop’s large view and the version controls. The preview explained why practice bookings differed between versions.
+- **Editing with the AI — Main and Desk.** I pointed to the week filter, asked for a change, compared Before with Draft and confirmed v2. I could discard a draft, reopen it after switching screens, find it again from chat, and view older versions. Confirming sent the new version back to Maya for review.
+- **Reviewing suggestions — Main and Desk.** I previewed Ruth’s larger Open buttons and Dana’s shift descriptions. I could keep a fix, discard it or decline with a reason. I sent Omar’s question to Maya, used her answer and classified the change before adding it to the plan.
+- **Reviewing Maya’s request — VolRequest and DeskRequest.** I compared the friend checkbox with v1, claimed two places in the draft, checked the plan, asked Maya, edited the draft and tried closing and reopening it. I accepted it as a new nice-to-have because the existing criteria didn’t mention a second place. The plan recorded it, Maya got another review, and the build waited for sign-off. I also tried the must-have, existing-plan and decline paths.
+- **Getting a decision — VolSettle, VolReady, DeskReady and DeskSigned.** I could ask Maya directly about a selected control, send a reminder, withdraw a question, use her answer in a draft or choose no change. When she was unsure, I could write a decision she’d see. Outstanding questions blocked sign-off on the screen awaiting review.
+- **Approving — VolReady, DeskReady and Desk.** I followed the missing-link warning to My shifts, added a return link and checked that it worked. I tried **Not yet**, then approved in the sample. The second prompt named the version and warned about credit. I saw the version lock, the board update and the build start as separate steps.
+- **Revising an approved screen — VolSigned, VolProblem and DeskSigned.** The AI refused to edit the locked version. I could start another draft, compare it, discard it or confirm and reopen it. The earlier build kept running while Maya reviewed the change. I also drafted from Maya’s shoe-cover report and separately tried closing it with a reason.
+- **Recovering — VolDrafting, VolBoardWait, VolNoCredit and VolDone.** I retried a failed draft, asked for credit, resent the retained text after credit returned, and watched the saved sign-off progress when the board answered. Retry kept the completed build-plan items. Open build and Open build plan explained where the preview ended.
+
+## Does not work
+
+1. **Main and Desk — I could send Maya the same question repeatedly.** I asked the AI “When?”, chose **Ask Maya this**, sent it, then used the same **Ask Maya this** button again. Questions showed two identical outstanding requests. On the laptop I got three copies from one chat reply. I’d disable that button once sent and point me to the existing reminder.
+2. **Main, VolReady and Desk — forwarding through the AI lost the part I selected.** I chose **Point at a part**, picked the page title or places left, typed a question and used **Ask Maya this**. My AI message showed the selected part. The message to Maya and the Questions entry showed only the screen and my words. Asking Maya directly kept the part. I can’t tell what “How many?” refers to once that label disappears.
+3. **DeskRequest — the build receipt kept reporting a missing link after I fixed it.** I signed off Shift details, opened the warning about My shifts, added the route back, confirmed it, got Maya’s approval and signed off My shifts. I tested **Find another shift** successfully. Returning to Shift details still showed **Open note: My shifts has no way back to Find a shift**. Its Open link took me straight to the fixed, signed version.
+
+## Usability hints
+
+1. **Show me the cost before I commit.** I saw that a new requirement uses credit and that sign-off starts a build. I couldn’t see the estimated charge or remaining balance at either decision. I’d like both on the confirmation, especially when a new version replaces work already under way.
+2. **Keep what I’m approving in sight on my phone.** I often had to scroll past the wireframe and the chat box to reach the decision. Put the screen name, version, change summary and credit warning together above the final button.
+3. **Let me read the relevant plan lines beside Maya’s request.** I could link bringing a friend to “a volunteer sees every open shift in a week” and accept it. Show what each choice would add to the plan before I save it.
+4. **Make the question’s destination obvious.** Keep the selected part visible through forwarding, show the version Maya will see and replace the send button with the question’s status afterward.
+5. **Put the latest draft and the live build side by side.** On the train, the screen tabs ran off the right edge. I’d put both versions and their status in the screen header, with a direct link to whichever one needs me.
+
+I tested all 15 supplied pages. I couldn’t verify every control in every possible state or follow the build beyond the preview. The two **Ask Maya** tools on the laptop and phone used sample messages. My sign-offs used sample credit.
+
+3 interactions do not work

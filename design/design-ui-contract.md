@@ -55,7 +55,7 @@ Only the volunteer signs off, and only after the NGO said "Looks right" to the c
 
 Sign-off locks the version, creates or updates the screen's one development item under its PM requirement, and starts the build of that screen. It waits for no other screen. A repeated sign-off makes no second item and no second build. If the board does not answer or the project has no credit, the sign-off stays and the work continues later.
 
-After sign-off, a change starts a draft of the next version. The signed version keeps its build until the next sign-off. The next sign-off updates the item, or opens a follow-up item when the item is Done. The NGO can report a problem on an approved screen without losing the approval.
+After sign-off, a change starts a draft of the next version. The signed version keeps its build until the next sign-off. The next sign-off updates the item, or opens a follow-up item when the item is Done. The NGO can report a problem on an approved screen without losing the approval. The NGO checks the message before it goes to the volunteer.
 
 Sign-off completes no development item and no PM requirement.
 
