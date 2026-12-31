@@ -625,7 +625,12 @@ export class PrdPage {
     },
     badge: async (): Promise<string | null> => {
       if ((await this.page.count([byId(testIds.phoneTabQuestionsBadge)])) === 0) return null;
-      return (await this.page.text([byId(testIds.phoneTabQuestionsBadge)])).trim();
+      try {
+        return (await this.page.text([byId(testIds.phoneTabQuestionsBadge)])).trim();
+      } catch (error) {
+        if ((await this.page.count([byId(testIds.phoneTabQuestionsBadge)])) === 0) return null;
+        throw error;
+      }
     },
     targets: (): Promise<void> =>
       Promise.all([
