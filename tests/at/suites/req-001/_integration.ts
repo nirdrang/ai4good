@@ -6,6 +6,7 @@ import { CapabilityPending } from '../../harness/registry.ts';
 import type { AtContext as HarnessAtContext } from '../../harness/registry.ts';
 import { TENANT_NOT_FOUND } from '../../../../supabase/functions/_shared/tenant-reads.ts';
 import type { AccountType, AccountsSut, AuditEventRow, ProjectRow, Session, World, WriteSubject } from './_contract.ts';
+import { configuredSignInLimit, startRateLimitedAuth } from './_rate-limited-auth.ts';
 import { isTautologicalUsing, TENANT_CATALOG, tenantCatalogProblems } from './_policy-scan.ts';
 import { writeRouteProblems } from './_write-route-scan.ts';
 import { WRITE_ROUTES, type WriteRouteName } from '../../../../supabase/functions/_shared/write-routes.ts';
@@ -2440,9 +2441,49 @@ export async function at00133(ctx: Ctx): Promise<void> {
   await assertAppendOnlyAudit(sut, w, '33', (email) => registerConfirmAndSignIn(sut, email), { checkPrivileges: true });
 }
 
-export async function at00134(ctx: { open: () => Promise<unknown> }): Promise<void> {
-  await ctx.open();
-  throw new CapabilityPending(['vendors.gotrue-sign-in-rate-limit']);
+export async function at00134(ctx: Ctx): Promise<void> {
+  const { w, sut } = await ctx.open();
+  const email = w.email('rate-limited-owner');
+  await registerConfirmAndSignIn(sut, email);
+
+  const limit = configuredSignInLimit();
+  const refillMs = 300_000 / limit;
+  const refillsAwaited = 5;
+  const attackerAddress = '203.0.113.34';
+  const ownerAddress = '203.0.113.35';
+  const signedIn = { status: 200, errorCode: null, signedIn: true };
+  const wrongPassword = { status: 400, errorCode: 'invalid_credentials', signedIn: false };
+  const limited = { status: 429, errorCode: 'over_request_rate_limit', signedIn: false };
+
+  const auth = await startRateLimitedAuth();
+  try {
+    const attack = (attempts: number, password: string) =>
+      Promise.all(Array.from({ length: attempts }, () => auth.signIn(attackerAddress, email, password)));
+
+    const attackStarted = Date.now();
+    const guesses = await attack(limit + 1, 'not the password');
+    const served = guesses.filter((answer) => answer.status !== 429);
+    const refused = guesses.filter((answer) => answer.status === 429);
+    expect(served, 'no sign-in within the limit was served').not.toEqual([]);
+    expect(refused, `${limit + 1} sign-ins from one address were all let through`).not.toEqual([]);
+    for (const answer of served) expect(answer, 'a sign-in within the limit was not answered as a wrong password').toEqual(wrongPassword);
+    for (const answer of refused) expect(answer, 'a refusal was not a rate-limit refusal').toEqual(limited);
+
+    expect(
+      await auth.signIn(ownerAddress, email, PASSWORD),
+      'the owner could not sign in from another address while the first address was limited',
+    ).toEqual(signedIn);
+
+    await wait(refillsAwaited * refillMs);
+    const later = await attack(20, PASSWORD);
+    const refilled = 1 + (Date.now() - attackStarted) / refillMs;
+    const allowed = later.filter((answer) => answer.status !== 429);
+    for (const answer of allowed) expect(answer, 'a sign-in within the refilled limit failed').toEqual(signedIn);
+    expect(allowed.length, `the limit refilled slower than ${limit} sign-ins in 5 minutes`).toBeGreaterThanOrEqual(refillsAwaited);
+    expect(allowed.length, `the limit refilled faster than ${limit} sign-ins in 5 minutes`).toBeLessThanOrEqual(refilled);
+  } finally {
+    auth.stop();
+  }
 }
 
 export async function at00105(ctx: Ctx): Promise<void> {

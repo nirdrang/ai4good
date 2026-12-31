@@ -239,6 +239,12 @@ atTest(
 atTest(
   'AT-001.34',
   'sign-in attempts past the configured rate limit are throttled while legitimate use continues',
-  { surface: 'backend' },
-  at00134,
+  { surface: 'backend', timeoutMs: { integration: INTEGRATION_TIMEOUT_MS } },
+  {
+    default: async ({ open }) => {
+      await open();
+      throw new CapabilityPending(['vendors.gotrue-sign-in-rate-limit']);
+    },
+    integration: at00134,
+  },
 );
