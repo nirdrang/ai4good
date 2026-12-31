@@ -393,6 +393,24 @@ Canvas version `1798754533-6338`. 15 interactions reported: Codex 6, Claude 5, G
 
 Two of the 12 came from hints that earlier rounds applied. So from here a hint changes the boards only when it shows a wrong statement or a dead end. Small hints of this kind that were applied: the list says that a problem was sent, the chat shows the new words of a request, and "Do not send" says what happens to "Looks right". The other hints repeat earlier ones, and the decisions stay.
 
+### Round 16, Codex, Claude and Grok
+
+Canvas version `1798757503-57fb`. Grok as the volunteer: ALL WORKS. The other lanes report 10 problems: Codex 6, Claude 2, Grok 2. 8 are fixed, one could not be repeated, and one works as intended.
+
+| Finding | Result |
+| --- | --- |
+| Of two messages that are not sent, "Open my message" showed the first one, and the status counted one | It opens the chosen message, and the status counts all |
+| A practice shift that was cancelled in one version was still there in the other | Each version has its own practice shifts. My shifts now says which version it shows |
+| After a cancellation the page said that a shift was claimed in the other version | One sentence that is true in both cases |
+| "Your sign-off is saved" stood there before the sign-off | "If you sign off now, it is saved" |
+| "Take the question back" brought back the last confirmation | The two-step sign-off starts again |
+| "Priya made your change" after Priya refused a second request | The newest decision counts |
+| "It needs no screen" for a removed screen had no record and no Undo | Both are there |
+| The friend tick did not change "3 places left" | Works as intended. The text now says "when you claim" |
+| The Screen tab did nothing after "Answer" | Not repeated: a check covers it |
+
+Hints that showed a wrong statement are applied: the chat says that a request was not sent, a decision that is not used no longer stands beside "Nothing is settled yet", and sign-off warns about a screen with no content. The other hints repeat earlier ones, and the decisions stay.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
