@@ -24,10 +24,24 @@ function decide(body: Record<string, unknown>, callerType: AccountType = 'volunt
   });
 }
 
+const ACCEPTED = '{volunteer}, a volunteer developer, accepted your project "{project}".';
+const WAIT = 'Nothing to do now. Next, {firstName} writes the requirements, the list of what the tool must do.\n\nIf {firstName} has a question for you, it waits on your project page in ai4good. You get no email about it, so look there from time to time.';
+const FINISH_CHAT = 'Next: finish the planning chat again, from Your projects in ai4good. You changed your brief. Finish before {firstName} starts the requirements, or your change is left out of them.';
+
+function consentMessage(nextStep: string, names?: { volunteer: string; project: string }) {
+  const fill = (text: string) => names === undefined ? text : text
+    .replaceAll('{volunteer}', () => names.volunteer).replaceAll('{firstName}', () => names.volunteer).replaceAll('{project}', () => names.project);
+  return {
+    payload: { volunteer: fill('{volunteer}'), project: fill('{project}'), nextStep: fill(nextStep) },
+    copy: { subject: fill('A volunteer accepted your project: {project}'), body: fill(`${ACCEPTED}\n\n${nextStep}`) },
+  };
+}
+
 function acceptArgs(agreed: string | null) {
   return {
     p_account_id: VOLUNTEER, p_match_id: MATCH, p_answer: 'accept', p_terms_version: VOLUNTEER_TERMS_VERSION,
     p_agreed_terms_version: agreed, p_decline_reason: null, p_decline_note: null, p_ip: IP,
+    p_notice: { channels: ['email', 'inapp'], briefFinished: consentMessage(WAIT), briefChanged: consentMessage(FINISH_CHAT) },
   };
 }
 
@@ -61,6 +75,29 @@ async function termsRows(stack: Stack, accountId: string) {
       where account_id = ${accountId}::uuid and kind = 'volunteer_terms' order by acknowledged_at` as
       { text_version: string; ip: string | null; acknowledged_at: Date }[];
   } finally { await sql.close(); }
+}
+
+async function githubName(stack: Stack, accountId: string) {
+  const sql = sqlClient(stack);
+  try {
+    const rows = await sql`select github_handle from public.volunteer_profiles where account_id = ${accountId}::uuid` as { github_handle: string }[];
+    return rows[0]!.github_handle;
+  } finally { await sql.close(); }
+}
+
+async function noticesTo(stack: Stack, accountId: string) {
+  const sql = sqlClient(stack);
+  try {
+    return [...await sql`select d.channel, d.event, d.role, d.recipient_address as address, d.payload, d.subject, d.body, e.actor_account_id as actor
+      from public.notification_deliveries d join public.notification_events e on e.id = d.event_id
+      where d.recipient_id = ${accountId}::uuid order by d.created_at, d.channel` as Record<string, unknown>[]];
+  } finally { await sql.close(); }
+}
+
+function consentNotices(ngo: { accountId: string; email: string }, volunteerId: string, message: ReturnType<typeof consentMessage>) {
+  return ['email', 'inapp'].map((channel) => ({
+    channel, event: 'match.consented', role: 'ngo', address: ngo.email, actor: volunteerId, payload: message.payload, ...message.copy,
+  }));
 }
 
 async function matchRow(stack: Stack, matchId: string) {
@@ -136,7 +173,7 @@ atTest('AT-007.12', 'first consent fires the first-project disclaimer', { timeou
     const { w, sut } = await open();
     const stack = stackFromEnv();
     const who = await actors(stack, sut, w);
-    const { projectId } = await seedProject(stack, sut.needs, w.email('ngo'), true);
+    const { projectId, ngo } = await seedProject(stack, sut.needs, w.email('ngo'), true);
     const vol = await volunteer(stack, sut.needs, w.email('volunteer'));
     const matchId = await invite(stack, who, projectId, vol.accountId);
 
@@ -145,6 +182,7 @@ atTest('AT-007.12', 'first consent fires the first-project disclaimer', { timeou
     expect((await matchRow(stack, matchId)).state).toBe('invited');
     expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
     expect(await assignedVolunteer(stack, projectId)).toBeNull();
+    expect(await noticesTo(stack, ngo.accountId), 'a refused accept told the NGO').toEqual([]);
 
     const accepted = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
     expect(accepted, JSON.stringify(accepted.json)).toMatchObject({
@@ -157,6 +195,25 @@ atTest('AT-007.12', 'first consent fires the first-project disclaimer', { timeou
     expect(row.state).toBe('consented');
     expect(terms[0]!.acknowledged_at.getTime()).toBeLessThanOrEqual(row.answered_at!.getTime());
     expect(await assignedVolunteer(stack, projectId)).toBe(vol.accountId);
+
+    expect((await answer(stack, vol.bearer, { matchId, answer: 'accept' })).json).toMatchObject({ ok: true, state: 'consented', changed: false });
+    expect(await noticesTo(stack, ngo.accountId), 'the accept and its repeat did not tell the NGO exactly once').toEqual(
+      consentNotices(ngo, vol.accountId, consentMessage(WAIT, { volunteer: await githubName(stack, vol.accountId), project: 'Kitchen volunteer rota' })),
+    );
+
+    const changed = await seedProject(stack, sut.needs, w.email('ngo-changed'), true);
+    const changedMatch = await invite(stack, who, changed.projectId, vol.accountId);
+    const title = 'The "A\\B" rota "now"';
+    const sql = sqlClient(stack);
+    try {
+      await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+        select project_id, 2, document, created_by from public.brief_revisions where project_id = ${changed.projectId}::uuid`;
+      await sql`update public.projects set name = ${title} where id = ${changed.projectId}::uuid`;
+    } finally { await sql.close(); }
+    expect((await answer(stack, vol.bearer, { matchId: changedMatch, answer: 'accept' })).json).toMatchObject({ ok: true, changed: true });
+    expect(await noticesTo(stack, changed.ngo.accountId), 'an NGO with a changed brief is not told to finish the chat').toEqual(
+      consentNotices(changed.ngo, vol.accountId, consentMessage(FINISH_CHAT, { volunteer: await githubName(stack, vol.accountId), project: title })),
+    );
   },
   default: async () => { throw new AtPending('AT-007.12', 'sut-missing', 'The drill stack has not been configured.'); },
 });
@@ -208,7 +265,7 @@ atTest('AT-007.16', 'a decline is recorded with time and reason', { timeoutMs: {
       ok: true,
       args: {
         p_account_id: VOLUNTEER, p_match_id: MATCH, p_answer: 'decline', p_terms_version: VOLUNTEER_TERMS_VERSION,
-        p_agreed_terms_version: null, p_decline_reason: 'skills', p_decline_note: 'not my stack', p_ip: IP,
+        p_agreed_terms_version: null, p_decline_reason: 'skills', p_decline_note: 'not my stack', p_ip: IP, p_notice: null,
       },
     });
     expect(decide({ matchId: MATCH, answer: 'decline', reason: 'no-time' })).toMatchObject({ ok: true, args: { p_decline_note: null } });
@@ -230,7 +287,7 @@ atTest('AT-007.16', 'a decline is recorded with time and reason', { timeoutMs: {
     const { w, sut } = await open();
     const stack = stackFromEnv();
     const who = await actors(stack, sut, w);
-    const { projectId, ngoBearer } = await seedProject(stack, sut.needs, w.email('ngo'), true);
+    const { projectId, ngo, ngoBearer } = await seedProject(stack, sut.needs, w.email('ngo'), true);
     const vol = await volunteer(stack, sut.needs, w.email('volunteer'));
     const matchId = await invite(stack, who, projectId, vol.accountId);
 
@@ -242,6 +299,7 @@ atTest('AT-007.16', 'a decline is recorded with time and reason', { timeoutMs: {
     expect(row.answered_at).not.toBeNull();
     expect(await assignedVolunteer(stack, projectId)).toBeNull();
     expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
+    expect(await noticesTo(stack, ngo.accountId), 'a decline told the NGO').toEqual([]);
 
     const late = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
     expect(late).toMatchObject({ status: 409, json: { ok: false, kind: 'already-answered' } });

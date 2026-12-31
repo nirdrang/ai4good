@@ -37,7 +37,7 @@ export const TAXONOMY: TaxonomyRow[] = [
 
   { event: 'candidacy.marked', recipients: ['platform_admin'], channels: null, tone: 'normal', class: 'other' },
   { event: 'match.created', recipients: ['volunteer'], channels: ['email', 'inapp'], tone: 'normal', class: 'decision', payloadKeys: ['consentCta'] },
-  { event: 'match.consented', recipients: ['ngo'], channels: ['email', 'inapp'], tone: 'normal', class: 'decision', payloadKeys: ['fundToKickOff'] },
+  { event: 'match.consented', recipients: ['ngo'], channels: ['email', 'inapp'], tone: 'normal', class: 'decision', payloadKeys: ['volunteer', 'project', 'nextStep'] },
   { event: 'match.declined_or_expired', recipients: ['platform_admin'], channels: null, tone: 'normal', class: 'other' },
   { event: 'open_project.unmatched_aging', recipients: ['platform_admin'], channels: null, tone: 'normal', class: 'other' },
 
@@ -162,10 +162,13 @@ export const PAYLOAD_PREDICATES: Record<string, Record<string, (value: unknown, 
     },
   },
   'match.consented': {
-    fundToKickOff: (v, body) => {
+    volunteer: (v, body) => (carriedInBody(text(v), body) ? null : 'the volunteer is not named in the NGO’s copy'),
+    project: (v, body) => (carriedInBody(text(v), body) ? null : 'the project is not named in the NGO’s copy'),
+    nextStep: (v, body) => {
       const s = text(v);
-      if (!/fund/i.test(s) || !/kick|start|begin/i.test(s)) return `no fund-to-kick-off framing in ${JSON.stringify(v)}`;
-      return carriedInBody(s, body) ? null : 'the fund-to-kick-off framing never appears in the NGO’s copy';
+      if (PLACEHOLDERS.includes(norm(s)) || norm(s).length < 12) return `not a next step: ${JSON.stringify(v)}`;
+      if (/\b(fund|pay|paid|donat|credit|money)/i.test(body)) return 'the NGO’s copy asks for money';
+      return carriedInBody(s, body) ? null : 'the next step never appears in the NGO’s copy';
     },
   },
   'discovery.fit_declined': {
