@@ -255,6 +255,7 @@ export type QuestionRow = {
   readonly answer: string | null;
   readonly note: string | null;
   readonly act: { readonly label: string; readonly action: Action } | null;
+  readonly suggestion: string | null;
   readonly chatTopic: string;
 };
 
@@ -286,6 +287,7 @@ export type Credits = {
     readonly title: string;
     readonly state: string;
     readonly share: string;
+    readonly action: Action | null;
   }[];
 };
 

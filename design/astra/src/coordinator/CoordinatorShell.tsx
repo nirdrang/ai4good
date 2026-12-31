@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   CoordinatorScreen,
-  readCoordinatorRoute,
   writeCoordinatorRoute,
   type CoordinatorRoute,
 } from "@/components/coordinator";
@@ -13,11 +12,10 @@ export function CoordinatorShell() {
   const [route, setRoute] = useState<CoordinatorRoute>(selection.route);
 
   useEffect(() => {
-    const popped = () =>
-      setRoute(readCoordinatorRoute(new URLSearchParams(location.search), selection.viewer));
+    const popped = () => setRoute(coordinatorSelection().route);
     window.addEventListener("popstate", popped);
     return () => window.removeEventListener("popstate", popped);
-  }, [selection.viewer]);
+  }, []);
 
   function navigate(next: CoordinatorRoute) {
     if (next.view === route.view && next.tid === route.tid) return;

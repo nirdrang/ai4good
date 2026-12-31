@@ -3143,6 +3143,7 @@ function session(s: ServerState, viewer: Viewer) {
       answer?: string;
       act?: { label: string; action: Action } | null;
       note?: string;
+      suggestion?: string;
     }): QuestionRow => ({
       key: o.key,
       thread: o.tid === "pc" ? null : { id: o.tid, title: tname(o.tid) },
@@ -3151,6 +3152,7 @@ function session(s: ServerState, viewer: Viewer) {
       answer: o.answer || null,
       note: o.note || null,
       act: o.act || null,
+      suggestion: o.suggestion || null,
       chatTopic: o.tid === "pc" ? "" : "the " + tname(o.tid) + " question",
     });
     const forPriya: QuestionRow[] = [
@@ -3268,6 +3270,11 @@ function session(s: ServerState, viewer: Viewer) {
             meta: "Maya’s idea, on the PM board as " + g.id + " · waits for your Accept or Dismiss",
             q: g.title,
             act: { label: "Open PM board", action: open("pm") },
+            suggestion: g.id,
+            note:
+              noMsg && s.mayaOk === g.id
+                ? "Not accepted yet. Your rule in Memory says not to message Maya, and accepting posts your yes in that discussion. Press Accept again to make one exception."
+                : "",
           }),
         ),
       );
@@ -3320,14 +3327,22 @@ function session(s: ServerState, viewer: Viewer) {
               "Stopped",
             ].find((x) => sts.indexOf(x) >= 0) || "",
           share: Math.max(2, Math.round((n / CREDITS.maxUsed) * 100)) + "%",
+          action: open("pm"),
           n,
         };
       });
-    const fuelRows: { title: string; state: string; share: string; n?: number }[] = [
+    const fuelRows: {
+      title: string;
+      state: string;
+      share: string;
+      action: Action | null;
+      n?: number;
+    }[] = [
       {
         title: isDev ? "Discovery and PRD chats" : "Planning chats with you",
         state: "Finished",
         share: "100%",
+        action: null,
       },
       ...(!isDev
         ? pmUse
@@ -3335,6 +3350,7 @@ function session(s: ServerState, viewer: Viewer) {
             title: base[id].title,
             state: nameOf(st(id)) + (base[id].byCoordinator ? " · started by the coordinator" : ""),
             share: Math.max(2, Math.round((base[id].used / CREDITS.maxUsed) * 100)) + "%",
+            action: open("thread", id),
             n: base[id].used,
           }))),
     ];
@@ -3760,7 +3776,7 @@ function session(s: ServerState, viewer: Viewer) {
                 : "ai4good gives you these credits during the pilot. You are told early if this turns yellow.")
             : "Your coordinator has told the NGO.",
         whoWarned: isDev ? "the NGO is told" : "you are told",
-        rows: fuelRows.map(({ title, state, share }) => ({ title, state, share })),
+        rows: fuelRows.map(({ title, state, share, action }) => ({ title, state, share, action })),
       },
       pm: {
         title: isDev ? "PM board" : "Project progress",
