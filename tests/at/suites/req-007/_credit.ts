@@ -1,17 +1,25 @@
-import { expect } from "vitest";
+import { afterAll, beforeAll, expect } from "vitest";
 import {
   eventually,
   shellUrl,
   useScreenDriver,
   VIEWPORT_SIZE,
   type LocatorStep,
+  type ScreenDriver,
   type ScreenPage,
   type Viewport,
 } from "../../harness/screen.ts";
 import { TIER, type AtContext } from "../../harness/registry.ts";
-import type { CreditScenario } from "../../../../design/astra/src/ngo-credit-givens.ts";
+import { stackFromEnv } from "../../harness/live-stack.ts";
+import {
+  CREDIT_GIVEN,
+  type CreditScenario,
+} from "../../../../design/astra/src/ngo-credit-givens.ts";
 import { testIds, type TestId } from "../../../../src/components/ngo-credit/testids.ts";
+import type { NeedsSut } from "../req-003/_contract.ts";
 import { AtPending } from "./_bind.ts";
+import { startCreditRelay, type CreditRelay } from "./_credit-relay.ts";
+import { seedCredit, seedPlanningChat } from "./_credit-seed.ts";
 
 export { testIds };
 
@@ -31,6 +39,7 @@ export class CreditScreen {
   constructor(
     readonly page: ScreenPage,
     readonly viewport: Viewport,
+    private readonly relay: CreditRelay | null = null,
   ) {}
 
   async text(testId: TestId): Promise<string> {
@@ -46,11 +55,12 @@ export class CreditScreen {
     expect(text).toBe(expected);
   }
 
-  shows(chain: LocatorStep[], what: string): Promise<number> {
+  shows(chain: LocatorStep[], what: string, timeoutMs?: number): Promise<number> {
     return eventually(
       what,
       () => this.page.count(chain),
       (count) => count > 0,
+      timeoutMs,
     );
   }
 
@@ -150,12 +160,12 @@ export class CreditScreen {
       expect(await this.leftInList(title), title).toBe(left);
   }
 
-  holdAnswers(): Promise<void> {
-    return this.page.installClock();
+  async holdAnswers(): Promise<void> {
+    if (!this.relay) await this.page.installClock();
   }
 
   answer(): Promise<void> {
-    return this.page.fastForward(HELD_OPEN_MS);
+    return this.relay ? this.relay.answer() : this.page.fastForward(HELD_OPEN_MS);
   }
 
   async opacity(chain: LocatorStep[]): Promise<number> {
@@ -200,40 +210,101 @@ type Given = {
   inPlanningChat?: boolean;
 };
 
+type Ctx = AtContext<"req-007", "matching">;
+type Target = Pick<Parameters<ScreenDriver["open"]>[0], "url" | "storageState"> & {
+  relay: CreditRelay | null;
+};
+
+function sampleTarget(given: Given): Target {
+  return {
+    relay: null,
+    url: (base) =>
+      shellUrl(
+        base,
+        given.inPlanningChat ? "mid-interview" : "home-projects",
+        given.inPlanningChat ? "discovery" : "org-home",
+        "test",
+        {
+          credit: given.credit,
+          ...(given.movesWaitForAnswer ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
+        },
+      ),
+  };
+}
+
+function realCredit() {
+  const stack = stackFromEnv();
+  const appEnv = { VITE_SUPABASE_URL: "", VITE_SUPABASE_PUBLISHABLE_KEY: stack.anonKey };
+  let started: CreditRelay | null = null;
+  beforeAll(async () => {
+    started = await startCreditRelay(stack.apiUrl.replace(/\/$/, ""));
+    appEnv.VITE_SUPABASE_URL = started.url;
+  });
+  afterAll(() => started?.close());
+  let seeds = 0;
+
+  async function target({ w, sut }: Awaited<ReturnType<Ctx["open"]>>, given: Given) {
+    if (!started) throw new Error("the credit relay is not started");
+    const relay = started;
+    const { needs } = sut as { needs: NeedsSut };
+    const scenario = CREDIT_GIVEN[given.credit];
+    const seed = await seedCredit(stack, needs, w.email(`credit-${++seeds}`), scenario.credit);
+    const chat = given.inPlanningChat ? [...seed.projectIds.values()][0]! : null;
+    if (chat) await seedPlanningChat(stack, chat);
+    relay.begin({ given: scenario, seed, stepped: given.movesWaitForAnswer === true });
+    return {
+      relay,
+      url: (base) => (chat ? `${base}/discovery/${seed.organizationId}/${chat}` : `${base}/home`),
+      storageState: (base) => ({
+        cookies: [],
+        origins: [
+          {
+            origin: base,
+            localStorage: [
+              {
+                name: `sb-${new URL(relay.url).hostname.split(".")[0]}-auth-token`,
+                value: JSON.stringify(seed.session),
+              },
+            ],
+          },
+        ],
+      }),
+    } satisfies Target;
+  }
+  return { appEnv, target };
+}
+
 function useCreditScreens() {
+  const real = TIER === "integration" ? realCredit() : null;
   const driver = useScreenDriver({
     viteConfig: "design/astra/vite.config.ts",
-    enabled: TIER === "loop",
+    enabled: TIER === "loop" || TIER === "integration",
+    ...(real ? { appEnv: real.appEnv } : {}),
   });
+  const worlds = new WeakMap<Ctx, Awaited<ReturnType<Ctx["open"]>>>();
   return async function withCredit(
-    ctx: AtContext<"req-007", "matching">,
+    ctx: Ctx,
     given: Given,
     body: (screen: CreditScreen) => Promise<void>,
   ): Promise<void> {
-    if (TIER !== "loop")
-      throw new AtPending(ctx.atId, "sut-missing", "The credit edge functions have not landed.");
-    await ctx.open();
-    const opened = await driver.open({
-      viewport: given.viewport,
-      url: (base) =>
-        shellUrl(
-          base,
-          given.inPlanningChat ? "mid-interview" : "home-projects",
-          given.inPlanningChat ? "discovery" : "org-home",
-          "test",
-          {
-            credit: given.credit,
-            ...(given.movesWaitForAnswer ? { "credit-ms": String(HELD_OPEN_MS) } : {}),
-          },
-        ),
-    });
+    if (TIER !== "loop" && TIER !== "integration")
+      throw new AtPending(
+        ctx.atId,
+        "sut-missing",
+        "the credit screen runs at the loop and integration tiers",
+      );
+    const world = worlds.get(ctx) ?? (await ctx.open());
+    worlds.set(ctx, world);
+    const { relay, ...target } = real ? await real.target(world, given) : sampleTarget(given);
+    const opened = await driver.open({ viewport: given.viewport, ...target });
     try {
-      const screen = new CreditScreen(opened.page, given.viewport);
-      await screen.shows(id(testIds.accountButton), "the screen loads");
+      const screen = new CreditScreen(opened.page, given.viewport, relay);
+      await screen.shows(id(testIds.accountButton), "the screen loads", relay ? 30_000 : undefined);
       if (given.movesWaitForAnswer) await screen.holdAnswers();
       await screen.openSettings();
       await body(screen);
     } finally {
+      relay?.end();
       await opened.close();
     }
   };

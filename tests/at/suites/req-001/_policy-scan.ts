@@ -71,6 +71,7 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_closes: 'unreachable-by-client-roles',
   prd_close_points: 'unreachable-by-client-roles',
   fuel_ledger_entries: 'unreachable-by-client-roles',
+  project_credit_orders: 'unreachable-by-client-roles',
   board_items: 'unreachable-by-client-roles',
   board_item_blockers: 'unreachable-by-client-roles',
   coord_pushes: 'unreachable-by-client-roles',

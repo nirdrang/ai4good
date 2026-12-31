@@ -202,6 +202,10 @@ export function readMyOrganizations(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('my_organizations', { p_account_id: accountId });
 }
 
+export function readNgoCredit(accountId: string): Promise<RpcOutcome> {
+  return callDatabaseFunction('ngo_credit', { p_account_id: accountId });
+}
+
 export function readVolunteerProfile(accountId: string): Promise<RpcOutcome> {
   return callDatabaseFunction('volunteer_profile', { p_account_id: accountId });
 }
