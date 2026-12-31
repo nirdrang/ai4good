@@ -87,6 +87,7 @@ The prompt is in `loop/items/item-636/codex-review/prompt-ngo.md`; reports are b
 | 7 | Codex; Gemini dropout | ALL WORKS | decision 19 |
 | 8 | Claude (opus, medium); Gemini dropout | ALL WORKS | decision 23 |
 | 9 | Codex; Gemini dropout | 1 does not work | decision 24 |
+| 10 | Codex; Gemini dropout | ALL WORKS | nothing; its four hints repeat declined ones (who puts it online, a same-problem shortcut, the open-report count, a confirm before send-back) |
 
 Gemini's weekly allowance was 2% at the start and ran out with round 5 (0% until 2 January 21:55 Israel time). From round 6 the Gemini lane is a recorded dropout, as the coordinator asked on 2026-12-31. The persona review file asks for every round to wait for Gemini (founder ruling, 2026-12-17); the pull request names this conflict for the founder.
 
