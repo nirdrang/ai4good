@@ -378,8 +378,8 @@ export function parseReplyInput(value: unknown, topicIds: readonly string[], abo
   let causeLabels: string[] | undefined;
   if (input.causeLabels !== undefined) {
     if (!Array.isArray(input.causeLabels) || input.causeLabels.length > SCOPE_CAUSE_LABELS_MAX
-      || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label) !== '' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
-    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))];
+      || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
+    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))].filter((label) => label !== '');
   }
   const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
   const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);

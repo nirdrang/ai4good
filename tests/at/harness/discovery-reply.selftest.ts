@@ -188,7 +188,8 @@ it('releases the credit when the tool input is invalid', () => {
 it('bounds, canonicalises and deduplicates labels in the reply tool', () => {
   const input = { text: 'Recorded.', questions: [], agreed: [], openQuestions: [], causeLabels: [' Food  Security ', 'food security'] };
   expect(parseReplyInput(input, TOPICS)?.causeLabels).toEqual(['food security']);
-  for (const causeLabels of [['a', 'b', 'c', 'd'], ['x'.repeat(41)], ['   '], [1]]) {
+  expect(parseReplyInput({ ...input, causeLabels: [''] }, TOPICS)?.causeLabels, 'a blank label means no label').toEqual([]);
+  for (const causeLabels of [['a', 'b', 'c', 'd'], ['x'.repeat(41)], [1]]) {
     expect(parseReplyInput({ ...input, causeLabels }, TOPICS)).toBeNull();
   }
 });
@@ -251,6 +252,10 @@ it('rejects a plan with a duplicate id, a key topic twice, a reserved id, too ma
   ];
   for (const plan of bad) expect(parseTopicPlan(plan)).toBeNull();
   expect(parseTopicPlan(withTopics(['a1', 'a2', 'a3', 'a4', 'a5'].map((id) => ({ ...DONOR_TOPIC, id, dependsOn: [] }))))).not.toBeNull();
+});
+
+it('takes a new topic id that has an underscore', () => {
+  expect(parseTopicPlan(withTopics([{ ...DONOR_TOPIC, id: 'date_changes' }]))?.topics[0]?.id).toBe('date_changes');
 });
 
 it('offers the suggested answer of a plan as an option when the options leave it out', () => {

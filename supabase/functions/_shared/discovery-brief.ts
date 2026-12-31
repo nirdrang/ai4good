@@ -279,7 +279,7 @@ export const PLAN_OPTIONS_MAX = 4;
 export const PLAN_TITLE_MAX_CHARS = 40;
 export const PLAN_TEXT_MAX_CHARS = 240;
 export const PLAN_FILE_EXAMPLES_MAX = 3;
-export const PLANNED_TOPIC_ID = /^[a-z][a-z0-9-]{1,30}$/;
+export const PLANNED_TOPIC_ID = /^[a-z][a-z0-9_-]{1,30}$/;
 
 export type TopicWording = {
   question: string;
