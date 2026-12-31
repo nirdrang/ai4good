@@ -26,7 +26,10 @@ The write gate runs first (see [README.md](README.md)); the route admits NGO acc
 
 - 400 `invalid-request` for a wrong action, an extra key, an id that is not a uuid, a wrong
   direction, or `cents` that is not a whole number above 0.
-- 409 `not-an-admin` and 409 `no-such-project` from the database. These save no order.
+- 409 `not-an-admin` and 409 `no-such-project` from the database, for a move. These save no order.
+
+A settle from an NGO account that administers no organisation answers 200 with `moved: false` and
+`credit: null`. A declined project can still take credit; a deleted one or a draft cannot.
 
 Sequence with $180 donated: add 1250 cents → `moved: true`, project 12,500,000 micros. The same
 body again → the same answer and still one ledger entry. Settle a new id → `moved: false`. Then
