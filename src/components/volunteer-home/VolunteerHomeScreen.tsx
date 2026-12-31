@@ -306,11 +306,12 @@ export function VolunteerHomeScreen({
     dispatch({ type: "save-started", draft: plan.draft, duplicate: plan.duplicate });
     port.saveProfile(plan.input).then(
       (snapshot) => {
+        const exit = exitAfterSave(latest.current);
         if (snapshot.kind === "signed-out") {
           ended();
+          if (exit === "account-sign-out") finish(exit);
           return;
         }
-        const exit = exitAfterSave(latest.current);
         dispatch({ type: "saved", snapshot });
         if (exit) finish(exit);
       },
