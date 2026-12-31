@@ -827,7 +827,7 @@ export function prdTodayRecord(now: Date): PrdRecord {
   const mon = (minute: number) => stamp("2026-10-05", minute);
   const tue = (minute: number) => stamp("2026-10-06", minute);
   const wed = (minute: number) => stamp("2026-10-07", minute);
-  const today = (minute: number) => new Date(now.getTime() - (10 - minute) * 60_000).toISOString();
+  const today = now.toISOString();
   const ask = (id: QuestionId): Part => ({ type: "data-ngo-question", data: { questionId: id } });
   const main: PrdUIMessage[] = [
     aiMessage("t1", mon(0), [
@@ -946,13 +946,13 @@ export function prdTodayRecord(now: Date): PrdRecord {
         "I suggest the coordinator can cancel a single shift, and the volunteers on it get an email. I added that to the draft. Tell me if the kitchen needs a full holiday calendar instead.",
       ]),
     ),
-    aiMessage("t4", today(0), [
+    aiMessage("t4", today, [
       ...textParts([
         "Two shift questions are ready for you, Priya, in the Shift scheduling rules chat.",
       ]),
       { type: "data-section-link", data: { topicId: TOPIC.shifts } },
     ]),
-    aiMessage("t5", today(1), [
+    aiMessage("t5", today, [
       ...textParts([
         "Success criteria must come from the kitchen. I suggest posting this question to Maya:",
       ]),
@@ -1039,5 +1039,5 @@ export function prdTodayRecord(now: Date): PrdRecord {
         : topic,
     ),
   };
-  return withOpeners(record, today(2));
+  return withOpeners(record, today);
 }

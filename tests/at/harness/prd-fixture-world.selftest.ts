@@ -13,7 +13,7 @@ import {
   startSend,
   type PrdWorld,
 } from "../../../design/astra/src/prd-fixture-world.ts";
-import { COPY } from "../../../src/components/prd-workspace/copy.ts";
+import { COPY, dayLabel } from "../../../src/components/prd-workspace/copy.ts";
 import { present } from "../../../src/components/prd-workspace/model.ts";
 import type { PrdPort } from "../../../src/components/prd-workspace/port.ts";
 import {
@@ -460,6 +460,20 @@ describe("the PRD fixture world", () => {
     expect(out.funds.allocationMicros - out.funds.settledMicros).toBeLessThan(
       out.funds.replyHoldMicros,
     );
+  });
+
+  it("dates its newest main chat messages today at any time of the day", async () => {
+    for (const now of [new Date(2026, 9, 16, 0, 0), new Date(2026, 9, 16, 12, 0)]) {
+      const world = createPrdWorld("prd-today", { storage: null, now: () => now });
+      const messages = (await snap(prdFixturePort(world, "dev"))).chats.main ?? [];
+      const days = messages.map((message) => dayLabel(new Date(message.metadata?.at ?? ""), now));
+      expect([...new Set(days)], `at ${now.toTimeString()}`).toEqual([
+        "Monday 5 October",
+        "Tuesday 6 October",
+        "Wednesday 7 October",
+        "Today",
+      ]);
+    }
   });
 
   it("refuses to confirm a section while a section it depends on is neither ready nor confirmed", async () => {
