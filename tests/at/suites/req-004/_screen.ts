@@ -40,6 +40,7 @@ type QuestionGroupObject = {
   saveChange(): Promise<void>;
   writeOwn(): Promise<void>;
   ownVisible(): Promise<boolean>;
+  fillOwn(answer: string): Promise<void>;
 };
 
 function landmark(role: string, name: string, position?: LocatorStep['position']): LocatorStep {
@@ -95,6 +96,7 @@ function questionGroup(page: ScreenPage, text: string): QuestionGroupObject {
       await page.click([...root, landmark('button', NAME.writeOwn)]);
     },
     ownVisible: () => page.visible([...root, landmark('textbox', NAME.ownAnswer(text))]),
+    fillOwn: (answer) => page.fill([...root, landmark('textbox', NAME.ownAnswer(text))], answer),
   };
 }
 
@@ -456,6 +458,7 @@ export class DiscoveryPage {
 
   readonly alert = {
     text: (): Promise<string> => eventually('an alert shows', () => readText(this.page, [{ role: 'alert' }]), (text) => text.length > 0),
+    box: (): Promise<Box> => waitBox(this.page, [{ role: 'alert' }], 'the alert'),
     buttonBox: (name: string): Promise<Box> => waitBox(this.page, [{ role: 'alert' }, landmark('button', name)], name),
     press: (name: string): Promise<void> => this.page.click([{ role: 'alert' }, landmark('button', name)]),
   };
@@ -659,6 +662,10 @@ export class DiscoveryPage {
     cancelBox: (title: string): Promise<Box> =>
       this.fitBox([this.sectionRoot(title), landmark('button', TEXT.review.cancel)], TEXT.review.cancel),
   };
+
+  resize(viewport: Viewport): Promise<void> {
+    return this.page.resize(viewport);
+  }
 
   reload(): Promise<void> {
     return this.page.reload();

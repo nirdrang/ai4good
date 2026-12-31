@@ -11,7 +11,7 @@ import type {
   DiscoveryUsage,
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
-import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
+import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, reportId, scriptForName, seedState } from "./fixture-data";
 import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
@@ -134,10 +134,6 @@ function roundsSoFar(snapshot: DiscoveryState): number {
     ...brief.topics.map((topic) => (topic.state.kind === "agreed" && topic.state.source.kind === "chat" ? topic.state.source.round : 0)),
     brief.successMeasure?.source.kind === "chat" ? brief.successMeasure.source.round : 0,
   );
-}
-
-function reportId(fileId: string): string {
-  return `file-report:${fileId}`;
 }
 
 function nextReplyId(transcript: readonly DiscoveryUIMessage[]): string {
@@ -301,6 +297,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
   const world: FixtureWorld = {
     async load() {
       if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "ai-unusable-opening" || scenario === "ai-unusable-review") return refusal("refused", "The model did not plan the Discovery topics.");
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
       return { ok: true, value: structuredClone(state) };
     },
@@ -329,6 +326,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       if (scenario === "ai-down-reply") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "ai-unusable-reply") return refusal("refused", "The model did not record a valid reply tool answer.");
       rollDay();
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {

@@ -211,6 +211,10 @@ const ops = {
     await root.setInputFiles(payload);
     return null;
   },
+  async resize({ page, viewport }) {
+    await entry(page).page.setViewportSize(viewport);
+    return null;
+  },
   async screenshot({ page }) {
     const buffer = await entry(page).page.screenshot({ fullPage: false, type: 'png' });
     return buffer.toString('base64');
