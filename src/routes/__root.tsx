@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useMatch,
   useRouter,
   HeadContent,
   Scripts,
@@ -11,7 +12,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { CreditProvider } from "../components/ngo-credit";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { ngoCreditPort } from "../lib/ngo-credit-port";
 
 function NotFoundComponent() {
   return (
@@ -116,6 +119,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const onSignIn = useMatch({
+    from: "/sign-in",
+    shouldThrow: false,
+    select: () => true,
+  });
 
   useEffect(() => {
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -127,7 +135,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      {onSignIn ? (
+        <Outlet />
+      ) : (
+        <CreditProvider port={ngoCreditPort}>
+          <Outlet />
+        </CreditProvider>
+      )}
     </QueryClientProvider>
   );
 }

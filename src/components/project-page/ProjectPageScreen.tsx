@@ -7,7 +7,7 @@ import { AccountDialog, PlaceholderDialog } from "./Dialogs";
 import { Header } from "./Header";
 import { IdentityCard } from "./Identity";
 import {
-  nothingToDo,
+  ngoNextStep,
   privateNote,
   publicProjection,
   publicScopeNote,
@@ -173,7 +173,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           canPreview={participant && !state.preview}
           jump={jump}
           onPreview={() => dispatch({ type: "preview", open: true })}
-          nothingToDo={nothingToDo(view)}
+          nextStep={ngoNextStep(view)}
           onJump={(target) => open(target.opens, testIds.ngoWaitingJump)}
         />
         <div

@@ -565,6 +565,12 @@ verify_jwt = true
 [functions.my-organizations]
 verify_jwt = true
 
+[functions.ngo-credit]
+verify_jwt = true
+
+[functions.move-project-credit]
+verify_jwt = true
+
 [functions.account-status]
 verify_jwt = true
 

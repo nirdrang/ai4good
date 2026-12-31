@@ -272,6 +272,11 @@ as $$
       'description', coalesce(n.description, ''), 'urgency', coalesce(n.urgency::text, ''), 'postedAt', n.submitted_at
     ),
     'briefPublished', exists (select 1 from public.discovery_publications b where b.project_id = p.id),
+    'briefConfirmed', exists (
+      select 1 from public.discovery_confirmations c
+       where c.project_id = p.id
+         and c.revision = (select max(r.revision) from public.brief_revisions r where r.project_id = p.id)
+    ),
     'volunteerAssignedAt', p.volunteer_assigned_at,
     'adminName', (
       select public.person_display_name(m.account_id) from public.org_memberships m
