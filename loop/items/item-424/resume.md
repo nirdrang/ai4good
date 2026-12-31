@@ -1,16 +1,17 @@
 # Resume note: item 424 (UI Design screen design)
 
-Written 2026-12-31, after the seventh persona review.
+Written 2026-12-31, 17:30 UTC, after the eleventh persona review.
 
 - Boards, review record, requirements, contract, 13 acceptance cases (AT-036.19 to AT-036.31, pending), manifest, decision d131 and change order 026 are committed on `claude/project-thread-bg6760`.
-- Persona rounds 1 to 7 are fixed and recorded in `design/canvas/ui-design/review.md`. The first adversarial review (Codex) is fixed and recorded there too.
-- Running: persona round 8 with two Claude lanes, and the Claude adversary. Reports: `/tmp/lead/round-8-claude-{vol,ngo}.md`, `/tmp/int/claude.md`.
+- Persona rounds 1 to 11 are recorded in `design/canvas/ui-design/review.md`. The Codex and Claude adversarial reviews are recorded there too.
+- Gemini has no weekly quota until 2027-01-02 19:55 UTC. The founder ruling of 2026-12-17 in `codex-review.md` says that a round does not run without it. So the last full round, and the merge, wait for that time.
+- The canvas shows version `1798737838-7c69`. Both videos were recorded on that version: `/mnt/project-files/item-424/`.
 - The board source is `/root/uid/logic.js` and `build.py`; `run.sh` builds, `flow.js` checks. Serve `/root/uid/site` on port 4390 first.
+- Running: a pre-check of the round 11 fixes with Codex, then Claude. It does not replace the full round.
 
 Next:
 
-1. Fix what the three reports prove. Repeat a persona round until ALL WORKS.
-2. One Gemini run on the final version, persona and adversary together if the quota is short.
-3. Record the completion call for both sizes and the canvas version.
-4. Record both videos again (`node video.js ngo`, `node video.js volunteer`), look at the frames, save them under `/mnt/project-files/item-424/`, and post them.
-5. Deslop, comment audit, pull request, CI, read the thread for holds, merge, `/controller done 424`.
+1. Fix what the pre-check proves.
+2. After the Gemini reset, run the full round with all three lanes on the final version until each says ALL WORKS. Run the Gemini adversary if the quota is enough.
+3. Record the completion call for both sizes and the canvas version. Record the videos again if the boards changed, and post them.
+4. Deslop, comment audit, pull request, CI, read the thread for holds, merge, `/controller done 424`.
