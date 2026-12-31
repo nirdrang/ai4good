@@ -337,6 +337,10 @@ Volunteer: 2 interactions did not work. NGO: 3. All five are fixed.
 | Start the two-step sign-off again after a look at a draft | Applied |
 | Spending limit and cost, larger print on the phone, controls nearer to the change, one last check of the whole plan | Repeats of earlier hints. The decisions stay |
 
+### Round 14, Codex, Claude and Grok
+
+Grok sits in Gemini's place for this round. Founder, 2026-12-31, in the ai4good-pm chat, relayed by the coordinator: "We still have 2 days in grok plan use it instead of Gemini". All three lanes use the same pages, canvas version `1798745580-7e6b`.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
