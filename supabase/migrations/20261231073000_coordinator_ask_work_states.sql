@@ -16,7 +16,8 @@ begin
     select a.account_type::text::public.work_party into v_waiting_on
       from public.accounts a where a.id = new.waiting_on;
   end if;
-  perform public.record_work_state(new.project_id, 'coordinator-ask:' || new.id::text, v_state, v_waiting_on);
+  perform public.record_work_state(new.project_id, 'coordinator-ask:' || new.id::text, v_state, v_waiting_on,
+    case when v_state = 'waiting' then new.since else clock_timestamp() end);
   return null;
 end;
 $$;

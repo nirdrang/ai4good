@@ -398,6 +398,10 @@ atTest(
           itemKey: `coordinator-ask:${answeredAsk}`,
           waitingOn: "volunteer",
         });
+        const waits =
+          (await sql`select (${asked.oldestWaiting!.since}::timestamptz = since) as same
+            from public.open_asks where id = ${answeredAsk}::uuid`) as Array<{ same: boolean }>;
+        expect(waits[0].same, "the wait starts when the question was asked").toBe(true);
 
         await sql`select public.coord_answer_ask(${volunteer.accountId}::uuid, ${answeredAsk}::uuid, 'Yes')`;
         const answered = await readNow();
