@@ -12,13 +12,16 @@ import {
 import {
   formatDate,
   formatShortDate,
+  REASON_LABEL,
 } from "../../../../src/components/volunteer-invitation/model.ts";
 import { TIER } from "../../harness/registry.ts";
-import { atTest } from "./_bind.ts";
+import { AtPending, atTest } from "./_bind.ts";
 import {
   checkAnswerBySetAtFirstRead,
+  endSessions,
   id,
   invitationScreens,
+  signInAgain,
   testIds,
   TOUCH,
   type InvitationPage,
@@ -689,6 +692,45 @@ atTest("AT-007.43", "dialogs keep focus and block double answers", UI, {
     for (const scenario of ["invitation-started", "invitation-expired"] as const)
       await withInvitation(ctx, { scenario, viewport: "phone" }, (screen) =>
         fitsAt390(screen, scenario),
+      );
+  },
+});
+
+atTest("AT-007.55", "a decline note survives a session that ends", UI, {
+  default: async (ctx) => {
+    if (TIER !== "integration")
+      throw new AtPending(ctx.atId, "sut-missing", "an ended session needs the real stack");
+    const note = "I start a new job on Monday.";
+    const label = REASON_LABEL["no-time"];
+    for (const how of ["the session ends", "another tab signs out"] as const)
+      await withInvitation(
+        ctx,
+        { scenario: "invitation-first", viewport: "phone" },
+        async (screen) => {
+          const page = screen.page;
+          const { id: accountId, email } = screen.volunteer!;
+          await openDecline(screen);
+          await page.click(radio(label));
+          await page.fill(id(testIds.declineNote), note);
+          if (how === "the session ends") {
+            await endSessions(accountId);
+            await page.click(id(testIds.declineSubmitButton));
+          } else {
+            const second = await page.tab(await page.url());
+            await second.click(id(testIds.accountButton));
+            await second.click(id(testIds.accountSignOut));
+          }
+          await screen.shows(id(testIds.signedOut), `${how}: the page says so`, SAVED_MS);
+          expect(await page.count(id(testIds.projectTitle)), `${how}: no invitation`).toBe(0);
+          await signInAgain(page, email);
+          await screen.shows(id(testIds.declineDialog), `${how}: the dialog is back`, 15_000);
+          expect(await page.value(id(testIds.declineNote))).toBe(note);
+          expect(await checked(screen, radio(label))).toBe("true");
+          expect(await screen.calls(), `${how}: nothing was answered yet`).toEqual([]);
+          await page.click(id(testIds.declineSubmitButton));
+          await screen.shows(id(testIds.invitationDeclined), `${how}: declined`, SAVED_MS);
+          expect(await screen.calls()).toEqual([{ event: "declined", reason: "no-time", note }]);
+        },
       );
   },
 });

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   OrgHomeScreen,
   type HomeReturn,
@@ -29,7 +29,7 @@ function HomePage() {
   const router = useRouter();
   const { return: returnTo, view } = Route.useSearch();
   const signInReturn = returnTo ?? (view === "profile" ? "/home?view=profile" : undefined);
-  const [port] = useState(() => {
+  const port = useMemo(() => {
     const real = orgHomePort({
       onSignIn: () =>
         void navigate({
@@ -39,9 +39,10 @@ function HomePage() {
         }),
     });
     if (returnTo === undefined) return real;
-    const onward = (snapshot: HomeSnapshot) => {
-      if (snapshot.kind === "ready") router.history.replace(returnTo);
-      return snapshot;
+    const onward = (snapshot: HomeSnapshot): HomeSnapshot | Promise<never> => {
+      if (snapshot.kind !== "ready") return snapshot;
+      router.history.replace(returnTo);
+      return new Promise<never>(() => {});
     };
     return {
       ...real,
@@ -49,7 +50,7 @@ function HomePage() {
       saveProfile: (input: Parameters<typeof real.saveProfile>[0]) =>
         real.saveProfile(input).then(onward),
     };
-  });
+  }, [navigate, router, returnTo, signInReturn]);
   const [resume] = useState(() => router.history.location.state.orgHomeBack ?? null);
 
   function leave(target: NextTarget, projectId: string | null, back: HomeReturn) {

@@ -6,6 +6,7 @@ import {
   type TermsAgreement,
   type TermsStanding,
 } from "../components/volunteer-invitation/model";
+import { openSession, refuseOrganisationAccount, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -181,6 +182,7 @@ export function volunteerInvitationPort(opts: {
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     if (answer.status === 401) return SIGNED_OUT;
+    if (answer.status === 403 || answer.status === 404) await refuseOrganisationAccount();
     if (answer.status !== 200 || answer.body.ok !== true)
       throw new Error(`volunteer-invitation answered ${answer.status}`);
     return snapshotOf(answer.body);
@@ -199,6 +201,7 @@ export function volunteerInvitationPort(opts: {
   }
 
   return {
+    session: openSession(`invitation:${opts.matchId}`),
     load,
     accept: ({ agreedTermsVersion }) =>
       answer({
@@ -208,7 +211,7 @@ export function volunteerInvitationPort(opts: {
     decline: ({ reason, note }) =>
       answer({ answer: "decline", reason, ...(note === null ? {} : { note }) }),
     async signOut() {
-      await getSupabase().auth.signOut();
+      await signOutHere();
       return SIGNED_OUT;
     },
     signIn() {
