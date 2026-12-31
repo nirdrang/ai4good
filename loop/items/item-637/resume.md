@@ -3,9 +3,10 @@
 Branch claude/project-thread-mquesu, stacked on the coordinator screens build branch
 (claude/project-thread-cgzo6p, merged in at 3ba8d525). This pull request merges after that one.
 
-Done: brief (79998968), coordinator branch merged in, trial stubs moved to
-tests/at/suites/req-026/t-trial.test.ts, architecture.md written.
-Next: writer lane writer-1 builds the components and tests (prompt /tmp/lead/writer-1.md,
-result /tmp/lead/writer-1.out.md). Then the lead runs the loop suite, the Codex review as the
-NGO on the running shell until ALL WORKS, deslop, comment audit, interrogate, the pull request.
+Done: brief (79998968), coordinator branch merged in (3ba8d525, again at 3b543b3d), architecture.md,
+writer-1 built src/components/ngo-trial and design/astra/src/ngo-trial (4c91d714..e7dcff37).
+Loop tier on 3b543b3d: exit 0, 17 green, 30 red as declared.
+Next: Codex persona rounds as the NGO on the shell (`bun run design:astra`, port 4310,
+prompt loop/items/item-637/codex-review/prompt-ngo.md) until ALL WORKS; then deslop, comment
+audit, interrogate, the pull request after the coordinator screens pull request merges.
 Open questions to the founder: none. Gemini: dropout until 2 January 21:55 Israel time.
