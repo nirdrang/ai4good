@@ -78,6 +78,17 @@ function HomePage() {
           hash: target === "brief" ? "review" : undefined,
         });
         return;
+      case "project-page":
+      case "requirements":
+        if (projectId === null) return;
+        void navigate({
+          to:
+            target === "project-page"
+              ? "/projects/$organizationId/$projectId"
+              : "/prd/$organizationId/$projectId",
+          params: { organizationId, projectId },
+        });
+        return;
     }
   }
 

@@ -17,7 +17,7 @@ export type ProfileInput = Omit<OrgProfile, "vetting">;
 
 type ProjectBase = { readonly id: string; readonly title: string; readonly when: string };
 
-export type BriefProgress = "confirmed" | "published" | "matched";
+export type BriefProgress = "confirmed" | "published";
 
 export type VolunteerWork =
   | { readonly kind: "not-started" }
@@ -27,8 +27,17 @@ export type VolunteerWork =
 
 export type ProjectSummary =
   | (ProjectBase & { readonly stage: "draft" })
-  | (ProjectBase & { readonly stage: "discovery"; readonly waitingQuestions: number })
+  | (ProjectBase & {
+      readonly stage: "discovery";
+      readonly waitingQuestions: number;
+      readonly publishedBriefChanged: boolean;
+    })
   | (ProjectBase & { readonly stage: "brief-ready"; readonly brief: BriefProgress })
+  | (ProjectBase & {
+      readonly stage: "matched";
+      readonly volunteer: string | null;
+      readonly work: VolunteerWork;
+    })
   | (ProjectBase & {
       readonly stage: "declined";
       readonly reason: string;
@@ -37,10 +46,24 @@ export type ProjectSummary =
 
 export type Stage = ProjectSummary["stage"];
 
-export const STAGE_ORDER: readonly Stage[] = ["discovery", "draft", "brief-ready", "declined"];
+export const STAGE_ORDER: readonly Exclude<Stage, "matched">[] = [
+  "discovery",
+  "draft",
+  "brief-ready",
+  "declined",
+];
+
+export function workNeedsAdmin(work: VolunteerWork): boolean {
+  return work.kind === "brief-changed" || (work.kind === "writing" && work.waiting > 0);
+}
+
+function rank(project: ProjectSummary): number {
+  if (project.stage !== "matched") return STAGE_ORDER.indexOf(project.stage);
+  return STAGE_ORDER.indexOf(workNeedsAdmin(project.work) ? "discovery" : "brief-ready");
+}
 
 export function byAdminNeed(projects: readonly ProjectSummary[]): ProjectSummary[] {
-  return [...projects].sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+  return [...projects].sort((a, b) => rank(a) - rank(b));
 }
 
 export function draftProject(projects: readonly ProjectSummary[]): ProjectSummary | null {

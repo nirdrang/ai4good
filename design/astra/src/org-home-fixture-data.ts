@@ -22,6 +22,7 @@ export const ORG_HOME_PROJECTS: readonly ProjectSummary[] = [
     title: "Volunteer scheduling",
     when: "Public card posted 24 November · last reply 2 hours ago",
     waitingQuestions: 3,
+    publishedBriefChanged: false,
   },
   {
     id: "weekly-meal-counts",

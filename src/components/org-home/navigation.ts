@@ -13,6 +13,8 @@ export type NextTarget =
   | "discovery"
   | "brief"
   | "past-chat"
+  | "project-page"
+  | "requirements"
   | "public-card"
   | "public-list";
 

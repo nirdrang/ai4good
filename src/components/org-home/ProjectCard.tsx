@@ -1,7 +1,14 @@
 import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { BriefProgress, ProjectSummary, Stage, Vetting } from "./model";
+import { firstName, STATUS_LABEL } from "../project-page/model";
+import {
+  workNeedsAdmin,
+  type BriefProgress,
+  type ProjectSummary,
+  type Stage,
+  type Vetting,
+} from "./model";
 import type { FocusTarget, NextTarget, OpenedProject } from "./navigation";
 import { testIds, type TestId } from "./testids";
 import { ACTION, CARD, DANGER, DISCLOSURE, FOCUS, OUTLINE } from "./ui";
@@ -17,7 +24,7 @@ type StageUi = {
   readonly privacy: string;
 };
 
-const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
+const STAGE_UI: Readonly<Record<Exclude<Stage, "matched">, StageUi>> = {
   discovery: {
     chip: "Planning chat in progress",
     tone: "bg-actor-dev-soft text-actor-dev",
@@ -60,6 +67,54 @@ const STAGE_UI: Readonly<Record<Stage, StageUi>> = {
   },
 };
 
+type MatchedProject = Extract<ProjectSummary, { stage: "matched" }>;
+
+function questions(count: number): string {
+  return `${count} ${count === 1 ? "question" : "questions"}`;
+}
+
+function matchedUi({ volunteer, work }: MatchedProject): StageUi {
+  const base = {
+    ...STAGE_UI["brief-ready"],
+    chip: STATUS_LABEL[work.kind === "screens" ? "design" : "prd"],
+    needsAdmin: workNeedsAdmin(work),
+  };
+  if (work.kind === "brief-changed") {
+    const { action, actionLabel, opens } = STAGE_UI.discovery;
+    return { ...base, action, actionLabel, opens };
+  }
+  if (work.kind === "writing" && work.waiting > 0)
+    return {
+      ...base,
+      action: testIds.projectAnswerQuestions,
+      actionLabel: `Answer ${volunteer === null ? "the volunteer" : firstName(volunteer)}'s ${questions(work.waiting)}`,
+      opens: "requirements",
+    };
+  return {
+    ...base,
+    action: testIds.projectOpenPage,
+    actionLabel: "Open the project page",
+    opens: "project-page",
+  };
+}
+
+function matchedLine({ volunteer, work }: MatchedProject): string {
+  const name = volunteer === null ? "the volunteer" : firstName(volunteer);
+  const Name = volunteer === null ? "The volunteer" : name;
+  switch (work.kind) {
+    case "not-started":
+      return `Nothing to do now. ${Name} accepted your project and starts the requirements next.`;
+    case "brief-changed":
+      return `Next: finish the planning chat again. You changed your brief, and ${name} starts from the last version you finished.`;
+    case "writing":
+      return work.waiting > 0
+        ? `Next: answer ${name}. ${questions(work.waiting)} ${work.waiting === 1 ? "waits" : "wait"} for your answer in the requirements.`
+        : `Nothing to do now. ${Name} is writing the requirements, the list of what the tool must do. No question waits for your answer.`;
+    case "screens":
+      return `Nothing to do now. ${Name} closed the requirements and works on the screens next.`;
+  }
+}
+
 function briefLine(brief: BriefProgress, vetting: Vetting): string {
   switch (brief) {
     case "confirmed":
@@ -68,8 +123,6 @@ function briefLine(brief: BriefProgress, vetting: Vetting): string {
         : "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.";
     case "published":
       return "Nothing to do now. We email you when a volunteer accepts.";
-    case "matched":
-      return "Your brief is ready. The ai4good team reads every brief and will email you about the next step.";
   }
 }
 
@@ -78,11 +131,15 @@ function nextLine(project: ProjectSummary, vetting: Vetting): string {
     case "draft":
       return "Only your organisation's admins can see a draft. Nothing is public until you post it. You can work on one draft at a time: post or discard it to start another project.";
     case "discovery":
+      if (project.publishedBriefChanged)
+        return "Next: finish the planning chat again. You changed your brief after you published it. Volunteers still read the version you published, and ai4good cannot invite a volunteer until you finish.";
       return project.waitingQuestions === 1
         ? "The AI asked 1 question that is waiting for your answer."
         : `The AI asked ${project.waitingQuestions} questions that are waiting for your answer.`;
     case "brief-ready":
       return briefLine(project.brief, vetting);
+    case "matched":
+      return matchedLine(project);
     case "declined":
       return "The planning chat found this is not a fit for a volunteer-built tool.";
   }
@@ -105,7 +162,7 @@ export type ProjectCardProps = {
 
 export function ProjectCard(props: ProjectCardProps) {
   const { project } = props;
-  const ui = STAGE_UI[project.stage];
+  const ui = project.stage === "matched" ? matchedUi(project) : STAGE_UI[project.stage];
   const headId = `project-${project.id}`;
   const back = (testId: TestId): FocusTarget => ({ kind: "control", testId, key: project.id });
   return (
@@ -207,7 +264,11 @@ export function ProjectCard(props: ProjectCardProps) {
             data-testid={ui.action}
             aria-describedby={headId}
             onClick={() => props.onOpen(ui.opens, project, back(ui.action))}
-            className={cn(ACTION, ui.needsAdmin ? null : OUTLINE)}
+            className={cn(
+              ACTION,
+              "h-auto min-h-11 whitespace-normal py-2",
+              ui.needsAdmin ? null : OUTLINE,
+            )}
           >
             {ui.actionLabel}
           </Button>

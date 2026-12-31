@@ -1,5 +1,5 @@
 import type { HomeSnapshot, OrgHomePort, Person } from "../components/org-home";
-import { isCountry, type BriefProgress, type ProjectSummary } from "../components/org-home/model";
+import { isCountry, type ProjectSummary, type VolunteerWork } from "../components/org-home/model";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 type Answer = { status: number; body: Record<string, unknown> };
@@ -36,9 +36,21 @@ function saved(at: unknown): string {
   return `Saved ${days} days ago`;
 }
 
-function briefProgress(value: Record<string, unknown>): BriefProgress {
-  if (value.volunteerMatched === true) return "matched";
-  return value.briefPublished === true ? "published" : "confirmed";
+function count(value: unknown): number {
+  return typeof value === "number" ? value : 0;
+}
+
+function volunteerWork(match: Record<string, unknown>): VolunteerWork | null {
+  switch (match.work) {
+    case "not-started":
+    case "brief-changed":
+    case "screens":
+      return { kind: match.work };
+    case "writing":
+      return { kind: "writing", waiting: count(match.waiting) };
+    default:
+      return null;
+  }
 }
 
 function projectSummary(value: unknown): ProjectSummary | null {
@@ -53,15 +65,28 @@ function projectSummary(value: unknown): ProjectSummary | null {
         ...base,
         stage: "discovery",
         when: `Public card posted ${onDay(value.submittedAt)}`,
-        waitingQuestions: typeof value.waitingQuestions === "number" ? value.waitingQuestions : 0,
+        waitingQuestions: count(value.waitingQuestions),
+        publishedBriefChanged: value.briefPublished === true,
       };
     case "brief-ready":
       return {
         ...base,
         stage: "brief-ready",
         when: `Planning chat finished ${onDay(value.finishedAt)}`,
-        brief: briefProgress(value),
+        brief: value.briefPublished === true ? "published" : "confirmed",
       };
+    case "matched": {
+      const match = record(value.match) ? value.match : {};
+      const work = volunteerWork(match);
+      if (work === null) return null;
+      return {
+        ...base,
+        stage: "matched",
+        when: `Planning chat finished ${onDay(value.finishedAt)}`,
+        volunteer: optionalText(match.volunteer),
+        work,
+      };
+    }
     case "declined":
       return {
         ...base,
