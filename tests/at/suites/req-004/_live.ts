@@ -117,10 +117,11 @@ export async function createLiveAdapter(opts: { stack: Stack }) {
         const acted = await discoveryAct(port)(decoded(reserved[0]!.value), args);
         if (acted.args === null) throw new Error('a new message was answered with a stored reply');
         const settle = acted.args;
+        const json = (value: unknown) => value === null ? null : JSON.stringify(value);
         const settled = await sql`select public.discovery_turn_settle(${settle.p_account_id}::uuid, ${settle.p_turn_id}::uuid,
           ${settle.p_outcome}::text, ${settle.p_assistant_message}::text, ${settle.p_input_tokens}::integer, ${settle.p_output_tokens}::integer,
-          ${settle.p_stop_reason}::text, ${settle.p_served_model}::text, ${JSON.stringify(settle.p_elicitation)}::text::jsonb,
-          ${JSON.stringify(settle.p_decline)}::text::jsonb, ${JSON.stringify(settle.p_requests)}::text::jsonb) as value` as { value: unknown }[];
+          ${settle.p_stop_reason}::text, ${settle.p_served_model}::text, ${json(settle.p_elicitation)}::text::jsonb,
+          ${json(settle.p_decline)}::text::jsonb, ${json(settle.p_requests)}::text::jsonb) as value` as { value: unknown }[];
         if (acted.failure !== null) return { ok: false, kind: 'refused', status: 502, reason: acted.failure };
         return { ok: true, ...renderDiscoveryMessage(decoded(settled[0]!.value)) };
       } catch (error) { return sqlRefusal(error); }
