@@ -58,6 +58,13 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
 
   useEffect(() => {
     let live = true;
+    const stop = port.onSessionEnded?.(() => {
+      live = false;
+      port.load().then(
+        (snapshot) => dispatch({ type: "signed-out", snapshot }),
+        () => dispatch({ type: "load-failed" }),
+      );
+    });
     port.load().then(
       (snapshot) => {
         if (live) dispatch({ type: "loaded", snapshot, focus: resume });
@@ -68,6 +75,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
     );
     return () => {
       live = false;
+      stop?.();
     };
   }, [port, resume]);
 

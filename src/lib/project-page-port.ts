@@ -1,6 +1,7 @@
 import type { ProjectPagePort, ProjectPageSnapshot } from "../components/project-page";
 import type { ProjectPageSnapshot as Answer } from "../../supabase/functions/_shared/project-page";
 import type { ReferenceFile } from "../components/project-page/model";
+import { onSessionEnded, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const fitsTheScreen = (answer: Answer): ProjectPageSnapshot => answer;
@@ -50,8 +51,9 @@ export function projectPagePort(opts: {
 
   return {
     load,
+    onSessionEnded,
     async signOut() {
-      await getSupabase().auth.signOut();
+      await signOutHere();
       return load();
     },
     signIn() {
