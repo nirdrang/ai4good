@@ -14,5 +14,8 @@
   by its need only. It now checks every confirmed field and each answer beside its topic. Claude also found that the PRD
   chat never received the confirmed data handling and constraint; `briefLines` now sends both. The lead made these small
   fixes. All 17 breaks from both reviewers turn the test red.
-- Now: full loop and integration runs, then a final Gemini and Codex review of the pushed head.
+- Done on a2824004: loop 61 green and 8 red, as declared. Integration 46 green and 23 red: AT-004.52 is green, and
+  AT-004.59, .61 and .81 went red on live AI replies. Each one then passed 3 of 3 alone (.59 after its label was removed
+  from the shared list). Kong needs a restart when the reset restarts the sign-in service: /tmp/lead/kongwatch.sh.
+- Now: final Gemini and Codex review of a2824004. Pull request text is ready in /tmp/lead/pr.md.
 - Next: pull request, merge, /controller done 581.
