@@ -1,0 +1,28 @@
+## Works
+
+- **Finding my next job.** On VolList I found Find a shift, Shift details, My shifts and Sign in. All four were waiting for Maya’s OK. On VolReady I could see that Shift details was mine to sign off, Maya owed me an answer on My shifts, and the other two needed her review. Questions let me jump straight to each item.
+- **Checking the plan.** I found the missing screen for cancelling a shift and emailing volunteers. I drafted it, opened it and tried the practice cancellation. I also marked the requirement as needing no screen, undid that choice, added a screen by name and requirement, and checked duplicate-name handling. Removing Shift details exposed both the missing coverage and the broken link. Putting it back restored its ready-to-sign-off status.
+- **Editing with the AI.** On Main and Desk I pointed at Dinner prep’s Open button, asked for a bigger target, compared Before and Draft, and kept v2. I could also clear my selection, discard a draft, switch screens and return, inspect earlier versions, and get back to the latest version.
+- **Reviewing suggestions.** I previewed Ruth’s larger buttons and Dana’s shift descriptions, kept a fix, and declined another with a reason. I sent Omar’s question to Maya and used her answer to draft a change.
+- **Trying the volunteer app.** I changed weeks, opened shifts, went back to the list, claimed with and without a friend, checked the remaining places, opened My shifts and cancelled. Cancelling with a friend freed both places. The practice email, code and sign-in flow took me back to Find a shift.
+- **Handling Maya’s request.** On VolRequest and DeskRequest I compared her draft with v1, edited it, closed and reopened it, and tried both new priorities and the existing-plan option. I chose **must-have** because a friend uses a place. Accepting added the requirement to the plan and sent v2 back for Maya’s review. Sign-off stayed blocked.
+- **Getting answers.** I attached a question to a specific button, sent it to Maya, reminded her, took a question back and used an answer in a draft. On VolSettle I recorded a cancellation cutoff Maya could see and drafted it on My shifts.
+- **Approving a build.** On VolReady I followed the missing-link warning to My shifts and confirmed the proposed return link. In a separate run I tried **Not yet**, then signed off Shift details v2. I saw v2 lock, the board item update and the build start. The unresolved warning stayed visible. Open the build and Open the build plan both explained where the preview ends.
+- **Changing a signed screen.** On VolSigned, DeskSigned and VolProblem I started a fresh draft, compared versions, stopped or discarded edits, and confirmed a revision. Maya had to review v3 again while v2 kept building. I could also close Maya’s report with a reason.
+- **Recovering.** I retried My shifts, asked Maya for credit and saw drafting resume. My sign-off survived the board outage. The build started when the board answered or credit returned. On VolDone, Retry kept the completed checks and finished the build plan.
+- **Moving around on the laptop.** The screen list, previous and next arrows, large view, version tabs, chat, Questions and request-review links worked for me.
+
+## Does not work
+
+1. **VolRequest — my reply to Maya became an AI instruction.** I tapped Decline, typed “This costs too much,” scrolled up and tapped Before · v1. Sometimes the orange reply box changed to the blue AI editor with my words already in it. Tapping send put my reason in AI chat and changed the draft. I reproduced this intermittently. I’d expect the reply to stay addressed to Maya until I send or cancel it.
+2. **Main — Omar’s approved change went missing from the requirements.** I chose Write a question to Maya, sent it, used her yes to draft the change, explicitly asked for shift leads to see who claimed a shift, and confirmed v2. Under PRD criteria and versions, I could see my change in the version history. The criteria still listed only open shifts and available places. The suggestion says it changes the plan. I expected to see that decision recorded there, as I did with Maya’s friend request.
+
+## Usability hints
+
+- **Show me the kitchen’s balance and estimated spend before I commit.** I saw that building uses credit. I couldn’t tell how much accepting the extra work would add, how much sign-off would use, or what we’d have left. Put those figures beside the decision and repeat them on the final confirmation.
+- **Keep the version and build status together.** After reopening Shift details, I had to scroll to find out that v2 was still building. I’d like “v2 building · v3 waiting for Maya” in the phone header, especially while the board or credit is holding things up.
+- **Put Maya’s request, the plan choices and the credit warning together on my phone.** I had to scroll past the draft to find her full message, then past the acceptance button to read the warning. Show the relevant plan lines before asking me whether it’s already covered.
+- **Make the outstanding work easier to spot.** The phone’s screen names run off the right edge, and All opens the list in place of the screen. A visible way back and a short list of items needing me would save taps on the train.
+- **Explain what the percentage measures.** Four drafts showed 33%, and all four signed off showed 100% while the build plan was stuck. I’d keep screen approval progress and build-plan status visible together.
+
+2 interactions do not work

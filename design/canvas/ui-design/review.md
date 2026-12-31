@@ -232,7 +232,7 @@ Volunteer: 5 interactions did not work. NGO: 1. All 6 are fixed.
 | A mark on Questions for Priya's replies; take back a request that is sent | Applied |
 | "Sending costs nothing"; a clearer reply to a problem; no "first sketch" on a changed screen | Applied |
 | On an approved screen, "Comment on a part" opens the problem report | Applied |
-| An idea that Maya agreed to does not enter the plan by itself | Known gap: the way to change the plan belongs to the coordinator |
+| An idea that Maya agreed to does not enter the plan by itself | Applied after round 11: its draft asks if it is new for the plan |
 | Cost and balance; pause a build that a new version replaces | Known gap: no estimate exists |
 | A question from Maya must not block her "Looks right" | Declined: an open question holds the screen, for both |
 | Next action always in view; Large view and bigger print on the phone; changes to the sample app | Declined, as in earlier rounds |
@@ -252,6 +252,21 @@ Volunteer: 3 interactions did not work. NGO: 2. All 5 are fixed.
 | The coverage check dropped a broken link after "It needs no screen" | A link check stays in the list until the link works |
 | "I am not sure" left Maya's picked answer in the box | The box is empty |
 | Cancelling a shift for two said that one place is open | "Both places are open again" |
+
+All hints repeat earlier ones, and the decisions stay.
+
+### Round 11, Codex lane; Gemini stopped
+
+Volunteer: 2 interactions did not work. NGO: 2. Three are fixed. One could not be repeated in 30 tries.
+
+Both Gemini sessions stopped before a report: the weekly quota is used up until 2 January 2027, 21:55 Israel time. The Gemini review of the final version is still open.
+
+| Finding | Result |
+| --- | --- |
+| A reply to Maya became an order to the AI | Not repeated in 30 tries. The box now always saves to the reply that it shows |
+| An idea that Maya agreed to never entered the plan | Its draft asks "Is this new for the kitchen's plan?", and Confirm records the line |
+| "Open Shift details" on a request opened another shift, without the change | It opens the shift that the request is about |
+| "Show my request" jumped to the picture and hid the Send button | It shows the request with its buttons |
 
 All hints repeat earlier ones, and the decisions stay.
 
