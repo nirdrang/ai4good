@@ -66,7 +66,7 @@ function Get-StateDirRO { Join-Path $env:LOCALAPPDATA 'ai4good-build\nirdrang-ai
 # Every id that reaches a printed line is validated against this. An id is a machine token, not
 # free text: one carrying newlines would otherwise forge extra stamp lines and a fake attribution
 # tag, which is the one output the founder is told to trust.
-function Test-ItemId([string]$id) { return ($id -cmatch '^AI4(DEV|PM)-[0-9]+$') }
+function Test-ItemId([string]$id) { return ($id -cmatch '^(AI4(DEV|PM)|item)-[0-9]+$') }
 
 # A FLOATING root (founder ruling 2026-08-02) is a grouping label that exists only for the
 # attribution log - for cadence and monitoring - and deliberately has NO item on the board. It is
