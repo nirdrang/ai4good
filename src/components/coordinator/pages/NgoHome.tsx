@@ -126,7 +126,7 @@ function AskCard({ ask }: { ask: NgoAsk }) {
             <span className="grow">{label}</span>
             {index === ask.recommended && (
               <span className="text-[11px] font-bold text-amber-800">
-                {volunteer}&rsquo;s suggestion
+                {`${volunteer}'s suggestion`}
               </span>
             )}
           </button>

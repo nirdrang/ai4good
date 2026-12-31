@@ -983,6 +983,11 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
         ).not.toBeNull();
         await screen.page.fill(id(testIds.memoryEditInput), "Short names for every item");
         await screen.page.click(id(testIds.factEdit, { position: 0 }));
+        await screen.contains(
+          id(testIds.memoryRules),
+          "your unsaved change is kept",
+          "the rule says its unsaved change is kept",
+        );
         expect(await screen.count(id(testIds.memoryEditInput))).toBe(1);
         await screen.page.click(id(testIds.memoryEdit, { position: 0 }));
         expect(

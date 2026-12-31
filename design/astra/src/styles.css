@@ -1747,6 +1747,9 @@ body:has(.discovery-content) {
   outline: revert-layer;
   outline-offset: revert-layer;
 }
+.coordinator-shell :is(input, textarea, select) {
+  font: revert-layer;
+}
 
 .auth-shell :is(p, h1, h2, a, button, summary) {
   all: revert-layer;
