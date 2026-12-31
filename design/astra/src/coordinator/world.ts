@@ -1382,6 +1382,8 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
   const tail = "( again| now| please| tonight| for tonight)*[.!]*$";
+  const stopsAll =
+    /(stop|pause) (all|every)|(and|plus|also) (all|every)( the)?( running)? threads|stop everything|spend(s)? no|no credits|(stop|no more|don.t|do not) spend/i;
   const plain = (t: string) =>
     !t
       .replace(/\b(until|till|because|so that|while|without)\b.*$/i, "")
@@ -1797,7 +1799,7 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
-    if (!asks0 && !ruled && !holdStart(t)) {
+    if (!asks0 && !ruled && !holdStart(t) && !stopsAll.test(t)) {
       const keep = /\b(keep|stay|stays|remain|remains|leave)\b.*\b(off|paused|stopped)\b/i.test(t);
       const noStop = /(\bnot|n't|\bnever|dont)\b.*\b(pause|stop)/i.test(t);
       if (
@@ -2170,11 +2172,7 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
-    if (
-      /(stop|pause) (all|every)|(and|plus|also) (all|every)( the)?( running)? threads|stop everything|spend(s)? no|no credits|(stop|no more|don.t|do not) spend/i.test(
-        t,
-      )
-    ) {
+    if (stopsAll.test(t)) {
       if (/too much|(more|less) than|half|at most|\d+ ?%|limit|budget/i.test(t)) {
         chatWith(
           t,

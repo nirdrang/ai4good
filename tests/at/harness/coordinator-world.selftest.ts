@@ -71,6 +71,12 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(w.threads.find((t) => t.id === "t1")).toMatchObject({ state: "paused", group: "you" });
   });
 
+  it("stops all when the push pause and stop all come in one message", () => {
+    const w = sample().say("Pause the push and stop all");
+    expect(w.push.state).toBe("paused");
+    expect(w.push.running).toEqual([]);
+  });
+
   it("records a decision picked on the card and resumes the thread", () => {
     const w = sample().act({ type: "decide", option: "Warn, then let the volunteer choose" });
     expect(w.threads.find((t) => t.id === "t1")?.status).toBe("working");
