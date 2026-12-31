@@ -20,7 +20,7 @@ The settled request row is the ledger entry, so no second table can drift from i
 |---|---|
 | `screen_work_start(project, kind, request_id, model)` | Locks the project's `prd_records` row. Needs a closed PRD and a project that is not deleted. Refuses with detail `funds` when the credit minus everything held is less than the hold. A repeat of the same request returns the same work and holds nothing more. |
 | `screen_work_call(work, event_id)` returns boolean | Asks to make one model request. True at most once per event id, and only while the work is open and has spent less than its hold. It records the request as pending. |
-| `screen_work_settle(work, event_id, usage)` | Charges the request's tokens once. Ignored after the work has ended, because the end already charged an estimate. |
+| `screen_work_settle(work, event_id, usage)` | Charges the tokens of a request that `screen_work_call` allowed, once. Ignored after the work has ended, because the end already charged an estimate. |
 | `screen_work_end(work)` | Ends the work once and frees the rest of the hold. If a request is still pending, it charges what is left of the hold as an estimate. |
 
 Start, settle and end return the same record: `workId`, `kind`, `state`, `holdMicros`, `spentMicros`.
@@ -32,7 +32,8 @@ Internal: `screen_work_spend(work)`, `screen_project_spend(project)`, `screen_pr
 ## One balance
 - `project_fuel_available_micros` gets one more term: minus `screen_project_spend`.
 - `allocate_project_credit` checks a move back against `project_held_micros`. Nothing else in it changes.
-- Start, settle and end lock `prd_records` first, as PRD turns and credit moves do. So a move back never reads a balance from before a charge and a hold from after it.
+- `ngo_credit`, which feeds the NGO credit screen, shows `project_held_micros` as held. It counted planning-chat holds only, so it offered credit that a move back would then refuse.
+- Start, call, settle and end lock `prd_records` first, as PRD turns and credit moves do. So a move back never reads a balance from before a charge and a hold from after it.
 - `prd_funds` stays as item 611 leaves it. Screen work needs a closed PRD, and a closed PRD takes no turn and never reopens, so a PRD turn cannot be admitted while a screen hold is open.
 
 ## What the caller owns
