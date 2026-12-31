@@ -49,7 +49,9 @@ export function openVolunteerWorld(
 ): VolunteerWorld {
   const given = VOLUNTEER_HOME_GIVEN[scenario];
   let signedIn = true;
-  let invitation: Invitation | null = given.invited ? INVITATION : null;
+  let invitation: Invitation | null = given.invited
+    ? { ...INVITATION, projectStopped: scenario === "stopped" }
+    : null;
   let project: AssignedProject | null = given.project;
   let profile: Profile = VOLUNTEER_PROFILE;
   let notice: Notice | null = given.notice;

@@ -209,7 +209,11 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     }
     case "save-failed": {
       const snapshot = event.snapshot ?? state.snapshot;
-      if (snapshot?.kind === "ready" && snapshot.match.kind === "invited")
+      const refused =
+        state.saving === "accept" &&
+        snapshot?.kind === "ready" &&
+        snapshot.invitation.projectStopped;
+      if (snapshot?.kind === "ready" && snapshot.match.kind === "invited" && !refused)
         return {
           ...state,
           snapshot,

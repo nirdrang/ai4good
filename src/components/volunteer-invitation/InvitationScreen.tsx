@@ -173,7 +173,8 @@ export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
 
   const consented = match?.kind === "started";
   const onPage = ready !== null && placeholder === null;
-  const invited = onPage && match?.kind === "invited" ? match : null;
+  const stopped = ready?.invitation.projectStopped === true;
+  const invited = onPage && match?.kind === "invited" && !stopped ? match : null;
   const actions = {
     saving: saving !== null,
     acceptSaving: saving === "accept" && dialog.kind === "none",

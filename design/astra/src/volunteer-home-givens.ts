@@ -3,6 +3,7 @@ import { ACCEPTED_PROJECT, DESIGN_PROJECT, PRD_PROJECT } from "./volunteer-home-
 
 export const VOLUNTEER_HOME_SCENARIOS = [
   "invited",
+  "stopped",
   "new",
   "accepted",
   "prd",
@@ -23,6 +24,7 @@ export type VolunteerHomeGiven = Readonly<{
 
 export const VOLUNTEER_HOME_GIVEN = {
   invited: { invited: true, project: null, notice: null, startOn: "home" },
+  stopped: { invited: true, project: null, notice: null, startOn: "home" },
   new: { invited: false, project: null, notice: null, startOn: "home" },
   accepted: { invited: false, project: ACCEPTED_PROJECT, notice: "accepted", startOn: "home" },
   prd: { invited: false, project: PRD_PROJECT, notice: null, startOn: "home" },

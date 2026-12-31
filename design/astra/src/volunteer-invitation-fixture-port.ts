@@ -45,6 +45,7 @@ export function invitationFixturePort(
   const given = INVITATION_GIVEN[scenario];
   let signedIn = true;
   let match: MatchState = given.match;
+  let invitation = given.invitation;
   const pause = () => new Promise((resolve) => setTimeout(resolve, INVITATION_SAVE_MS[pace]));
 
   function snapshot(): InvitationSnapshot {
@@ -52,7 +53,7 @@ export function invitationFixturePort(
     return {
       kind: "ready",
       viewer: INVITATION_VIEWER,
-      invitation: given.invitation,
+      invitation,
       terms: INVITATION_TERMS,
       match,
     };
@@ -63,6 +64,10 @@ export function invitationFixturePort(
     async accept({ agreedTermsVersion }) {
       await pause();
       if (match.kind !== "invited") return match;
+      if (given.stopsBeforeAccept) {
+        invitation = { ...invitation, projectStopped: true };
+        throw new Error("the project is not going ahead");
+      }
       const standing = match.terms;
       let consent: Consent;
       if (agreedTermsVersion !== null) {

@@ -99,6 +99,7 @@ function invitationOf(value: unknown): Invitation {
   const facts = record(invitation.facts);
   return {
     projectTitle: text(invitation.projectTitle),
+    projectStopped: invitation.projectStopped === true,
     ngoName: text(invitation.ngoName),
     ngoShortName: text(invitation.ngoShortName),
     ngoPlace: text(invitation.ngoPlace),

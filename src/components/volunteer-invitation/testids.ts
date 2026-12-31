@@ -36,6 +36,7 @@ export const testIds = {
   invitationExpired: "invitation-expired",
   invitationIntro: "invitation-intro",
   invitationStatus: "invitation-status",
+  invitationStopped: "invitation-stopped",
   navMyProjects: "nav-my-projects",
   navPublicProjects: "nav-public-projects",
   nextStep: "next-step",
