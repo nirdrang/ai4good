@@ -47,6 +47,8 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           const admin = await sut.provisionPlatformAdmin(world.email('admin'));
           const adminBearer = await bearer(stack, world.email('admin'));
           const { projectId, ngo: matchedNgo } = await seedProject(stack, needs, world.email('ngo-matched'), true);
+          const title = 'Kitchen =?UTF-8?B?Um90YQ==?=';
+          await sql`update public.projects set name = ${title} where id = ${projectId}::uuid`;
           const volunteer = await needs.provisionVolunteer(world.email('volunteer'));
           await setNotificationSweep(sql, true);
 
@@ -158,8 +160,8 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           expect(
             consentMail.map(({ to, subject, key }) => ({ to, subject, key })),
             'the NGO did not receive exactly the one email about the accept',
-          ).toEqual([{ to: [matchedNgo.email], subject: 'A volunteer accepted your project: Kitchen volunteer rota', key: consentDelivered[0]!.key }]);
-          expect(consentMail[0]!.body).toContain(', a volunteer developer, accepted your project "Kitchen volunteer rota".');
+          ).toEqual([{ to: [matchedNgo.email], subject: `A volunteer accepted your project: ${title}`, key: consentDelivered[0]!.key }]);
+          expect(consentMail[0]!.body).toContain(`, a volunteer developer, accepted your project "${title}".`);
           expect(consentMail[0]!.body).toContain('Nothing to do now.');
           expect(consentMail[0]!.body).not.toMatch(/\b(fund|pay|donat|credit|money)|[{}]/i);
         } finally {
