@@ -1104,6 +1104,41 @@ atTest("AT-026.36", "asking the NGO from a thread", UI, {
         );
       },
     );
+
+    const evening = asVolunteer({ type: "memory-add", text: "Never message Maya after 19:00" });
+    const remindMaya = asVolunteer({ type: "remind" });
+    for (const viewport of SIZES)
+      await withCoordinator(ctx, { viewport, given: [evening, remindMaya] }, async (screen) => {
+        await screen.contains(
+          id(testIds.catchUp),
+          "your reminder about D-5, at 08:00 tomorrow",
+          `${viewport}: the catch-up names when the held reminder goes`,
+        );
+        const before = await pushRows(screen);
+        await screen.say("Never message Maya before 10:00");
+        await screen.contains(
+          id(testIds.catchUp),
+          "your reminder about D-5, at 10:00 tomorrow",
+          "a later rule moves the time in the catch-up",
+        );
+        await screen.lacks(id(testIds.catchUp), "08:00", "the catch-up keeps no old time");
+        await screen.shows(
+          id(testIds.planItem, { text: "Reminder to Maya goes at 10:00 tomorrow" }),
+          "Tonight names the new time",
+        );
+        await screen.shows(
+          id(testIds.chatAction, { text: "Reminder at 10:00" }),
+          "the reminder button names the new time",
+        );
+        const added = await grows(screen, before, 1);
+        expect(added[0], "one log entry names the new time").toContain("10:00 tomorrow");
+        await screen.nav("questions");
+        await screen.contains(
+          id(testIds.questionsGroup, { text: "Waiting on Maya" }),
+          "reminder at 10:00 tomorrow",
+          "Questions names the new time",
+        );
+      });
   },
 });
 
@@ -1392,6 +1427,67 @@ atTest("AT-026.37", "the Memory page and rules that govern replies", UI, {
         );
       },
     );
+
+    const evening = asVolunteer({ type: "memory-add", text: "Never message Maya after 19:00" });
+    const remindMaya = asVolunteer({ type: "remind" });
+    const never = asVolunteer({ type: "memory-add", text: "Never message Maya" });
+    for (const viewport of SIZES)
+      await withCoordinator(
+        ctx,
+        { viewport, start: "memory", given: [evening, remindMaya, never] },
+        async (screen) => {
+          await screen.page.click(id(testIds.ruleRemove, { position: 3 }));
+          await screen.lacks(id(testIds.memoryRules), "after 19:00", "the evening rule goes");
+          await screen.contains(
+            id(testIds.memoryRules),
+            "Never message Maya",
+            "the rule against messages stays",
+          );
+          await screen.toChat();
+          await screen.saysNot("Sent. Maya got", `${viewport}: the remaining rule still holds it`);
+          await screen.saysNot("No rule holds", "and the reply never says that no rule applies");
+          await screen.shows(
+            id(testIds.planItem, { text: "Your reminder to Maya is held by your rule" }),
+            "Tonight says the remaining rule holds it",
+          );
+          await screen.contains(
+            id(testIds.catchUp),
+            'held by your rule "Never message Maya"',
+            "the catch-up names the rule that holds it",
+          );
+        },
+      );
+
+    for (const viewport of SIZES)
+      await withCoordinator(
+        ctx,
+        { viewport, start: "memory", given: [evening, remindMaya] },
+        async (screen) => {
+          await screen.page.click(id(testIds.ruleRemove, { position: 3 }));
+          await screen.page.click(id(testIds.memoryUndo));
+          await screen.contains(id(testIds.memoryRules), "after 19:00", "Undo puts the rule back");
+          await screen.toChat();
+          await screen.shows(
+            id(testIds.planItem, { text: "Reminder to Maya goes at 08:00 tomorrow" }),
+            `${viewport}: after Undo the rule holds the reminder again`,
+          );
+          await screen.saysNot("Sent. Maya got", "nothing was sent");
+          await screen.absent("the offer to send went away with the hold back", testIds.typedCheck);
+
+          await screen.nav("memory");
+          await screen.page.click(id(testIds.ruleRemove, { position: 3 }));
+          await screen.toChat();
+          await screen.saysNot("Sent. Maya got", "removing a rule sends nothing by itself");
+          await screen.checkReads(
+            "No rule holds your reminder about D-5 now. Send it to Maya now?",
+          );
+          await screen.confirm();
+          await screen.says(
+            "Sent. Maya got your reminder about D-5 at 19:10.",
+            "one press sends it",
+          );
+        },
+      );
   },
 });
 

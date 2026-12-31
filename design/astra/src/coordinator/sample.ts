@@ -2,7 +2,7 @@ import type { MemoryLine, ThreadStatus } from "../../../../src/components/coordi
 
 export type Who = "AI" | "Priya" | "Maya";
 
-export type ThreadLine = { readonly who: Who; readonly text: string };
+export type ThreadLine = { readonly who: Who; readonly text: string; readonly out?: string };
 
 export type BaseThread = {
   readonly id: string;
@@ -49,7 +49,7 @@ export type Suggestion = {
   readonly tid?: string;
 };
 
-export type PendKind = "ask" | "sug" | "pause" | "all" | "note" | "chg" | "dec";
+export type PendKind = "ask" | "sug" | "pause" | "all" | "note" | "chg" | "dec" | "send";
 
 export type Pend = {
   readonly where: string;
@@ -69,7 +69,16 @@ export type PushLogRow = readonly [string, EventTag, string, string, string | nu
 
 export type Handoff = "auto" | "ask" | "off";
 
-export type Reminded = false | true | "held";
+export type MayaKind = "remind" | "post" | "invite" | "accept" | "tell";
+
+export type MayaMsg = {
+  readonly id: string;
+  readonly kind: MayaKind;
+  readonly ref: string;
+  readonly asked: string;
+  readonly exception: boolean;
+  readonly sent: string | null;
+};
 
 export type ServerState = {
   readonly status: Readonly<Record<string, ThreadStatus>>;
@@ -79,13 +88,12 @@ export type ServerState = {
   readonly extra: readonly BaseThread[];
   readonly tlog: Readonly<Record<string, readonly ThreadLine[]>>;
   readonly asks: readonly Ask[];
-  readonly reminded: Reminded;
   readonly handoff: Handoff;
   readonly rules: readonly MemoryLine[];
   readonly facts: readonly MemoryLine[];
   readonly suggestions: readonly Suggestion[];
   readonly step: Readonly<Record<string, number>>;
-  readonly invited: Readonly<Record<string, Reminded>>;
+  readonly outbox: readonly MayaMsg[];
   readonly mayaAsks: readonly { readonly tid: string; readonly text: string }[];
   readonly mayaAskDone: Readonly<Record<number, "added">>;
   readonly pend: Pend | null;
@@ -305,7 +313,6 @@ export function initialState(scenario: Scenario): ServerState {
         state: "open",
       },
     ],
-    reminded: false,
     handoff: "auto",
     rules: [
       { text: "Give every item and pull request a short name I can read", when: "Dec 3" },
@@ -326,7 +333,9 @@ export function initialState(scenario: Scenario): ServerState {
     ],
     suggestions: [],
     step: {},
-    invited: { t2: true },
+    outbox: [
+      { id: "m1", kind: "invite", ref: "t2", asked: "Dec 11", exception: false, sent: "Dec 11" },
+    ],
     mayaAsks: [{ tid: "t2", text: "Could the reminder also go by WhatsApp?" }],
     mayaAskDone: {},
     pend: null,

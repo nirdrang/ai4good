@@ -39,6 +39,8 @@ import {
   type ChatLine,
   type EventTag,
   type LogEvent,
+  type MayaKind,
+  type MayaMsg,
   type Pend,
   type PushLogRow,
   type ServerState,
@@ -99,6 +101,116 @@ const directs = (body: string) =>
   );
 const NEXT_CHECK = "20:02";
 const mins = (h: string) => Number(h.slice(0, -3)) * 60 + Number(h.slice(-2));
+
+const clock = (x: string) => {
+  const hh = (h: number | string, m?: string) => String(h).padStart(2, "0") + ":" + (m || "00");
+  return x
+    .replace(/\b(past|later than)(?= \d)/gi, "after")
+    .replace(/\b(earlier than|until|till|til)(?= \d)/gi, "before")
+    .replace(/\b(\d{1,2})[.h](\d{2})\b/gi, "$1:$2")
+    .replace(/\b(1[0-2]|0?[1-9])(?:[:.](\d{2}))? ?([ap])\.?m\b\.?/gi, (_, h, m, a) =>
+      hh((Number(h) % 12) + (a.toLowerCase() === "p" ? 12 : 0), m),
+    )
+    .replace(/\b(after|before|between|and) (\d{1,2})(?![\d:.]\d|\d)/gi, (all, w, h) =>
+      Number(h) > 23
+        ? all
+        : w + " " + hh(Number(h) < 12 && /after|and/i.test(w) ? Number(h) + 12 : h),
+    );
+};
+const negRule = (x: string) => /\b(never|do not|don't|dont|don’t|no|not|nothing)\b/i.test(x);
+const hoursOf = (rules: ServerState["rules"]) =>
+  rules
+    .map((x) => ({ text: clock(x.text) }))
+    .reduce(
+      (o, x) => {
+        const neg = negRule(x.text);
+        const between = x.text.match(/maya\b.*\bbetween (\d{1,2}:\d{2}) and (\d{1,2}:\d{2})/i);
+        const put = (k: "from" | "to", h: string) => o[k].push(h.padStart(5, "0"));
+        if (between) {
+          if (!neg) {
+            put("from", between[1]);
+            put("to", between[2]);
+          }
+          return o;
+        }
+        if (/\bmaya\b/i.test(x.text))
+          Array.from(x.text.matchAll(/\b(after|before) (\d{1,2}:\d{2})/gi)).forEach((m) =>
+            put((m[1].toLowerCase() === "after") === neg ? "to" : "from", m[2]),
+          );
+        return o;
+      },
+      { from: ["08:00"], to: [] as string[] },
+    );
+const holdOf = (rules: ServerState["rules"], now: string) => {
+  const hours = hoursOf(rules);
+  const from = hours.from.sort().pop() as string;
+  const cut = hours.to.length ? hours.to.sort()[0] : "";
+  const hold: { at: string; day: "today" | "tomorrow"; why: string } | null =
+    cut && mins(now) >= mins(cut)
+      ? { at: from, day: "tomorrow", why: "nothing goes to Maya after " + cut }
+      : mins(now) < mins(from)
+        ? { at: from, day: "today", why: "nothing goes to Maya before " + from }
+        : null;
+  return { from, cut, hold };
+};
+const MAYA_ACTS = {
+  message: /\b(messages?|messaging|contact\w*|write|text|send|email|ask|tell)\b/i,
+  remind: /\b(remind\w*)\b/i,
+  invite: /\b(invit\w*)\b/i,
+  post: /\b(post\w*)\b/i,
+};
+type MayaAct = keyof typeof MAYA_ACTS;
+const barRule = (rules: ServerState["rules"], act: MayaAct) =>
+  rules.find((r) => {
+    const c = clock(r.text);
+    if (/\b(after|before|between) \d/i.test(c) || !/\bmaya\b/i.test(c)) return false;
+    const neg = c.match(/\b(never|do not|don't|dont|no)\b/i);
+    if (!neg) return false;
+    const rest = c
+      .slice((neg.index || 0) + neg[0].length)
+      .replace(
+        /\b(send|write|text|email|ask|tell|give)\b(?=[^,.;]*\b(reminders?|invit\w*)\b)/gi,
+        "",
+      );
+    return MAYA_ACTS[act].test(rest) || (act !== "message" && MAYA_ACTS.message.test(rest));
+  });
+const ACT: Record<MayaKind, MayaAct> = {
+  remind: "remind",
+  post: "post",
+  invite: "invite",
+  accept: "message",
+  tell: "message",
+};
+
+export type MayaStatus =
+  | { readonly state: "sent"; readonly at: string }
+  | { readonly state: "barred"; readonly rule: string; readonly word: MayaAct }
+  | {
+      readonly state: "held";
+      readonly at: string;
+      readonly day: "today" | "tomorrow";
+      readonly why: string;
+    }
+  | { readonly state: "free" };
+
+export function mayaStatus(
+  m: MayaMsg,
+  rules: ServerState["rules"],
+  exception: boolean,
+  now: string,
+): MayaStatus {
+  if (m.sent) return { state: "sent", at: m.sent };
+  const bar =
+    barRule(rules, "message") || (ACT[m.kind] !== "message" && barRule(rules, ACT[m.kind]));
+  if (bar && !exception)
+    return {
+      state: "barred",
+      rule: bar.text,
+      word: barRule(rules, "message") ? "message" : ACT[m.kind],
+    };
+  const { hold } = holdOf(rules, now);
+  return hold ? { state: "held", ...hold } : { state: "free" };
+}
 
 function session(s: ServerState, viewer: Viewer) {
   const isDev = viewer === "volunteer";
@@ -174,85 +286,9 @@ function session(s: ServerState, viewer: Viewer) {
   const fuelWord = pctFree > 20 ? "plenty left" : pctFree > 5 ? "getting low" : "almost empty";
   const t1st = s.status.t1;
 
-  const clock = (x: string) => {
-    const hh = (h: number | string, m?: string) => String(h).padStart(2, "0") + ":" + (m || "00");
-    return x
-      .replace(/\b(past|later than)(?= \d)/gi, "after")
-      .replace(/\b(earlier than|until|till|til)(?= \d)/gi, "before")
-      .replace(/\b(\d{1,2})[.h](\d{2})\b/gi, "$1:$2")
-      .replace(/\b(1[0-2]|0?[1-9])(?:[:.](\d{2}))? ?([ap])\.?m\b\.?/gi, (_, h, m, a) =>
-        hh((Number(h) % 12) + (a.toLowerCase() === "p" ? 12 : 0), m),
-      )
-      .replace(/\b(after|before|between|and) (\d{1,2})(?![\d:.]\d|\d)/gi, (all, w, h) =>
-        Number(h) > 23
-          ? all
-          : w + " " + hh(Number(h) < 12 && /after|and/i.test(w) ? Number(h) + 12 : h),
-      );
-  };
-  const negRule = (x: string) => /\b(never|do not|don't|dont|don’t|no|not|nothing)\b/i.test(x);
-  const hoursOf = (rules: ServerState["rules"]) =>
-    rules
-      .map((x) => ({ text: clock(x.text) }))
-      .reduce(
-        (o, x) => {
-          const neg = negRule(x.text);
-          const between = x.text.match(/maya\b.*\bbetween (\d{1,2}:\d{2}) and (\d{1,2}:\d{2})/i);
-          const put = (k: "from" | "to", h: string) => o[k].push(h.padStart(5, "0"));
-          if (between) {
-            if (!neg) {
-              put("from", between[1]);
-              put("to", between[2]);
-            }
-            return o;
-          }
-          if (/\bmaya\b/i.test(x.text))
-            Array.from(x.text.matchAll(/\b(after|before) (\d{1,2}:\d{2})/gi)).forEach((m) =>
-              put((m[1].toLowerCase() === "after") === neg ? "to" : "from", m[2]),
-            );
-          return o;
-        },
-        { from: ["08:00"], to: [] as string[] },
-      );
-  const holdOf = (rules: ServerState["rules"]) => {
-    const hours = hoursOf(rules);
-    const from = hours.from.sort().pop() as string;
-    const cut = hours.to.length ? hours.to.sort()[0] : "";
-    const hold: { at: string; day: "today" | "tomorrow"; why: string } | null =
-      cut && mins(NOW) >= mins(cut)
-        ? { at: from, day: "tomorrow", why: "nothing goes to Maya after " + cut }
-        : mins(NOW) < mins(from)
-          ? { at: from, day: "today", why: "nothing goes to Maya before " + from }
-          : null;
-    return { from, cut, hold };
-  };
-  const { from: sendFrom, cut, hold: mayaHold } = holdOf(s.rules);
+  const { cut, hold: mayaHold } = holdOf(s.rules, NOW);
   const lateRule = !!cut;
-  const heldByRule = !!mayaHold;
-  const sendAt = mayaHold ? mayaHold.at : sendFrom;
-  const heldWhen = mayaHold ? mayaHold.at + " " + mayaHold.day : "";
-  const heldDayAt = mayaHold ? mayaHold.day + " " + mayaHold.at : "";
-  const heldWhy = mayaHold ? "Your rule says " + mayaHold.why : "";
-  const MAYA_ACTS = {
-    message: /\b(messages?|messaging|contact\w*|write|text|send|email|ask|tell)\b/i,
-    remind: /\b(remind\w*)\b/i,
-    invite: /\b(invit\w*)\b/i,
-    post: /\b(post\w*)\b/i,
-  };
-  type MayaAct = keyof typeof MAYA_ACTS;
-  const barred = (act: MayaAct) =>
-    s.rules.some((r) => {
-      const c = clock(r.text);
-      if (/\b(after|before|between) \d/i.test(c) || !/\bmaya\b/i.test(c)) return false;
-      const neg = c.match(/\b(never|do not|don't|dont|no)\b/i);
-      if (!neg) return false;
-      const rest = c
-        .slice((neg.index || 0) + neg[0].length)
-        .replace(
-          /\b(send|write|text|email|ask|tell|give)\b(?=[^,.;]*\b(reminders?|invit\w*)\b)/gi,
-          "",
-        );
-      return MAYA_ACTS[act].test(rest) || (act !== "message" && MAYA_ACTS.message.test(rest));
-    });
+  const barred = (act: MayaAct) => !!barRule(s.rules, act);
   const barWord = (act: MayaAct) => (barred("message") ? "message" : barred(act) ? act : "");
   const noRemind = !!barWord("remind");
   const noMsg = barred("message");
@@ -329,16 +365,127 @@ function session(s: ServerState, viewer: Viewer) {
       .find((x) => x !== null);
   const startHold = startHeldAt(NEXT_CHECK);
   const hrsNote = hrsRule ? ' Your rule still holds: "' + hrsRule.replace(/[.!]+$/, "") + '".' : "";
-  const remindNote =
-    noRemind && s.mayaOk === "remind" && !s.reminded
-      ? "Not sent. Your rule in Memory says not to " +
-        (noMsg ? "message" : "remind") +
-        " Maya. Press Send reminder again to make one exception."
-      : "";
   const d9pulled = s.extra.some((e) => e.item === "D-9");
   const ngoAskOpen = s.asks.find((a) => a.tid === "t4" && a.state === "open");
   const openAsks = s.asks.filter((a) => a.state === "open");
   const rolesGone = s.asks.some((a) => a.id === "a1" && a.state === "withdrawn");
+  const stOf = (m: MayaMsg, rules: ServerState["rules"] = s.rules) =>
+    mayaStatus(m, rules, m.exception, NOW);
+  const liveMsg = (m: MayaMsg, asks: readonly Ask[] = s.asks) =>
+    m.kind === "remind" || m.kind === "post"
+      ? asks.some((a) => a.id === m.ref && a.state === "open")
+      : m.kind === "invite"
+        ? live(m.ref)
+        : true;
+  const queuedOf = (outbox: readonly MayaMsg[], asks: readonly Ask[] = s.asks) =>
+    outbox.filter((m) => !m.sent && liveMsg(m, asks));
+  const queued = queuedOf(s.outbox);
+  const freeMsgs = queued.filter((m) => stOf(m).state === "free");
+  const newMsg = (kind: MayaKind, ref: string, exception: boolean): MayaMsg => ({
+    id: "m" + (s.outbox.length + 1),
+    kind,
+    ref,
+    asked: NOW,
+    exception,
+    sent: null,
+  });
+  const queue = (m: MayaMsg) => {
+    const x = stOf(m);
+    return { x, outbox: s.outbox.concat([x.state === "free" ? { ...m, sent: NOW } : m]) };
+  };
+  const msgFor = (kind: MayaKind, ref: string) =>
+    s.outbox.filter((m) => m.kind === kind && m.ref === ref).pop();
+  const remMsg = msgFor("remind", "a1");
+  const remSt = remMsg ? stOf(remMsg) : null;
+  const reminded = !remSt ? null : remSt.state === "sent" ? "sent" : "queued";
+  const invitedTo = (id: string) => !!msgFor("invite", id);
+  const inThread = (id: string) => {
+    const m = msgFor("invite", id);
+    return !!m && !!m.sent;
+  };
+  const postSent = (a: Ask) => {
+    const m = msgFor("post", a.id);
+    return !m || !!m.sent;
+  };
+  const postQueued = (a: Ask) => {
+    const m = msgFor("post", a.id);
+    return !!m && !m.sent;
+  };
+  const agoOf = (a: Ask) => {
+    const m = msgFor("post", a.id);
+    return m && !m.sent ? "This " + goes(stOf(m)) : "Asked " + a.ago;
+  };
+  const goes = (x: MayaStatus) =>
+    x.state === "sent"
+      ? "went to Maya at " + x.at
+      : x.state === "held"
+        ? "goes to Maya at " + x.at + " " + x.day
+        : x.state === "barred"
+          ? 'is held by your rule "' + x.rule.replace(/[.!]+$/, "") + '"'
+          : "can go to Maya now";
+  const whatOf = (m: MayaMsg) => {
+    const a = s.asks.find((q) => q.id === m.ref);
+    const g = s.suggestions.find((q) => q.id === m.ref);
+    return m.kind === "remind"
+      ? "your reminder about D-5"
+      : m.kind === "post"
+        ? 'your question "' + (a ? a.q : "") + '"'
+        : m.kind === "invite"
+          ? "your invitation to " + tname(m.ref)
+          : m.kind === "accept"
+            ? "your acceptance of " + m.ref + (g ? " " + g.title : "")
+            : "your note about " + m.ref + (g ? " " + g.title : "");
+  };
+  const homeOf = (m: MayaMsg) => {
+    const a = s.asks.find((q) => q.id === m.ref);
+    const g = s.suggestions.find((q) => q.id === m.ref);
+    return m.kind === "remind"
+      ? "t4"
+      : m.kind === "post"
+        ? a && base[a.tid]
+          ? a.tid
+          : null
+        : m.kind === "invite"
+          ? m.ref
+          : g && g.tid
+            ? g.tid
+            : m.kind === "tell"
+              ? "t2"
+              : null;
+  };
+  const goesShort = (x: MayaStatus) =>
+    x.state === "sent"
+      ? "sent " + x.at
+      : x.state === "held"
+        ? "at " + x.at + " " + x.day
+        : x.state === "barred"
+          ? "held by your rule"
+          : "can go now";
+  const sendText =
+    'Say "send it", or press Send it now, and it goes. Nothing goes to Maya until you do.';
+  const queuedLine = queued.length
+    ? " Waiting to go to Maya: " +
+      queued
+        .map((m) => {
+          const x = stOf(m);
+          return (
+            whatOf(m) +
+            (x.state === "held"
+              ? ", at " + x.at + " " + x.day + " (your rule)"
+              : x.state === "barred"
+                ? ', held by your rule "' + x.rule.replace(/[.!]+$/, "") + '"'
+                : ", which nothing holds now: it goes when you send it")
+          );
+        })
+        .join("; ") +
+      "."
+    : "";
+  const remindNote =
+    noRemind && s.mayaOk === "remind" && (!remSt || remSt.state === "barred")
+      ? "Not sent. Your rule in Memory says not to " +
+        (noMsg ? "message" : "remind") +
+        " Maya. Press Send reminder again to make one exception."
+      : "";
   const threadOf: Record<string, string> = {
     "D-4": "t1",
     "D-6": "t2",
@@ -448,15 +595,31 @@ function session(s: ServerState, viewer: Viewer) {
               null,
             ],
       );
-    if (o.reminded && o.reminded !== s.reminded && !o.rules)
-      out.push([
-        "ask",
-        "Reminder",
-        o.reminded === "held"
-          ? "Your reminder to Maya about D-5 waits until " + heldWhen + ", because of your rule."
-          : "I sent Maya your reminder about D-5.",
-        "t4",
-      ]);
+    (o.outbox || []).forEach((m) => {
+      const old = s.outbox.find((x) => x.id === m.id);
+      if (!old && m.kind === "remind")
+        out.push([
+          "ask",
+          "Reminder",
+          m.sent
+            ? "I sent Maya your reminder about D-5."
+            : "Your reminder about D-5 " +
+              goes(stOf(m, o.rules || s.rules)) +
+              ", because of your rule.",
+          "t4",
+        ]);
+      if (old && !old.sent && m.sent)
+        out.push([
+          "ask",
+          "Sent",
+          "You asked me to send " +
+            whatOf(m) +
+            ", and no rule holds it, so I sent it to Maya at " +
+            m.sent +
+            ".",
+          homeOf(m),
+        ]);
+    });
     (o.suggestions || []).forEach((g) => {
       const old = s.suggestions.find((x) => x.id === g.id);
       if (!old)
@@ -477,89 +640,67 @@ function session(s: ServerState, viewer: Viewer) {
     return out;
   };
 
-  const heldAsk = /^goes to Maya at /;
   const moveHeld = (rules: ServerState["rules"], o: Partial<Mutable<ServerState>>) => {
-    const was = mayaHold;
-    const now = holdOf(rules).hold;
-    const asks = o.asks || s.asks;
-    const heldQs = asks.filter((a) => a.state === "open" && heldAsk.test(a.ago));
-    const heldInv = ids.filter((id) => s.invited[id] === "held");
-    if (s.reminded !== "held" && !heldQs.length && !heldInv.length) return null;
-    if (was && now && was.at === now.at && was.day === now.day) return null;
-    const what = (s.reminded === "held" ? ["your reminder about D-5"] : [])
-      .concat(heldQs.length ? [heldQs.length > 1 ? "your questions" : "your question"] : [])
-      .concat(
-        heldInv.length
-          ? [
-              (heldInv.length > 1 ? "your invitations to " : "your invitation to ") +
-                heldInv.map(tname).join(" and "),
-            ]
-          : [],
-      )
-      .join(" and ");
-    const many = (s.reminded === "held" ? 1 : 0) + heldQs.length + heldInv.length > 1;
-    const say = now
-      ? "Your rules changed, so " +
-        what +
-        " now " +
-        (many ? "go" : "goes") +
-        " to Maya at " +
-        now.at +
-        " " +
-        now.day +
-        ", not " +
-        (was ? was.at + " " + was.day : NOW) +
-        "."
-      : "No rule holds messages to Maya now, so I sent her " + what + " at " + NOW + ".";
-    const patch: Partial<Mutable<ServerState>> = {
-      ...(s.reminded === "held" && !now ? { reminded: true as const } : {}),
-      ...(heldInv.length && !now
-        ? { invited: { ...s.invited, ...Object.fromEntries(heldInv.map((id) => [id, true])) } }
-        : {}),
-      ...(heldInv.length
-        ? {
-            tlog: heldInv.reduce(
-              (tlog, id) =>
-                addLog(tlog, id, [
-                  {
-                    who: "AI",
-                    text: now
-                      ? "Your rules changed, so Maya gets the invitation at " +
-                        now.at +
-                        " " +
-                        now.day +
-                        ", not " +
-                        (was ? was.at + " " + was.day : NOW) +
-                        "."
-                      : "No rule holds messages to Maya now, so she got the invitation at " +
-                        NOW +
-                        " and can reply here.",
-                  },
-                ]),
-              o.tlog || s.tlog,
-            ),
-          }
-        : {}),
-      asks: asks.map((a) =>
-        heldQs.indexOf(a) < 0
-          ? a
-          : { ...a, ago: now ? "goes to Maya at " + now.at + " " + now.day : "today " + NOW },
-      ),
-      chat: (o.chat || s.chat).concat([{ k: "ai", text: say }]),
-    };
-    const row: LogEvent = [
+    const moved = queuedOf(o.outbox || s.outbox, o.asks || s.asks)
+      .map((m) => ({ m, was: stOf(m), now: stOf(m, rules) }))
+      .filter((x) => JSON.stringify(x.was) !== JSON.stringify(x.now));
+    if (!moved.length) return null;
+    const say = (m: MayaMsg, now: MayaStatus) =>
+      now.state === "held"
+        ? "Your rules changed, so " +
+          whatOf(m) +
+          " now goes to Maya at " +
+          now.at +
+          " " +
+          now.day +
+          "."
+        : now.state === "barred"
+          ? 'Your rule "' +
+            now.rule.replace(/[.!]+$/, "") +
+            '" now holds ' +
+            whatOf(m) +
+            ". It goes only if you make one exception."
+          : "No rule holds " + whatOf(m) + " now. It stays with me until you send it.";
+    const free = moved.filter((x) => x.now.state === "free");
+    const rows: LogEvent[] = moved.map((x) => [
       "ask",
-      now ? "Moved" : "Sent",
-      say,
-      s.reminded === "held"
-        ? "t4"
-        : heldQs.length
-          ? heldQs[0].tid === "pc"
-            ? null
-            : heldQs[0].tid
-          : heldInv[0],
-    ];
-    return { patch, row };
+      x.now.state === "held" ? "Moved" : x.now.state === "barred" ? "Held" : "Ready",
+      say(x.m, x.now),
+      homeOf(x.m),
+    ]);
+    const patch: Partial<Mutable<ServerState>> = {
+      tlog: moved
+        .filter((x) => x.m.kind === "invite")
+        .reduce(
+          (tlog, x) =>
+            addLog(tlog, x.m.ref, [
+              {
+                who: "AI",
+                text:
+                  x.now.state === "held"
+                    ? "Your rules changed, so Maya gets the invitation at " +
+                      x.now.at +
+                      " " +
+                      x.now.day +
+                      "."
+                    : x.now.state === "barred"
+                      ? 'Your rule "' +
+                        x.now.rule.replace(/[.!]+$/, "") +
+                        '" now holds the invitation. Maya gets it only if you make one exception.'
+                      : "No rule holds the invitation now. Maya gets it when you send it.",
+              },
+            ]),
+          o.tlog || s.tlog,
+        ),
+      chat: (o.chat || s.chat).concat([
+        {
+          k: "ai",
+          text: moved.map((x) => say(x.m, x.now)).join(" ") + (free.length ? " " + sendText : ""),
+        },
+      ]),
+      ...(free.length && !o.pend ? { pend: { where: "chat", kind: "send" as const } } : {}),
+    };
+    return { patch, rows };
   };
 
   const set = (p: Patch) => {
@@ -585,12 +726,13 @@ function session(s: ServerState, viewer: Viewer) {
       });
     const moved = o.rules ? moveHeld(o.rules, o) : null;
     if (moved) Object.assign(o, moved.patch);
-    const e = evs(o).concat(moved ? [moved.row] : []);
+    const e = evs(o).concat(moved ? moved.rows : []);
     acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
   };
 
   const remind = (force?: boolean, said?: string) => {
-    if (s.reminded) return;
+    if (!ngoAskOpen || reminded === "sent" || (remSt && remSt.state === "held")) return;
+    const me = { k: "me" as const, text: typeof said === "string" ? said : "Yes, remind Maya." };
     if (noRemind && force !== true && (typeof said === "string" || s.mayaOk !== "remind")) {
       set({
         mayaOk: "remind",
@@ -606,17 +748,25 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (heldByRule) {
+    const m = remMsg ? { ...remMsg, exception: noRemind } : newMsg("remind", "a1", noRemind);
+    const x = stOf(m);
+    const outbox = remMsg
+      ? s.outbox.map((q) => (q.id === m.id ? (x.state === "free" ? { ...m, sent: NOW } : m) : q))
+      : queue(m).outbox;
+    if (x.state === "held") {
       set({
-        reminded: "held",
+        outbox,
         chat: s.chat.concat([
-          { k: "me", text: typeof said === "string" ? said : "Yes, remind Maya." },
+          me,
           {
             k: "ai",
             text:
-              heldWhy +
+              "Your rule says " +
+              x.why +
               ", so the reminder waits until " +
-              heldDayAt +
+              x.day +
+              " " +
+              x.at +
               ". I will tell you when it goes.",
           },
         ]),
@@ -624,9 +774,9 @@ function session(s: ServerState, viewer: Viewer) {
       return;
     }
     set({
-      reminded: true,
+      outbox,
       chat: s.chat.concat([
-        { k: "me", text: typeof said === "string" ? said : "Yes, remind Maya." },
+        me,
         {
           k: "ai",
           text:
@@ -911,14 +1061,17 @@ function session(s: ServerState, viewer: Viewer) {
       t1st === "working" &&
       (/\b(change|instead|rather|actually)\b/i.test(t) ||
         /^(no,? |please |ok,? |let’s |let's |just |then )*(block|warn|allow)\b/i.test(t)));
-  const postAsk = (q: string) =>
+  const postAsk = (q: string) => {
+    const id = "a" + (s.asks.length + 1);
+    const { x, outbox } = queue(newMsg("post", id, !!barWord("post")));
     set({
       pend: null,
+      outbox,
       asks: s.asks.concat([
         {
-          id: "a" + (s.asks.length + 1),
+          id,
           tid: "pc",
-          ago: heldByRule ? "goes to Maya at " + sendAt : "just now",
+          ago: "just now",
           blocks: "nothing yet",
           q,
           opts: /many/i.test(q) ? ["1 or 2", "3 to 5", "More than 5"] : ["Yes", "No"],
@@ -935,11 +1088,12 @@ function session(s: ServerState, viewer: Viewer) {
             'I asked Maya: "' +
             q +
             '" It is in her Questions and updates' +
-            (heldByRule ? ", and your rule holds it until " + heldWhen : "") +
+            (x.state === "held" ? ", and your rule holds it until " + x.at + " " + x.day : "") +
             ". Her answer shows in Questions, and I tell you here.",
         },
       ]),
     });
+  };
   const recordDec = (lab: string) => {
     if (t1st === "you") {
       resolveT1(lab, "Decision: ");
@@ -986,7 +1140,8 @@ function session(s: ServerState, viewer: Viewer) {
       (p.kind === "all" && (s.handoff === "auto" || running.length > 0)) ||
       (p.kind === "chg" && s.status.t3 === "review") ||
       (p.kind === "note" && s.status[p.where] === "working" && !s.paused[p.where]) ||
-      (p.kind === "dec" && p.was === t1st && p.dec === s.decision))
+      (p.kind === "dec" && p.was === t1st && p.dec === s.decision) ||
+      (p.kind === "send" && freeMsgs.length > 0))
       ? p
       : {};
   const sayAi = (x: string) => s.chat.concat([{ k: "ai", text: x }]);
@@ -994,9 +1149,34 @@ function session(s: ServerState, viewer: Viewer) {
     "Push paused. I start nothing new until you resume it." +
     runLine +
     (running.length ? ' Say "stop all" to pause them too.' : "");
+  const sendOut = (ms: readonly MayaMsg[]): Patch => ({
+    pend: null,
+    outbox: s.outbox.map((m) => (ms.indexOf(m) >= 0 ? { ...m, sent: NOW } : m)),
+    tlog: ms
+      .filter((m) => m.kind === "invite")
+      .reduce(
+        (tlog, m) =>
+          addLog(tlog, m.ref, [
+            { who: "AI", text: "Maya got the invitation at " + NOW + " and can reply here." },
+          ]),
+        s.tlog,
+      ),
+  });
+  const sentText = (ms: readonly MayaMsg[]) =>
+    "Sent. Maya got " + ms.map(whatOf).join(" and ") + " at " + NOW + ".";
   const more = pd0.kind
     ? (
         {
+          send: {
+            text:
+              "No rule holds " +
+              freeMsgs.map(whatOf).join(" and ") +
+              " now. Send " +
+              (freeMsgs.length > 1 ? "them" : "it") +
+              " to Maya now?",
+            label: "Send it now",
+            go: (): Patch => ({ ...sendOut(freeMsgs), chat: sayAi(sentText(freeMsgs)) }),
+          },
           sug: {
             text:
               'I read that as new work: "' +
@@ -1066,6 +1246,7 @@ function session(s: ServerState, viewer: Viewer) {
         } as Partial<Record<Pend["kind"], { text: string; label: string; go: () => Patch }>>
       )[pd0.kind]
     : undefined;
+  const draftHold = stOf(newMsg("post", "", true));
   const pend = {
     text:
       pd0.kind === "ask"
@@ -1076,9 +1257,10 @@ function session(s: ServerState, viewer: Viewer) {
             ? " Your rule in Memory says not to " +
               (barWord("post") === "post" ? "post to" : "message") +
               " her, so this is one exception."
-            : heldByRule
-              ? " Your rule holds it until " + heldWhen + "."
-              : "")
+            : "") +
+          (draftHold.state === "held"
+            ? " Your rule holds it until " + draftHold.at + " " + draftHold.day + "."
+            : "")
         : more
           ? more.text
           : pd0.lab
@@ -1426,6 +1608,22 @@ function session(s: ServerState, viewer: Viewer) {
           { k: "aiMaya", text: reply },
         ]),
       });
+      return;
+    }
+    if (
+      /^(please |ok,? |yes,? )*(send|post) (it|them|the (reminder|invitation|question|note))( now)?( to maya)?[.!]*$/i.test(
+        t,
+      )
+    ) {
+      chatWith(
+        t,
+        freeMsgs.length
+          ? sentText(freeMsgs)
+          : queued.length
+            ? "I sent nothing. A rule still holds every message that waits for Maya." + queuedLine
+            : "I sent nothing. Nothing waits to go to Maya.",
+        freeMsgs.length ? sendOut(freeMsgs) : {},
+      );
       return;
     }
     if (/(cost|price|pay)/i.test(t) && (/whatsapp/i.test(t) || /Reminder emails/.test(about))) {
@@ -1790,10 +1988,10 @@ function session(s: ServerState, viewer: Viewer) {
             : /maya|roles|answer/i.test(t)
               ? ngoAskOpen
                 ? "Maya has not answered the shift roles question yet. It was asked 2 days ago." +
-                  (s.reminded
-                    ? s.reminded === "held"
-                      ? " Your reminder goes at " + heldWhen + "."
-                      : " You reminded her at " + NOW + "."
+                  (remSt
+                    ? remSt.state === "sent"
+                      ? " You reminded her at " + remSt.at + "."
+                      : " Your reminder " + goes(remSt) + "."
                     : ' I can remind her if you say "remind Maya".')
                 : rolesGone
                   ? "No. You stopped Shift roles, so its question to Maya was withdrawn. She did not answer it."
@@ -1866,12 +2064,21 @@ function session(s: ServerState, viewer: Viewer) {
     }
     if (/^tell maya\b/i.test(t)) {
       const last = s.suggestions[s.suggestions.length - 1];
+      if (!last) {
+        chatWith(t, "There is nothing new to tell Maya right now.");
+        return;
+      }
+      const m = newMsg("tell", last.id, noMsg);
+      const { x, outbox } = queue(m);
       chatWith(
         t,
-        last && heldByRule
-          ? heldWhy +
+        x.state === "held"
+          ? "Your rule says " +
+              x.why +
               ", so I tell her at " +
-              heldWhen +
+              x.at +
+              " " +
+              x.day +
               " that " +
               last.id +
               " (" +
@@ -1882,8 +2089,7 @@ function session(s: ServerState, viewer: Viewer) {
                 : last.state === "dismissed"
                   ? "was dismissed for now."
                   : "is on the PM board as a suggestion.")
-          : last
-            ? "Done. I told Maya in her discussion that " +
+          : "Done. I told Maya in her discussion that " +
               last.id +
               " (" +
               last.title +
@@ -1892,26 +2098,24 @@ function session(s: ServerState, viewer: Viewer) {
                 ? "was accepted and will be planned."
                 : last.state === "dismissed"
                   ? "was dismissed for now."
-                  : "is on the PM board as a suggestion, and that you decide whether it is built.")
-            : "There is nothing new to tell Maya right now.",
+                  : "is on the PM board as a suggestion, and that you decide whether it is built."),
         {
-          tlog:
-            last && !heldByRule
-              ? addLog(s.tlog, "t2", [
-                  {
-                    who: "AI",
-                    text:
-                      'Priya put "' +
-                      last.title +
-                      '" on the project’s list as a suggestion. ' +
-                      (last.state === "accepted"
-                        ? "It is accepted and will be planned."
-                        : last.state === "dismissed"
-                          ? "It is set aside for now."
-                          : "She decides whether it is built."),
-                  },
-                ])
-              : s.tlog,
+          outbox,
+          tlog: addLog(s.tlog, "t2", [
+            {
+              who: "AI",
+              text:
+                'Priya put "' +
+                last.title +
+                '" on the project’s list as a suggestion. ' +
+                (last.state === "accepted"
+                  ? "It is accepted and will be planned."
+                  : last.state === "dismissed"
+                    ? "It is set aside for now."
+                    : "She decides whether it is built."),
+              out: m.id,
+            },
+          ]),
         },
       );
       return;
@@ -2059,7 +2263,7 @@ function session(s: ServerState, viewer: Viewer) {
         );
         return;
       }
-      if (!s.reminded && ngoAskOpen) {
+      if (ngoAskOpen && (!remSt || remSt.state === "free" || remSt.state === "barred")) {
         remind(/anyway/i.test(t), t);
         return;
       }
@@ -2067,11 +2271,13 @@ function session(s: ServerState, viewer: Viewer) {
         t,
         rolesGone
           ? "I sent nothing. You stopped Shift roles, so its question to Maya was withdrawn and there is nothing to remind her about."
-          : s.reminded === "held"
+          : remSt && remSt.state === "held"
             ? "A reminder to Maya already waits for " +
-              heldWhen +
+              remSt.at +
+              " " +
+              remSt.day +
               ", so I will not add another one."
-            : s.reminded
+            : remSt
               ? "Maya already has a reminder from tonight, so I will not send another one."
               : "I sent nothing. Maya has answered, so there is nothing to remind her about.",
       );
@@ -2141,7 +2347,7 @@ function session(s: ServerState, viewer: Viewer) {
   };
 
   const threadRefs = ids
-    .filter((id) => isDev || s.invited[id] === true)
+    .filter((id) => isDev || inThread(id))
     .map((id) => ({ id, title: base[id].title }));
 
   const ngoSay = (tid: string, t: string) =>
@@ -2545,11 +2751,12 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
+    const { x, outbox } = queue(newMsg("post", "a2", !!barWord("post")));
     const asks = s.asks.concat([
       {
         id: "a2",
         tid: "t1",
-        ago: heldByRule ? "goes to Maya at " + sendAt : "just now",
+        ago: "just now",
         blocks: "the shift sign-up form",
         q: askText.trim(),
         opts: ASK_DRAFT_CHOICES,
@@ -2562,6 +2769,7 @@ function session(s: ServerState, viewer: Viewer) {
     set({
       status: { ...s.status, t1: "ngo" },
       asks,
+      outbox,
       askDraftOpen: false,
       tlog: addLog(s.tlog, "t1", [
         { who: "Priya", text: "Posted to Maya: " + askText.trim() },
@@ -2569,7 +2777,9 @@ function session(s: ServerState, viewer: Viewer) {
           who: "AI",
           text:
             "I will wait for Maya’s answer. It shows here and in Questions. Nothing is spent while I wait." +
-            (heldByRule ? " " + heldWhy + ", so she sees it at " + heldWhen + "." : ""),
+            (x.state === "held"
+              ? " Your rule says " + x.why + ", so she sees it at " + x.at + " " + x.day + "."
+              : ""),
         },
       ]),
       chat: s.chat.concat([
@@ -2594,19 +2804,23 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
+    const { x, outbox } = queue(newMsg("invite", tid, !!barWord("invite")));
     set({
       mayaOk: null,
-      invited: { ...s.invited, [tid]: heldByRule ? "held" : true },
+      outbox,
       tlog: addLog(s.tlog, tid, [
         {
           who: "AI",
-          text: heldByRule
-            ? "Priya invited Maya to this discussion. " +
-              heldWhy +
-              ", so she gets the invitation at " +
-              heldWhen +
-              " and can reply then."
-            : "Priya invited Maya to this discussion. Maya sees it in plain words and can reply here.",
+          text:
+            x.state === "held"
+              ? "Priya invited Maya to this discussion. Your rule says " +
+                x.why +
+                ", so she gets the invitation at " +
+                x.at +
+                " " +
+                x.day +
+                " and can reply then."
+              : "Priya invited Maya to this discussion. Maya sees it in plain words and can reply here.",
         },
       ]),
     });
@@ -2661,8 +2875,11 @@ function session(s: ServerState, viewer: Viewer) {
       set({ mayaOk: g.id });
       return;
     }
+    const m = newMsg("accept", g.id, noMsg);
+    const { x, outbox } = queue(m);
     set({
       mayaOk: null,
+      ...(g.tid ? { outbox } : {}),
       tlog: g.tid
         ? addLog(s.tlog, g.tid, [
             {
@@ -2671,6 +2888,7 @@ function session(s: ServerState, viewer: Viewer) {
                 "I accept this as new work: " +
                 g.title +
                 ". It uses the project’s credits and can move the finish date.",
+              out: m.id,
             },
           ])
         : s.tlog,
@@ -2688,7 +2906,9 @@ function session(s: ServerState, viewer: Viewer) {
               ? ", and your acceptance is in the " +
                 tname(g.tid) +
                 " discussion, where Maya " +
-                (heldByRule ? "sees it at " + heldWhen + ", because of your rule" : "can read it") +
+                (x.state === "held"
+                  ? "sees it at " + x.at + " " + x.day + ", because of your rule"
+                  : "can read it") +
                 ". It may need a paid service: I bring you the price before anything paid starts"
               : "") +
             ". I split it into build items first, and file them on the dev board at the 20:02 check, not before" +
@@ -2851,7 +3071,7 @@ function session(s: ServerState, viewer: Viewer) {
         return;
       case "say":
         if (c.place === "chat") sendChat(c.text, c.about || "");
-        else if (base[c.place] && (isDev || s.invited[c.place] === true))
+        else if (base[c.place] && (isDev || inThread(c.place)))
           sendSteer(c.place, c.text, c.confirming);
         return;
       case "check":
@@ -2863,7 +3083,7 @@ function session(s: ServerState, viewer: Viewer) {
         if (isDev) pull(c.item, c.title);
         return;
       case "invite":
-        if (isDev && base[c.tid] && live(c.tid) && !s.invited[c.tid]) invite(c.tid);
+        if (isDev && base[c.tid] && live(c.tid) && !invitedTo(c.tid)) invite(c.tid);
         return;
       case "ask-ngo":
         if (isDev && t1st === "you") postAskMaya(c.text);
@@ -2973,7 +3193,8 @@ function session(s: ServerState, viewer: Viewer) {
           text(" waits for your review and "),
           chip("t1", "Shift sign-up form"),
           text(
-            ' waits on your decision. Ready to start: D-9 Hours export under R-5. Your push is off, so I start nothing until you ask. Say "push the project" when you want me to keep the boards moving.',
+            ' waits on your decision. Ready to start: D-9 Hours export under R-5. Your push is off, so I start nothing until you ask. Say "push the project" when you want me to keep the boards moving.' +
+              queuedLine,
           ),
         ]
       : [
@@ -2986,9 +3207,11 @@ function session(s: ServerState, viewer: Viewer) {
           text(" paused on a question for you. I started "),
           chip("t6", "Hours export"),
           text(
-            s.handoff === "auto"
-              ? " during your push when it became unblocked. Tonight, in this order:"
-              : " during your push. The push is paused now. Tonight, in this order:",
+            (s.handoff === "auto"
+              ? " during your push when it became unblocked."
+              : " during your push. The push is paused now.") +
+              queuedLine +
+              " Tonight, in this order:",
           ),
         ];
     const history: ChatEntry[] = [
@@ -3131,15 +3354,19 @@ function session(s: ServerState, viewer: Viewer) {
     const chatActions = [
       {
         key: "remind" as const,
-        label: s.reminded
-          ? s.reminded === "held" && rolesGone
-            ? "Reminder cancelled"
-            : s.reminded === "held"
-              ? "Reminder at " + sendAt
-              : "Reminder sent"
-          : "Remind Maya",
+        label: !remSt
+          ? "Remind Maya"
+          : remSt.state === "sent"
+            ? "Reminder sent"
+            : rolesGone
+              ? "Reminder cancelled"
+              : remSt.state === "held"
+                ? "Reminder at " + remSt.at
+                : remSt.state === "barred"
+                  ? "Reminder held by your rule"
+                  : "Send the reminder now",
         action: run({ type: "remind" }),
-        disabled: !!s.reminded || !ngoAskOpen,
+        disabled: !ngoAskOpen || (!!remSt && remSt.state !== "free" && remSt.state !== "barred"),
       },
       {
         key: "pull" as const,
@@ -3203,25 +3430,37 @@ function session(s: ServerState, viewer: Viewer) {
     if (ngoAskOpen)
       item(
         "remind",
-        s.reminded
-          ? s.reminded === "held"
-            ? "Reminder to Maya goes at " + heldWhen + " (your rule)"
-            : "Reminder sent to Maya at " + NOW
-          : "Maya has not answered your roles question for 2 days",
-        s.reminded
-          ? "I will tell you when she answers."
-          : remindNote
-            ? remindNote
-            : "It holds up D-5. A reminder goes from you" +
-              (heldByRule
-                ? ". Your rule holds it until " + heldDayAt + "."
+        !remSt
+          ? "Maya has not answered your roles question for 2 days"
+          : remSt.state === "sent"
+            ? "Reminder sent to Maya at " + remSt.at
+            : remSt.state === "held"
+              ? "Reminder to Maya goes at " + remSt.at + " " + remSt.day + " (your rule)"
+              : remSt.state === "barred"
+                ? "Your reminder to Maya is held by your rule"
+                : "Your reminder to Maya can go now",
+        remindNote
+          ? remindNote
+          : !remSt
+            ? "It holds up D-5. A reminder goes from you" +
+              (mayaHold
+                ? ". Your rule holds it until " + mayaHold.day + " " + mayaHold.at + "."
                 : lateRule
                   ? ", before " + cut + " (your rule, in memory)."
-                  : "."),
-        s.reminded ? null : "Send reminder",
-        s.reminded ? null : run({ type: "remind" }),
+                  : ".")
+            : remSt.state === "barred"
+              ? 'Your rule "' +
+                remSt.rule.replace(/[.!]+$/, "") +
+                '" holds it. It goes only if you make one exception.'
+              : remSt.state === "free"
+                ? "No rule holds it now. It goes when you press Send reminder."
+                : "I will tell you when she answers.",
+        remSt && remSt.state !== "free" && remSt.state !== "barred" ? null : "Send reminder",
+        remSt && remSt.state !== "free" && remSt.state !== "barred"
+          ? null
+          : run({ type: "remind" }),
         false,
-        !!s.reminded,
+        !!remSt && (remSt.state === "sent" || remSt.state === "held"),
       );
     const d9auto =
       s.extra.some((e) => e.item === "D-9" && e.byCoordinator) &&
@@ -3264,8 +3503,10 @@ function session(s: ServerState, viewer: Viewer) {
       );
     });
 
+    const seen = (m: ThreadLine) =>
+      isDev || !m.out || s.outbox.some((o) => o.id === m.out && !!o.sent);
     const pvOf = (id: string): readonly [string, string] => {
-      const lg = s.tlog[id] || [];
+      const lg = (s.tlog[id] || []).filter(seen);
       const seeded = id === "t6" && s.fresh ? 0 : PREVIEW_SEEDED[id] || 0;
       const last = lg.length > seeded ? lg[lg.length - 1] : null;
       const pv = PREVIEWS[id] || (["", ""] as const);
@@ -3296,7 +3537,7 @@ function session(s: ServerState, viewer: Viewer) {
             : { from: "coordinator", text: l };
         })
         .concat(
-          (s.tlog[id] || []).map(
+          (s.tlog[id] || []).filter(seen).map(
             (m): Message => ({
               from: m.who === "AI" ? "coordinator" : m.who === "Maya" ? "ngo" : "volunteer",
               text: m.text,
@@ -3345,7 +3586,7 @@ function session(s: ServerState, viewer: Viewer) {
         preview: { text: pv[0], when: pv[1] },
         needsVolunteer: ["you", "answered", "review"].indexOf(st(id)) >= 0,
         byCoordinator: !!cb.byCoordinator,
-        invited: !!s.invited[id],
+        invited: invitedTo(id),
         crumb: isDev
           ? "Dev board " + cb.item + " · under PM requirement " + cb.pm
           : "Part of: " + cb.pm.replace(/^R-\d+ /, ""),
@@ -3389,7 +3630,7 @@ function session(s: ServerState, viewer: Viewer) {
         outputsTitle: isDev ? "Outputs" : "Results",
         canControl: live(id) && rawSt !== "review" && isDev,
         canStopInReview: rawSt === "review" && isDev,
-        canInvite: isDev && live(id) && !s.invited[id],
+        canInvite: isDev && live(id) && !invitedTo(id),
         canMerge: rawSt === "review" && isDev,
         canSteer: live(id),
         endedText: live(id)
@@ -3430,7 +3671,7 @@ function session(s: ServerState, viewer: Viewer) {
       ),
       grp("ngo", "Waiting on Maya", ["ngo"], (id) => {
         const a = s.asks.find((q) => q.tid === id && q.state === "open");
-        return "Asked " + (a ? a.ago : "today");
+        return a ? agoOf(a) : "Asked today";
       }),
       grp("working", "Working", ["working"], stepSub),
       grp("paused", "Paused", ["paused"], () => "Paused by you. Nothing is spent while paused."),
@@ -3508,18 +3749,17 @@ function session(s: ServerState, viewer: Viewer) {
           key: a.id,
           tid: a.tid,
           meta:
-            (/^goes/.test(a.ago) ? "This " : "Asked ") +
-            a.ago +
+            agoOf(a) +
             " · holds up " +
             a.blocks +
-            (a.id === "a1" && s.reminded
-              ? s.reminded === "held"
-                ? " · reminder at " + heldWhen
-                : " · reminded"
+            (a.id === "a1" && remSt
+              ? remSt.state === "sent"
+                ? " · reminded"
+                : " · reminder " + goesShort(remSt)
               : ""),
           q: a.q,
           act:
-            a.id === "a1" && !s.reminded
+            a.id === "a1" && (!remSt || remSt.state === "free" || remSt.state === "barred")
               ? { label: "Send reminder", action: run({ type: "remind" }) }
               : null,
           note: a.tid === "t4" ? remindNote : "",
@@ -3591,13 +3831,13 @@ function session(s: ServerState, viewer: Viewer) {
       openAskRows.push(
         "Maya · " +
           a.q.slice(0, 60) +
-          "... · since " +
-          a.ago +
+          "... · " +
+          (postQueued(a) ? agoOf(a) : "since " + a.ago) +
           (base[a.tid] ? " · blocks " + base[a.tid].item : "") +
-          (a.id === "a1" && s.reminded
-            ? s.reminded === "held"
-              ? " · reminder at " + heldWhen
-              : " · reminded " + NOW
+          (a.id === "a1" && remSt
+            ? remSt.state === "sent"
+              ? " · reminded " + remSt.at
+              : " · reminder " + goesShort(remSt)
             : ""),
       ),
     );
@@ -3785,7 +4025,7 @@ function session(s: ServerState, viewer: Viewer) {
                 : "";
         if (whose) c.note = { text: (c.note ? c.note.text + " · " : "") + whose, tone: "waiting" };
         const mine = openAsks.find((a) => ts.indexOf(a.tid) >= 0);
-        const inv = ts.find((id) => s.invited[id] === true);
+        const inv = ts.find(inThread);
         if (mine)
           c.link = { label: "Answer Priya’s question", tone: "waiting", action: open("ngoHome") };
         else if (inv)
@@ -3969,7 +4209,7 @@ function session(s: ServerState, viewer: Viewer) {
       .reverse()
       .forEach((r) => rows.unshift(row("now", r[0], r[1], r[2], r[3])));
 
-    const shownThreads = ids.filter((id) => isDev || s.invited[id] === true);
+    const shownThreads = ids.filter((id) => isDev || inThread(id));
     const progressPercent = Math.round((dn / tot) * 100);
     const nWork = by(["working", "review", "paused"]);
     const nWait = by(["you", "ngo", "answered"]);
@@ -4114,7 +4354,9 @@ function session(s: ServerState, viewer: Viewer) {
       },
       ngo: {
         asks: s.asks
-          .filter((a) => a.state === "open" || (a.state === "answered" && !!a.before))
+          .filter(
+            (a) => (a.state === "open" && postSent(a)) || (a.state === "answered" && !!a.before),
+          )
           .map((a: Ask) => ({
             id: a.id,
             tid: a.tid,
@@ -4126,9 +4368,9 @@ function session(s: ServerState, viewer: Viewer) {
             pick: a.pick,
             note: a.note,
             own: a.own || "",
-            reminded: a.id === "a1" && s.reminded === true,
+            reminded: a.id === "a1" && reminded === "sent",
             changing: !!a.answerText,
-            canOpenThread: s.invited[a.tid] === true,
+            canOpenThread: inThread(a.tid),
             chatTopic: "Priya’s question on " + a.blocks,
           })),
         sent: s.asks
@@ -4139,11 +4381,7 @@ function session(s: ServerState, viewer: Viewer) {
             answer: a.answerText || "",
             used: a.state === "used",
           })),
-        invites: isDev
-          ? []
-          : Object.keys(s.invited)
-              .filter((id) => s.invited[id] === true)
-              .map((id) => ({ id, title: tname(id) })),
+        invites: isDev ? [] : ids.filter(inThread).map((id) => ({ id, title: tname(id) })),
         weekly: [
           "Volunteers can sign in with Google. Done.",
           s.status.t3 === "done"

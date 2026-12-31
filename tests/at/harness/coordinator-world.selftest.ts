@@ -215,6 +215,45 @@ describe("the coordinator sample world does what the canvas does", () => {
     const w = s.say("push the project");
     expect(w.push.state).toBe("on");
     expect(w.threads.map((t) => t.id)).toContain("t6");
-    expect(w.push.rows.slice(0, 3).map((r) => r.label)).toEqual(["Started", "Filed", "Moved"]);
+    expect(w.push.rows.slice(0, 3).map((r) => r.label)).toEqual(["Started", "Moved", "Checked"]);
+  });
+
+  it("derives a held message's status from the current rules and sends it only when asked", () => {
+    const s = sample();
+    s.act({ type: "memory-add", text: "Never message Maya after 19:00" });
+    s.act({ type: "remind" });
+    const later = s.act({ type: "memory-add", text: "Never message Maya before 10:00" });
+    expect(later.chat.actions[0].label).toBe("Reminder at 10:00");
+    expect(later.chat.welcome.map((p) => (p.kind === "text" ? p.text : "")).join("")).toContain(
+      "your reminder about D-5, at 10:00 tomorrow (your rule)",
+    );
+    const before = later.push.rows.length;
+    s.act({ type: "memory-add", text: "Never message Maya" });
+    const barred = s.act({ type: "memory-remove", list: "rules", index: 3 });
+    expect(barred.push.rows.length).toBe(before + 1);
+    expect(barred.plan.items.find((i) => i.key === "remind")?.title).toBe(
+      "Your reminder to Maya is held by your rule",
+    );
+    expect(s.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+
+    const t = sample();
+    t.act({ type: "memory-add", text: "Never message Maya after 19:00" });
+    t.act({ type: "remind" });
+    const removed = t.act({ type: "memory-remove", list: "rules", index: 3 });
+    expect(removed.check?.yesLabel).toBe("Send it now");
+    expect(removed.chat.actions[0].label).toBe("Send the reminder now");
+    const undone = t.act({
+      type: "memory-restore",
+      list: "rules",
+      index: 3,
+      line: { text: "Never message Maya after 19:00", when: "today" },
+    });
+    expect(undone.check).toBeNull();
+    expect(undone.chat.actions[0].label).toBe("Reminder at 08:00");
+    expect(t.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(false);
+    t.act({ type: "memory-remove", list: "rules", index: 3 });
+    const sent = t.say("send it");
+    expect(lastReply(sent)).toBe("Sent. Maya got your reminder about D-5 at 19:10.");
+    expect(t.view("ngo").ngo.asks.find((a) => a.id === "a1")?.reminded).toBe(true);
   });
 });
