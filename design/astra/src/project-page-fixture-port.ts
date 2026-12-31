@@ -46,6 +46,7 @@ function progress(given: ProjectPageGiven): StepProgress {
   const { topicsAgreed, topicsTotal, lastMoveAt, closedAt } = PROJECT_PAGE_PRD;
   switch (given.stage) {
     case "chat":
+    case "not-going-ahead":
     case "brief-written":
     case "looking":
       return { requirements: null, screens: null, buildLastMoveAt: null };

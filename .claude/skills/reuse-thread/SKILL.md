@@ -23,13 +23,27 @@ give the command a 10 minute timeout.
 cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/thread-reset.sh > /tmp/thread-reset.sh && bash /tmp/thread-reset.sh
 ```
 
+When it ends with `RESTART NEEDED:` or `CLEAN SLATE READY`, first check the loaded pstack yourself
+(founder 2026-12-31: "Also when you reuse a thread and reset you should verify it's pstack version
+comparing to latest"). The script reads marker files, and they can list one process under two
+versions.
+
+1. Load `pstack:principle-prove-it-works` with the Skill tool and the current time as its argument.
+   A repeat load without a new argument can print no "Base directory" line. The version in the path
+   of the line that this load prints is the one this session runs. The latest one is in the
+   script's `RESTART NEEDED:` or `pstack:` line.
+2. Start your first status line in the thread with both: `pstack: <loaded> loaded, <latest> latest`.
+3. If they differ, do what `RESTART NEEDED:` says below, also after `CLEAN SLATE READY`.
+
+Then act on the script's last line:
+
 - `STOP:` means the old task left something, or a step failed. Report the line and start nothing.
   Do not clean up around it.
-- `RESTART NEEDED:` means that the newest pstack is installed, but this session runs an older one.
-  It loads only when the thread's container wakes with a new Claude process. Schedule a wake with
-  `send_later` 30 minutes ahead, end the turn, and run the same command again on that wake. The
-  second time, schedule one more wake an hour ahead. The third time, report the line to the
-  founder and the coordinator and start nothing.
+- `RESTART NEEDED:` means that the newest pstack is installed, but this session runs an older one,
+  or the script cannot tell which one it runs. The newest loads only when the thread's container
+  wakes with a new Claude process. Schedule a wake with `send_later` 30 minutes ahead, end the
+  turn, and run the same command again on that wake. The second time, schedule one more wake an
+  hour ahead. The third time, report the line to the founder and the coordinator and start nothing.
 - `stored` means that a sign-in file is there, not that it still works. Prove each one with a live
   prompt: `codex exec "Reply OK"` and `agy -p "Reply OK"`.
 - `NOT signed in` or a failed prompt for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.
