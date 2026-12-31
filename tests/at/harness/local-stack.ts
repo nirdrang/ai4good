@@ -361,13 +361,13 @@ async function databaseAnswers(dbUrl: string): Promise<string | null> {
   }
 }
 
-async function gatewayAnswers(status: StackStatus): Promise<string | null> {
+async function gatewayAnswers(status: StackStatus, path: string): Promise<string | null> {
   try {
-    const res = await fetch(`${status.apiUrl.replace(/\/$/, '')}/rest/v1/`, {
+    const res = await fetch(`${status.apiUrl.replace(/\/$/, '')}${path}`, {
       headers: { apikey: status.anonKey, Authorization: `Bearer ${status.anonKey}` },
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return `the API gateway answered ${res.status}`;
+    if (!res.ok) return `the API gateway answered ${res.status} for ${path}`;
     const type = res.headers.get('content-type') ?? '';
     if (!type.includes('json')) return `the API gateway answered 200 but served ${type || 'no content type'}`;
     return null;
@@ -376,7 +376,7 @@ async function gatewayAnswers(status: StackStatus): Promise<string | null> {
   }
 }
 
-export async function waitForReady(status: StackStatus, phase: string): Promise<void> {
+export async function waitForReady(status: StackStatus, phase: string, paths = ['/rest/v1/']): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   let lastProblem = 'not attempted';
   let delay = 250;
@@ -384,9 +384,9 @@ export async function waitForReady(status: StackStatus, phase: string): Promise<
   while (Date.now() < deadline) {
     const db = await databaseAnswers(status.dbUrl);
     if (db === null) {
-      const gateway = await gatewayAnswers(status);
-      if (gateway === null) return;
-      lastProblem = gateway;
+      const problem = (await Promise.all(paths.map((path) => gatewayAnswers(status, path)))).find((answer) => answer !== null);
+      if (!problem) return;
+      lastProblem = problem;
     } else {
       lastProblem = `the database did not answer: ${db}`;
     }
@@ -505,6 +505,12 @@ export async function resetLocalDatabase(read: StackIdentityRead): Promise<void>
   } finally {
     clearTimeout(timer);
   }
+}
+
+// The reset restarts sign-in, storage and realtime, and Docker can give them new addresses. Kong keeps the old ones in its DNS cache.
+function restartGateway(read: StackIdentityRead): void {
+  const res = spawnSync('docker', ['restart', '-t', '0', `supabase_kong_${read.provenProjectId}`], { encoding: 'utf8', env: childEnv() });
+  if (res.status !== 0) throw new Error(`the API gateway did not restart after the reset: ${diagnostic(res.error?.message ?? res.stderr)}`);
 }
 
 // The CLI names containers `supabase_<service>_<project id>` and prints them in `status` output.
@@ -647,7 +653,8 @@ export async function prepareLocalStack(target: CliTarget, config: LocalConfig):
   }
   const read = proveTarget(target, config, 'immediately before the reset');
   await resetLocalDatabase(read);
-  await waitForReady(read.status, 'after the reset');
+  restartGateway(read);
+  await waitForReady(read.status, 'after the reset', ['/rest/v1/', '/auth/v1/health']);
   const migrations = await proveMigrationsReplayed(read.status, target.workdir);
   await pauseNotificationSweep(stackFromParsedStatus(read.status));
   return { read, migrations };

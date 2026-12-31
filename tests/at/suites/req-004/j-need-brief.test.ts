@@ -1865,7 +1865,8 @@ atTest('AT-004.78', 'the phone review shows the brief first and keeps the status
     const [rules, measure] = given.open;
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone' }, async (screen) => {
       for (const open of GIVEN['mid-interview'].open) {
-        await screen.chat.question(open.question).pick(open.suggested);
+        await screen.chat.question(open.question).writeOwn();
+        await screen.composer.fill(open.suggested);
         await screen.composer.send();
       }
       await screen.review.open();

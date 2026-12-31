@@ -4,7 +4,7 @@ import { reserveSettings } from '../../../supabase/functions/_shared/discovery-m
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
 import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
-import { testOpening } from './discovery-topic-plan.ts';
+import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
 const projectId = '11111111-1111-4111-8111-111111111111';
@@ -131,6 +131,48 @@ it('takes characters the database refuses out of an AI answer', async () => {
   expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
 });
 
+const SILENT = { text: ' ', questions: [], agreed: [], openQuestions: [] };
+const answering = (inputs: Record<string, unknown>): MessagesPort['create'] => async (request) => ({ ok: true as const, text: '', model: 'test-model', stopReason: 'tool_use',
+  usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name: request.toolChoice!.name, input: inputs[request.toolChoice!.name] } });
+async function act(inputs: Record<string, unknown>, sent: Record<string, unknown>, brief?: ReturnType<typeof testOpening>) {
+  const port: MessagesPort = { model: 'test-model', create: answering(inputs), stream: answering(inputs) as MessagesPort['stream'] };
+  const decided = decision({ ...body, ...sent });
+  if (!decided.ok) throw new Error(decided.reason);
+  const prepared = await discoveryPrepare(port, [])(caller, decided.args, { ...reads,
+    discoveryTurnsOf: async () => ({ ok: true, rows: [] }),
+    ...(brief ? { discoveryBriefOf: async () => ({ ok: true as const, value: { revision: brief.revision, document: brief.document, confirmation: null, lines: [], vocabulary: [] } as never }) } : {}) });
+  if (!prepared.ok) throw new Error(prepared.reason);
+  return discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: { title: 'Need' }, context: [], brief, usage }, prepared.args);
+}
+
+it('refuses a first reply in which the AI says and asks nothing', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const acted = await act({ plan_topics: planToolInput(TEST_TOPIC_PLAN), reply: SILENT }, { mode: 'opening', message: '', expectedCharge: undefined });
+  expect(JSON.parse(acted.failure!)).toEqual(AI_ANSWER_UNUSABLE);
+  expect(log).toHaveBeenCalledWith('discovery-message: The model said nothing, asked nothing and recorded nothing.');
+  log.mockRestore();
+});
+
+it('keeps a reply without words when it reopens a question or the answer the NGO picked is recorded', async () => {
+  const first = evolveBrief(testOpening('Need'), { kind: 'ask-topic', topicId: 'priority', round: 1 });
+  if (first.kind !== 'changed') throw new Error(first.kind);
+  const opened = first.brief;
+  const [questionId, question] = Object.entries(opened.document.questions)[0]!;
+  const picked = await act({ reply: SILENT }, { message: '', answers: [{ questionId, choice: 'custom', text: 'Fewer gaps', certain: true }] }, opened);
+  expect(picked).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  expect(JSON.stringify(picked.args)).toContain('Fewer gaps');
+  const asked = await act({ reply: { ...SILENT, openQuestions: [{ topicId: question.topicId, importance: 'needed' }] } }, {}, opened);
+  expect(asked).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+});
+
+it('takes broken characters out of the topic plan and out of a reply with small form slips', async () => {
+  const plan = JSON.parse(JSON.stringify(planToolInput(TEST_TOPIC_PLAN)).replace('"title":"', '"title":"\\u0000')) as Record<string, unknown>;
+  const acted = await act({ plan_topics: plan, reply: { ' text': 'Hel\u0000lo.', questions: [], agreed: [], openQuestions: [], causeLabels: ['\u0000', 'food'], fit: null } }, { mode: 'opening', message: '', expectedCharge: undefined });
+  expect(acted).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  expect(JSON.stringify(acted.args)).toContain('Hello.');
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
+});
+
 it('has no token prices in reserve settings', () => {
   expect(Object.keys(reserveSettings()).sort()).toEqual(['effort', 'max_output_tokens', 'message_max_chars', 'model', 'turn_deadline_seconds']);
 });
@@ -216,8 +258,8 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const answer = (name: string, input: unknown) => ({ ok: true as const, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name, input } });
   const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => {
     seen.push(request);
-    return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal data.' })
-      : answer('reply', { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
+    return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal\u0000 data.' })
+      : answer('reply', { ' text': 'I corrected it.', ' data': null, questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
         fileFacts: [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }] });
   } };
   const earlier = settledTurn(1, '2026-01-01T09:00:00+00:00', { request_settings: { model: 'm', max_tokens: 1, effort: 'low', about_file: aboutFile } });
@@ -229,7 +271,9 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} },
     need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value, usage }, prepared.args);
   expect(acted.failure).toBeNull();
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
   expect(seen.map((request) => request.toolChoice?.name)).toEqual(['reply', 'data_report']);
+  expect(seen[1]!.messages.at(-2)).toEqual({ role: 'assistant', content: 'I corrected it.' });
   expect(seen[0]!.messages[0]!.content).toBe('About the file "rota.pdf": Message 1');
   expect(seen[0]!.messages.at(-1)!.content).toBe('About the file "rota.pdf": We are 50 now.');
   expect(acted.args?.p_elicitation).toMatchObject({

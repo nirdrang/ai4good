@@ -43,7 +43,8 @@ async function agreeKeyTopics(seed: Seed): Promise<DiscoveryState> {
     const state = await seed.read();
     const open = state.brief.topics.find((topic) => topic.key && (topic.state.kind !== 'agreed' || topic.needsReview === true));
     if (!open) return state;
-    const answered = await edit(seed, state, 'Our operations lead decides this.', open.id);
+    const answer = open.state.kind === 'agreed' ? open.state.answer : 'Our operations lead decides this.';
+    const answered = await edit(seed, state, answer, open.id);
     expect(answered.json, `the answer for ${open.title} is saved`).toMatchObject({ ok: true });
   }
   throw new Error('the key topics did not settle');
