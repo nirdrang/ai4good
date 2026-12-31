@@ -43,7 +43,8 @@
         "AT-001.46",
         "AT-001.47",
         "AT-001.48",
-        "AT-001.49"
+        "AT-001.49",
+        "AT-001.52"
       ],
       "red": {
         "AT-001.24": { "kind": "capability-pending", "capabilities": ["ui.authenticated-surface-rendering"] },
@@ -88,7 +89,8 @@
         "AT-001.41",
         "AT-001.05",
         "AT-001.50",
-        "AT-001.51"
+        "AT-001.51",
+        "AT-001.52"
       ],
       "red": {
         "AT-001.02": { "kind": "capability-pending", "capabilities": ["sut.accounts.registerWithGithub"] },

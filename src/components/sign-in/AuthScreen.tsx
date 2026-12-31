@@ -22,6 +22,7 @@ import {
   resendWaitText,
   SAME_PASSWORD,
   type Account,
+  type AccountType,
   type AuthSession,
   type Provider,
   type Step,
@@ -43,6 +44,7 @@ export type AuthScreenProps = {
   onSignedIn(account: Account, justFinished: boolean, opts: { replace: boolean }): void;
   /** Opens sign-in with the signed-out notice. */
   signedOut?: boolean;
+  accountType?: AccountType;
 };
 
 function refusalText(refusal: AuthRefusal): string {
@@ -74,11 +76,19 @@ function mailWait(kind: MailKind, email: string, result: Result<unknown>): MailW
 const INVALID = '[aria-invalid="true"]';
 const byTestId = (testId: string) => `[data-testid="${testId}"]`;
 
-export function AuthScreen({ port, step, navigate, back, onSignedIn, signedOut }: AuthScreenProps) {
+export function AuthScreen({
+  port,
+  step,
+  navigate,
+  back,
+  onSignedIn,
+  signedOut,
+  accountType,
+}: AuthScreenProps) {
   const phone = useIsPhone();
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [draft, dispatch] = useReducer(draftReducer, signedOut === true, (out) =>
-    initialDraft(out ? { kind: "signed-out" } : null),
+  const [draft, dispatch] = useReducer(draftReducer, null, () =>
+    initialDraft(signedOut === true ? { kind: "signed-out" } : null, accountType ?? null),
   );
   const mainRef = useRef<HTMLElement>(null);
   const lastShown = useRef<string | null>(null);

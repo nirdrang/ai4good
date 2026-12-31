@@ -70,9 +70,9 @@ export type DraftEvent =
   | { type: "restart" }
   | { type: "set"; patch: Partial<Draft> };
 
-export function initialDraft(notice: Notice | null = null): Draft {
+export function initialDraft(notice: Notice | null = null, type: AccountType | null = null): Draft {
   return {
-    type: null,
+    type,
     email: "",
     password: "",
     orgName: "",
