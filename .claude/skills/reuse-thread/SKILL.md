@@ -63,10 +63,10 @@ the machine, or "nothing else changed".
 | Request | What you do |
 |---|---|
 | `REQUEST lane id=.. agent=.. cwd=.. prompt=.. result=..` | Start that agent type. The first line of its prompt is `Read <poteto-mode folder>/worker.md before anything else.`, then the working folder, the prompt file and the result file. Start all lanes of one message together. Status: `done`, `failed` or `partial`, and the result path. |
-| `REQUEST card file=..` | Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
+| `REQUEST card file=..` | When the file names a video, send the video first, and hold the card until the video is delivered. Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
 | `REQUEST watch pr=..` | Call `subscribe_pr_activity`. Forward each event that needs work. |
 | `STOPPED ..` | Check the reason, then tell the founder and the coordinator. For `STOPPED hold`, resume the lead when the hold is no longer open, with the message or the fact that ended it. |
-| `DONE ..` | Check the pull request or the result yourself, then post it. |
+| `DONE ..` | Check the pull request or the result yourself, then post it. When the line names a screen build that is now unblocked, start it with this skill from step 1, with a fresh lead. |
 
 - Never answer a question that is meant for the founder, and never answer from the old task.
 - Forward each new founder message about the task to the lead, word for word, with its id.

@@ -41,6 +41,10 @@ export const WRITE_ROUTES = {
     surface: { kind: 'edge', rpc: 'project_need' },
     standing: { kind: 'account-required', admits: ['ngo'] },
   },
+  'move-project-credit': {
+    surface: { kind: 'edge', rpc: 'move_project_credit' },
+    standing: { kind: 'account-required', admits: ['ngo'] },
+  },
   'transfer-organization-contact': {
     surface: { kind: 'edge', rpc: 'transfer_organization_contact' },
     standing: { kind: 'account-required', admits: ['platform_admin'] },

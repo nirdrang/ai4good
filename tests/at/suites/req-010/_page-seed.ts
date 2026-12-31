@@ -10,9 +10,11 @@ import {
   PROJECT_PAGE_REQUIREMENTS,
   PROJECT_PAGE_VOLUNTEER,
 } from "../../../../design/astra/src/project-page-fixture-data.ts";
-import type {
-  ProjectPageGiven,
-  ProjectPageWho,
+import {
+  isBriefPublished,
+  isMatched,
+  type ProjectPageGiven,
+  type ProjectPageWho,
 } from "../../../../design/astra/src/project-page-givens.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
 
@@ -109,6 +111,7 @@ export async function seedProject(
   const dana = cast["ngo-admin"].accountId;
   const maya = cast.volunteer.accountId;
   try {
+    await sql`update public.org_vetting set vetted = ${!given.unvetted} where org_id = ${org}::uuid`;
     const [project] = (await sql`insert into public.projects (org_id, name, created_at)
       values (${org}::uuid, ${identity.title}, '2026-11-20T09:00:00Z') returning id`) as {
       id: string;
@@ -135,15 +138,18 @@ export async function seedProject(
           ${dana}::uuid, ${file.addedAt}::timestamptz)`;
     }
     const brief = testOpening(identity.need.text);
-    await sql`insert into public.brief_revisions (project_id, revision, document, created_by)
-      values (${projectId}::uuid, ${brief.revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${dana}::uuid)`;
-    if (given.briefUnpublished !== "chat-running")
+    const writeBrief = (revision: number) =>
+      sql`insert into public.brief_revisions (project_id, revision, document, created_by)
+        values (${projectId}::uuid, ${revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${dana}::uuid)`;
+    await writeBrief(brief.revision);
+    if (given.stage !== "chat" || given.editedAfterConfirming)
       await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
         values (${projectId}::uuid, ${brief.revision}, ${dana}::uuid, ${cast["ngo-admin"].email}, now(), '[]'::jsonb)`;
-    if (!given.briefUnpublished)
+    if (given.editedAfterConfirming) await writeBrief(brief.revision + 1);
+    if (isBriefPublished(given))
       await sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
         values (${projectId}::uuid, ${brief.revision}, now(), ${dana}::uuid)`;
-    if (given.stage === "looking") return seeded;
+    if (!isMatched(given)) return seeded;
 
     await sql`update public.projects set assigned_volunteer_id = ${maya}::uuid where id = ${projectId}::uuid`;
     await sql`update public.projects set volunteer_assigned_at = ${PROJECT_PAGE_VOLUNTEER.acceptedAt}::timestamptz

@@ -71,6 +71,7 @@ import { publicProjectAnswer } from '../../../../supabase/functions/_shared/publ
 import { decideProjectNeed } from '../../../../supabase/functions/_shared/need-intake.ts';
 import { decideVolunteerMatch, volunteerIdField } from '../../../../supabase/functions/_shared/volunteer-match.ts';
 import { decideMatchAnswer } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
+import { decideProjectCredit } from '../../../../supabase/functions/_shared/project-credit.ts';
 import { decideVolunteerProfile } from '../../../../supabase/functions/_shared/volunteer-profile.ts';
 import { CapabilityPending } from '../../harness/pending.ts';
 import type {
@@ -1208,6 +1209,16 @@ export function createFixtureAdapter({ clock, worlds }: AdapterOptions) {
             { name: 'answer-match', decide: decideMatchAnswer },
             session,
             { matchId: subject.matchId, answer: 'decline', reason: 'no-time' },
+            null,
+          );
+          return run.ok ? { ok: true } : run;
+        },
+        'move-project-credit': async () => {
+          if (subject.route !== 'move-project-credit') throw new Error('unreachable');
+          const run = runWrite(
+            { name: 'move-project-credit', decide: decideProjectCredit },
+            session,
+            { action: 'settle', orderId: subject.orderId },
             null,
           );
           return run.ok ? { ok: true } : run;
