@@ -500,10 +500,13 @@ export function planReplyTurn(input: {
     tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
+  const answered = new Set(input.answers.map((answer) => base.document.questions[answer.questionId]?.topicId));
+  const filedByModel = filed.filter((topic) => !answered.has(topic.id));
+  const words = input.current === null ? update.text : composed.text;
   return {
     ok: true,
     text: composed.text,
-    silent: update.text.trim() === '' && update.questions.length + update.openQuestions.length + filed.length === 0 && decline === null,
+    silent: words.trim() === '' && update.questions.length + update.openQuestions.length + filedByModel.length === 0,
     prefix: composed.prefix,
     suffix: composed.suffix,
     brief,
