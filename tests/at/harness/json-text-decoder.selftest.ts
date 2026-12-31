@@ -30,3 +30,7 @@ it('joins escapes and unicode that are split across chunks', () => {
 it('does not treat a nested text key as the reply', () => {
   expect(decode(['{"wrap":{"text":"inner"},"text":"outer"}'])).toBe('outer');
 });
+
+it('streams a reply whose text field has a space in its name', () => {
+  expect(decode(['{" te', 'xt":"Who will', ' look after it?"}'])).toBe('Who will look after it?');
+});
