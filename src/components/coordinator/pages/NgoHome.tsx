@@ -1,18 +1,41 @@
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { TrialHome, useTrial } from "@/components/ngo-trial";
 import { PageHeading } from "../parts";
 import type { NgoAsk, NgoSent } from "../port";
 import { useCoordinator, type NgoDraft } from "../state";
 import { testIds } from "../testids";
 
 export function NgoHome() {
-  const { world, go } = useCoordinator();
+  const { world, go, client, patch } = useCoordinator();
   const { ngo, project, badges } = world;
+  const asksRef = useRef<HTMLElement | null>(null);
+  const trialForm = useTrial()?.client.editing != null;
+
+  useEffect(() => {
+    if (client.focus !== "ask") return;
+    asksRef.current?.scrollIntoView({ block: "start" });
+    patch({ focus: null });
+  }, [client.focus, patch]);
+
+  if (trialForm)
+    return (
+      <div className="flex max-w-[760px] flex-col gap-4">
+        <PageHeading>Hi {project.ngo}</PageHeading>
+        <TrialHome onSeeProgress={() => go({ view: "pm" })} />
+      </div>
+    );
+
   return (
     <div className="flex max-w-[760px] flex-col gap-4">
       <PageHeading>Hi {project.ngo}</PageHeading>
-      <section className="flex flex-col gap-2.5 rounded-xl border bg-card px-4 py-3.5">
+      <TrialHome onSeeProgress={() => go({ view: "pm" })} />
+      <section
+        ref={asksRef}
+        className="flex scroll-mt-3 flex-col gap-2.5 rounded-xl border bg-card px-4 py-3.5"
+      >
         <h2 className="m-0 text-base font-bold">
           Questions from {project.volunteer}
           {badges.ngoHome > 0 && " · " + badges.ngoHome}

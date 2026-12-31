@@ -14,7 +14,12 @@
         "AT-026.39",
         "AT-026.40",
         "AT-026.41",
-        "AT-026.42"
+        "AT-026.42",
+        "AT-026.43",
+        "AT-026.44",
+        "AT-026.45",
+        "AT-026.46",
+        "AT-026.47"
       ],
       "red": {
         "AT-026.01": {
@@ -134,26 +139,6 @@
           "phase": "sut-missing"
         },
         "AT-026.22": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.43": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.44": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.45": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.46": {
-          "kind": "pending",
-          "phase": "sut-missing"
-        },
-        "AT-026.47": {
           "kind": "pending",
           "phase": "sut-missing"
         }
