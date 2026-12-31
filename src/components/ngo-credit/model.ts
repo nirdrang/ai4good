@@ -186,13 +186,18 @@ export function outcomeText(
   const done = doneText(order);
   const movable = movableCents(credit, order.projectId, direction);
   const project = findProject(credit, order.projectId);
+  const donatedNow = `You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
   if (kind !== "moved" && direction === "add" && (!project || project.deleted))
-    return `${amount} was not ${done}. ${project ? "The project is deleted." : "The project is no longer in your list."}`;
+    return [
+      `${amount} was not ${done}.`,
+      project ? "The project is deleted." : "The project is no longer in your list.",
+      ...(amountsMayBeOld ? [] : [donatedNow]),
+    ].join(" ");
   switch (kind) {
     case "moved":
       return direction === "add"
         ? `${amount} ${done}.`
-        : `${amount} ${done}. You now have ${money(wholeCents(credit.donatedMicros))} of donated credit.`;
+        : `${amount} ${done}. ${donatedNow}`;
     case "unchanged":
       return `${amount} was not ${done}.${amountsMayBeOld ? "" : " Your amounts are unchanged."} Try again.`;
     case "changed": {

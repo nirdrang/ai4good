@@ -59,6 +59,10 @@ export function creditFixturePort(selection: {
     change("weekly-meal-counts", () => ({ leftMicros: 17_200 * CENT }));
   }
 
+  function otherDeletes() {
+    change("weekly-meal-counts", () => ({ deleted: true }));
+  }
+
   function otherMovesFirst(order: MoveOrder) {
     if (order.direction === "add") otherAdds();
     else {
@@ -93,6 +97,7 @@ export function creditFixturePort(selection: {
       if (reads === 1 || given.reread === "answered") return credit;
       const fault = reads === 2 ? given.reread : "answered";
       if (fault === "changed") otherAdds();
+      if (fault === "deleted") otherDeletes();
       const read = credit;
       await pause();
       if (fault === "fails") throw new Error("the sample read failed");
@@ -112,8 +117,7 @@ export function creditFixturePort(selection: {
       if (fault === "other-moves-first") otherMovesFirst(order);
       if (fault === "reply-starts-first")
         change(order.projectId, () => ({ heldMicros: HELD_MICROS }));
-      if (fault === "project-deleted-first")
-        change("weekly-meal-counts", () => ({ deleted: true }));
+      if (fault === "project-deleted-first") otherDeletes();
       const moved = apply(order);
       if (fault === "applied-answer-lost") throw new Error("the sample answer was lost");
       return { moved, credit };

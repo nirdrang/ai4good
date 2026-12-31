@@ -23,6 +23,7 @@ export const CREDIT_SCENARIOS = [
   "load-fails",
   "reread-late",
   "reread-fails",
+  "reread-deleted",
   "fails-then-changed",
   "fails-then-offline",
   "no-projects",
@@ -39,7 +40,7 @@ export type FirstMove =
   | "applied-answer-lost"
   | "lost-before-applied";
 
-export type Reread = "answered" | "late" | "fails" | "changed";
+export type Reread = "answered" | "late" | "fails" | "changed" | "deleted";
 
 export type CreditGiven = {
   readonly credit: Credit;
@@ -159,6 +160,11 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
   "load-fails": { ...NORMAL, firstReadFails: true },
   "reread-late": { ...NORMAL, reread: "late" },
   "reread-fails": { ...NORMAL, reread: "fails" },
+  "reread-deleted": {
+    ...NORMAL,
+    credit: sample({ mealCounts: { leftMicros: 20 * DOLLAR } }),
+    reread: "deleted",
+  },
   "fails-then-changed": { ...NORMAL, firstMove: "refused", reread: "changed" },
   "fails-then-offline": { ...NORMAL, firstMove: "refused", reread: "fails" },
   "no-projects": { ...NORMAL, credit: { ...sample({}), projects: [] } },

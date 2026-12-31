@@ -1097,7 +1097,7 @@ atTest("AT-007.54", "a deleted project that still holds credit", UI, {
       await screen.move("10");
       await screen.reads(
         testIds.moveFailed,
-        `$10.00 was not added to ${MEAL_COUNTS}. The project is deleted.`,
+        `$10.00 was not added to ${MEAL_COUNTS}. The project is deleted. You now have $180.00 of donated credit.`,
       );
       await saysItIsDeleted(screen);
       expect(await screen.typed(), "the amount to add is not kept as an amount to move back").toBe(
@@ -1111,12 +1111,31 @@ atTest("AT-007.54", "a deleted project that still holds credit", UI, {
       await screen.inSettings({ donated: "$200.00", projects: { [SCHEDULING]: "$5.00 left" } });
       await screen.gone(row(MEAL_COUNTS), "a deleted project with no credit leaves the list");
     });
+    for (const direction of ["add", "back"] as const) {
+      await withCredit(
+        ctx,
+        { credit: "reread-deleted", viewport: "phone", movesWaitForAnswer: true },
+        async (screen) => {
+          await screen.shows(id(testIds.projectList), "the first read answers");
+          await screen.closeSettings();
+          await screen.openSettings();
+          await screen.openProject(MEAL_COUNTS);
+          if (direction === "back") await screen.page.click(id(testIds.backTab));
+          await screen.type("5");
+          await screen.answer();
+          await saysItIsDeleted(screen);
+          expect(await screen.typed(), `an amount to ${direction}`).toBe(
+            direction === "back" ? "5" : "",
+          );
+        },
+      );
+    }
     await withCredit(ctx, { credit: "deleted-empty-late", viewport: "phone" }, async (screen) => {
       await screen.openProject(MEAL_COUNTS);
       await screen.move("10");
       await screen.reads(
         testIds.moveFailed,
-        `$10.00 was not added to ${MEAL_COUNTS}. The project is no longer in your list.`,
+        `$10.00 was not added to ${MEAL_COUNTS}. The project is no longer in your list. You now have $180.00 of donated credit.`,
       );
       await screen.gone(row(MEAL_COUNTS), "the deleted project is not in the list");
     });

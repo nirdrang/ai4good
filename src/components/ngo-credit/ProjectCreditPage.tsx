@@ -66,6 +66,12 @@ export function ProjectCreditPage({
   const [submitted, setSubmitted] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
 
+  if (project.deleted && direction === "add") {
+    setDirection("back");
+    setText("");
+    setSubmitted(false);
+  }
+
   const locked = isOpen(current);
   const movable = movableCents(credit, project.id, direction);
   const nothingToMove = movable === 0;

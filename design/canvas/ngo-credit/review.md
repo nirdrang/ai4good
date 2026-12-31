@@ -339,4 +339,25 @@ Eight NGO admin personas voted, five on Claude and three on Codex. Gemini was le
 | Say who deleted the project, and when | Declined: the credit answer does not hold it, and it does not change what the admin can do |
 | The amount starts empty; the line about what credit pays for does not help here | Declined, as in the earlier rounds: the page is the same for every project |
 
-When a project is deleted while its credit page is open, an add moves nothing, the message says that the project is deleted, and the page changes to the move back. The amount that was typed is cleared, because it was an amount to add.
+When a project is deleted while its credit page is open, an add moves nothing, the message says that the project is deleted, and the page changes to the move back. An amount that was typed to add is cleared; an amount that was typed to move back stays.
+
+The same eight personas then answered two questions on the built screens. Three or more "no" is a problem to fix.
+
+| Question | Yes | Decision |
+| --- | --- | --- |
+| Does the page of a deleted project say what you can do, and where the credit goes? | 8 of 8 | Kept |
+| Does the message after a refused add say what happened to the $10.00, and what you can do? | 6 of 8 | Kept, with one sentence more, because all eight asked for it: "You now have $180.00 of donated credit." The screen already uses this sentence after a move back |
+
+| Hint | Decision |
+| --- | --- |
+| Say what happens to the credit held for a reply (4 voters) | Declined: it is the same line on every project, tested in the design rounds |
+| Say whether a move back can be undone | Declined: the page says that a deleted project cannot take more credit |
+
+### Interrogate, Claude and Codex lanes, commit 67823754
+
+Gemini did not run: a small fix.
+
+| Finding | Lane | Decision |
+| --- | --- | --- |
+| An amount typed to move back was erased when the project turned out to be deleted | Claude | Fixed, and AT-007.54 covers it |
+| Settings opened again just after the project was deleted can offer Add from the amounts it already had, until the new read ends, or after it fails | Codex | Kept: until a read answers, the app cannot know of the deletion. AT-007.47 keeps the form usable on the known amounts, with a line that they may be old. An add moves nothing, says that the project is deleted, and the page then offers only the move back |
