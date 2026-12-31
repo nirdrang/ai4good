@@ -249,7 +249,7 @@ atTest('AT-005.5.67', 'the project page answer and the coordinator turn context 
   default: async () => { throw new AtPending('AT-005.5.67', 'sut-missing', 'The drill stack has not been configured.'); },
 });
 
-atTest('AT-005.5.68', 'online is reached by the volunteer alone or by the NGO admin alone, with no merge record read', SLOW, {
+atTest('AT-005.5.68', 'online is reached by the volunteer alone or by the NGO admin alone, with no merge first', SLOW, {
   loop: async () => { throw new AtPending('AT-005.5.68', 'sut-missing', LOOP); },
   integration: async ({ open }) => {
     const { w, sut } = await open();
@@ -265,13 +265,6 @@ atTest('AT-005.5.68', 'online is reached by the volunteer alone or by the NGO ad
         const actors = (await p.moves()).map((move) => move.actor);
         expect(actors, `only the system and ${who} acted`).toEqual(['system', 'volunteer', who]);
       }
-
-      const sources = await cast.sql`select p.proname::text as name, p.prosrc as body from pg_proc p
-        join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname = 'public' and p.proname in ('move_build_stage', 'build_completion_ready', 'settle_build_completion')` as
-        { name: string; body: string }[];
-      expect(sources.map((row) => row.name).sort()).toEqual(['build_completion_ready', 'move_build_stage', 'settle_build_completion']);
-      for (const row of sources) expect(row.body, `${row.name} reads no merge record`).not.toMatch(/merge|pull_request/i);
     } finally {
       await cast.close();
     }

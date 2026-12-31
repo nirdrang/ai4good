@@ -172,6 +172,7 @@ security definer
 set search_path = ''
 as $$
 begin
+  perform 1 from public.projects where id = p_project for update;
   if public.build_stage_of(p_project) is distinct from 'online' or not public.build_completion_ready(p_project) then
     return false;
   end if;

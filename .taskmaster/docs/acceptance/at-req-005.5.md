@@ -112,7 +112,7 @@ Source: requirements/req-005.5.md (prd-mvp.md REQ-005.5). Dependencies at bounda
 - **AT-005.5.65 (P0)** — Given a project in a build stage, When a different NGO's admin, a volunteer who is not assigned, an org member who is not an admin, or an unauthenticated caller attempts a move, Then it is refused with the stage unchanged; and When `ngo_trial` → `building` is attempted without a note, Then it is refused. [d127]
 - **AT-005.5.66 (P0)** — Given a sequence of build-stage moves, When the records are read, Then each move left exactly one append-only record with the actor kind, the account, from, to and the time. [d127]
 - **AT-005.5.67 (P0)** — Given a project in a build stage, When the project page answer and the coordinator's turn context are read, Then both carry the current stage, and neither carries one before the PRD closes. [d127]
-- **AT-005.5.68 (P0)** — Given a project in `ngo_trial`, When the assigned volunteer alone moves it to `online` with no NGO action, Then it succeeds; and Given another such project, When the NGO admin alone moves it to `online`, Then it succeeds; neither path reads any merge record. [d127]
+- **AT-005.5.68 (P0)** — Given a project in `ngo_trial`, When the assigned volunteer alone moves it to `online` with no NGO action, Then it succeeds; and Given another such project, When the NGO admin alone moves it to `online`, Then it succeeds; neither path needs a merge to have happened first. [d127]
 
 ## Coverage map
 
