@@ -10,5 +10,9 @@
   so only the lead runs integration. Smallest safe split: one writer, because the deletion and the test go together.
 - Done: writer lane 1 landed the change. AT-004.52 passes alone at integration. Four breaks of the database functions
   (chat and check, each reading the newest or the first confirmed revision) turn it red. Deslop found nothing.
-- Now: comment check and interrogate round 1 (Claude Opus, Codex). Gemini runs once, on the final version.
-- Next: settle findings, full loop and integration runs on the final head, pull request, merge, /controller done 581.
+- Done: comment check (nothing to remove) and interrogate round 1. Claude and Codex showed that the test knew the document
+  by its need only. It now checks every confirmed field and each answer beside its topic. Claude also found that the PRD
+  chat never received the confirmed data handling and constraint; `briefLines` now sends both. The lead made these small
+  fixes. All 17 breaks from both reviewers turn the test red.
+- Now: full loop and integration runs, then a final Gemini and Codex review of the pushed head.
+- Next: pull request, merge, /controller done 581.
