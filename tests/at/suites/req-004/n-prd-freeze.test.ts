@@ -1,6 +1,6 @@
 import { MockLanguageModelV4 } from 'ai/test';
 import { expect } from 'vitest';
-import { evolveBrief, type BriefDocument } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { evolveBrief, snapshotOf, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
 import { runCompletionCheck, type StartedCheck } from '../../../../supabase/functions/_shared/prd/check.ts';
 import { prdRelayDeps, runPrdTurn } from '../../../../supabase/functions/_shared/prd/relay.ts';
 import type { SettleDatabase } from '../../../../supabase/functions/_shared/write-routes.ts';
@@ -339,30 +339,57 @@ async function whatTheModelsReceive(
 
 const CONFIRMED = {
   need: 'Three kitchens need one shared volunteer rota.',
+  usersToday: 'Coordinators keep a paper list in each kitchen.',
+  successMeasure: 'No shift is left empty for a month.',
   answers: {
     priority: 'Cut the hours spent on the phone.',
     info: 'Keep a first name and a phone number.',
     owner: 'Dana in operations looks after it.',
     booking: 'Volunteers pick their own shifts.',
     measure: 'Ninety minutes of scheduling a week.',
-    rules: 'Nobody takes more than two shifts a week.',
   },
   dataHandling: 'The rota stores volunteer phone numbers.',
   constraint: 'The rota must work on a shared kitchen tablet.',
 };
 
-function confirmedDocument(): BriefDocument {
+function confirmedBrief(): BriefVersion {
   let brief = testOpening(CONFIRMED.need);
-  for (const [sectionId, text] of Object.entries(CONFIRMED.answers)) {
-    const answered = evolveBrief(brief, { kind: 'edit', sectionId, text });
-    if (answered.kind !== 'changed') throw new Error(`the answer for ${sectionId} was not saved`);
-    brief = answered.brief;
+  for (const command of [
+    ...Object.entries(CONFIRMED.answers).map(([sectionId, text]) => ({ kind: 'edit' as const, sectionId, text })),
+    { kind: 'ask-topic' as const, topicId: 'rules' },
+  ]) {
+    const next = evolveBrief(brief, command);
+    if (next.kind !== 'changed') throw new Error(`the brief did not take ${JSON.stringify(command)}`);
+    brief = next.brief;
   }
-  return {
+  return { ...brief, document: {
     ...brief.document,
+    usersToday: { text: CONFIRMED.usersToday, source: { kind: 'intake' } },
+    successMeasure: { text: CONFIRMED.successMeasure, source: { kind: 'intake' } },
     dataTier: { tier: 1, kinds: ['ordinary-pii'], reason: CONFIRMED.dataHandling, responsibility: 'ngo' },
     fit: { verdict: 'fits', reason: CONFIRMED.constraint },
+  } };
+}
+
+function expectBrief(received: Record<string, string>, brief: DiscoveryState['brief']): void {
+  const fields = {
+    need: brief.need.text,
+    'users today': brief.usersToday?.text,
+    'success measure': brief.successMeasure?.text,
+    'data handling': brief.dataTier?.reason,
+    constraint: brief.fit?.reason,
   };
+  for (const [reader, text] of Object.entries(received)) {
+    for (const [field, value] of Object.entries(fields)) {
+      if (!value) throw new Error(`the confirmed brief has no ${field}`);
+      expect(text, `the ${reader} receives the confirmed ${field}`).toContain(value);
+    }
+    for (const { title, state } of brief.topics) {
+      if (state.kind !== 'agreed') continue;
+      expect(text.split('\n').filter((line) => line.includes(title) && line.includes(state.answer)),
+        `the ${reader} receives the agreed answer for ${title}`).not.toHaveLength(0);
+    }
+  }
 }
 
 function memoryDatabase(document: BriefDocument, chatTurn: string): SettleDatabase {
@@ -400,33 +427,38 @@ atTest(
     loop: async ({ open }) => {
       await open();
       const chatTurn = crypto.randomUUID();
+      const brief = confirmedBrief();
       const received = await whatTheModelsReceive(
-        memoryDatabase(confirmedDocument(), chatTurn),
+        memoryDatabase(brief.document, chatTurn),
         crypto.randomUUID(),
         async () => chatTurn,
         async () => ({ turnId: crypto.randomUUID(), sectionKey: '', priorState: 'ready', priorChanged: null }),
       );
-      for (const [reader, text] of Object.entries(received)) {
-        expect(text, `the ${reader} receives the need`).toContain(CONFIRMED.need);
-        for (const [topic, answer] of Object.entries(CONFIRMED.answers)) {
-          expect(text, `the ${reader} receives the agreed answer for ${topic}`).toContain(answer);
-        }
-      }
-      expect(received['completion check'], 'the completion check receives the data handling').toContain(CONFIRMED.dataHandling);
-      expect(received['completion check'], 'the completion check receives the constraint').toContain(CONFIRMED.constraint);
+      const confirmed = snapshotOf(brief);
+      expect(confirmed.topics.filter((topic) => topic.state.kind === 'agreed')).toHaveLength(Object.keys(CONFIRMED.answers).length);
+      expectBrief(received, confirmed);
+      const rules = brief.document.topics.rules!;
+      expect(received['PRD chat'], 'the PRD chat receives the open topic').toContain(`${rules.title} (still open)`);
+      expect(received['completion check'], 'the completion check receives the open question').toContain(brief.document.questions.rules!.text);
     },
     integration: async (ctx) => {
       const { w, sut } = await ctx.open();
       const firstNeed = 'Harbor Community Kitchen runs three kitchens with 45 volunteers.';
       const confirmedNeed = 'The coordinators need one rota that all three kitchens can read.';
       const unconfirmedNeed = 'The drivers need a delivery map for each morning.';
+      const confirmedBooking = 'Shift leads fill each shift by name.';
+      const unconfirmedBooking = 'A lottery fills each shift.';
       const seed = await seedDiscoveryScreen(sut, w.email('source'), 'confirmed-tier-1', { email: w.email('source-vetting'), vetted: true });
       try {
         const first = await seed.read();
         expect(first.confirmation?.revision, 'the first brief is confirmed').toBe(first.brief.revision);
         expect(first.brief.need.text, 'the first confirmed need').toContain(firstNeed);
 
+        const firstBooking = first.brief.topics.find((topic) => topic.id === 'booking')!.state;
+        if (firstBooking.kind !== 'agreed') throw new Error('the first brief has no booking answer');
+
         expect((await edit(seed, first, confirmedNeed)).json, 'the need changes').toMatchObject({ ok: true });
+        expect((await edit(seed, await seed.read(), confirmedBooking, 'booking')).json, 'the booking answer changes').toMatchObject({ ok: true });
         expect((await finish(seed, await agreeKeyTopics(seed))).json, 'the brief is confirmed again').toMatchObject({ ok: true });
         const second = await seed.read();
         expect(second.confirmation?.revision, 'the second brief is confirmed').toBe(second.brief.revision);
@@ -435,6 +467,7 @@ atTest(
         const match = await invite(sut, w, seed, 'source');
         await match.accept();
         expect((await edit(seed, await seed.read(), unconfirmedNeed)).json, 'a later need is saved').toMatchObject({ ok: true });
+        expect((await edit(seed, await seed.read(), unconfirmedBooking, 'booking')).json, 'a later booking answer is saved').toMatchObject({ ok: true });
         await match.openPlan();
         expect(await planRevision(seed), 'the plan starts from the second confirmed brief').toBe(second.brief.revision);
 
@@ -460,10 +493,11 @@ atTest(
             return check;
           },
         );
+        expect(second.brief.topics.find((topic) => topic.id === 'booking')?.state).toMatchObject({ kind: 'agreed', answer: confirmedBooking });
+        expectBrief(received, second.brief);
         for (const [reader, text] of Object.entries(received)) {
-          expect(text, `the ${reader} receives the confirmed need`).toContain(confirmedNeed);
-          expect(text, `the ${reader} does not receive the older confirmed need`).not.toContain(firstNeed);
-          expect(text, `the ${reader} does not receive the unconfirmed need`).not.toContain(unconfirmedNeed);
+          for (const older of [firstNeed, firstBooking.answer]) expect(text, `the ${reader} does not receive the older confirmed brief`).not.toContain(older);
+          for (const later of [unconfirmedNeed, unconfirmedBooking]) expect(text, `the ${reader} does not receive the unconfirmed change`).not.toContain(later);
         }
       } finally {
         await seed.sql.close();
