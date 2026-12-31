@@ -1,7 +1,8 @@
 # Resume note: item 859 (planning chat when the AI is down)
 
-- Cause: the server passed the provider's raw error to the chat, and the loader turned every failed load into "You can't open this planning chat".
-- Fix, built: a provider failure has its own kind, `ai-unavailable` (`supabase/functions/_shared/ai-unavailable.ts`); the raw reason goes to the function log; `AiUnavailable.tsx` is the new-chat screen. A tab that waits for an opening started elsewhere shows the same screen when it never arrives.
-- Tests: AT-004.84 (browser, loop tier), two loader selftests, one server selftest. The failing tests are committed before the fix.
-- The words are provisional. Persona vote: batch 859 in /mnt/project-files/ux-quorum (rule.md, ballots, votes, `python3 tally.py 859`). Claude seats N1, N2, N5, V1 through the host; Codex seats N3, N4, V2, V3 through the reviews thread. Gemini has no allowance until 2 January.
-- Next: tally, final words, drive the real app with a stand-in AI, update docs/pilot-runbook.md, deslop, comment audit, interrogate, pull request.
+- Built and pushed: a provider failure has its own kind, `ai-unavailable`; the raw reason goes to the function log; `AiUnavailable.tsx` is the new-chat screen. A tab that waits for an opening started elsewhere shows the same screen when it never arrives. Runbook updated.
+- Words: persona vote, batch 859, settled 6 of 8 and 8 of 8. Result: /mnt/project-files/ux-quorum/859/result.md.
+- Real drive with a stand-in AI (429, 500, back, another account): all passed, `evidence/drive.txt`. Scripts: /mnt/project-files/item-859/drive.ts and standin.ts.
+- Reviews of a039aa9b: Claude (/mnt/project-files/item-859/opus.md), Codex (/mnt/project-files/item-859/codex.md), comment audit (/tmp/lead/comments.out.md). Gemini is a dropout, no allowance until 2 January.
+- Next: settle the findings, integration run of req-004, pull request, CI, merge, `/controller done 859`.
+- Not done here: an AI answer that the app can't use keeps its technical text, and in a new chat still shows "You can't open this planning chat", as does any other failed load; "All changes saved" beside an unsent answer; the notice sits far from Send.
