@@ -6,6 +6,7 @@ import { CapabilityPending } from '../../harness/registry.ts';
 import type { AtContext as HarnessAtContext } from '../../harness/registry.ts';
 import { TENANT_NOT_FOUND } from '../../../../supabase/functions/_shared/tenant-reads.ts';
 import type { AccountType, AccountsSut, AuditEventRow, ProjectRow, Session, World, WriteSubject } from './_contract.ts';
+import { configuredSignInLimit, startRateLimitedAuth } from './_rate-limited-auth.ts';
 import { isTautologicalUsing, TENANT_CATALOG, tenantCatalogProblems } from './_policy-scan.ts';
 import { writeRouteProblems } from './_write-route-scan.ts';
 import { WRITE_ROUTES, type WriteRouteName } from '../../../../supabase/functions/_shared/write-routes.ts';
@@ -2440,9 +2441,50 @@ export async function at00133(ctx: Ctx): Promise<void> {
   await assertAppendOnlyAudit(sut, w, '33', (email) => registerConfirmAndSignIn(sut, email), { checkPrivileges: true });
 }
 
-export async function at00134(ctx: { open: () => Promise<unknown> }): Promise<void> {
-  await ctx.open();
-  throw new CapabilityPending(['vendors.gotrue-sign-in-rate-limit']);
+export async function at00134(ctx: Ctx): Promise<void> {
+  const { w, sut } = await ctx.open();
+  const email = w.email('rate-limited-owner');
+  await registerConfirmAndSignIn(sut, email);
+
+  const limit = configuredSignInLimit();
+  const attackerAddress = '203.0.113.34';
+  const ownerAddress = '203.0.113.35';
+  const auth = await startRateLimitedAuth();
+  try {
+    let refusedAt = 0;
+    for (let attempt = 1; attempt <= limit + 1 && refusedAt === 0; attempt += 1) {
+      const answer = await auth.signIn(attackerAddress, email, 'not the password');
+      if (answer.status === 429) {
+        expect(answer, 'the refusal was not a rate-limit refusal').toEqual({
+          status: 429,
+          errorCode: 'over_request_rate_limit',
+          accessToken: null,
+        });
+        refusedAt = attempt;
+      } else {
+        expect(answer, `wrong-password sign-in ${attempt} was not answered as a wrong password`).toEqual({
+          status: 400,
+          errorCode: 'invalid_credentials',
+          accessToken: null,
+        });
+      }
+    }
+    expect(refusedAt, `${limit + 1} sign-ins from one address were all let through`).not.toBe(0);
+    expect(refusedAt, 'the first sign-in was already refused, so nothing within the limit was served').not.toBe(1);
+
+    expect(
+      await auth.signIn(ownerAddress, email, PASSWORD),
+      'the owner could not sign in from another address while the first address was limited',
+    ).toEqual({ status: 200, errorCode: null, accessToken: expect.any(String) });
+
+    await wait((2 * 300_000) / limit);
+    expect(
+      await auth.signIn(attackerAddress, email, PASSWORD),
+      'the limited address could not sign in after the limit had time to refill',
+    ).toEqual({ status: 200, errorCode: null, accessToken: expect.any(String) });
+  } finally {
+    auth.stop();
+  }
 }
 
 export async function at00105(ctx: Ctx): Promise<void> {
