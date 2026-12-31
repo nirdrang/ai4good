@@ -834,10 +834,9 @@ function useConfirmInView(root: RefObject<HTMLDivElement | null>, card: HTMLDivE
     if (!scroller || !card) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry) return;
-        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.25);
+        if (entry) setInView(entry.isIntersecting);
       },
-      { root: scroller, threshold: [0, 0.25, 0.5, 1] },
+      { root: scroller },
     );
     observer.observe(card);
     return () => observer.disconnect();
