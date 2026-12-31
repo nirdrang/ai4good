@@ -11,11 +11,16 @@ from this one read, so a returning NGO admin lands on Your projects.
   memberships were created. `mission`, `country`, `website` and `logo` are `null` until the
   profile is written. `vetted` is `false` without an `org_vetting` row.
 - `projects` holds the organisation's not deleted needs, oldest first:
-  `{id, title, stage, savedAt, submittedAt, finishedAt, briefPublished, volunteerMatched,
+  `{id, title, stage, savedAt, submittedAt, finishedAt, briefPublished, match,
   declinedAt, reason, nextStep, waitingQuestions}`. `stage` is `draft` (need still a draft), `declined` (a
-  `discovery_declines` row), `brief-ready` (a `discovery_confirmations` row), otherwise
-  `discovery`. `waitingQuestions` counts the latest brief revision's questions whose topic is
-  not agreed.
+  `discovery_declines` row), `matched` (an assigned volunteer or a `prd_records` row), `brief-ready`
+  (the latest brief revision is confirmed), otherwise `discovery`. `waitingQuestions` counts the
+  latest brief revision's questions whose topic is not agreed.
+- `match` is `null` without a match, otherwise `{volunteer, volunteerGithub, work, waiting}`: the
+  name and the GitHub handle of the public project page, each can be `null`. `work` is `not-started`,
+  `brief-changed` (the latest brief revision is not confirmed and the requirements are not
+  started), `writing` (the requirements are open) or `screens` (they are closed). `waiting` counts
+  the volunteer's questions that wait for the NGO.
 - `person.name` is the signer name of the account's latest acknowledgment, then the auth
   user's `full_name` or `name` metadata, then the part of the email before `@`.
 - A caller with no membership (a volunteer, or a confirmed user who never finished sign-up)
