@@ -5,7 +5,7 @@ Canvas: https://claude.ai/artifact/4fbTwAxEotJDofJJk9EHAf
 
 Sample: Harbor Community Kitchen, volunteer shifts. Priya is the volunteer developer, and Maya runs the kitchen's volunteers. The app has four screens: Find a shift, Shift details, My shifts and Sign in.
 
-The rulings the design started from (D1 to D9, the persona changes, and the progress rules) are in `.taskmaster/docs/proposals/ui-design/README.md`. The table below has only what this run decided. PRD marks a decision that changes the contract; those edits wait for the test of AI-drawn screens (item 552).
+The rulings the design started from (D1 to D9, the persona changes, and the progress rules) are in `.taskmaster/docs/proposals/ui-design/README.md`. The table below has only what this run decided. PRD marks a decision that changes the contract.
 
 ## Decisions
 
@@ -17,6 +17,12 @@ The rulings the design started from (D1 to D9, the persona changes, and the prog
 | A change after sign-off starts as a draft. Confirming it reopens the screen and clears Maya's OK; the signed version stays signed off until then, and its build goes on. PRD | Priya can try a change without stopping the build | Board VolProblem | Built |
 | One preview shows the latest version, a draft or a request, and compares it with the version before | A picture in each chat message made people compare the wrong two | Personas of the proposal | Built |
 | Maya sees no version numbers, PRD terms or build words | She is not technical | `NgoFirst` to `NgoDone`, checked by a script | Built |
+| Priya decides if a request is new for the plan, and nothing is chosen for her. PRD | In the trial the AI called the same request new in 10 of 20 runs | `loop/items/item-552/README.md` | Built |
+| The AI test users' ideas are "ideas to check, not a usability test" | In the trial they found a dead button in 10 of 10 walks, a missing detail in 1 of 15, and an unclear label in 0 of 10 | Same | Built |
+| A first drawing says "about half a minute" | A first draft of two screens took 34 seconds | Same | Built |
+| Sign-off asks once more, and says that it uses the project's credit | Volunteer reports of rounds 2, 3 and 4, from two models, asked for it. The step locks the screen and spends credit | Reports | Built |
+| Without credit the AI draws nothing and builds nothing, and Maya's requests still reach Priya in words. PRD | Drawing costs credit; sending words does not | Board VolNoCredit | Built |
+| Asking for a change takes back "Looks right" | An old yes must not count while Maya asks for a change | Round 4 | Built |
 | The canvas covers the whole step | The founder has not said which newer UI Design items are in the pilot | Brief | Assumption |
 
 ## Persona reviews
@@ -106,3 +112,44 @@ Volunteer: 8 interactions did not work. NGO: 4. All 12 are fixed. Most of them c
 | One place to check the whole plan | Declined: that is the build plan's own screen |
 | Sign-in instructions above the email box | Declined: a change to the sample app |
 | Cost before a commitment; Large view on the phone | Declined, as in round 2 |
+
+### Round 4, Claude lane
+
+Volunteer: 5 interactions did not work. NGO: 4. All 9 are fixed.
+
+| Finding | Fix |
+| --- | --- |
+| Questions said "Nothing needs you now" while a screen waited for Priya's sign-off | It is listed there and counted on the tab |
+| A suggested change under the AI's reply removed Priya's own change from the draft | Both stay |
+| "Draft it" looked ready without a name and did nothing | It looks off, and a line says why. A name already in the list is refused too |
+| Enter did nothing in "Add a screen" | Enter drafts it |
+| Escape did not close the large view | It closes the large view and stops pointing |
+| Priya could approve a screen while Maya was asking for a change on it | Asking takes back "Looks right", and the page says so |
+| "Take it back" lost the comparison with the version before | It comes back |
+| A correction sent after approval showed nothing | A message says that Priya has it and that the screen stays approved |
+| A second request replaced the first one that was not sent | Both are kept, and Questions lists them under "Not sent yet" |
+
+| Hint | Decision |
+| --- | --- |
+| Name what is still open in the sign-off card; say what happens to the version being built | Applied |
+| Show Maya's answer on the screen, with a button to use it | Applied |
+| Name every change that a draft holds | Applied |
+| Put refused words back in the box when a new draft starts | Applied |
+| "Must have" must not be chosen in advance | Applied, with the choice of new or already in the plan |
+| "Ask Maya to add credit" on the signed screen; "Add credit" on the waiting screen | Applied |
+| Keep the coverage check when every screen is signed off | Applied |
+| "Priya made your change", "Priya said no" and "Request not sent yet" in Maya's list | Applied |
+| Undo after "Do not send" | Applied |
+| Fewer ways to do the same thing | Applied: "Explore on my own" is gone |
+| A word on the button for the list of screens | Applied: "All" |
+| Say when the picture does not show Maya's new words | Applied |
+| A bar with the next step above the chat box on the phone | Declined: it takes height from the picture, and the first button already shows |
+| See the example again after sending; larger small print; amounts of credit | Declined: the words and the part stay in Questions; the phone's text size decides; no estimate exists |
+
+## Rules for screen build
+
+- A change takes 7 to 10 seconds to draw. The chat says "Drawing your change", and the person can go on using the page. The preview draws at once.
+- The large view is a dialog: the keyboard stays inside it.
+- Every text size follows the phone's own setting.
+- After each change by the AI, the server compares the handles of the parts, so a comment stays on its part.
+- The preview runs in a locked frame. Its rules are in `loop/items/item-552/README.md`, and it needs its own security review.
