@@ -5,6 +5,6 @@ declare const Deno: { serve: (handler: (request: Request) => Promise<Response>) 
 Deno.serve(async (request) => {
   const { files, runtime } = await request.json();
   const began = performance.now();
-  const html = assemble(files, runtime);
+  const html = await assemble(files, runtime);
   return new Response(html, { headers: { "x-assemble-ms": String(performance.now() - began) } });
 });

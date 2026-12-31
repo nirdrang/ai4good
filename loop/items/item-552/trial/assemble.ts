@@ -45,17 +45,25 @@ export function problems(files: Files): string[] {
   return found;
 }
 
-export function page(js: string, css: string): string {
-  const policy =
-    "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:";
+const closed = (text: string) => text.replace(/<\/(script|style)/gi, "<\\/$1");
+
+export async function page(js: string, css: string): Promise<string> {
+  const script = closed(
+    `for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) delete window[name];\n${js}`,
+  )
+    .replaceAll("<!--", "<\\!--")
+    .replace(/\r\n?/g, "\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(script));
+  const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  const policy = `default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src data:`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">
-<meta name="viewport" content="width=device-width, initial-scale=1"><style>${css.replaceAll("</style", "<\\/style")}</style></head>
-<body><script>for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) delete window[name];</script><div id="root"></div><script type="module">${js.replaceAll("</script", "<\\/script").replaceAll("<!--", "<\\!--")}</script></body></html>
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>${closed(css)}</style></head>
+<body><div id="root"></div><script type="module">${script}</script></body></html>
 `;
 }
 
-export function assemble(files: Files, runtime: Runtime): string {
+export async function assemble(files: Files, runtime: Runtime): Promise<string> {
   const flow = JSON.parse(files["screens/flow.json"]!);
   const sources = Object.keys(files).filter(isSource);
   const modules = sources.map((path) => {

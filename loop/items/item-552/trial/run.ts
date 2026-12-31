@@ -150,7 +150,7 @@ for (let run = from; run <= to; run += 1) {
   };
   const preview = async (files: Files, name: string) => {
     const began = performance.now();
-    const html = assemble(files, runtime);
+    const html = await assemble(files, runtime);
     const assembleMs = performance.now() - began;
     writeFileSync(shot(`${name}.html`), html);
     return { html, assembleMs, bytes: html.length, ...(await inspect(browser, html, shot(name))) };

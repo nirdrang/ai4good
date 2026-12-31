@@ -17,15 +17,15 @@ The model is `gpt-6-luna`, the model the product uses, at medium effort. Each st
 | Step | Seconds | Cents |
 |---|---|---|
 | First draft of two linked screens | 34 (29 to 44) | 0.36 (0.31 to 0.45) |
-| Preview build in an edge worker (10 calls) | 0.003 (0.02 on the first call) | 0 |
-| One revision | 7 (6 to 11) | 0.13 (0.13 to 0.19) |
+| Preview build in an edge worker, whole request (10 calls) | 0.015 (0.1 on the first call) | 0 |
+| One revision | 7 (5 to 10) | 0.13 (0.13 to 0.19) |
 | NGO request with a drawing | 10 (8 to 12) | 0.17 (0.16 to 0.18) |
 | The same request in words only | 3 (2 to 4) | 0.09 (0.08 to 0.09) |
 | One persona run: three walks and the merge | 15 (12 to 16) | 0.25 (0.21 to 0.30) |
 
 At medium effort no persona run led to a drawing. Add about 0.13 cents for each fix that is drawn, the cost of a revision.
 
-What limits the time is the model. At medium effort it takes 94% to 100% of every step that calls it. The full tables, with low effort beside medium, are in `results/summary.md`, and each run is one line in `results/*.jsonl`. The recorded runs cost 11 cents, and the runs that tested the code about 3 cents more. The costs include the tokens that the provider wrote to its cache, but the saved lines do not list that count.
+What limits the time is the model. At medium effort it takes 89% to 100% of each step that calls it, not counting the time to open the browser for a walk. The full tables, with low effort beside medium, are in `results/summary.md`, and each run is one line in `results/*.jsonl`. The recorded runs cost 11 cents, and the runs that tested the code about 4 cents more. The costs include the tokens that the provider wrote to its cache, but the saved lines do not list that count.
 
 **Use medium effort for screens.** Low effort drew the first draft in 8 seconds for 0.13 cents. But none of its 5 first drafts showed the right 14 shifts for the two weeks in the PRD, and in none did the places left go down after a volunteer claimed a shift. At medium effort all 5 were right on both.
 
@@ -38,15 +38,15 @@ What limits the time is the model. At medium effort it takes 94% to 100% of ever
 
 A Vite build of the same repository also works. It takes 0.7 seconds and peaks at about 230 MB under Node and 290 MB under Bun. An edge worker has 256 MB. We did not try Vite in one, because `assemble.ts` makes it unnecessary. The repository keeps its Vite setup, so another tool can still import and build it.
 
-**Pointing at a part works.** The platform sends the frame a message, the person taps, and the frame answers with the screen and the handle. It gave the right handle in all 32 previews. None of the 22 changes lost a handle. Nothing forces the model to keep them, so the server should still compare the handles before and after each change. It must compare the drawn page, because the source text can change while the handle stays the same.
+**Pointing at a part works.** The platform sends the frame a message, the person taps, and the frame answers with the screen and the handle. It gave the right handle in all 32 previews. None of the 22 changes lost a handle that `check.ts` could see. It opens the calendar and the shifts, but not states such as an empty filter. Nothing forces the model to keep them, so the server should still compare the handles before and after each change. It must compare the drawn page, because the source text can change while the handle stays the same.
 
-**No attack that we tried got data out or moved the platform page.** `hostile.ts` runs eight attacks and `results/hostile.jsonl` has the results. This protection has three parts, and the product needs all of them:
+**No attack that we tried got data out or moved the platform page.** `hostile.ts` runs eleven attacks and `results/hostile.jsonl` has the results. The product needs all three parts of this protection:
 
-- The locked frame and the preview's own content security policy stop requests, pictures, storage and access to the platform page.
-- The assembly deletes the browser's video call feature (WebRTC) before a screen runs. Without this step a screen could send data out in a call. The policy rule for calls, `webrtc 'block'`, had no effect in this Chromium.
-- The platform page has `frame-src 'none'` in its own policy. Without it, a screen can move its frame to another site. If the platform page must show other frames, list only those.
+- **The locked frame.** It stops a screen from reading the platform page or the browser storage, and from moving the platform page.
+- **The preview's own content security policy.** It stops requests and outside pictures. It allows one script only, by its hash, so a page that a screen nests inside the preview cannot run its own code. The one script starts by deleting the browser's video call feature (WebRTC), because no rule in the policy stops a call: `webrtc 'block'` had no effect in this Chromium. The deletion must be in the same script. When it was in a separate one, a nested page ran the main script without it and sent data out.
+- **`frame-src 'none'` in the policy of the platform page.** Without it, a screen can move its frame to another site. If the platform page must show other frames, list only those.
 
-Eight attacks are not a security review. Keep secrets and real personal data out of the preview.
+Reviewers found two of these gaps after the first version, so do not treat this as a security review. The product build needs one of its own. Keep secrets and real personal data out of the preview.
 
 ## Test users
 

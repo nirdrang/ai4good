@@ -43,7 +43,7 @@ const FAULTS = {
 const browser = await openBrowser();
 for (let run = 1; run <= tries; run += 1) {
   for (const [fault, files] of Object.entries(FAULTS)) {
-    const html = assemble(files, runtime);
+    const html = await assemble(files, runtime);
     await Promise.all(
       PERSONAS.map(async (persona) => {
         const phone = await openPhone(browser, html);

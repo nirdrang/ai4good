@@ -46,18 +46,9 @@ const files = Object.fromEntries(
     readFileSync(join(screens, name), "utf8"),
   ]),
 );
-const expected = assemble(files, runtime);
+const expected = await assemble(files, runtime);
 try {
-  for (let wait = 0; wait < 50 && !docker("logs", id).includes("Listening"); wait += 1) {
-    if (
-      await fetch("http://127.0.0.1:18000", { method: "POST", body: "{}" }).then(
-        () => true,
-        () => false,
-      )
-    )
-      break;
-    await Bun.sleep(200);
-  }
+  await Bun.sleep(3000);
   for (let run = 1; run <= 10; run += 1) {
     const began = performance.now();
     const response = await fetch("http://127.0.0.1:18000", {
