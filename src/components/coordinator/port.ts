@@ -347,6 +347,8 @@ export type Progress = {
   };
   readonly questionsForNgo: number;
   readonly questionsForVolunteer: number;
+  readonly setOn: string;
+  readonly lastWeekLabel: string;
   readonly lastWeek: number;
   readonly thisWeek: number;
   readonly paceLine: string;
