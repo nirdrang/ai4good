@@ -782,7 +782,7 @@ atTest(
         const need = await screen.text(testIds.projectNeed);
         expect(need, `${scenario}: the need`).toContain(PROJECT_PAGE_IDENTITY.need.text);
         expect(need, `${scenario}: no brief yet`).toContain(
-          `${NGO} has not published a fuller brief yet.`,
+          `${NGO} has not published a fuller brief.`,
         );
         expect(need, `${scenario}: no brief written`).not.toContain("wrote");
         expect(need, `${scenario}: no public brief`).not.toContain("The brief is public");

@@ -187,7 +187,7 @@ export function NeedSection(props: {
           </Button>
         </>
       ) : (
-        <p className={SMALL}>{ngoName} has not published a fuller brief yet.</p>
+        <p className={SMALL}>{ngoName} has not published a fuller brief.</p>
       )}
     </section>
   );
