@@ -12,12 +12,14 @@ Causes, each with its evidence from the running stack on 2026-12-31:
 Not done here:
 
 - The live AI sometimes asks again about an answer that the brief already has (3 of 197 replies).
+- When the AI reopens the data topic, and the NGO then confirms the same answer, the app rates the brief Tier 2 until the AI rates it again. Main does the same. It would make AT-004.74 fail, but the live AI did it in 0 of 257 replies. The helper does not hide it.
 - A confirmed brief at Tier 2 answers a file add with `sample-data-agreement-needed`, not with `finished`.
 - The local function server answered one request with 503 while it retired a worker, under eight parallel conversations. The full runs did not show it.
 - A label list on a hosted database may already hold `unknown`. The change stops new briefs from using it, but does not delete the row. Not checked.
 
 Full integration runs of req-004: run 1 on b0a77519 matches. Run 2 on cd74e059, with main merged, differs in AT-004.59 only. Run 3 on 9cac63d6, with the label fix, matches: 49 green, 21 red as declared. Run 4 goes on the final code after the reviews.
 Codex on 9cac63d6 found three faults in the new reply reading, all fixed with tests: two fields that became one name could lower the data rating, a null data report skipped the follow-up question, and the follow-up request lost the text of a reply with a padded `text` name.
-Reviews: Codex done, Claude lane and comment audit by the host. Gemini is a dropout, no allowance until 2 January.
+Claude review on 595a8283: the live chat showed no text for a reply with a padded `text` name. Fixed with a test. Its second finding is below in "Not done here". The comment audit keeps the one new comment.
+Reviews: Codex and Claude done, comment audit done. Gemini is a dropout, no allowance until 2 January.
 Logs: /mnt/project-files/unreliable-chat-tests/item-868/.
 Next: settle the reviews, open the pull request, checks, merge under the brief's Closing section, `/controller done 868`.
