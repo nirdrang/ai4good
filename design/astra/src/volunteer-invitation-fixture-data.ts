@@ -159,7 +159,7 @@ const EARLIER_ACCEPT = "2026-12-09";
 export type InvitationGiven = Readonly<{
   match: MatchState;
   invitation: Invitation;
-  stopsBeforeAccept?: boolean;
+  stopsBeforeAnswer?: boolean;
 }>;
 
 export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiven>> = {
@@ -194,7 +194,7 @@ export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiv
   "invitation-stops-later": {
     match: { kind: "invited", terms: { kind: "never" } },
     invitation: INVITATION,
-    stopsBeforeAccept: true,
+    stopsBeforeAnswer: true,
   },
   "invitation-started": {
     match: {

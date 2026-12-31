@@ -1,4 +1,8 @@
-import type { InvitationPort, InvitationSnapshot } from "../components/volunteer-invitation";
+import type {
+  InvitationPort,
+  InvitationSnapshot,
+  ReadyInvitation,
+} from "../components/volunteer-invitation/port";
 import {
   DECLINE_REASONS,
   type Invitation,
@@ -189,16 +193,17 @@ export function volunteerInvitationPort(opts: {
     return snapshotOf(answer.body);
   }
 
-  async function answer(body: Record<string, unknown>): Promise<MatchState> {
+  async function answer(body: Record<string, unknown>): Promise<ReadyInvitation> {
     const answered = await call("answer-match", { matchId: opts.matchId, ...body });
     if (answered.status !== 200 && answered.status !== 409)
       throw new Error(`answer-match answered ${answered.status} ${text(answered.body.kind)}`);
     const snapshot = await load();
     if (snapshot.kind !== "ready")
       throw new Error("the session ended before the answer was read back");
-    if (answered.status === 409 && snapshot.match.kind === "invited")
+    const stopped = body.answer === "accept" && snapshot.invitation.projectStopped;
+    if (answered.status === 409 && snapshot.match.kind === "invited" && !stopped)
       throw new Error(`answer-match refused the answer: ${text(answered.body.kind)}`);
-    return snapshot.match;
+    return snapshot;
   }
 
   return {

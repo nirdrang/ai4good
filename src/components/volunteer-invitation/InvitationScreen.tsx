@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 import { DeclineDialog } from "./DeclineDialog";
 import { Header } from "./Header";
 import { ConsentActions, InvitationView, type OpenNext } from "./InvitationView";
-import { declineProblems, type MatchState } from "./model";
+import { declineProblems } from "./model";
 import { PLACEHOLDER } from "./next-screens";
-import type { InvitationPort, InvitationSnapshot } from "./port";
+import type { InvitationPort, InvitationSnapshot, ReadyInvitation } from "./port";
 import { initialState, reduce, type FocusRequest, type FocusTarget } from "./state";
 import { TermsDialog } from "./TermsDialog";
 import { testIds } from "./testids";
@@ -125,10 +125,10 @@ export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
   const { dialog, saving, placeholder } = state;
   const match = ready?.match ?? null;
 
-  function save(kind: "accept" | "decline", work: () => Promise<MatchState>) {
+  function save(kind: "accept" | "decline", work: () => Promise<ReadyInvitation>) {
     dispatch({ type: "saving", saving: kind });
     work().then(
-      (next) => dispatch({ type: "saved", match: next }),
+      (snapshot) => dispatch({ type: "saved", snapshot }),
       () =>
         port.load().then(
           (snapshot) =>

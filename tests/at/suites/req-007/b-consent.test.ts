@@ -300,11 +300,21 @@ atTest('AT-007.57', 'a project whose request was declined cannot be accepted', {
     const read = async () => (await functionPost(stack, 'volunteer-invitation', { matchId, timeZone: 'UTC' }, vol.bearer)).json as {
       invitation: { projectStopped: boolean }; match: { kind: string };
     };
-    await declineRequest(stack, projectId, ngo.organizationId);
+    const accept = () => answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
+    const waiting: ReturnType<typeof accept>[] = [];
+    await declineRequest(stack, projectId, ngo.organizationId, async (tx) => {
+      waiting.push(accept());
+      await expect.poll(async () => {
+        const [locks] = await tx`select count(distinct pid)::int as blocked from pg_locks
+          where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))` as { blocked: number }[];
+        return locks!.blocked;
+      }, { timeout: 20_000 }).toBe(1);
+    });
 
-    const refused = await answer(stack, vol.bearer, { matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION });
-    expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'project-stopped' } });
-    expect(JSON.stringify(refused.json), 'the refusal tells the volunteer that the request was declined').not.toMatch(/declin|developer/i);
+    for (const refused of [await waiting[0]!, await accept()]) {
+      expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'project-stopped' } });
+      expect(JSON.stringify(refused.json), 'the refusal tells the volunteer that the request was declined').not.toMatch(/declin|developer/i);
+    }
     expect((await matchRow(stack, matchId)).state).toBe('invited');
     expect(await termsRows(stack, vol.accountId)).toHaveLength(0);
     expect(await assignedVolunteer(stack, projectId)).toBeNull();

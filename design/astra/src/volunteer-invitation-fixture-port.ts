@@ -2,6 +2,7 @@ import type { Consent, MatchState } from "../../../src/components/volunteer-invi
 import type {
   InvitationPort,
   InvitationSnapshot,
+  ReadyInvitation,
 } from "../../../src/components/volunteer-invitation/port";
 import {
   INVITATION_CALL_PROBE,
@@ -48,8 +49,7 @@ export function invitationFixturePort(
   let invitation = given.invitation;
   const pause = () => new Promise((resolve) => setTimeout(resolve, INVITATION_SAVE_MS[pace]));
 
-  function snapshot(): InvitationSnapshot {
-    if (!signedIn) return { kind: "signed-out" };
+  function ready(): ReadyInvitation {
     return {
       kind: "ready",
       viewer: INVITATION_VIEWER,
@@ -59,12 +59,14 @@ export function invitationFixturePort(
     };
   }
 
+  const snapshot = (): InvitationSnapshot => (signedIn ? ready() : { kind: "signed-out" });
+
   return {
     load: async () => snapshot(),
     async accept({ agreedTermsVersion }) {
       await pause();
-      if (match.kind !== "invited") return match;
-      if (given.stopsBeforeAccept) {
+      if (match.kind !== "invited") return ready();
+      if (given.stopsBeforeAnswer) {
         invitation = { ...invitation, projectStopped: true };
         throw new Error("the project is not going ahead");
       }
@@ -95,14 +97,15 @@ export function invitationFixturePort(
         consent,
         files: INVITATION_FILES,
       };
-      return match;
+      return ready();
     },
     async decline({ reason, note }) {
       await pause();
-      if (match.kind !== "invited") return match;
+      if (match.kind !== "invited") return ready();
+      if (given.stopsBeforeAnswer) invitation = { ...invitation, projectStopped: true };
       await record({ event: "declined", reason, note });
       match = { kind: "declined", reason, note };
-      return match;
+      return ready();
     },
     async signOut() {
       signedIn = false;

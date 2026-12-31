@@ -49,14 +49,17 @@ export async function assignedVolunteer(stack: Stack, projectId: string): Promis
   } finally { await sql.close(); }
 }
 
-export async function declineRequest(stack: Stack, projectId: string, organizationId: string) {
+export async function declineRequest(stack: Stack, projectId: string, organizationId: string, beforeCommit = async (_tx: ReturnType<typeof sqlClient>) => {}) {
   const sql = sqlClient(stack);
   try {
-    const [turn] = await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day, user_message, request_settings,
-        max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
-      values (${projectId}::uuid, ${organizationId}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0, now(), now())
-      returning id` as { id: string }[];
-    await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping)
-      values (${projectId}::uuid, ${organizationId}::uuid, ${turn!.id}::uuid, 'developer-maintenance', 'It needs a developer.', 'A sign-up form.')`;
+    await sql.begin(async (tx) => {
+      const [turn] = await tx`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day, user_message, request_settings,
+          max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
+        values (${projectId}::uuid, ${organizationId}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0, now(), now())
+        returning id` as { id: string }[];
+      await tx`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping)
+        values (${projectId}::uuid, ${organizationId}::uuid, ${turn!.id}::uuid, 'developer-maintenance', 'It needs a developer.', 'A sign-up form.')`;
+      await beforeCommit(tx);
+    });
   } finally { await sql.close(); }
 }

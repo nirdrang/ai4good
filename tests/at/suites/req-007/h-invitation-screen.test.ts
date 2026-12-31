@@ -509,6 +509,16 @@ atTest("AT-007.58", "a stopped project says so and can still be declined", UI, {
       ])
         expect(await page.count(id(absent)), `no ${absent}`).toBe(0);
     };
+    const declines = async (screen: InvitationPage) => {
+      const { page } = screen;
+      await page.click(reason("I do not have time right now"));
+      await page.click(id(testIds.declineSubmitButton));
+      await screen.shows(id(testIds.invitationDeclined), "the decline is shown", SAVED_MS);
+      const declined = await page.text(id(testIds.invitationDeclined));
+      expect(declined).toContain("This project is not going ahead.");
+      expect(declined).not.toContain("offer the project to someone else");
+      expect(await screen.calls()).toEqual([{ event: "declined", reason: "no-time", note: null }]);
+    };
     for (const viewport of SIZES) {
       await withInvitation(ctx, { scenario: "invitation-stopped", viewport }, async (screen) => {
         const { page } = screen;
@@ -517,15 +527,7 @@ atTest("AT-007.58", "a stopped project says so and can still be declined", UI, {
         await page.click(id(testIds.declineCancelButton));
         await closedTo(screen, testIds.declineDialog, testIds.consentDeclineButton, "Keep");
         await openDecline(screen);
-        await page.click(reason("I do not have time right now"));
-        await page.click(id(testIds.declineSubmitButton));
-        await screen.shows(id(testIds.invitationDeclined), "the decline is shown", SAVED_MS);
-        const declined = await page.text(id(testIds.invitationDeclined));
-        expect(declined).toContain("This project is not going ahead.");
-        expect(declined).not.toContain("offer the project to someone else");
-        expect(await screen.calls()).toEqual([
-          { event: "declined", reason: "no-time", note: null },
-        ]);
+        await declines(screen);
       });
     }
     await withInvitation(
@@ -540,6 +542,15 @@ atTest("AT-007.58", "a stopped project says so and can still be declined", UI, {
         await stoppedPage(screen);
         await screen.isFocused(id(testIds.projectTitle), "focus moves to the title");
         expect(await screen.calls(), "no terms and no consent are stored").toEqual([]);
+      },
+    );
+    await withInvitation(
+      ctx,
+      { scenario: "invitation-stops-later", viewport: "phone" },
+      async (screen) => {
+        await openDecline(screen);
+        await screen.stopProject();
+        await declines(screen);
       },
     );
   },
