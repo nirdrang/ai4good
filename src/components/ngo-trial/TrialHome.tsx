@@ -350,8 +350,7 @@ function BuildingCard({ trial, onSeeProgress }: { trial: Trial; onSeeProgress: (
       )}
       {world.works && (
         <p data-testid={trialIds.worksDone} className="m-0 text-sm text-green-800">
-          Before you sent the app back, you told {volunteer} it works for you ·{" "}
-          {world.works.at}
+          Before you sent the app back, you told {volunteer} it works for you · {world.works.at}
         </p>
       )}
       <Button
