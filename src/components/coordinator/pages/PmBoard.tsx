@@ -1,5 +1,7 @@
-import { PageHeading } from "../parts";
+import { useCoordinator } from "../state";
+import { Board } from "./Board";
 
 export function PmBoard() {
-  return <PageHeading>PM board</PageHeading>;
+  const { world } = useCoordinator();
+  return <Board board={world.pm} />;
 }
