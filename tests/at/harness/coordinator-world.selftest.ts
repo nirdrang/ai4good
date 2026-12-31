@@ -421,6 +421,22 @@ describe("the coordinator sample world does what the canvas does", () => {
     expect(w.dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9")?.pull).not.toBeNull();
   });
 
+  it("says the volunteer started Hours export again after a stop and a pull", () => {
+    const s = sample();
+    const card = () => s.view().dev.columns.flatMap((c) => c.cards).find((c) => c.id === "D-9");
+    const link = card()?.link?.action;
+    const tid = link && link.kind === "open" ? link.to.tid : undefined;
+    expect(tid).toBeDefined();
+    s.act({ type: "stop", tid: tid as string });
+    const w = s.act({ type: "pull", item: "D-9", title: "Hours export" });
+    expect(w.credits.rows.find((r) => r.title === "Hours export")?.state).toContain(
+      "started again by you",
+    );
+    expect(card()?.note?.text).toBe(
+      "Started by your coordinator, then stopped and started again by you",
+    );
+  });
+
   it("acts on an offer only while it is current: anything else ends it", () => {
     const s = sample();
     s.act({ type: "memory-add", text: "Never message Maya after 18:00" });

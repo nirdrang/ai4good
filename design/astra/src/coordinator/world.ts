@@ -353,6 +353,8 @@ function session(s: ServerState, viewer: Viewer) {
     ...tlog,
     [id]: (tlog[id] || []).concat(entries),
   });
+  const restartedByYou = (id: string) =>
+    (s.tlog[id] || []).some((l) => l.text.startsWith("Restarted from your pull"));
   const stepsOf = (id: string) => STEPS[id] || DEFAULT_STEPS;
   const doneCount = (id: string) => (s.step[id] !== undefined ? s.step[id] : DONE_STEPS[id] || 0);
   const pctFree = Math.round(((CREDITS.total - CREDITS.settled) / CREDITS.total) * 100);
@@ -4233,7 +4235,13 @@ function session(s: ServerState, viewer: Viewer) {
         ? pmUse
         : ids.map((id) => ({
             title: base[id].title,
-            state: nameOf(st(id)) + (base[id].byCoordinator ? " · started by the coordinator" : ""),
+            state:
+              nameOf(st(id)) +
+              (restartedByYou(id)
+                ? " · started again by you"
+                : base[id].byCoordinator
+                  ? " · started by the coordinator"
+                  : ""),
             share: Math.max(2, Math.round((base[id].used / CREDITS.maxUsed) * 100)) + "%",
             action: open("thread", id),
             n: base[id].used,
@@ -4417,9 +4425,11 @@ function session(s: ServerState, viewer: Viewer) {
             note: {
               text: !base[threadOfAll["D-9"]].byCoordinator
                 ? "Started by you"
-                : s.fresh
-                  ? "Started by your coordinator under your push"
-                  : "Filed and started by your coordinator today 06:12",
+                : restartedByYou(threadOfAll["D-9"])
+                  ? "Started by your coordinator, then stopped and started again by you"
+                  : s.fresh
+                    ? "Started by your coordinator under your push"
+                    : "Filed and started by your coordinator today 06:12",
               tone: "coordinator",
             },
           }
