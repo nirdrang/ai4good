@@ -1,6 +1,6 @@
 # Change order 026: UI Design without turns, with a sign-off that starts the build
 
-Date: 2026-12-31. Decision d132. It replaces the turns and the handover in the Design contract of 2026-09-21.
+Date: 2026-12-31. Decision d133. It replaces the turns and the handover in the Design contract of 2026-09-21.
 
 ## Founder rulings
 
