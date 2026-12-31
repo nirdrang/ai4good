@@ -86,7 +86,7 @@ function projectSummary(value: unknown): ProjectSummary | null {
           work.kind === "brief-changed"
             ? `Public card posted ${onDay(value.submittedAt)}`
             : `Planning chat finished ${onDay(value.finishedAt)}`,
-        volunteer: optionalText(match.volunteer),
+        volunteer: optionalText(match.volunteer) ?? optionalText(match.volunteerGithub),
         work,
         briefPublished: value.briefPublished === true,
       };

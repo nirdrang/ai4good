@@ -16,8 +16,8 @@ from this one read, so a returning NGO admin lands on Your projects.
   `discovery_declines` row), `matched` (an assigned volunteer or a `prd_records` row), `brief-ready`
   (the latest brief revision is confirmed), otherwise `discovery`. `waitingQuestions` counts the
   latest brief revision's questions whose topic is not agreed.
-- `match` is `null` without a match, otherwise `{volunteer, work, waiting}`. `volunteer` is the
-  name on the public project page, then the GitHub handle, or `null`. `work` is `not-started`,
+- `match` is `null` without a match, otherwise `{volunteer, volunteerGithub, work, waiting}`: the
+  name and the GitHub handle of the public project page, each can be `null`. `work` is `not-started`,
   `brief-changed` (the latest brief revision is not confirmed and the requirements are not
   started), `writing` (the requirements are open) or `screens` (they are closed). `waiting` counts
   the volunteer's questions that wait for the NGO.

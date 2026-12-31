@@ -47,24 +47,30 @@ export type ProjectSummary =
 
 export type Stage = ProjectSummary["stage"];
 
-export const STAGE_ORDER: readonly Exclude<Stage, "matched">[] = [
-  "discovery",
-  "draft",
-  "brief-ready",
-  "declined",
-];
-
 export function workNeedsAdmin(work: VolunteerWork): boolean {
   return work.kind === "brief-changed" || (work.kind === "writing" && work.waiting > 0);
 }
 
-function rank(project: ProjectSummary): number {
-  if (project.stage !== "matched") return STAGE_ORDER.indexOf(project.stage);
-  return STAGE_ORDER.indexOf(workNeedsAdmin(project.work) ? "discovery" : "brief-ready");
+function rank(project: ProjectSummary, vetting: Vetting): number {
+  switch (project.stage) {
+    case "discovery":
+      return 0;
+    case "draft":
+      return 1;
+    case "brief-ready":
+      return project.brief === "confirmed" && vetting === "founder-vetted" ? 2 : 3;
+    case "matched":
+      return workNeedsAdmin(project.work) ? 0 : 3;
+    case "declined":
+      return 4;
+  }
 }
 
-export function byAdminNeed(projects: readonly ProjectSummary[]): ProjectSummary[] {
-  return [...projects].sort((a, b) => rank(a) - rank(b));
+export function byAdminNeed(
+  projects: readonly ProjectSummary[],
+  vetting: Vetting,
+): ProjectSummary[] {
+  return [...projects].sort((a, b) => rank(a, vetting) - rank(b, vetting));
 }
 
 export function draftProject(projects: readonly ProjectSummary[]): ProjectSummary | null {

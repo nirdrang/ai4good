@@ -39,10 +39,8 @@ begin
                           'briefPublished', exists (select 1 from public.discovery_publications x where x.project_id = p.id),
                           'match', case when p.assigned_volunteer_id is not null or g.project_id is not null then
                             jsonb_build_object(
-                              'volunteer', (
-                                select coalesce(x.volunteer_name, x.volunteer_github_handle)
-                                  from public.read_public_project(p.id) x
-                              ),
+                              'volunteer', s.volunteer_name,
+                              'volunteerGithub', s.volunteer_github_handle,
                               'work', case
                                         when g.state = 'closed' then 'screens'
                                         when g.state in ('open', 'diverged') then 'writing'
@@ -75,6 +73,7 @@ begin
                    join public.projects p on p.id = n.project_id
                    left join public.discovery_declines d on d.project_id = p.id
                    left join public.prd_records g on g.project_id = p.id
+                   left join lateral public.read_public_project(p.id) s on true
                    left join lateral (
                      select x.confirmed_at, x.revision
                        from public.discovery_confirmations x where x.project_id = p.id
