@@ -27,6 +27,20 @@ agent. `/controller done <item>` is yours too.
 Post to the thread yourself with `post_message` and `update_progress_checklist`. Lines that name a
 skill, results and blockers go there. The founder does not see your final text.
 
+## Check for a hold
+
+New messages in the thread do not reach you while you run, and the host cannot pass them on. Right
+before each merge and each board change, `/controller` steps included, call `read_thread` with no
+`thread_id` and read back to and including the message that gave this task, not only to your own
+start. A message from the coordinator or another thread also shows `"author":"agent"`; its body has
+`"direction":"received"`.
+
+A hold is a message from the founder, the coordinator or another thread that asks to hold or stop a
+step. The holds in your prompt's `Open holds` line count too. A hold stays open until its condition
+is met, or until the founder or whoever set it lifts it. Only the founder's own words lift the
+founder's hold. If an open hold covers the step, or something the step causes, do not take the step:
+a merge also closes the item, if there is one. End your run with `STOPPED hold <message ids>`.
+
 ## What only the host can do
 
 You cannot start Claude agents, post a question card, or receive pull request events. Codex and

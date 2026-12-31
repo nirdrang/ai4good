@@ -44,6 +44,7 @@ Rename the thread and start a new checklist for the new task. Then start one age
 ```text
 Read /home/user/ai4good/.claude/skills/reuse-thread/lead.md before anything else.
 Task: <the founder's messages about the new task, word for word, with their ids>
+Open holds: <holds on a merge or a board change that cover this task and are still open, as lead.md defines it, word for word, with their ids, or "none">
 Item: <board id and title, or "none">
 Thread: <thread id> · Checkout: /home/user/ai4good on branch <branch>
 First push: <"plain", or "needs --force-with-lease", from the reset report>
@@ -64,7 +65,7 @@ the machine, or "nothing else changed".
 | `REQUEST lane id=.. agent=.. cwd=.. prompt=.. result=..` | Start that agent type. The first line of its prompt is `Read <poteto-mode folder>/worker.md before anything else.`, then the working folder, the prompt file and the result file. Start all lanes of one message together. Status: `done`, `failed` or `partial`, and the result path. |
 | `REQUEST card file=..` | Post the file's question and options with `request_decision`, unchanged. Return the founder's answer word for word, with the message or card id. |
 | `REQUEST watch pr=..` | Call `subscribe_pr_activity`. Forward each event that needs work. |
-| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. |
+| `STOPPED ..` | Check the reason, then tell the founder and the coordinator. For `STOPPED hold`, resume the lead when the hold is no longer open, with the message or the fact that ended it. |
 | `DONE ..` | Check the pull request or the result yourself, then post it. |
 
 - Never answer a question that is meant for the founder, and never answer from the old task.
