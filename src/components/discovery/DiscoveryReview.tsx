@@ -255,7 +255,7 @@ function PhoneReview({
       role="main"
       aria-label={headingOf(review)}
       data-testid="review"
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
     >
       <header className="flex shrink-0 flex-col gap-2 border-b border-border pb-2">
         <div className="flex items-center justify-between gap-2">
@@ -279,7 +279,7 @@ function PhoneReview({
           </span>
         </div>
       </header>
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden pt-3">
+      <div ref={scroller} data-testid="review-scroll" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden scroll-pb-20 pt-3">
         {banner}
         <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{TEXT.review.phoneIntro}</p>
         {review.open.length > 0 ? (
@@ -301,7 +301,7 @@ function PhoneReview({
         ) : null}
       </div>
       {!confirm || inView ? null : (
-        <div className="shrink-0 border-t border-border bg-background p-3">
+        <div className="absolute inset-x-0 bottom-0 border-t border-border bg-background p-3">
           <Button
             type="button"
             className="h-auto min-h-11 w-full whitespace-normal"
@@ -834,10 +834,9 @@ function useConfirmInView(root: RefObject<HTMLDivElement | null>, card: HTMLDivE
     if (!scroller || !card) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry) return;
-        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.25);
+        if (entry) setInView(entry.isIntersecting);
       },
-      { root: scroller, threshold: [0, 0.25, 0.5, 1] },
+      { root: scroller },
     );
     observer.observe(card);
     return () => observer.disconnect();
