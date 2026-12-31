@@ -174,6 +174,20 @@ const barRule = (rules: ServerState["rules"], act: MayaAct) =>
       );
     return MAYA_ACTS[act].test(rest) || (act !== "message" && MAYA_ACTS.message.test(rest));
   });
+const reviewsMaya = (text: string) => {
+  const r = [{ text, when: "" }];
+  const hours = hoursOf(r);
+  const known =
+    hours.to.length > 0 ||
+    hours.from.length > 1 ||
+    (Object.keys(MAYA_ACTS) as MayaAct[]).some((act) => !!barRule(r, act));
+  return (
+    !known &&
+    /\b(maya|ngo|messag\w*|drafts?|posts?|posting|invit\w*|remind\w*)\b/i.test(
+      text.replace(/\breminder emails?\b/gi, ""),
+    )
+  );
+};
 const ACT: Record<MayaKind, MayaAct> = {
   remind: "remind",
   post: "post",
@@ -272,7 +286,7 @@ function session(s: ServerState, viewer: Viewer) {
     ({
       you: "Resumed. I still wait for your decision on the question above, so nothing starts and nothing is spent.",
       ngo: "Resumed. I still wait for Maya’s answer, so nothing starts and nothing is spent.",
-      answered: "Resumed. Press Use answer to carry on with Maya’s answer.",
+      answered: "Resumed. Press Use answer and resume the thread to carry on with Maya’s answer.",
     })[s.status[id] as "you" | "ngo" | "answered"] ||
     "Resumed. I carry on with the current step and it uses credits.";
   const addLog = (tlog: ServerState["tlog"], id: string, entries: ThreadLine[]) => ({
@@ -292,6 +306,17 @@ function session(s: ServerState, viewer: Viewer) {
   const barWord = (act: MayaAct) => (barred("message") ? "message" : barred(act) ? act : "");
   const noRemind = !!barWord("remind");
   const noMsg = barred("message");
+  const reviewRule = s.rules.map((x) => x.text).find(reviewsMaya);
+  const acceptWords = (title: string) =>
+    "I accept this as new work: " +
+    title +
+    ". It uses the project’s credits and can move the finish date.";
+  const acceptWarn = (g: { id: string; title: string }) =>
+    noMsg && s.mayaOk === g.id
+      ? "Not accepted yet. Your rule in Memory says not to message Maya, and accepting posts your yes in that discussion. Press Accept again to make one exception."
+      : 'Accept also posts your yes in that discussion, where Maya can read it: "' +
+        acceptWords(g.title) +
+        '"';
   const holdStart = (t0: string) => {
     const t = t0.replace(/^(rule|remember|note)( that)?\W*\s*/i, "");
     if (
@@ -407,7 +432,7 @@ function session(s: ServerState, viewer: Viewer) {
     const m = msgFor("post", a.id);
     return !m || !!m.sent;
   };
-  const postQueued = (a: Ask) => {
+  const postQueued = (a: Pick<Ask, "id">) => {
     const m = msgFor("post", a.id);
     return !!m && !m.sent;
   };
@@ -452,6 +477,20 @@ function session(s: ServerState, viewer: Viewer) {
             : m.kind === "tell"
               ? "t2"
               : null;
+  };
+  const postToMaya = () => {
+    const m = msgFor("post", "a2");
+    const x = m ? stOf(m) : null;
+    return !x || x.state === "sent"
+      ? "Posted to Maya as a question. The thread waits for her answer."
+      : "Your question to Maya " +
+          (x.state === "barred"
+            ? 'is held by your rule "' +
+              x.rule.replace(/[.!]+$/, "") +
+              '". It goes only if you make one exception. The thread waits.'
+            : x.state === "held"
+              ? "goes to her at " + x.at + " " + x.day + ". The thread waits for her answer."
+              : "is not sent yet. It goes when you send it. The thread waits.");
   };
   const goesShort = (x: MayaStatus) =>
     x.state === "sent"
@@ -669,29 +708,33 @@ function session(s: ServerState, viewer: Viewer) {
       homeOf(x.m),
     ]);
     const patch: Partial<Mutable<ServerState>> = {
-      tlog: moved
-        .filter((x) => x.m.kind === "invite")
-        .reduce(
-          (tlog, x) =>
-            addLog(tlog, x.m.ref, [
-              {
-                who: "AI",
-                text:
-                  x.now.state === "held"
-                    ? "Your rules changed, so Maya gets the invitation at " +
-                      x.now.at +
-                      " " +
-                      x.now.day +
-                      "."
-                    : x.now.state === "barred"
-                      ? 'Your rule "' +
-                        x.now.rule.replace(/[.!]+$/, "") +
-                        '" now holds the invitation. Maya gets it only if you make one exception.'
-                      : "No rule holds the invitation now. Maya gets it when you send it.",
-              },
-            ]),
-          o.tlog || s.tlog,
-        ),
+      tlog: moved.reduce((tlog, x) => {
+        const home = homeOf(x.m);
+        if (!home || !base[home]) return tlog;
+        return addLog(
+          tlog,
+          home,
+          x.m.kind !== "invite"
+            ? [{ who: "AI", text: say(x.m, x.now), own: true }]
+            : [
+                {
+                  who: "AI",
+                  text:
+                    x.now.state === "held"
+                      ? "Your rules changed, so Maya gets the invitation at " +
+                        x.now.at +
+                        " " +
+                        x.now.day +
+                        "."
+                      : x.now.state === "barred"
+                        ? 'Your rule "' +
+                          x.now.rule.replace(/[.!]+$/, "") +
+                          '" now holds the invitation. Maya gets it only if you make one exception.'
+                        : "No rule holds the invitation now. Maya gets it when you send it.",
+                },
+              ],
+        );
+      }, o.tlog || s.tlog),
       chat: (o.chat || s.chat).concat([
         {
           k: "ai",
@@ -730,10 +773,45 @@ function session(s: ServerState, viewer: Viewer) {
     acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
   };
 
-  const remind = (force?: boolean, said?: string) => {
+  const reviewFirst = (
+    msg: { kind: MayaKind; ref: string; words: string },
+    where: string,
+    said?: string,
+    q?: string,
+  ) => {
+    if (!reviewRule) return false;
+    const why =
+      'Your rule "' +
+      reviewRule.replace(/[.!]+$/, "") +
+      '" asks me to show you each message to Maya before it goes, so I have not sent it. Its exact words are above the message box.';
+    set({
+      pend: { where, kind: "review", msg, q },
+      ...(where === "chat"
+        ? {
+            ...(said === undefined ? { view: "chat" as const } : {}),
+            chat: s.chat.concat(said ? [{ k: "me" as const, text: said }] : [], [
+              { k: "ai", text: why },
+            ]),
+          }
+        : { tlog: addLog(s.tlog, where, [{ who: "AI", text: why, own: true }]) }),
+    });
+    return true;
+  };
+
+  const remindWords = () =>
+    'Priya sent you a reminder about her question: "' + (ngoAskOpen ? ngoAskOpen.q : "") + '"';
+
+  const remind = (force?: boolean, said?: string, shown = false) => {
     if (!ngoAskOpen || reminded === "sent" || (remSt && remSt.state === "held")) return;
-    const me = { k: "me" as const, text: typeof said === "string" ? said : "Yes, remind Maya." };
-    if (noRemind && force !== true && (typeof said === "string" || s.mayaOk !== "remind")) {
+    const me = shown
+      ? []
+      : [{ k: "me" as const, text: typeof said === "string" ? said : "Yes, remind Maya." }];
+    if (
+      !shown &&
+      noRemind &&
+      force !== true &&
+      (typeof said === "string" || s.mayaOk !== "remind")
+    ) {
       set({
         mayaOk: "remind",
         chat: s.chat.concat([
@@ -742,12 +820,14 @@ function session(s: ServerState, viewer: Viewer) {
             text:
               "Your rule in Memory says not to " +
               (noMsg ? "message" : "remind") +
-              ' Maya, so I did not send it. Say "remind Maya anyway", or press the reminder button again, to make one exception.',
+              ' Maya, so I did not send it. Say "remind Maya anyway", or press Send reminder again, to make one exception.',
           },
         ]),
       });
       return;
     }
+    if (!shown && reviewFirst({ kind: "remind", ref: "a1", words: remindWords() }, "chat", said))
+      return;
     const m = remMsg ? { ...remMsg, exception: noRemind } : newMsg("remind", "a1", noRemind);
     const x = stOf(m);
     const outbox = remMsg
@@ -756,8 +836,7 @@ function session(s: ServerState, viewer: Viewer) {
     if (x.state === "held") {
       set({
         outbox,
-        chat: s.chat.concat([
-          me,
+        chat: s.chat.concat(me, [
           {
             k: "ai",
             text:
@@ -775,8 +854,7 @@ function session(s: ServerState, viewer: Viewer) {
     }
     set({
       outbox,
-      chat: s.chat.concat([
-        me,
+      chat: s.chat.concat(me, [
         {
           k: "ai",
           text:
@@ -804,7 +882,7 @@ function session(s: ServerState, viewer: Viewer) {
       : hoursHold && !s.extra.length
         ? 'Your rule "' +
           hoursHold.replace(/[.!]+$/, "") +
-          '" needs your yes first, so I did not start D-9 Hours export: it waits in the backlog. When you agree, press Pull and start on the dev board.'
+          '" needs your yes first, so I did not start D-9 Hours export: it waits in the backlog. When you agree, press Start a thread now under D-9 on the dev board.'
         : "";
     set({
       handoff: "auto",
@@ -1132,6 +1210,26 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
+  const reviewLive = (m: NonNullable<Pend["msg"]>) =>
+    m.kind === "remind"
+      ? !!ngoAskOpen && reminded !== "sent" && !(remSt && remSt.state === "held")
+      : m.kind === "post"
+        ? t1st === "you"
+        : m.kind === "invite"
+          ? live(m.ref) && !invitedTo(m.ref)
+          : m.kind === "accept"
+            ? s.suggestions.some((g) => g.id === m.ref && g.state === "open")
+            : true;
+  const sendShown = (m: NonNullable<Pend["msg"]>, q: string) =>
+    m.kind === "remind"
+      ? remind(true, undefined, true)
+      : m.kind === "post"
+        ? postAskMaya(q, true)
+        : m.kind === "invite"
+          ? invite(m.ref, true)
+          : m.kind === "accept"
+            ? acceptSuggestion(m.ref, true)
+            : tellMaya("", true);
   const p = s.pend;
   const pd0: Partial<Pend> =
     p &&
@@ -1141,7 +1239,8 @@ function session(s: ServerState, viewer: Viewer) {
       (p.kind === "chg" && s.status.t3 === "review") ||
       (p.kind === "note" && s.status[p.where] === "working" && !s.paused[p.where]) ||
       (p.kind === "dec" && p.was === t1st && p.dec === s.decision) ||
-      (p.kind === "send" && freeMsgs.length > 0))
+      (p.kind === "send" && freeMsgs.length > 0) ||
+      (p.kind === "review" && !!p.msg && reviewLive(p.msg)))
       ? p
       : {};
   const sayAi = (x: string) => s.chat.concat([{ k: "ai", text: x }]);
@@ -1249,25 +1348,46 @@ function session(s: ServerState, viewer: Viewer) {
   const draftHold = stOf(newMsg("post", "", true));
   const pend = {
     text:
-      pd0.kind === "ask"
-        ? 'Send this to Maya? "' +
-          pd0.q +
-          '"' +
-          (barWord("post")
-            ? " Your rule in Memory says not to " +
-              (barWord("post") === "post" ? "post to" : "message") +
-              " her, so this is one exception."
-            : "") +
-          (draftHold.state === "held"
-            ? " Your rule holds it until " + draftHold.at + " " + draftHold.day + "."
+      pd0.kind === "review" && pd0.msg
+        ? 'This goes to Maya under your name: "' +
+          pd0.msg.words +
+          '" Send it?' +
+          (reviewRule
+            ? ' Your rule "' +
+              reviewRule.replace(/[.!]+$/, "") +
+              '" asks me to show you each message to Maya first.'
             : "")
-        : more
-          ? more.text
-          : pd0.lab
-            ? decText(pd0.lab)
-            : "",
-    yesLabel: pd0.kind === "ask" ? "Post to Maya" : more ? more.label : "Record this answer",
+        : pd0.kind === "ask"
+          ? 'Send this to Maya? "' +
+            pd0.q +
+            '"' +
+            (barWord("post")
+              ? " Your rule in Memory says not to " +
+                (barWord("post") === "post" ? "post to" : "message") +
+                " her, so this is one exception."
+              : "") +
+            (draftHold.state === "held"
+              ? " Your rule holds it until " + draftHold.at + " " + draftHold.day + "."
+              : "")
+          : more
+            ? more.text
+            : pd0.lab
+              ? decText(pd0.lab)
+              : "",
+    yesLabel:
+      pd0.kind === "review"
+        ? "Send to Maya"
+        : pd0.kind === "ask"
+          ? "Post to Maya"
+          : more
+            ? more.label
+            : "Record this answer",
     yes: () => {
+      if (pd0.kind === "review" && pd0.msg) {
+        set({ pend: null });
+        sendShown(pd0.msg, pd0.q || "");
+        return;
+      }
       if (more) {
         set({ pend: null, ...more.go() });
         return;
@@ -1276,18 +1396,17 @@ function session(s: ServerState, viewer: Viewer) {
       if (pd0.kind === "ask") postAsk(pd0.q || "");
       else recordDec(pd0.lab || "");
     },
-    no: () =>
+    no: () => {
+      const said = pd0.kind === "review" ? "I sent nothing to Maya." : "I did nothing with that.";
       set({
         pend: null,
-        chat:
-          pd0.where === "chat"
-            ? s.chat.concat([{ k: "ai", text: "I did nothing with that." }])
-            : s.chat,
+        chat: pd0.where === "chat" ? s.chat.concat([{ k: "ai", text: said }]) : s.chat,
         tlog:
           pd0.where && pd0.where !== "chat"
-            ? addLog(s.tlog, pd0.where, [{ who: "AI", text: "I did nothing with that." }])
+            ? addLog(s.tlog, pd0.where, [{ who: "AI", text: said, own: true }])
             : s.tlog,
-      }),
+      });
+    },
   };
 
   const holdRule = s.rules.map((x) => x.text).filter(holdStart)[0];
@@ -1335,7 +1454,8 @@ function session(s: ServerState, viewer: Viewer) {
     const hold = holdStart(rule);
     const hours = !hold && holdsHours(rule);
     const unsure = !hold && (hours || unclearRule(rule));
-    if (!said && !hold && !unsure) return {};
+    const review = reviewsMaya(rule);
+    if (!said && !hold && !unsure && !review) return {};
     return {
       chat: s.chat.concat(
         said ? [{ k: "me" as const, text: said }] : [],
@@ -1346,11 +1466,25 @@ function session(s: ServerState, viewer: Viewer) {
                 k: "ai" as const,
                 text: d9pulled
                   ? "D-9 Hours export started before this rule and keeps running. Stop it from its thread if your rule covers it."
-                  : "I will not start D-9 Hours export until you say so. When you agree, press Pull and start on the dev board.",
+                  : "I will not start D-9 Hours export until you say so. When you agree, press Start a thread now under D-9 on the dev board.",
               },
             ]
           : [],
         unsure && s.handoff === "auto" ? [{ k: "ai" as const, text: unsureText }] : [],
+        review
+          ? [
+              {
+                k: "ai" as const,
+                text:
+                  "I cannot tell exactly how this rule applies, so I will show you each message to Maya before it goes." +
+                  (queued.length
+                    ? " What already waits to go keeps the words you approved: " +
+                      queued.map(whatOf).join("; ") +
+                      "."
+                    : ""),
+              },
+            ]
+          : [],
       ),
       ...(hold
         ? { handoff: "ask" as const }
@@ -1925,7 +2059,7 @@ function session(s: ServerState, viewer: Viewer) {
             ? "I started nothing. D-9 Hours export is unblocked and waits for you, because your push is off."
             : d9.byCoordinator
               ? "You turned the push on, and D-9 Hours export was unblocked, so I started it. It is in What I did on your boards."
-              : "You started D-9 Hours export yourself with Pull and start. Your push did not start it.",
+              : "You started D-9 Hours export yourself. Your push did not start it.",
         );
         return;
       }
@@ -2089,61 +2223,8 @@ function session(s: ServerState, viewer: Viewer) {
       return;
     }
     if (/^tell maya\b/i.test(t)) {
-      const last = s.suggestions[s.suggestions.length - 1];
-      if (!last) {
-        chatWith(t, "There is nothing new to tell Maya right now.");
-        return;
-      }
-      const m = newMsg("tell", last.id, noMsg);
-      const { x, outbox } = queue(m);
-      chatWith(
-        t,
-        x.state === "held"
-          ? "Your rule says " +
-              x.why +
-              ", so I tell her at " +
-              x.at +
-              " " +
-              x.day +
-              " that " +
-              last.id +
-              " (" +
-              last.title +
-              ") " +
-              (last.state === "accepted"
-                ? "was accepted."
-                : last.state === "dismissed"
-                  ? "was dismissed for now."
-                  : "is on the PM board as a suggestion.")
-          : "Done. I told Maya in her discussion that " +
-              last.id +
-              " (" +
-              last.title +
-              ") " +
-              (last.state === "accepted"
-                ? "was accepted and will be planned."
-                : last.state === "dismissed"
-                  ? "was dismissed for now."
-                  : "is on the PM board as a suggestion, and that you decide whether it is built."),
-        {
-          outbox,
-          tlog: addLog(s.tlog, "t2", [
-            {
-              who: "AI",
-              text:
-                'Priya put "' +
-                last.title +
-                '" on the project’s list as a suggestion. ' +
-                (last.state === "accepted"
-                  ? "It is accepted and will be planned."
-                  : last.state === "dismissed"
-                    ? "It is set aside for now."
-                    : "She decides whether it is built."),
-              out: m.id,
-            },
-          ]),
-        },
-      );
+      if (!s.suggestions.length) chatWith(t, "There is nothing new to tell Maya right now.");
+      else tellMaya(t);
       return;
     }
     if (threadsOn.test(t)) {
@@ -2468,7 +2549,7 @@ function session(s: ServerState, viewer: Viewer) {
             text: no
               ? "Nothing is merged." + (rv ? " It stays ready for your review." : "")
               : rv
-                ? "Press Confirm merge at the top to merge it, or Cancel. I never merge without that."
+                ? "Press Confirm merge of #12 at the top to merge it, or Cancel. I never merge without that."
                 : "I cannot merge now. This thread is not ready for review. I ask you again when it is, and you merge it with Approve and merge.",
           },
         ],
@@ -2608,7 +2689,7 @@ function session(s: ServerState, viewer: Viewer) {
           : rawSt === "ngo"
             ? "Resumed. I still wait for Maya’s answer, so nothing starts and nothing is spent."
             : rawSt === "answered"
-              ? "Resumed. Press Use answer to carry on with Maya’s answer."
+              ? "Resumed. Press Use answer and resume the thread to carry on with Maya’s answer."
               : "Resumed. I carry on with the current step and it uses credits.",
         { paused: { ...s.paused, [tid]: false } },
       );
@@ -2745,7 +2826,7 @@ function session(s: ServerState, viewer: Viewer) {
                       : rawSt === "you"
                         ? "Noted. I still wait for your decision on the question above, so nothing starts."
                         : rawSt === "answered"
-                          ? "Noted. Press Use answer to carry on with Maya’s answer."
+                          ? "Noted. Press Use answer and resume the thread to carry on with Maya’s answer."
                           : /^(\S+|hi there|thank you|thanks a lot)$/i.test(t)
                             ? "I changed nothing. Tell me in a sentence what to do differently in this step."
                             : 'Noted. I add this to the current step: "' +
@@ -2769,9 +2850,9 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const postAskMaya = (askText: string) => {
+  const postAskMaya = (askText: string, shown = false) => {
     if (!askText.trim()) return;
-    if (barWord("post") && s.mayaOk !== "post") {
+    if (!shown && barWord("post") && s.mayaOk !== "post") {
       set({
         mayaOk: "post",
         tlog: addLog(s.tlog, "t1", [
@@ -2786,6 +2867,20 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
+    if (
+      !shown &&
+      reviewFirst(
+        {
+          kind: "post",
+          ref: "a2",
+          words: askText.trim() + " Choices: " + ASK_DRAFT_CHOICES.join(" · "),
+        },
+        "t1",
+        undefined,
+        askText.trim(),
+      )
+    )
+      return;
     const { x, outbox } = queue(newMsg("post", "a2", !!barWord("post")));
     const asks = s.asks.concat([
       {
@@ -2807,7 +2902,7 @@ function session(s: ServerState, viewer: Viewer) {
       outbox,
       askDraftOpen: false,
       tlog: addLog(s.tlog, "t1", [
-        { who: "Priya", text: "Posted to Maya: " + askText.trim() },
+        { who: "Priya", text: "Question for Maya: " + askText.trim() },
         {
           who: "AI",
           text:
@@ -2833,8 +2928,8 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const invite = (tid: string) => {
-    if (barWord("invite") && s.mayaOk !== "invite") {
+  const invite = (tid: string, shown = false) => {
+    if (!shown && barWord("invite") && s.mayaOk !== "invite") {
       set({
         mayaOk: "invite",
         tlog: addLog(s.tlog, tid, [
@@ -2843,12 +2938,20 @@ function session(s: ServerState, viewer: Viewer) {
             text:
               "Your rule in Memory says not to " +
               barWord("invite") +
-              " Maya, so I did not invite her. Press Invite Maya again to make one exception.",
+              " Maya, so I did not invite her. Press Invite Maya (NGO) again to make one exception.",
           },
         ]),
       });
       return;
     }
+    if (
+      !shown &&
+      reviewFirst(
+        { kind: "invite", ref: tid, words: "Priya invited you to a discussion: " + tname(tid) },
+        tid,
+      )
+    )
+      return;
     const { x, outbox } = queue(newMsg("invite", tid, !!barWord("invite")));
     set({
       mayaOk: null,
@@ -2913,13 +3016,75 @@ function session(s: ServerState, viewer: Viewer) {
     });
   };
 
-  const acceptSuggestion = (id: string) => {
+  const tellWords = (last: ServerState["suggestions"][number]) =>
+    'Priya put "' +
+    last.title +
+    '" on the project’s list as a suggestion. ' +
+    (last.state === "accepted"
+      ? "It is accepted and will be planned."
+      : last.state === "dismissed"
+        ? "It is set aside for now."
+        : "She decides whether it is built.");
+
+  const tellMaya = (said: string, shown = false) => {
+    const last = s.suggestions[s.suggestions.length - 1];
+    if (!last) return;
+    if (!shown && reviewFirst({ kind: "tell", ref: last.id, words: tellWords(last) }, "chat", said))
+      return;
+    const m = newMsg("tell", last.id, noMsg);
+    const { x, outbox } = queue(m);
+    set({
+      outbox,
+      tlog: addLog(s.tlog, "t2", [{ who: "AI", text: tellWords(last), out: m.id }]),
+      chat: s.chat.concat(shown ? [] : [{ k: "me" as const, text: said }], [
+        {
+          k: "ai",
+          text:
+            x.state === "held"
+              ? "Your rule says " +
+                x.why +
+                ", so I tell her at " +
+                x.at +
+                " " +
+                x.day +
+                " that " +
+                last.id +
+                " (" +
+                last.title +
+                ") " +
+                (last.state === "accepted"
+                  ? "was accepted."
+                  : last.state === "dismissed"
+                    ? "was dismissed for now."
+                    : "is on the PM board as a suggestion.")
+              : "Done. I told Maya in her discussion that " +
+                last.id +
+                " (" +
+                last.title +
+                ") " +
+                (last.state === "accepted"
+                  ? "was accepted and will be planned."
+                  : last.state === "dismissed"
+                    ? "was dismissed for now."
+                    : "is on the PM board as a suggestion, and that you decide whether it is built."),
+        },
+      ]),
+    });
+  };
+
+  const acceptSuggestion = (id: string, shown = false) => {
     const g = s.suggestions.find((x) => x.id === id);
     if (!g) return;
-    if (g.tid && noMsg && s.mayaOk !== g.id) {
+    if (!shown && g.tid && noMsg && s.mayaOk !== g.id) {
       set({ mayaOk: g.id });
       return;
     }
+    if (
+      !shown &&
+      g.tid &&
+      reviewFirst({ kind: "accept", ref: g.id, words: acceptWords(g.title) }, "chat")
+    )
+      return;
     const m = newMsg("accept", g.id, noMsg);
     const { x, outbox } = queue(m);
     set({
@@ -2929,10 +3094,7 @@ function session(s: ServerState, viewer: Viewer) {
         ? addLog(s.tlog, g.tid, [
             {
               who: "Priya",
-              text:
-                "I accept this as new work: " +
-                g.title +
-                ". It uses the project’s credits and can move the finish date.",
+              text: acceptWords(g.title),
               out: m.id,
             },
           ])
@@ -3209,6 +3371,11 @@ function session(s: ServerState, viewer: Viewer) {
 
   const project = (effect: Effect | null): CoordinatorWorld => {
     const meta = (id: string) => (isDev ? LABEL[st(id)] : NGO_LABEL[st(id)]);
+    const postWait = (id: string) => {
+      const a = s.asks.find((q) => q.tid === id && q.state === "open");
+      const m = a && msgFor("post", a.id);
+      return m && !m.sent ? " · question " + goesShort(stOf(m)) : "";
+    };
     const tcardEntry = (id: string, t: string): ChatEntry => ({
       kind: "thread",
       tid: id,
@@ -3292,7 +3459,7 @@ function session(s: ServerState, viewer: Viewer) {
       ]),
       msg("volunteer", "merge"),
       msg("coordinator", [
-        text("You pressed Confirm merge in the thread, so it is merged. I started "),
+        text("You pressed Confirm merge of #12 in the thread, so it is merged. I started "),
         chip("t2"),
         text(" now that sign-in is in."),
       ]),
@@ -3342,7 +3509,9 @@ function session(s: ServerState, viewer: Viewer) {
         t1st === "you"
           ? "Paused on a question for you: overlapping shifts."
           : t1st === "ngo"
-            ? "Waiting on Maya’s answer to the overlapping shifts question."
+            ? postQueued({ id: "a2" })
+              ? postToMaya()
+              : "Waiting on Maya’s answer to the overlapping shifts question."
             : t1st === "stopped"
               ? "Stopped by you. Its question was withdrawn."
               : s.paused.t1
@@ -3358,7 +3527,7 @@ function session(s: ServerState, viewer: Viewer) {
               ? s.fresh
                 ? "You turned the push on, and it started this item, which was waiting with nothing blocking it."
                 : "I started this during your push when it became unblocked."
-              : "You started this with Pull and start. It reports back here.",
+              : "You started this yourself. It reports back here.",
           ),
         ),
     ];
@@ -3549,7 +3718,7 @@ function session(s: ServerState, viewer: Viewer) {
     });
 
     const seen = (m: ThreadLine) =>
-      isDev || !m.out || s.outbox.some((o) => o.id === m.out && !!o.sent);
+      isDev || (!m.own && (!m.out || s.outbox.some((o) => o.id === m.out && !!o.sent)));
     const pvOf = (id: string): readonly [string, string] => {
       const lg = (s.tlog[id] || []).filter(seen);
       const seeded = id === "t6" && s.fresh ? 0 : PREVIEW_SEEDED[id] || 0;
@@ -3621,7 +3790,7 @@ function session(s: ServerState, viewer: Viewer) {
         paused: !!s.paused[id],
         state: st(id),
         group: gst(id),
-        statusLabel: meta(id),
+        statusLabel: meta(id) + (isDev && st(id) === "ngo" ? postWait(id) : ""),
         steps,
         doneSteps: rawSt === "done" ? stepsOf(id).length : Math.min(n, stepsOf(id).length),
         pr,
@@ -3652,7 +3821,7 @@ function session(s: ServerState, viewer: Viewer) {
               text: !isDev
                 ? "Priya asked the AI to build this."
                 : cb.item === "D-9" && !cb.byCoordinator
-                  ? "You pulled D-9 Hours export with Pull and start."
+                  ? "You started D-9 Hours export yourself."
                   : cb.byCoordinator && s.fresh
                     ? "Your push, turned on today."
                     : 'Your push on Dec 10: "Push the volunteer scheduling project."',
@@ -3670,7 +3839,7 @@ function session(s: ServerState, viewer: Viewer) {
           : cb.byCoordinator
             ? "Started by your coordinator during your push. It reports back in the project chat."
             : s.extra.some((e) => e.id === id)
-              ? "Started by you with Pull and start. Reports and questions go to your coordinator in the project chat."
+              ? "Started by you. Reports and questions go to your coordinator in the project chat."
               : "Started from the dev board. Reports and questions go to your coordinator in the project chat.",
         outputsTitle: isDev ? "Outputs" : "Results",
         canControl: live(id) && rawSt !== "review" && isDev,
@@ -3861,10 +4030,7 @@ function session(s: ServerState, viewer: Viewer) {
             q: g.title,
             act: { label: "Open PM board", action: open("pm") },
             suggestion: g.id,
-            note:
-              noMsg && s.mayaOk === g.id
-                ? "Not accepted yet. Your rule in Memory says not to message Maya, and accepting posts your yes in that discussion. Press Accept again to make one exception."
-                : "",
+            note: acceptWarn(g),
           }),
         ),
       );
@@ -4010,9 +4176,7 @@ function session(s: ServerState, viewer: Viewer) {
               ? "Accepted by Priya. Your coordinator splits it into build items first, and files them on the dev board at the 20:02 check, not before."
               : g.by === "Maya"
                 ? "Suggested by Maya in a discussion. It may need a paid service." +
-                  (noMsg && s.mayaOk === g.id
-                    ? " Not accepted yet. Your rule in Memory says not to message Maya, and accepting posts your yes in that discussion. Press Accept again to make one exception."
-                    : " Accept also posts your yes in that discussion, where Maya can read it.")
+                  (isDev ? " " + acceptWarn(g) : "")
                 : "Suggested by Priya in the project chat",
             "To do",
           ),
@@ -4125,7 +4289,7 @@ function session(s: ServerState, viewer: Viewer) {
             ...d9,
             note: {
               text: !base[threadOfAll["D-9"]].byCoordinator
-                ? "Started by you with Pull and start"
+                ? "Started by you"
                 : s.fresh
                   ? "Started by your coordinator under your push"
                   : "Filed and started by your coordinator today 06:12",
@@ -4300,7 +4464,7 @@ function session(s: ServerState, viewer: Viewer) {
               ? ". The thread stays paused until you resume it."
               : ". The thread resumed.")
           : t1st === "ngo"
-            ? "Posted to Maya as a question. The thread waits for her answer."
+            ? postToMaya()
             : t1st === "stopped"
               ? "Withdrawn: you stopped this thread."
               : "Answered with Maya’s help.",

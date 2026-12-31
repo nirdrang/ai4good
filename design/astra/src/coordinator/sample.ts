@@ -2,7 +2,12 @@ import type { MemoryLine, ThreadStatus } from "../../../../src/components/coordi
 
 export type Who = "AI" | "Priya" | "Maya";
 
-export type ThreadLine = { readonly who: Who; readonly text: string; readonly out?: string };
+export type ThreadLine = {
+  readonly who: Who;
+  readonly text: string;
+  readonly out?: string;
+  readonly own?: true;
+};
 
 export type BaseThread = {
   readonly id: string;
@@ -49,7 +54,7 @@ export type Suggestion = {
   readonly tid?: string;
 };
 
-export type PendKind = "ask" | "sug" | "pause" | "all" | "note" | "chg" | "dec" | "send";
+export type PendKind = "ask" | "sug" | "pause" | "all" | "note" | "chg" | "dec" | "send" | "review";
 
 export type Pend = {
   readonly where: string;
@@ -59,6 +64,7 @@ export type Pend = {
   readonly lab?: string;
   readonly was?: ThreadStatus;
   readonly dec?: string;
+  readonly msg?: { readonly kind: MayaKind; readonly ref: string; readonly words: string };
 };
 
 export type EventTag = "start" | "move" | "ask" | "file" | "check";
