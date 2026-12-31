@@ -1,4 +1,10 @@
+import { MockLanguageModelV4 } from 'ai/test';
 import { expect } from 'vitest';
+import { evolveBrief, snapshotOf, type BriefDocument, type BriefVersion } from '../../../../supabase/functions/_shared/discovery-brief.ts';
+import { runCompletionCheck, type StartedCheck } from '../../../../supabase/functions/_shared/prd/check.ts';
+import { prdRelayDeps, runPrdTurn } from '../../../../supabase/functions/_shared/prd/relay.ts';
+import type { SettleDatabase } from '../../../../supabase/functions/_shared/write-routes.ts';
+import { testOpening } from '../../harness/discovery-topic-plan.ts';
 import { functionPost, stackFromEnv } from '../../harness/live-stack.ts';
 import { pdfFromText } from '../../harness/pdf.ts';
 import { openWithoutGithub } from '../../harness/prd-git.ts';
@@ -8,6 +14,7 @@ import type { DiscoveryState } from '../../../../src/lib/discovery-stream.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
 import { uploadFile, waitForFile } from '../req-032/_files.ts';
 import { bearer, creditProject, PASSWORD } from '../req-007/_match.ts';
+import { hintRpc } from '../req-036/_tools.ts';
 import { atTest } from './_bind.ts';
 import type { DiscoverySut } from './_contract.ts';
 import { AWAITED, awaiting } from './_pending.ts';
@@ -88,6 +95,7 @@ async function invite(sut: DiscoverySut, w: World, seed: Seed, tag: string) {
   const made = await functionPost(stack, 'match-volunteer', { projectId: seed.projectId, volunteerId, reason: 'pilot match by the founder' }, await bearer(stack, adminEmail));
   expect(made.status, JSON.stringify(made.json)).toBe(200);
   return {
+    volunteerId,
     accept: async () => {
       const answered = await functionPost(stack, 'answer-match', { matchId: made.json.matchId, answer: 'accept', agreedTermsVersion: '1' }, await bearer(stack, volunteerEmail));
       expect(answered.status, JSON.stringify(answered.json)).toBe(200);
@@ -266,5 +274,236 @@ atTest(
       });
     },
     drill: awaiting(AWAITED.discoverySurface),
+  },
+);
+
+const PRD_MODEL = 'gpt-6-luna';
+const MODEL_USAGE = {
+  inputTokens: { total: 11, noCache: 11, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 7, text: 7, reasoning: 0 },
+};
+
+function promptText({ prompt }: MockLanguageModelV4['doStreamCalls'][number]): string {
+  return prompt.flatMap((message) => typeof message.content === 'string'
+    ? [message.content]
+    : message.content.flatMap((part) => part.type === 'text' ? [part.text] : [])).join('\n');
+}
+
+async function whatTheModelsReceive(
+  rpc: SettleDatabase,
+  projectId: string,
+  reserveChat: () => Promise<string>,
+  reserveCheck: () => Promise<StartedCheck>,
+): Promise<Record<'PRD chat' | 'completion check', string>> {
+  const writer = new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: 'stream-start', warnings: [] });
+          controller.enqueue({ type: 'text-start', id: 'text' });
+          controller.enqueue({ type: 'text-delta', id: 'text', delta: 'I read the document.' });
+          controller.enqueue({ type: 'text-end', id: 'text' });
+          controller.enqueue({ type: 'finish', usage: MODEL_USAGE, finishReason: { unified: 'stop', raw: undefined } });
+          controller.close();
+        },
+      }),
+    }),
+  });
+  const scorer = new MockLanguageModelV4({
+    doGenerate: async () => ({
+      content: [{ type: 'text', text: JSON.stringify({ score: 90, coverageText: 'Covered.', gaps: [] }) }],
+      finishReason: { unified: 'stop', raw: undefined },
+      usage: MODEL_USAGE,
+      warnings: [],
+    }),
+  });
+  const deps = (model: MockLanguageModelV4) => prdRelayDeps({
+    rpc,
+    model,
+    fetch: async () => { throw new Error('this test reaches no outside service'); },
+    env: { PRD_MODEL_BASE_URL: 'https://model.example/v1', PRD_MODEL, PRD_MODEL_API_KEY: 'offline' },
+  });
+
+  const chatTurn = await reserveChat();
+  const reply = await runPrdTurn(deps(writer), projectId, 'main', chatTurn, { emit: () => {}, closed: () => false });
+  expect(reply.failure, 'the PRD chat answers').toBeNull();
+  expect(writer.doStreamCalls, 'the PRD chat asks the model once').toHaveLength(1);
+
+  const started = await reserveCheck();
+  const check = await runCompletionCheck(deps(scorer), projectId, started);
+  expect(check.failure, 'the completion check is recorded').toBeNull();
+  expect(scorer.doGenerateCalls, 'the completion check asks the model once').toHaveLength(1);
+
+  return { 'PRD chat': promptText(writer.doStreamCalls[0]!), 'completion check': promptText(scorer.doGenerateCalls[0]!) };
+}
+
+const CONFIRMED = {
+  need: 'Three kitchens need one shared volunteer rota.',
+  usersToday: 'Coordinators keep a paper list in each kitchen.',
+  successMeasure: 'No shift is left empty for a month.',
+  answers: {
+    priority: 'Cut the hours spent on the phone.',
+    info: 'Keep a first name and a phone number.',
+    owner: 'Dana in operations looks after it.',
+    booking: 'Volunteers pick their own shifts.',
+    measure: 'Ninety minutes of scheduling a week.',
+  },
+  dataHandling: 'The rota stores volunteer phone numbers.',
+  constraint: 'The rota must work on a shared kitchen tablet.',
+};
+
+function confirmedBrief(): BriefVersion {
+  let brief = testOpening(CONFIRMED.need);
+  for (const command of [
+    ...Object.entries(CONFIRMED.answers).map(([sectionId, text]) => ({ kind: 'edit' as const, sectionId, text })),
+    { kind: 'ask-topic' as const, topicId: 'rules' },
+  ]) {
+    const next = evolveBrief(brief, command);
+    if (next.kind !== 'changed') throw new Error(`the brief did not take ${JSON.stringify(command)}`);
+    brief = next.brief;
+  }
+  return { ...brief, document: {
+    ...brief.document,
+    usersToday: { text: CONFIRMED.usersToday, source: { kind: 'intake' } },
+    successMeasure: { text: CONFIRMED.successMeasure, source: { kind: 'intake' } },
+    dataTier: { tier: 1, kinds: ['ordinary-pii'], reason: CONFIRMED.dataHandling, responsibility: 'ngo' },
+    fit: { verdict: 'fits', reason: CONFIRMED.constraint },
+  } };
+}
+
+function expectBrief(received: Record<'PRD chat' | 'completion check', string>, brief: DiscoveryState['brief']): void {
+  const { dataTier, fit, usersToday, successMeasure } = brief;
+  if (!dataTier || !fit || !usersToday || !successMeasure) throw new Error('the confirmed brief is not complete');
+  const texts = { need: brief.need.text, 'users today': usersToday.text, 'success measure': successMeasure.text, constraint: fit.reason };
+  const lines: Record<string, string[]> = {
+    'data handling': [`tier ${dataTier.tier}`, 'ordinary-pii', dataTier.reason],
+  };
+  for (const { title, state } of brief.topics) {
+    if (state.kind === 'agreed') lines[`answer for ${title}`] = [title, state.answer];
+  }
+  for (const [reader, text] of Object.entries(received)) {
+    for (const [field, value] of Object.entries(texts)) expect(text, `the ${reader} receives the confirmed ${field}`).toContain(value);
+    for (const [fact, parts] of Object.entries(lines)) {
+      expect(text.split('\n').some((line) => parts.every((part) => line.includes(part))), `the ${reader} receives the confirmed ${fact}`).toBe(true);
+    }
+  }
+  const open = brief.topics.filter((topic) => topic.state.kind !== 'agreed');
+  expect(open.length, 'the confirmed brief keeps an open question').toBeGreaterThan(0);
+  for (const { id, title } of open) {
+    expect(received['PRD chat'], `the PRD chat receives the open topic ${title}`).toContain(title);
+    expect(received['completion check'], `the completion check receives the open question for ${title}`)
+      .toContain(brief.questions.find((question) => question.topicId === id)!.text);
+  }
+}
+
+function memoryDatabase(document: BriefDocument, chatTurn: string): SettleDatabase {
+  const chatId = crypto.randomUUID();
+  const answers: Record<string, unknown> = {
+    prd_turn_open: { chatId, turn: {
+      id: chatTurn, kind: 'reply', state: 'admitted', ageSeconds: 1, parts: [{ type: 'text', text: 'Start the plan.' }],
+      modelRequests: 0, reservationMicros: 50_000, spentMicros: 0, messageId: null, question: null, sections: [], brief: document,
+    } },
+    prd_check_source: {
+      state: 'admitted', recorded: null, chatId, revision: 1, threshold: 85, thresholdText: '85', discovery: document,
+      sections: [{ key: 'booking', title: 'Who books shifts', document: { statements: [], decisions: [] } }],
+    },
+    prd_turn_claim: true,
+    prd_turn_settings_record: {},
+    prd_grant_issue: crypto.randomUUID(),
+    prd_grant_tools: [],
+    prd_chat_transcript: [],
+    prd_turn_ingest: { providerMicros: 1, feeMicros: 0 },
+    prd_append_message: {},
+    prd_check_record: {},
+  };
+  return async (name) => {
+    if (name === 'commit_prepare') return { ok: false, message: 'nothing is staged', details: 'nothing-staged' };
+    if (!Object.hasOwn(answers, name)) return { ok: false, message: `unexpected ${name}` };
+    return { ok: true, value: answers[name] };
+  };
+}
+
+atTest(
+  'AT-004.52',
+  'the confirmed Discovery document is the PRD source and the scorer reference',
+  { timeoutMs: { integration: 600_000 } },
+  {
+    loop: async ({ open }) => {
+      await open();
+      const chatTurn = crypto.randomUUID();
+      const brief = confirmedBrief();
+      const received = await whatTheModelsReceive(
+        memoryDatabase(brief.document, chatTurn),
+        crypto.randomUUID(),
+        async () => chatTurn,
+        async () => ({ turnId: crypto.randomUUID(), sectionKey: '', priorState: 'ready', priorChanged: null }),
+      );
+      const confirmed = snapshotOf(brief);
+      expect(confirmed.topics.filter((topic) => topic.state.kind === 'agreed')).toHaveLength(Object.keys(CONFIRMED.answers).length);
+      expectBrief(received, confirmed);
+    },
+    integration: async (ctx) => {
+      const { w, sut } = await ctx.open();
+      const firstNeed = 'Harbor Community Kitchen runs three kitchens with 45 volunteers.';
+      const confirmedNeed = 'The coordinators need one rota that all three kitchens can read.';
+      const unconfirmedNeed = 'The drivers need a delivery map for each morning.';
+      const confirmedBooking = 'Shift leads fill each shift by name.';
+      const unconfirmedBooking = 'A lottery fills each shift.';
+      const seed = await seedDiscoveryScreen(sut, w.email('source'), 'confirmed-tier-1', { email: w.email('source-vetting'), vetted: true });
+      try {
+        const first = await seed.read();
+        expect(first.confirmation?.revision, 'the first brief is confirmed').toBe(first.brief.revision);
+        expect(first.brief.need.text, 'the first confirmed need').toContain(firstNeed);
+
+        const firstBooking = first.brief.topics.find((topic) => topic.id === 'booking')!.state;
+        if (firstBooking.kind !== 'agreed') throw new Error('the first brief has no booking answer');
+
+        expect((await edit(seed, first, confirmedNeed)).json, 'the need changes').toMatchObject({ ok: true });
+        expect((await edit(seed, await seed.read(), confirmedBooking, 'booking')).json, 'the booking answer changes').toMatchObject({ ok: true });
+        expect((await finish(seed, await agreeKeyTopics(seed))).json, 'the brief is confirmed again').toMatchObject({ ok: true });
+        const second = await seed.read();
+        expect(second.confirmation?.revision, 'the second brief is confirmed').toBe(second.brief.revision);
+        expect(second.brief.revision).toBeGreaterThan(first.brief.revision);
+
+        const match = await invite(sut, w, seed, 'source');
+        await match.accept();
+        expect((await edit(seed, await seed.read(), unconfirmedNeed)).json, 'a later need is saved').toMatchObject({ ok: true });
+        expect((await edit(seed, await seed.read(), unconfirmedBooking, 'booking')).json, 'a later booking answer is saved').toMatchObject({ ok: true });
+        await match.openPlan();
+        expect(await planRevision(seed), 'the plan starts from the second confirmed brief').toBe(second.brief.revision);
+
+        await seed.sql`select public.prd_fund_credit(${seed.projectId}::uuid, 5::numeric, 'test funds')`;
+        const rpc = hintRpc(stackFromEnv());
+        const reserve = async (intent: Record<string, unknown>) => {
+          const [plan] = await seed.sql`select current_revision from public.prd_records where project_id = ${seed.projectId}::uuid` as { current_revision: string | number }[];
+          const requestId = crypto.randomUUID();
+          const reserved = await rpc('prd_turn_reserve', {
+            p_actor: match.volunteerId, p_project: seed.projectId, p_chat_key: 'main', p_request_id: requestId,
+            p_base_revision: Number(plan!.current_revision), p_intent: intent, p_body_hash: requestId, p_model: PRD_MODEL,
+          });
+          if (!reserved.ok) throw new Error(`the ${String(intent.kind)} turn is refused: ${reserved.message}`);
+          return reserved.value as { turnId: string; check?: StartedCheck };
+        };
+        const received = await whatTheModelsReceive(
+          rpc,
+          seed.projectId,
+          async () => (await reserve({ kind: 'text', text: 'Start the plan.' })).turnId,
+          async () => {
+            const { check } = await reserve({ kind: 'close-check' });
+            if (!check) throw new Error('the close did not start a completion check');
+            return check;
+          },
+        );
+        expect(second.brief.topics.find((topic) => topic.id === 'booking')?.state).toMatchObject({ kind: 'agreed', answer: confirmedBooking });
+        expectBrief(received, second.brief);
+        for (const [reader, text] of Object.entries(received)) {
+          for (const older of [firstNeed, firstBooking.answer]) expect(text, `the ${reader} does not receive the older confirmed brief`).not.toContain(older);
+          for (const later of [unconfirmedNeed, unconfirmedBooking]) expect(text, `the ${reader} does not receive the unconfirmed change`).not.toContain(later);
+        }
+      } finally {
+        await seed.sql.close();
+      }
+    },
+    drill: awaiting(AWAITED.prdAuthoring),
   },
 );
