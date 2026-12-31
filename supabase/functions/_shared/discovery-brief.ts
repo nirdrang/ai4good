@@ -497,8 +497,8 @@ function markDependents(document: BriefDocument, topicId: string, skip: Readonly
     if (!prerequisites.includes(topicId) || skip.has(dependentId)) continue;
     const dependent = document.topics[dependentId];
     if (!dependent || !hasAnswer(dependent)) continue;
+    if (dependent.needsReview !== true || dependent.reviewBecause !== undefined) dependent.reviewBecause = topicId;
     dependent.needsReview = true;
-    dependent.reviewBecause = topicId;
     const question = document.questions[dependentId];
     const prerequisite = document.topics[topicId];
     if (!question || !prerequisite) continue;
@@ -561,7 +561,7 @@ function applyEdit(version: BriefVersion, command: Extract<BriefCommand, { kind:
   const previous = answerOf(topic);
   if (!editTopic(topic, command.text, document)) return unchanged(version);
   if (topic.state.kind === 'agreed' && topic.state.source.kind === 'edit') topic.state.source.revision = revision;
-  rateEditedAnswer(document, topic, previous);
+  rateEditedAnswer(document, version.document);
   const kept = answerOf(topic) === previous;
   if (previous !== null && !kept) markDependents(document, topic.id, new Set());
   const line = personLine(revision, `You ${kept ? 'kept' : 'changed'} ${sectionTitle(document, command.sectionId)}: ${command.text}`);
@@ -593,7 +593,7 @@ function applyAccept(version: BriefVersion, command: Extract<BriefCommand, { kin
     answerMessageId: line.id,
   };
   clearBlocker(document, next);
-  rateEditedAnswer(document, next, previous);
+  rateEditedAnswer(document, version.document);
   if (previous !== null && previous !== answerOf(next)) markDependents(document, next.id, new Set());
   return changed(document, revision, line, []);
 }
@@ -857,12 +857,18 @@ const UNRATED_REPORT: ReplyDataReport = { kinds: ['unsure'], reason: 'The latest
 
 export function dataAnswer(document: BriefDocument): string | null {
   const topic = document.topics[DATA_TOPIC_ID];
-  return topic === undefined ? null : answerOf(topic);
+  if (topic === undefined) return null;
+  const withdrawn = topic.state.kind === 'agreed' && topic.needsReview === true && topic.reviewBecause === undefined;
+  return withdrawn ? NOT_SURE : answerOf(topic);
+}
+
+function dataUnsure(document: BriefDocument): boolean {
+  return dataAnswer(document)?.startsWith(NOT_SURE) === true;
 }
 
 function rateData(document: BriefDocument, report: ReplyDataReport): void {
   document.dataTier = {
-    tier: tierFor(report.kinds, document.topics[DATA_TOPIC_ID]?.state.kind === 'not-sure'),
+    tier: tierFor(report.kinds, dataUnsure(document)),
     kinds: [...report.kinds],
     reason: report.reason,
     responsibility: 'ngo',
@@ -870,32 +876,36 @@ function rateData(document: BriefDocument, report: ReplyDataReport): void {
   };
 }
 
-function rateEditedAnswer(document: BriefDocument, topic: StoredTopic, previous: string | null): void {
-  if (topic.id !== DATA_TOPIC_ID || answerOf(topic) === previous) return;
-  rateData(document, topic.state.kind === 'not-sure' ? UNSURE_REPORT : UNRATED_REPORT);
+function rateEditedAnswer(document: BriefDocument, previous: BriefDocument): void {
+  if (dataAnswer(document) !== dataAnswer(previous)) rateData(document, dataUnsure(document) ? UNSURE_REPORT : UNRATED_REPORT);
 }
 
 function dataAsked(previous: BriefDocument): boolean {
   return previous.questions[DATA_TOPIC_ID] !== undefined || dataAnswer(previous) !== null;
 }
 
+export function toldTier(document: BriefDocument): Tier | null {
+  return document.dataTier === null || document.dataTier.awaitingReport === true ? null : document.dataTier.tier;
+}
+
 function ratingOutdated(document: BriefDocument, previous: BriefDocument): boolean {
-  return document.dataTier === null || document.dataTier.awaitingReport === true || dataAnswer(document) !== dataAnswer(previous);
+  return toldTier(document) === null || dataAnswer(document) !== dataAnswer(previous);
 }
 
 function applyDataReport(document: BriefDocument, previous: BriefDocument, report: ReplyDataReport | undefined): void {
   if (dataAnswer(document) === null) return;
   const asked = dataAsked(previous);
-  if (asked && report?.kinds.length) rateData(document, report);
-  else if (!ratingOutdated(document, previous)) return;
-  else if (document.topics[DATA_TOPIC_ID]?.state.kind === 'not-sure') rateData(document, UNSURE_REPORT);
-  else if (!asked) rateData(document, UNRATED_REPORT);
+  const outdated = ratingOutdated(document, previous);
+  if (asked && report?.kinds.length) {
+    if (outdated || tierFor(report.kinds, false) >= (document.dataTier?.tier ?? 0)) rateData(document, report);
+  } else if (outdated && dataUnsure(document)) rateData(document, UNSURE_REPORT);
+  else if (outdated && !asked) rateData(document, UNRATED_REPORT);
 }
 
 export function dataReportMissing(document: BriefDocument, previous: BriefDocument, report: ReplyDataReport | undefined): boolean {
   if (dataAnswer(document) === null || !dataAsked(previous)) return false;
   if (report !== undefined) return report.kinds.length === 0;
-  return document.topics[DATA_TOPIC_ID]?.state.kind === 'agreed' && ratingOutdated(document, previous);
+  return !dataUnsure(document) && ratingOutdated(document, previous);
 }
 
 /** Answers land first. A model entry that repeats an answer already stored does not change the brief. */
@@ -940,6 +950,7 @@ export function applyReplyTurn(current: BriefVersion, input: {
     const before = current.document.topics[open.topicId];
     if (onlyKeepsOpen && before && topicSettled(before)) continue;
     applyModelOpen(document, open, input.round);
+    if (open.topicId === DATA_TOPIC_ID && before && topicSettled(before)) delete document.topics[DATA_TOPIC_ID]?.reviewBecause;
   }
   if (input.aboutFile && input.update.fileFacts) reviseFileFacts(document, input.aboutFile, input.update.fileFacts);
   if (input.update.causeLabels !== undefined) {

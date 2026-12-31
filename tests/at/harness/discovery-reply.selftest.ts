@@ -80,6 +80,27 @@ it('asks for the data report again when a later answer makes the reply name no k
   expect(withEmptyReport(edited.brief, [])).toMatchObject({ dataReportMissing: true });
 });
 
+it('keeps a withdrawn data answer unsure when the answer it depends on changes', () => {
+  const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
+  if (asked.kind !== 'changed') throw new Error('info was not asked');
+  const turn = (current: typeof asked.brief, round: number, fields: Record<string, unknown>) => {
+    const planned = planReplyTurn({ current, need: 'Track grants.', answers: [], userMessageId: `user-${round}`, round, plan: null, topicIds: TOPICS,
+      openingTitle: null, discoveryFileCount: 0, toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], ...fields } });
+    if (!planned.ok) throw new Error('the reply did not parse');
+    return planned;
+  };
+  const owner = (answer: string) => ({ topicId: 'owner', answer });
+  const withdrawn = [{ topicId: 'info', importance: 'needed' }];
+  const rated = turn(asked.brief, 2, { agreed: [{ topicId: 'info', answer: 'Shift counts' }, owner('Dana')], data: { kinds: ['none'], reason: 'Shift counts.' } }).brief;
+  expect(rated.document.dataTier?.tier).toBe(0);
+  const together = turn(rated, 3, { agreed: [owner('Sam')], openQuestions: withdrawn });
+  const later = turn(turn(rated, 3, { openQuestions: withdrawn }).brief, 4, { agreed: [owner('Sam')] });
+  for (const planned of [together, later]) {
+    expect(planned.brief.document.dataTier).toMatchObject({ tier: 2, kinds: ['unsure'] });
+    expect(planned.dataReportMissing).toBe(false);
+  }
+});
+
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {
   const current = askedBrief();
   const planned = planReplyTurn({

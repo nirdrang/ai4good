@@ -63,7 +63,10 @@ async function finish(sut: DiscoverySut, session: Session, organizationId: strin
 const contacts = { text: 'Name and phone only', certain: true, message: 'We keep each volunteer name and phone number.' };
 const PII = { kinds: ['ordinary-pii'] as DataKind[], reason: 'Volunteer names and phone numbers.' };
 
-async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessagesSim, email: string) {
+const report = (kind: DataKind) => ({ kind: 'tool' as const, name: 'data_report', input: { kinds: [kind], reason: `The answer names ${kind} data.` }, usage: USAGE });
+const silent = { kind: 'text' as const, text: 'Recorded.', usage: USAGE };
+
+async function dataProject(sut: DiscoverySut, anthropic: AnthropicMessagesSim, email: string) {
   const { session, organizationId } = await sut.provisionNgo(email, { emailVerified: true });
   const { projectId } = await sut.startDiscoveryNeed(session, organizationId, ROTA);
   const project = { organizationId, projectId };
@@ -78,12 +81,16 @@ async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessa
     const before = await briefOf(sut, session, projectId);
     expect(await sut.briefAction(session, { ...project, baseRevision: before.revision, revision: before.revision, ...request })).toMatchObject({ ok: true });
   };
-  const report = (kind: DataKind) => ({ kind: 'tool' as const, name: 'data_report', input: { kinds: [kind], reason: `The answer names ${kind} data.` }, usage: USAGE });
-  const silent = { kind: 'text' as const, text: 'Recorded.', usage: USAGE };
+  return { session, projectId, rating, say, change };
+}
 
+async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessagesSim, email: string) {
+  const { session, projectId, rating, say, change } = await dataProject(sut, anthropic, email);
   const volunteered = { kind: 'tool' as const, name: 'reply', usage: USAGE, input: { text: 'Noted.', questions: [], openQuestions: [],
     agreed: [{ topicId: DATA_TOPIC_ID, answer: 'Names and phones' }], data: { kinds: ['none'], reason: 'Reported before the question was asked.' } } };
-  expect(await say('We keep names and phones.', [volunteered])).toMatchObject({ ok: true });
+  const first = await say('We keep names and phones.', [volunteered]);
+  expect(first).toMatchObject({ ok: true });
+  expect(first.ok && first.reply, 'the chat states no rating before the AI rates the answer').toBe('Noted.');
   expect(await rating(), 'an answer given before the question counts as sensitive until the AI rates it').toMatchObject({ tier: 2, kinds: ['unsure'] });
   expect(await say('What comes next?', [reply('Next question.'), report('ordinary-pii')])).toMatchObject({ ok: true });
   expect(await rating(), 'the next reply rates it').toMatchObject({ tier: 1, kinds: ['ordinary-pii'] });
@@ -102,9 +109,13 @@ async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessa
 
   await change({ action: 'edit', sectionId: DATA_TOPIC_ID, text: 'Client medical notes' });
   expect(await rating(), 'an answer changed in the brief counts as sensitive until the AI rates it').toMatchObject({ tier: 2, kinds: ['unsure'], responsibility: 'ngo' });
-  expect(await say('What comes next?', [reply('Next question.'), report('health')])).toMatchObject({ ok: true });
+  const next = await say('What comes next?', [reply('Next question.'), report('health')]);
+  expect(next).toMatchObject({ ok: true });
+  expect(next.ok && next.reply, 'the chat states the rating of an answer from the brief').toContain(SCOPE_COPY.dataTier.tier2);
   if (TIER === 'loop') expect(anthropic.requests().at(-1)?.messages.at(-1)?.content, 'the app names the latest answer').toContain('Client medical notes');
   expect(await rating(), 'the next reply rates the answer from the brief').toMatchObject({ tier: 2, kinds: ['health'] });
+  expect(await say('Dana looks after it.', [reply('Noted.', { kinds: ['none'], reason: 'The owner is known.' })])).toMatchObject({ ok: true });
+  expect(await rating(), 'a report without a changed answer does not lower the rating').toMatchObject({ tier: 2, kinds: ['health'] });
 
   expect(await say('Shift times only.', [reply('Recorded.', { kinds: ['none'], reason: 'Shift times only.' })], { text: 'Shift times only', certain: true })).toMatchObject({ ok: true });
   await change({ action: 'accept', topicId: DATA_TOPIC_ID });
@@ -114,6 +125,23 @@ async function ratingFollowsAnswers(sut: DiscoverySut, anthropic: AnthropicMessa
 
   expect(await say('We are no longer sure.', [reply('Kept open.')], { text: 'We have not decided what to keep', certain: false })).toMatchObject({ ok: true });
   expect(await rating(), 'an answer that becomes unsure is Tier 2').toMatchObject({ tier: 2, kinds: ['unsure'] });
+}
+
+async function withdrawnAnswerIsUnsure(sut: DiscoverySut, anthropic: AnthropicMessagesSim, email: string) {
+  const { rating, say, change } = await dataProject(sut, anthropic, email);
+  const reopened = { kind: 'tool' as const, name: 'reply', usage: USAGE, input: { text: 'Let us look again.', questions: [], agreed: [],
+    openQuestions: [{ topicId: DATA_TOPIC_ID, importance: 'needed' }] } };
+  expect(await say('Hello.', [reply('Welcome.')])).toMatchObject({ ok: true });
+  await change({ action: 'ask', topicId: DATA_TOPIC_ID });
+  expect(await say('Shift times only.', [reply('Recorded.', { kinds: ['none'], reason: 'Shift times only.' })], { text: 'Shift times only', certain: true })).toMatchObject({ ok: true });
+  expect(await rating()).toMatchObject({ tier: 0, kinds: ['none'] });
+  expect(await say('Forget that answer.', [reopened])).toMatchObject({ ok: true });
+  expect(await rating(), 'a withdrawn answer is Tier 2').toMatchObject({ tier: 2, kinds: ['unsure'] });
+  await change({ action: 'edit', sectionId: DATA_TOPIC_ID, text: 'Shift counts only' });
+  expect(await say('Forget that one too.', [reopened])).toMatchObject({ ok: true });
+  expect(await rating(), 'a withdrawn answer is not rated').toMatchObject({ tier: 2, kinds: ['unsure'] });
+  expect(await say('Shift counts only, after all.', [reply('Recorded.'), report('none')], { text: 'Shift counts only', certain: true })).toMatchObject({ ok: true });
+  expect(await rating(), 'the same answer given again is rated again').toMatchObject({ tier: 0, kinds: ['none'] });
 }
 
 atTest('AT-004.26', 'Discovery asks what data the tool will handle before it assigns a tier', {
@@ -193,6 +221,7 @@ atTest('AT-004.30', 'an unsure data answer, or an unsure report, gives Tier 2', 
   default: async ({ open }) => {
     const { w, sut, h } = await open();
     await ratingFollowsAnswers(sut, h.vendors.anthropic, w.email('tiers-30-changes'));
+    await withdrawnAnswerIsUnsure(sut, h.vendors.anthropic, w.email('tiers-30-withdrawn'));
     const unsure = await tierFlow(sut, h.vendors.anthropic, w.email('tiers-30-answer'), {
       first: { message: 'Hello.' },
       answer: { text: 'We have not decided what to keep', certain: false, message: 'We are not sure what data the tool will keep.' },

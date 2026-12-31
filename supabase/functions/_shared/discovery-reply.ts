@@ -18,6 +18,7 @@ import {
   plannedOpeningTopics,
   requiredAgreement,
   snapshotOf,
+  toldTier,
   type BriefQuestion,
   type BriefSnapshot,
   type BriefFit,
@@ -481,12 +482,12 @@ export function planReplyTurn(input: {
       : applied.brief;
   const changed = input.current === null || (applied.kind === 'changed' && brief.revision !== input.current.revision);
   const agreement = requiredAgreement(brief);
-  const tier = brief.document.dataTier?.tier ?? null;
+  const tier = toldTier(brief.document);
   const fit = brief.document.fit;
   const decline = fit?.verdict === 'declined' && base.document.fit?.verdict !== 'declined' ? fit : null;
   const composed = composeReplyText(update.text, {
     openingTitle: input.openingTitle, discoveryFileCount: input.discoveryFileCount, ready: agreement.ready,
-    tier: tier === (base.document.dataTier?.tier ?? null) ? null : tier, decline,
+    tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
   return {
