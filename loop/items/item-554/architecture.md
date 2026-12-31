@@ -18,7 +18,7 @@ Preview: a stored page for each revision was the other choice. It goes stale whe
 ## Records
 All tables: row security on, no grants. Every write locks `prd_records` first, then `screen_flows`, as the credit layer does.
 
-- `screen_flows`, one row for a project with a closed PRD. Holds the plan as one unit of work, and what the plan gives: `requirements` (name and stories), `data_source` (`screens/data.ts`), `start_key`, `uncovered` (a suggested screen name for a criterion that got no screen). Also `no_screens_at` and `no_screens_by`, and the commit lease.
+- `screen_flows`, one row for a project with a closed PRD. Holds the plan as one unit of work, and what the plan gives: `requirements` (name and stories), `data_source` (the sample data), `start_key`, `uncovered` (a suggested screen name for a criterion that got no screen). Also `no_screens_at` and `no_screens_by`, and the commit lease.
 - `screens`: key (file name, unique in the project for ever), title (unique among screens that are not removed, case ignored), requirement, brief, criteria ids, origin, one unit of work, `removed_at`.
 - `screen_revisions`: number, source, the keys of the screens that it links to, maker, work id. Only `written_sha` and `commit_sha` may change, each from null or for a commit that did not land.
 - `screen_criteria_skips`: a criterion that the volunteer said needs no screen.
@@ -39,7 +39,9 @@ drafting --fail, or 3 interrupted tries--> failed --Retry--> drafting
 - A trigger on `prd_records` makes the `screen_flows` row in the transaction that closes the PRD, so no close is missed.
 - `screen_kick(project)` posts to the edge function `screen-draft`. The close, each action of the volunteer, and a sweep every minute call it. The sweep takes interrupted work, work that waited for credit when credit is there, and commits that did not land.
 - `screen-draft` claims units until none is left. A project has at most three units at work, in all runs together. The model request itself is in no transaction.
+- The plan names the screens that each screen opens. The job refuses a plan with a screen that no tap reaches, and a drawing that leaves out a planned link.
 - Before each model request, `screen_unit_call` says go, stop (another worker has the unit, the screen is removed, or the project is deleted), credit (the project has none left, so the unit waits) or spent (the unit used its own hold, so it fails).
+- A commit holds the checked JavaScript of the drawing: `screens/<key>.jsx`, `data.js`, `kit.tsx` and `flow.json`. The TypeScript source stays in the record.
 - A commit is a separate step after the drawing is saved. GitHub being down never causes a new drawing. The sha is recorded before the branch moves, so a repeat finds out if it landed.
 
 ## What a caller sees
