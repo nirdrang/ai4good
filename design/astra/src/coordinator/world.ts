@@ -42,7 +42,6 @@ import {
   type MayaKind,
   type MayaMsg,
   type Pend,
-  type PushLogRow,
   type ServerState,
   type ThreadLine,
 } from "./sample";
@@ -55,6 +54,7 @@ type Patch = Partial<Mutable<ServerState>> & {
   confirmStop?: string | null;
   confirmMerge?: boolean;
   askDraftOpen?: boolean;
+  logRows?: LogEvent[];
 };
 
 const LABEL: Record<ThreadState, string> = {
@@ -103,6 +103,61 @@ const directs = (body: string) =>
   /\b(ask|tell|check with) me\b|\b(before|after) (you|starting|you start)\b|\byou\b.*\b(never|always|only|not|must|should)\b|\b(never|always|only|do not|don't|dont)( \w+)? (start|message|send|merge|remind|ask|spend|use|post|invite|tell|push|pause|stop)\b/i.test(
     body,
   );
+const ANSWER_WORD = new RegExp(
+  "^(" + DECISION.options.map(([label]) => label.split(/\W/)[0]).join("|") + ")\\b",
+  "i",
+);
+const instructionOf = (clause: string) => {
+  const c = clause.replace(
+    /^((please|ok|okay|yes|so|now|just|also|then|and|can you|could you|i want you to),?\s+)+/i,
+    "",
+  );
+  const all = /^(stop|pause|hold) (all|every|everything)\b|^stop everything\b/i.test(c)
+    ? "off"
+    : /^(resume|restart|start|unpause) (all|every|everything)\b/i.test(c)
+      ? "on"
+      : "";
+  if (all) return "all-" + all;
+  if (ANSWER_WORD.test(c)) return "answer";
+  if (/^((pause|stop|hold) (the |my )?push|(turn|switch) off (the |my )?push)/i.test(c))
+    return "push-off";
+  if (/^((resume|restart|start) (the |my )?push|(turn|switch) on (the |my )?push)/i.test(c))
+    return "push-on";
+  const v = c.match(
+    /^(pause|stop|resume|restart|unpause|continue|start|merge|push|tell(?! me)|message|email|text|remind(?! me)|invite|ask(?! me)|send|post|accept|dismiss|pull|add|make|change|fix|remove|delete|rename|move|show(?! me)|hide|put|replace|build|create|use|connect)\b/i,
+  );
+  if (!v) return null;
+  return /^(add|make|change|fix|remove|delete|rename|move|show|hide|put|replace|build|create|use|connect)$/i.test(
+    v[1],
+  )
+    ? "work"
+    : v[1].toLowerCase();
+};
+const twoInstructions = (t: string) => {
+  if (/\?$|^(always|never|rule\b|remember|note that|from now on|do not|don't|dont)/i.test(t))
+    return false;
+  if (
+    /\b(but|except|unless)\b/i.test(t) &&
+    !/^(add|ask)\b/i.test(t) &&
+    /\b(push|pushing|pause|stop|resume|start|merge|remind|tell)\b/i.test(t)
+  )
+    return true;
+  const parts = t.split(/\s*(?:[,;]|[.!](?=\s)|\b(?:and then|and|then|also|plus)\b)\s*/i);
+  const kinds = parts
+    .map((p, i) => (i > 0 && /\bto \w+$/i.test(parts[i - 1]) ? null : instructionOf(p)))
+    .filter((k): k is string => !!k);
+  const distinct = kinds.filter(
+    (k, i) =>
+      (k !== "work" || kinds.indexOf(k) === i) &&
+      !(k === "push-off" && kinds.includes("all-off")) &&
+      !(k === "push-on" && kinds.includes("all-on")),
+  );
+  return distinct.length > 1;
+};
+const PAID_SERVICE =
+  /\b(whatsapp|sms|text messages?|twilio|sendgrid|mailgun|mailchimp|postmark|vonage|messagebird|stripe|paypal|square|braintree|google maps|maps api|openai|firebase|aws|zapier)\b|\bapi[- ]?keys?\b|\b(paid|pay|pays|paying|payments?|subscriptions?|billing|billed|buy|purchase|fees?|charge)\b|\b(through|via|using|connect(ed)? (it )?(to|with)|integrate( it)?( with)?) (?!Maya\b|Priya\b)[A-Z]\w+/i;
+const paidService = (t: string) =>
+  PAID_SERVICE.test(t) && !/\?$|^(do not|don't|dont|no|never|without)\b/i.test(t);
 const NEXT_CHECK = "20:02";
 const mins = (h: string) => Number(h.slice(0, -3)) * 60 + Number(h.slice(-2));
 
@@ -741,7 +796,7 @@ function session(s: ServerState, viewer: Viewer) {
   };
 
   const set = (p: Patch) => {
-    const { view, tid, confirmStop, confirmMerge, askDraftOpen, ...o0 } = p;
+    const { view, tid, confirmStop, confirmMerge, askDraftOpen, logRows, ...o0 } = p;
     if (view) fx.open = tid ? { view, tid } : { view };
     if (confirmStop !== undefined || confirmMerge !== undefined)
       fx.confirm = confirmStop ? "stop" : confirmMerge ? "merge" : null;
@@ -794,8 +849,8 @@ function session(s: ServerState, viewer: Viewer) {
               ],
         );
     });
-    const e = evs(o).concat(moved ? moved.rows : [], sentRows);
-    acc = { ...acc, ...(e.length ? { ...o, log: e.concat(s.log) } : o) };
+    const e = evs(o).concat(moved ? moved.rows : [], sentRows, logRows || []);
+    acc = { ...acc, ...(e.length ? { ...o, log: e.concat(acc.log || s.log) } : o) };
   };
 
   const reviewFirst = (msg: NonNullable<Pend["msg"]>, said: string) => {
@@ -920,36 +975,31 @@ function session(s: ServerState, viewer: Viewer) {
             ])
           : s.tlog,
       ),
-      pushLog: s.pushLog.concat(
-        first
-          ? [
-              [
-                "now",
-                "move",
-                "Moved",
-                "R-5 Export hours: your push pulled it for you. In Progress on the PM board, bound to you.",
-                null,
-              ],
-              [
-                "now",
-                "start",
-                "Started",
-                "D-9 Hours export was already in the backlog under R-5 and nothing blocks it, so I started a thread for it.",
-                nid,
-              ],
-            ]
-          : [
-              [
-                "now",
-                "check",
-                "Checked",
-                holdText
-                  ? "Push on. " + holdText
-                  : "Push resumed. Both boards read again: nothing new is unblocked. D-7 waits on D-4.",
-                null,
-              ],
+      logRows: first
+        ? [
+            [
+              "start",
+              "Started",
+              "D-9 Hours export was already in the backlog under R-5 and nothing blocks it, so I started a thread for it.",
+              nid,
             ],
-      ),
+            [
+              "move",
+              "Moved",
+              "R-5 Export hours: your push pulled it for you. In Progress on the PM board, bound to you.",
+              null,
+            ],
+          ]
+        : [
+            [
+              "check",
+              "Checked",
+              holdText
+                ? "Push on. " + holdText
+                : "Push resumed. Both boards read again: nothing new is unblocked. D-7 waits on D-4.",
+              null,
+            ],
+          ],
       chat: s.chat.concat([
         ...(t ? [{ k: "me" as const, text: t }] : []),
         {
@@ -1778,6 +1828,10 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
+    if (twoInstructions(t)) {
+      chatWith(t, twoText);
+      return;
+    }
     if (SEND_IT.test(t)) {
       chatWith(
         t,
@@ -1814,15 +1868,6 @@ function session(s: ServerState, viewer: Viewer) {
         chatWith(t, ans);
         return;
       }
-    }
-    if (
-      !/\?$/.test(t) &&
-      !/^(always|never|rule|remember|note that|add|ask|from now)\b/i.test(t) &&
-      /\b(but|except|unless)\b/i.test(t) &&
-      /\b(push|pushing|pause|stop|resume|start|merge|remind|tell)\b/i.test(t)
-    ) {
-      chatWith(t, twoText + " I never merge without your Confirm merge.");
-      return;
     }
     if (!timed(t) && musing(t)) {
       chatWith(
@@ -2009,7 +2054,10 @@ function session(s: ServerState, viewer: Viewer) {
     }
     if (/while i was away|what did you do|what happened/i.test(t)) {
       if (s.fresh) {
-        const done = s.pushLog.map((r) => `At ${r[0]}: ${r[3]}`).concat(s.log.map((r) => r[2]));
+        const done = s.log
+          .slice()
+          .reverse()
+          .map((r) => r[2]);
         chatWith(
           t,
           "At 19:02 I checked the boards: D-9 Hours export was unblocked and waited for you, and your push was off, so I started nothing." +
@@ -2521,6 +2569,13 @@ function session(s: ServerState, viewer: Viewer) {
     if (!t) return;
     const log = (entries: ThreadLine[], extra: Patch = {}) =>
       set({ tlog: addLog(s.tlog, tid, entries), ...extra });
+    if (isDev && twoInstructions(t)) {
+      log([
+        { who: "Priya", text: t },
+        { who: "AI", text: twoText },
+      ]);
+      return;
+    }
     {
       const pd = isDev && tid === "t1" && canDecide(t) && parseDec(t);
       if (pd) {
@@ -2653,15 +2708,22 @@ function session(s: ServerState, viewer: Viewer) {
         );
       return;
     }
-    if (isDev && /^(please )?ask maya\b/i.test(t)) {
-      if (tid === "t1" && rawSt === "you")
+    if (
+      isDev &&
+      /^(please )?((ask|tell|message|email|text|remind|contact|write to) (maya|her|the ngo)|let (maya|her|the ngo) know)\b/i.test(
+        t,
+      )
+    ) {
+      if (tid === "t1" && rawSt === "you" && /^(please )?ask maya\b/i.test(t))
         reply(
           "I opened the question as a draft for Maya. Check the words, then press Post to Maya.",
           { askDraftOpen: true },
         );
       else
         reply(
-          'I sent nothing. Write it in Project chat after "ask Maya", and I show you the words before they go.',
+          inThread(tid)
+            ? "Maya is in this discussion, so she can read your message here. I sent her nothing else."
+            : 'I sent nothing to Maya. Write it in Project chat after "ask Maya", and I show you the words before they go.',
         );
       return;
     }
@@ -2728,13 +2790,7 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
-    if (
-      isDev &&
-      ["done", "stopped"].indexOf(s.status[tid]) < 0 &&
-      !/\?$/.test(t) &&
-      /whatsapp|\bsms\b|text message|twilio|\bpaid\b|\bpay for\b|subscription|\bbuy\b/i.test(t) &&
-      !/^(do not|don't|don’t|dont|no|never|without)\b/i.test(t)
-    ) {
+    if (isDev && paidService(t)) {
       reply(
         'I added nothing. That needs a paid service, and I never start one from a message in a thread. Say "add" and the idea in Project chat to put it on the PM board, where you decide.',
       );
@@ -3203,15 +3259,14 @@ function session(s: ServerState, viewer: Viewer) {
             set({
               handoff: "ask",
               chat: s.chat.concat([{ k: "ai", text: pauseText }]),
-              pushLog: s.pushLog.concat([
+              logRows: [
                 [
-                  "now",
                   "check",
                   "Paused",
                   "You paused the push. Nothing new starts until you resume it.",
                   null,
-                ] as PushLogRow,
-              ]),
+                ],
+              ],
             });
           else if (!on && c.on) freshPush("");
           return;
@@ -4481,10 +4536,7 @@ function session(s: ServerState, viewer: Viewer) {
         "t5",
       ),
     ];
-    if (s.fresh) {
-      rows.splice(1);
-      s.pushLog.forEach((r) => rows.unshift(row(r[0], r[1], r[2], r[3], r[4])));
-    }
+    if (s.fresh) rows.splice(1);
     s.log
       .slice()
       .reverse()

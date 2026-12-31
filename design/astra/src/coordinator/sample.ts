@@ -72,8 +72,6 @@ export type EventTag = "start" | "move" | "ask" | "file" | "check";
 
 export type LogEvent = readonly [EventTag, string, string, string | null];
 
-export type PushLogRow = readonly [string, EventTag, string, string, string | null];
-
 export type Handoff = "auto" | "ask" | "off";
 
 export type MayaKind = "remind" | "post" | "invite" | "accept" | "tell";
@@ -107,7 +105,6 @@ export type ServerState = {
   readonly mayaOk: string | null;
   readonly mayaOffer: { readonly kind: "question" | "request"; readonly text: string } | null;
   readonly log: readonly LogEvent[];
-  readonly pushLog: readonly PushLogRow[];
   readonly fresh: boolean;
 };
 
@@ -351,11 +348,10 @@ export function initialState(scenario: Scenario): ServerState {
     mayaOk: null,
     mayaOffer: null,
     log: [],
-    pushLog: [],
     fresh: false,
   };
   if (scenario === "away") return away;
   const status = Object.fromEntries(Object.entries(away.status).filter(([id]) => id !== "t6"));
   const tlog = Object.fromEntries(Object.entries(away.tlog).filter(([id]) => id !== "t6"));
-  return { ...away, fresh: true, handoff: "off", extra: [], status, tlog, pushLog: [] };
+  return { ...away, fresh: true, handoff: "off", extra: [], status, tlog };
 }

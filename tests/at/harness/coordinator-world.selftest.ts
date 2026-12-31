@@ -500,6 +500,70 @@ describe("the coordinator sample world does what the canvas does", () => {
     }
   });
 
+  it("changes nothing when one message holds two instructions, in chat and in a thread", () => {
+    const twoText =
+      "I changed nothing, because I read two instructions in that. Send them one at a time.";
+    for (const text of [
+      "pause the push and merge #12",
+      "stop all and merge the who is coming page",
+      "stop reminder emails and merge #12",
+      "block them and pause the push",
+    ]) {
+      const s = sample();
+      const before = s.view();
+      const w = s.say(text);
+      expect(s.effect(), text).toBeNull();
+      expect(w.push.state, text).toBe(before.push.state);
+      expect(w.push.running, text).toEqual(before.push.running);
+      expect(w.check, text).toBeNull();
+      expect(lastReply(w), text).toBe(twoText);
+      const t = sample().say(text, "t3");
+      expect(t.push.state, text).toBe("on");
+      expect(lastThreadReply(t, "t3"), text).toBe(twoText);
+    }
+    const one = sample().say("stop all, and pause the push");
+    expect(one.push.state).toBe("paused");
+    expect(one.push.running).toEqual([]);
+  });
+
+  it("keeps the board log newest first when push entries follow other entries", () => {
+    const s = sample("push");
+    s.say("pause the push");
+    s.act({ type: "stop", tid: "t2" });
+    const before = s.view().push.rows;
+    const after = s.say("resume all").push.rows;
+    expect(after.slice(after.length - before.length)).toEqual(before);
+    expect(after.slice(0, 3).map((r) => r.label)).toEqual(["Started", "Moved", "Stopped"]);
+  });
+
+  it("never adds a paid service from a message in a thread, in any state", () => {
+    for (const text of [
+      "add stripe payments",
+      "add a Google Maps API key for the address field",
+      "send the reminders through SendGrid",
+    ])
+      for (const tid of ["t1", "t2", "t3", "t5"]) {
+        const s = sample();
+        const was = s.view().threads.find((t) => t.id === tid)?.state;
+        const said = s.say(text, tid);
+        expect(said.check, text + " in " + tid).toBeNull();
+        expect(lastThreadReply(said, tid), text + " in " + tid).toMatch(
+          /^I added nothing\. That needs a paid service.*Project chat/,
+        );
+        const w = s.act({ type: "check", answer: "yes" });
+        expect(w.threads.find((t) => t.id === tid)?.state, text + " in " + tid).toBe(was);
+      }
+  });
+
+  it("says that nothing went to Maya when a thread message asks to tell her", () => {
+    const s = sample();
+    const w = s.say("tell Maya the form is ready", "t3");
+    expect(lastThreadReply(w, "t3")).toBe(
+      'I sent nothing to Maya. Write it in Project chat after "ask Maya", and I show you the words before they go.',
+    );
+    expect(s.view("ngo").ngo).toEqual(sample().view("ngo").ngo);
+  });
+
   it("keeps a one-use exception to the thread whose invitation the rule held", () => {
     const s = sample();
     s.act({ type: "memory-add", text: "Never message Maya" });
