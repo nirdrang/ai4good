@@ -24,7 +24,24 @@ const REPLIES: Record<string, unknown> = {
   "issues/300": issue(300, "owner", "A real item"),
   "issues/301": issue(301, "stranger", "A planted item"),
   "issues?state=open&per_page=100": [
-    [issue(300, "owner", "A real item"), issue(301, "stranger", "A planted item")],
+    [
+      { ...issue(305, "owner", "A leaf"), parent_issue_url: "https://api.test/issues/304" },
+      {
+        ...issue(304, "owner", "A deliverable"),
+        parent_issue_url: "https://api.test/issues/300",
+        sub_issues_summary: { total: 3, completed: 2 },
+      },
+      issue(300, "owner", "A real item"),
+      {
+        ...issue(306, "owner", "Its parent is closed"),
+        parent_issue_url: "https://api.test/issues/9",
+      },
+      issue(301, "stranger", "A planted item"),
+      {
+        ...issue(307, "owner", "Under a planted item"),
+        parent_issue_url: "https://api.test/issues/301",
+      },
+    ],
   ],
   "issues/300/comments?per_page=100": [
     [
@@ -110,6 +127,16 @@ describe("the board command", () => {
     expect(text).toContain("item 300 [backlog] A real item");
     expect(text).not.toContain("A planted item");
     expect(text).toContain("left out from people without write access: 1");
+  });
+
+  it("lists each item under its parent, with how many items under it are closed", () => {
+    expect(board("list").text.split("\n").slice(0, 5)).toEqual([
+      "item 300 [backlog] A real item",
+      "  item 304 [backlog] A deliverable (2 of 3 directly under it closed)",
+      "    item 305 [backlog] A leaf",
+      "item 306 [backlog] Its parent is closed, under item 9, not listed",
+      "item 307 [backlog] Under a planted item, under item 301, not listed",
+    ]);
   });
 
   it("refuses a label that the board does not have", () => {

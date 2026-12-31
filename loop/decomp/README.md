@@ -1,9 +1,8 @@
 # loop/decomp — the decomposition manifests (P1)
 
-Canonical source for the buildout's board content. Per the adopted way-of-work (d83) and
-d82's two-tree model: **the PM tree is pushed from these manifests once, after the founder's
-tree review; the dev tree is materialized lazily per requirement by `/controller` from the same
-manifest.** The board (this repository's GitHub issues) is the working mirror; these files are the truth (`/doc-sync` keeps them
+Canonical source for the buildout's board content. Each requirement is a root item on the board.
+**`/controller` materializes the items under a requirement from its manifest, when that
+requirement's turn comes.** The board (this repository's GitHub issues) is the working mirror; these files are the truth (`/doc-sync` keeps them
 aligned; sync-stamps prove currency).
 
 ## Manifest format (`req-0NN.md`)
@@ -27,7 +26,7 @@ sources: requirements/req-0NN.md · acceptance/at-req-0NN.md (<N> P0) · archite
 Every P0 green at integration tier [+ wired, for UI-fronted REQs] + founder attestation.
 Verify commands: <exact commands>            ← pinned at pull (the manifest revision)
 
-## Deliverables (3–6, plain-language — the dev tree's parent issues)
+## Deliverables (3–6, plain-language — the parent items directly under the requirement)
 ### D1 — <name>
   leaves:
   - L1 <slice> · verify: AT-0NN.xx,xx · blocked-by: —
@@ -53,18 +52,17 @@ bijection script) → the founder's TREE REVIEW artifact → only then the PM pu
 
 ## Waves (Initiatives; PM projects until initiatives are created manually)
 
-**The PM board holds ONLY the 29 requirement items (d87).** W0 bring-up items and the
-7 design batch items are DEV-board items: bring-up closes via the GitHub integration on
-merge; design batches are managed with `loop/work/board.ts` and closed manually on their
-real evidence (design gate green + founder gallery sign-off, recorded in git).
+**Only a requirement carries the `requirement` label.** The W0 bring-up items and the 7 design
+batch items serve many requirements, so they have no requirement above them. They are closed.
+A screen design item sits under the requirement of its screen.
 
-- **W0 Bring-up** — infra items (harness, staging, CI, work skill + drills, at-config) — DEV board (d87).
+- **W0 Bring-up** — infra items (harness, staging, CI, work skill + drills, at-config).
 - **W1 Foundation** — REQ-001, 003, 005.5, 006, 016.
 - **W2 Discovery & intake** — REQ-002, 004, 005, 032, 023.
 - **W3 Match & build rails** — REQ-007, 008, 021, 026, 036, 028.
 - **W4 Run & money surfaces** — REQ-010, 011, 013, 014, 015, 024, 025, 034, 033.
 - **W5 Lifecycle & ops** — REQ-012, 027, 030, 031.
-- **Design** — the 7 batch items (playbook: design/design-session.md) — DEV board (d87).
+- **Design** — the 7 batch items (playbook: design/design-session.md).
 - **Wiring** — inside each UI-fronted REQ as its wiring leaf, surfaced per REQ.
 - **Pilot readiness** — full-corpus run, drills, empirical probe.
 
