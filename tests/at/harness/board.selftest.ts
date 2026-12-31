@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,6 +60,22 @@ const REPLIES: Record<string, unknown> = {
   "issues/303/sub_issues?per_page=100": [[]],
   "issues/303/dependencies/blocked_by?per_page=100": [[]],
   "issues/303/dependencies/blocking?per_page=100": [[]],
+  "issues/308": {
+    ...issue(308, "owner", "A work item"),
+    labels: [{ name: "bug" }, { name: "post-pilot" }],
+  },
+  "issues/309": {
+    ...issue(309, "owner", "A group item"),
+    sub_issues_summary: { total: 1, completed: 0 },
+  },
+  "milestones?state=open&per_page=100": [
+    [
+      { number: 4, title: "PRD" },
+      { number: 7, title: "After the pilot" },
+    ],
+  ],
+  issues: issue(310, "owner", "A new item"),
+  "issues/300/sub_issues": {},
   "collaborators/owner/permission": { permission: "admin" },
   "collaborators/stranger/permission": { permission: "read" },
 };
@@ -81,6 +97,12 @@ if (!reply) {
   console.error(path.endsWith("/parent") ? "No parent issue found (HTTP 404)" : "Not Found (HTTP 404)");
   process.exit(1);
 }
+const method = process.argv[process.argv.indexOf("-X") + 1];
+if (method !== "GET") {
+  const { appendFileSync } = await import("node:fs");
+  const body = JSON.parse(await Bun.stdin.text());
+  appendFileSync(import.meta.dir + "/writes", JSON.stringify({ method, path, body }) + "\\n");
+}
 console.log(JSON.stringify(reply));
 `,
   );
@@ -89,8 +111,17 @@ console.log(JSON.stringify(reply));
     encoding: "utf8",
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
   });
-  return { status: run.status, text: run.stdout + run.stderr };
+  const log = join(bin, "writes");
+  const writes = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
+  return {
+    status: run.status,
+    text: run.stdout + run.stderr,
+    writes: writes.map((w) => JSON.parse(w)),
+  };
 }
+
+const create = (...args: string[]) =>
+  board("create", "--title", "New", "--body-file", BOARD, ...args);
 
 describe("the board command", () => {
   it("prints only the comments of people with write access, and counts the others", () => {
@@ -142,6 +173,79 @@ describe("the board command", () => {
 
   it("refuses a label that the board does not have", () => {
     expect(board("label", "300", "--add", "pilto").status).toBe(1);
+  });
+
+  it("files a work item with its milestone, its mark and its parent", () => {
+    const { status, writes } = create("--milestone", "PRD", "--label", "pilot", "--parent", "300");
+    expect(status).toBe(0);
+    expect(writes).toMatchObject([
+      { method: "POST", path: "issues", body: { title: "New", labels: ["pilot"], milestone: 4 } },
+      { method: "POST", path: "issues/300/sub_issues", body: { sub_issue_id: 3100 } },
+    ]);
+  });
+
+  it.each([
+    ["no milestone", ["--label", "pilot", "--parent", "300"], "needs --milestone and one mark"],
+    ["no mark", ["--milestone", "PRD", "--parent", "300"], "needs --milestone and one mark"],
+    [
+      "both marks",
+      ["--milestone", "PRD", "--label", "pilot", "--label", "post-pilot", "--parent", "300"],
+      "needs --milestone and one mark",
+    ],
+    [
+      "a mark that disagrees with a pilot milestone",
+      ["--milestone", "PRD", "--label", "post-pilot", "--parent", "300"],
+      "PRD goes with the mark pilot",
+    ],
+    [
+      "a mark that disagrees with the milestone after the pilot",
+      ["--milestone", "After the pilot", "--label", "pilot", "--parent", "300"],
+      "After the pilot goes with the mark post-pilot",
+    ],
+    [
+      "an unknown milestone",
+      ["--milestone", "Later", "--label", "pilot", "--parent", "300"],
+      "no milestone Later. Use PRD, After the pilot",
+    ],
+    ["no parent", ["--milestone", "PRD", "--label", "pilot"], "needs --parent, or --no-parent"],
+    [
+      "a parent and --no-parent",
+      ["--milestone", "PRD", "--label", "pilot", "--parent", "300", "--no-parent"],
+      "needs --parent, or --no-parent",
+    ],
+    ["a group item without a parent", ["--group"], "a group item needs --parent"],
+    [
+      "a group item with a milestone",
+      ["--group", "--parent", "300", "--milestone", "PRD"],
+      "gets no milestone",
+    ],
+  ])("files nothing with %s", (_, args, reason) => {
+    const { status, text, writes } = create(...args);
+    expect(status).toBe(1);
+    expect(text).toContain(reason);
+    expect(writes).toEqual([]);
+  });
+
+  it("files a work item without a requirement when the command says so", () => {
+    const args = ["--milestone", "After the pilot", "--label", "post-pilot", "--no-parent"];
+    expect(create(...args).writes).toMatchObject([{ path: "issues", body: { milestone: 7 } }]);
+  });
+
+  it("files a requirement and a group item without a milestone", () => {
+    expect(create("--label", "requirement").status).toBe(0);
+    expect(create("--group", "--parent", "300").status).toBe(0);
+  });
+
+  it("sets the milestone of an item together with its mark", () => {
+    expect(board("milestone", "308", "PRD").writes).toEqual([
+      { method: "PATCH", path: "issues/308", body: { milestone: 4, labels: ["bug", "pilot"] } },
+    ]);
+  });
+
+  it("gives a group item no milestone", () => {
+    const { status, writes } = board("milestone", "309", "PRD");
+    expect(status).toBe(1);
+    expect(writes).toEqual([]);
   });
 
   it("reads the status from the state and the labels", () => {

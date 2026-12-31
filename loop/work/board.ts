@@ -8,20 +8,32 @@ An item is written 57, item-57 or by its old Linear number, AI4DEV-12.
 
   bun loop/work/board.ts show <item>
   bun loop/work/board.ts list [--label <label>] [--state open|closed|all]
-  bun loop/work/board.ts create --title <text> --body-file <path> [--label <label>]... [--parent <item>] [--blocked-by <item>]...
+  bun loop/work/board.ts create --title <text> --body-file <path> --milestone <title> --label pilot|post-pilot (--parent <item> | --no-parent) [--label <label>]... [--blocked-by <item>]...
+  bun loop/work/board.ts create --title <text> --body-file <path> --group --parent <item> [--label <label>]...
+  bun loop/work/board.ts create --title <text> --body-file <path> --label requirement
   bun loop/work/board.ts edit <item> [--title <text>] [--body-file <path>]
   bun loop/work/board.ts status <item> backlog|todo|"in progress"|done|canceled
+  bun loop/work/board.ts milestone <item> <title>
   bun loop/work/board.ts label <item> [--add <label>]... [--remove <label>]...
   bun loop/work/board.ts parent <item> <parent item>
   bun loop/work/board.ts block <item> --blocked-by <item>
   bun loop/work/board.ts unblock <item> --blocked-by <item>
-  bun loop/work/board.ts comment <item> --body-file <path>`;
+  bun loop/work/board.ts comment <item> --body-file <path>
+
+A work item gets its parent, its milestone and its mark when it is filed. The parent is the
+requirement or a group item under it. The milestone "After the pilot" goes with post-pilot, and
+every other milestone with pilot. \`milestone\` sets both. An item that belongs to no requirement
+takes --no-parent. A requirement and a group item, which only holds other items, get no milestone.`;
 
 const STATUS_LABELS = ["todo", "in progress"];
 const MARKS = ["blocked", "bug", "enhancement", "pilot", "post-pilot", "requirement"];
 const STATUSES = ["backlog", ...STATUS_LABELS, "done", "canceled"];
 
+const PILOT_MARKS = ["pilot", "post-pilot"];
+
 type Author = { login: string } | null;
+
+type Milestone = { number: number; title: string };
 
 export type Issue = {
   id: number;
@@ -33,6 +45,7 @@ export type Issue = {
   state_reason: string | null;
   html_url: string;
   labels: { name: string }[];
+  milestone?: Milestone | null;
   user: Author;
   parent_issue_url?: string | null;
   sub_issues_summary?: { total: number; completed: number };
@@ -179,6 +192,7 @@ function show(issue: Issue) {
       line(issue),
       issue.html_url,
       `labels: ${marks.join(", ") || "none"}`,
+      `milestone: ${issue.milestone?.title ?? "none"}`,
       `branch: ${branchName(issue)}`,
       `chain: ${chain.map((c) => `item ${c.number} (${c.title})`).join(" > ")}`,
       ...links("children", "sub_issues"),
@@ -197,6 +211,52 @@ function knownLabels(labels: string[] = []): string[] {
   const unknown = labels.filter((l) => !MARKS.includes(l));
   if (unknown.length) fail(`not a board label: ${unknown.join(", ")}. Use ${MARKS.join(", ")}`);
   return labels;
+}
+
+function milestoneCalled(title: string): Milestone {
+  const milestones = all<Milestone>("milestones?state=open");
+  const names = milestones.map((m) => m.title).join(", ");
+  return milestones.find((m) => m.title === title) ?? fail(`no milestone ${title}. Use ${names}`);
+}
+
+function markFor(milestone: Milestone): string {
+  return milestone.title === "After the pilot" ? "post-pilot" : "pilot";
+}
+
+function setMilestone(issue: Issue, title: string | undefined) {
+  if (!title) fail(USAGE);
+  const names = issue.labels.map((l) => l.name);
+  if (names.includes("requirement") || issue.sub_issues_summary?.total) {
+    fail(`item ${issue.number} holds other items, so it gets no milestone`);
+  }
+  const milestone = milestoneCalled(title);
+  const mark = markFor(milestone);
+  api("PATCH", `issues/${issue.number}`, {
+    milestone: milestone.number,
+    labels: [...names.filter((n) => !PILOT_MARKS.includes(n)), mark],
+  });
+  console.log(`item ${issue.number} is in the milestone ${title} and has the mark ${mark}`);
+}
+
+type Filing = { milestone?: string; parent?: string; "no-parent"?: boolean; group?: boolean };
+function milestoneToFile(labels: string[], v: Filing): Milestone | undefined {
+  if (v.group || labels.includes("requirement")) {
+    if (v.milestone) fail("a requirement or a group item gets no milestone");
+    if (v.group && !v.parent) fail("a group item needs --parent");
+    return undefined;
+  }
+  if (!v.parent === !v["no-parent"]) {
+    fail("a work item needs --parent, or --no-parent when it belongs to no requirement");
+  }
+  const marks = labels.filter((l) => PILOT_MARKS.includes(l));
+  if (!v.milestone || marks.length !== 1) {
+    fail("a work item needs --milestone and one mark, --label pilot or --label post-pilot");
+  }
+  const milestone = milestoneCalled(v.milestone);
+  if (marks[0] !== markFor(milestone)) {
+    fail(`the milestone ${milestone.title} goes with the mark ${markFor(milestone)}`);
+  }
+  return milestone;
 }
 
 function setStatus(issue: Issue, status: string | undefined) {
@@ -232,6 +292,9 @@ function main(args: string[]) {
       add: { type: "string", multiple: true },
       remove: { type: "string", multiple: true },
       parent: { type: "string" },
+      "no-parent": { type: "boolean" },
+      group: { type: "boolean" },
+      milestone: { type: "string" },
       "blocked-by": { type: "string", multiple: true },
       state: { type: "string", default: "open" },
     },
@@ -253,7 +316,9 @@ function main(args: string[]) {
     }
     case "create": {
       if (!v.title) fail(USAGE);
-      const input = { title: v.title, body: body(), labels: knownLabels(v.label) };
+      const labels = knownLabels(v.label);
+      const milestone = milestoneToFile(labels, v)?.number;
+      const input = { title: v.title, body: body(), labels, milestone };
       const parent = v.parent && item(v.parent);
       const blockers = (v["blocked-by"] ?? []).map(item);
       const made = api<Issue>("POST", "issues", input);
@@ -273,6 +338,8 @@ function main(args: string[]) {
     }
     case "status":
       return console.log(line(setStatus(item(ref), second)));
+    case "milestone":
+      return setMilestone(item(ref), second);
     case "label": {
       const issue = item(ref);
       const add = knownLabels(v.add);
