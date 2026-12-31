@@ -168,7 +168,7 @@ atTest('AT-007.10', 'non-admins, unlinked volunteers and unconfirmed briefs are 
     expect(await match(confirmed.projectId, linked.accountId, confirmed.ngoBearer)).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, linked.accountId, await bearer(stack, linkedEmail))).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, unlinked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'volunteer-not-linked' } });
-    expect(await match(confirmed.projectId, unreachable.accountId, adminBearer)).toMatchObject({ status: 403, json: { ok: false, kind: 'refused' } });
+    expect(await match(confirmed.projectId, unreachable.accountId, adminBearer)).toMatchObject({ status: 409, json: { ok: false, kind: 'refused', reason: expect.stringContaining('no email address') } });
     expect(await match(unconfirmed.projectId, linked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-confirmed' } });
     expect(await match(confirmed.projectId, confirmed.ngo.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-a-volunteer' } });
 
