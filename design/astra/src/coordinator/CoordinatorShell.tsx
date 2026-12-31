@@ -9,7 +9,7 @@ import { coordinatorFixturePort, coordinatorSelection } from "./fixture-port";
 
 export function CoordinatorShell() {
   const [selection] = useState(() => coordinatorSelection());
-  const [port] = useState(() => coordinatorFixturePort(selection.scenario));
+  const [port] = useState(() => coordinatorFixturePort(selection.scenario, selection.given));
   const [route, setRoute] = useState<CoordinatorRoute>(selection.route);
 
   useEffect(() => {

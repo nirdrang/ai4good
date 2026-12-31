@@ -1,4 +1,9 @@
-import type { CoordinatorPort, View, Viewer } from "../../../../src/components/coordinator/port";
+import type {
+  Command,
+  CoordinatorPort,
+  View,
+  Viewer,
+} from "../../../../src/components/coordinator/port";
 import {
   readCoordinatorRoute,
   type CoordinatorRoute,
@@ -10,6 +15,7 @@ export type CoordinatorSelection = {
   readonly viewer: Viewer;
   readonly scenario: Scenario;
   readonly route: CoordinatorRoute;
+  readonly given: readonly (readonly [Viewer, Command])[];
 };
 
 const START_ALIASES: Readonly<Record<string, View>> = { fuel: "credits" };
@@ -23,11 +29,18 @@ export function coordinatorSelection(search = location.search): CoordinatorSelec
     viewer,
     scenario: params.get("scenario") === "push" ? "push" : "away",
     route: readCoordinatorRoute(params, viewer),
+    given: JSON.parse(params.get("given") ?? "[]") as [Viewer, Command][],
   };
 }
 
-export function coordinatorFixturePort(scenario: Scenario): CoordinatorPort {
-  let state: ServerState = initialState(scenario);
+export function coordinatorFixturePort(
+  scenario: Scenario,
+  given: CoordinatorSelection["given"] = [],
+): CoordinatorPort {
+  let state: ServerState = given.reduce(
+    (at, [viewer, command]) => applyCommand(at, viewer, command).state,
+    initialState(scenario),
+  );
   return {
     load: (viewer) => Promise.resolve(projectWorld(state, viewer)),
     act: (viewer, command) => {
