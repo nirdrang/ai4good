@@ -388,7 +388,7 @@ class Component extends DCLogic {
     (ver.extras || []).forEach((e) => {
       const nb = { k: 'x' + e.id, label: 'Note', kind: 'note', text: e.text };
       const i = b.findIndex((x) => x.k === e.el || (x.sid && e.el && e.el.endsWith('-' + x.sid)));
-      if (i < 0) b.push(nb); else b.splice(i + 1, 0, nb);
+      if (i < 0) { if (e.el && e.el.includes('-')) nb.text = this.elLabel(id, e.el) + ', in another week: ' + e.text; b.push(nb); } else b.splice(i + 1, 0, nb);
     });
     if (p.note) b.push({ k: 'practice-note', label: 'Message', kind: 'status', text: p.note });
     return b;

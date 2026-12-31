@@ -306,7 +306,7 @@ PY
 **Printed, shortened**
 
 ```text
-decisions.jsonl lost [] added ['d127'] duplicates []
+decisions.jsonl lost [] added ['d131'] duplicates []
 at-req-026.md lost [] added [] duplicates []
 at-req-036.md lost [] added ['AT-036.19', …, 'AT-036.31'] duplicates []
 missing set()
