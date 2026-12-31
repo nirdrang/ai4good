@@ -95,6 +95,7 @@ export type ScreenEvent =
       readonly type: "loaded";
       readonly snapshot: HomeSnapshot;
       readonly resume?: HomeReturn | null;
+      readonly kept?: ProfileDraft | null;
     }
   | { readonly type: "signed-in"; readonly snapshot: HomeSnapshot }
   | { readonly type: "signed-out"; readonly snapshot: HomeSnapshot }
@@ -143,10 +144,10 @@ export const initialState: ScreenState = {
   focus: null,
 };
 
-function newForm(saved: ProfileDraft): FormState {
+function newForm(saved: ProfileDraft, draft = saved): FormState {
   return {
     saved,
-    draft: saved,
+    draft,
     tried: false,
     saving: false,
     saveWaiting: false,
@@ -158,14 +159,20 @@ function newForm(saved: ProfileDraft): FormState {
   };
 }
 
-function viewFor(snapshot: HomeSnapshot): View {
+function viewFor(snapshot: HomeSnapshot, kept?: ProfileDraft | null): View {
   switch (snapshot.kind) {
     case "signed-out":
       return { kind: "signed-out", unfinished: false };
     case "needs-profile":
-      return { kind: "profile-setup", form: newForm(snapshot.saved) };
+      return { kind: "profile-setup", form: newForm(snapshot.saved, kept ?? undefined) };
     case "ready":
-      return { kind: "home" };
+      return kept
+        ? {
+            kind: "edit",
+            form: newForm(draftFromProfile(snapshot.profile), kept),
+            returnTo: { kind: "home" },
+          }
+        : { kind: "home" };
   }
 }
 
@@ -227,6 +234,7 @@ const SAVED_CHANGES = "Profile changes saved.";
 const LOGO_NOT_ADDED = " The logo you chose last was not added.";
 
 export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
+  if (state.view.kind === "signed-out" && event.type !== "signed-in") return state;
   if (
     (event.type === "saved" || event.type === "draft-discarded") &&
     event.snapshot.kind === "signed-out"
@@ -234,8 +242,9 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
     return reduce(state, { type: "signed-out", snapshot: event.snapshot });
   switch (event.type) {
     case "loaded": {
-      const view = viewFor(event.snapshot);
+      const view = viewFor(event.snapshot, event.kept);
       const loaded = { ...initialState, snapshot: event.snapshot, view };
+      if (event.kept) return { ...loaded, focus: focusOn(initialState, HEADING, 0) };
       const resume = event.resume;
       if (!resume || view.kind !== "home") return loaded;
       return {

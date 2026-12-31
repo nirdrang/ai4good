@@ -1,6 +1,6 @@
 import { clipNote, type DeclineDraft, type DeclineReason, type MatchState } from "./model";
 import type { NextTarget } from "./next-screens";
-import type { InvitationSnapshot } from "./port";
+import type { DeclineEdits, InvitationSnapshot } from "./port";
 import { testIds, type TestId } from "./testids";
 
 export type Dialog =
@@ -36,7 +36,7 @@ export type FocusRequest = {
 
 export type ScreenState = {
   readonly snapshot: InvitationSnapshot | null;
-  readonly failed: boolean;
+  readonly failed: { readonly organisation: string | null } | null;
   readonly dialog: Dialog;
   readonly saving: Saving;
   readonly answerFailed: boolean;
@@ -46,8 +46,12 @@ export type ScreenState = {
 };
 
 export type ScreenEvent =
-  | { readonly type: "loaded"; readonly snapshot: InvitationSnapshot }
-  | { readonly type: "load-failed" }
+  | {
+      readonly type: "loaded";
+      readonly snapshot: InvitationSnapshot;
+      readonly kept: DeclineEdits | null;
+    }
+  | { readonly type: "load-failed"; readonly organisation: string | null }
   | { readonly type: "session"; readonly snapshot: InvitationSnapshot }
   | { readonly type: "open-terms"; readonly mode: "accept" | "read" }
   | { readonly type: "open-decline" }
@@ -75,7 +79,7 @@ const NONE: Dialog = { kind: "none" };
 
 export const initialState: ScreenState = {
   snapshot: null,
-  failed: false,
+  failed: null,
   dialog: NONE,
   saving: null,
   answerFailed: false,
@@ -117,16 +121,29 @@ function open(state: ScreenState, dialog: Dialog): ScreenState {
 }
 
 export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
+  if (state.snapshot?.kind === "signed-out" && event.type !== "session") return state;
   switch (event.type) {
-    case "loaded":
-      return { ...initialState, snapshot: event.snapshot, focus: focusOn(state, HEADING, 0) };
+    case "loaded": {
+      const { snapshot, kept } = event;
+      const loaded = { ...initialState, snapshot };
+      const invited = snapshot.kind === "ready" && snapshot.match.kind === "invited";
+      if (kept && invited && kept.open)
+        return { ...loaded, decline: kept.decline, dialog: { kind: "decline", kept: true } };
+      return {
+        ...loaded,
+        decline: kept && invited ? kept.decline : initialState.decline,
+        focus: focusOn(state, HEADING, 0),
+      };
+    }
     case "load-failed":
-      return { ...state, failed: true };
+      return { ...state, failed: { organisation: event.organisation } };
     case "session":
       return {
         ...state,
         snapshot: event.snapshot,
+        failed: null,
         dialog: NONE,
+        saving: null,
         placeholder: null,
         focus: focusOn(state, HEADING, 0),
       };

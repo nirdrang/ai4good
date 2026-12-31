@@ -1,3 +1,5 @@
+import type { OnSessionEnded } from "../account/session";
+
 export type Urgency = "urgent" | "soon" | "flexible";
 export type ProjectId = string & { readonly __brand: "ProjectId" };
 export type Viewer = { name: string; email: string } & (
@@ -29,6 +31,7 @@ export type IntakeRefusal = {
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: IntakeRefusal };
 
 export interface IntakePort {
+  readonly onSessionEnded?: OnSessionEnded;
   load(): Promise<Result<IntakeSnapshot>>;
   /** Saves the one draft. A draft whose title and description are both blank is deleted instead. */
   saveDraft(draft: DraftText): Promise<Result<DraftText | null>>;
