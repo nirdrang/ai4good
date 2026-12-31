@@ -14,6 +14,7 @@ import {
   type ProjectPageScenario,
 } from "../../../../design/astra/src/project-page-givens.ts";
 import { atTest } from "./_bind.ts";
+import { DECLINE_REASON } from "./_page-seed.ts";
 import { id, projectPageScreens, testIds, TOUCH, type ProjectPage } from "./_screen.ts";
 
 const withPage = projectPageScreens();
@@ -29,6 +30,7 @@ const ALL_PARTICIPANTS: readonly ProjectPageScenario[] = [
   "ngo-chat-running",
   "ngo-brief-confirmed",
   "ngo-brief-unvetted",
+  "ngo-declined",
   "volunteer-prd",
   "volunteer-design",
 ];
@@ -52,7 +54,13 @@ const PUBLIC_SCENARIOS = PROJECT_PAGE_SCENARIOS.filter(
   (scenario) => PROJECT_PAGE_GIVEN[scenario].who === "public",
 );
 const publicFacts = (given: ProjectPageGiven) =>
-  JSON.stringify([given.stage, given.changeAsked, given.matchedBeforePublishing, given.unvetted]);
+  JSON.stringify([
+    given.stage,
+    given.changeAsked,
+    given.matchedBeforePublishing,
+    given.unvetted,
+    given.publishedBeforeDecline,
+  ]);
 const publicOf = (scenario: ProjectPageScenario): ProjectPageScenario => {
   const facts = publicFacts(PROJECT_PAGE_GIVEN[scenario]);
   const found = PUBLIC_SCENARIOS.find((item) => publicFacts(PROJECT_PAGE_GIVEN[item]) === facts);
@@ -63,6 +71,7 @@ const BRIEF_UNPUBLISHED: readonly ProjectPageScenario[] = [
   "public-chat-running",
   "ngo-brief-confirmed",
   "public-prd-unpublished",
+  "public-declined",
 ];
 const FILE_OPEN = PROJECT_PAGE_FILES.map((file) => `file-open-${file.id}`);
 const MAIN: LocatorStep[] = [{ role: "main" }];
@@ -381,6 +390,29 @@ atTest(
           );
           expect(await screen.text(testIds.wsPrdState), `${what}: PRD state`).toBe("Not started");
         });
+      await withPage(ctx, { scenario: "ngo-declined", viewport }, async (screen) => {
+        expect(await screen.count(testIds.workspaces), `${viewport} declined: no workspaces`).toBe(
+          0,
+        );
+        expect(
+          await screen.count(testIds.publicPreviewOpen),
+          `${viewport} declined: the NGO can still preview the public page`,
+        ).toBe(1);
+        expect(await screen.text(testIds.ngoNextStep), `${viewport} declined: the note`).toBe(
+          "This request is not a fit for a volunteer-built tool. To see the reason, open Your projects and press “Why it was declined and what to try next”. A person at ai4good reads every decline and will contact you if it was wrong.",
+        );
+        expect(await screen.text(testIds.publicScopeNote), `${viewport} declined: scope note`).toBe(
+          "This page is public. Anyone can see it, except the note about your next step and opening the files.",
+        );
+        await screen.page.click(id(testIds.accountButton));
+        await screen.shows(id(testIds.accountDialog), `${viewport} declined: Account opens`);
+        await screen.page.click(id(testIds.accountSignOut));
+        await screen.shows(id(testIds.signedOutNotice), `${viewport} declined: signed out`);
+        expect(
+          await screen.text(testIds.signedOutNotice),
+          `${viewport} declined: the notice promises no workspaces`,
+        ).not.toContain("workspaces");
+      });
     }
     await withPage(ctx, { scenario: "ngo-prd", viewport: "phone" }, async (screen) => {
       expect(await screen.count(testIds.ngoNextStep), "after a match: no next-step note").toBe(0);
@@ -423,6 +455,7 @@ atTest(
       ["ngo-design", "design"],
       ["public-design", "design"],
     ];
+    const nowLooks = new Set<string>();
     for (const [scenario, stage] of runs) {
       await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
         const now = STEPS.indexOf(NOW_STEP[stage]);
@@ -449,6 +482,7 @@ atTest(
             await screen.page.style(mark, "border-color"),
           ].join(" ");
           (marks[state] ??= new Set()).add(look);
+          if (state === "now") nowLooks.add(look);
           expect(
             (await screen.page.text(mark)).trim(),
             `${scenario}: ${step} mark shows ${state === "done" ? "a tick" : "its number"}`,
@@ -482,6 +516,59 @@ atTest(
         expect(await screen.text(testIds.projectStatus), `${scenario}: chip`).toBe(STATUS[stage]);
       });
     }
+    for (const [scenario, line] of [
+      ["ngo-declined", "This project is not going ahead. The planning chat ended without a brief."],
+      [
+        "public-declined",
+        "This project is not going ahead. The planning chat ended without a brief.",
+      ],
+      ["public-declined-published", "This project is not going ahead."],
+    ] as const)
+      await withPage(ctx, { scenario, viewport: "phone" }, async (screen) => {
+        expect(await screen.text(testIds.projectStatus), `${scenario}: chip`).toBe(
+          "Not going ahead",
+        );
+        expect(
+          await screen.page.count([{ testId: testIds.projectSteps }, { role: "listitem" }]),
+          `${scenario}: the list ends at the planning chat`,
+        ).toBe(2);
+        expect(await screen.page.text(id("step-posted")), `${scenario}: posted`).toContain(
+          ", done",
+        );
+        const chat = flat(await screen.page.text(id("step-discovery")));
+        expect(chat, `${scenario}: the planning chat line`).toContain(line);
+        if (scenario === "public-declined-published")
+          expect(chat, `${scenario}: a brief exists`).not.toContain("without a brief");
+        expect(chat, `${scenario}: a screen reader hears that the chat ended`).toContain(", ended");
+        expect(
+          await screen.page.attribute(id("step-discovery"), "aria-current"),
+          `${scenario}: the ended chat is not the current step`,
+        ).toBeNull();
+        const mark = id("step-discovery-mark");
+        const look = [
+          await screen.page.style(mark, "background-color"),
+          await screen.page.style(mark, "border-color"),
+        ].join(" ");
+        expect(nowLooks.has(look), `${scenario}: the ended step does not look current`).toBe(false);
+        for (const part of ["bar", "percent", "goal"])
+          expect(await screen.count(`step-discovery-${part}`), `${scenario}: no ${part}`).toBe(0);
+        expect(
+          await screen.text(testIds.projectSteps),
+          `${scenario}: no words about bars`,
+        ).not.toContain("Each bar counts");
+        expect(await screen.count(testIds.requirements), `${scenario}: no requirements`).toBe(0);
+        expect(await screen.text(testIds.projectVolunteer), `${scenario}: volunteer`).toBe(
+          "No volunteer",
+        );
+        expect(await screen.text(testIds.projectRepoEmpty), `${scenario}: code`).toBe("No code");
+        if (scenario !== "ngo-declined") {
+          const page = await mainText(screen);
+          for (const secret of ["declined", "not a fit", DECLINE_REASON])
+            expect(page.toLowerCase(), `${scenario}: visitors do not read ${secret}`).not.toContain(
+              secret.toLowerCase(),
+            );
+        }
+      });
   },
 );
 
