@@ -225,6 +225,7 @@ atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and
         expect(alert.y + alert.height, 'the notice is above the message box').toBeLessThanOrEqual(box.y);
         await screen.composer.fill('');
         await eventually('nothing is left to send', () => screen.progress.text(), (now) => now.includes(TEXT.saveState.saved));
+        expect(await screen.alert.count(), 'the notice goes when nothing is left to send').toBe(0);
       });
       await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport }, async (screen) => {
         await screen.chat.addOrCorrect(ROTA);

@@ -221,7 +221,7 @@ export const TEXT = {
   saveChange: "Save change",
   cancelChange: "Cancel",
   stage: { open: "Planning chat in progress", finished: "Planning chat finished" },
-  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", saved: "All changes saved" },
+  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", unsent: "Answer not sent yet", saved: "All changes saved" },
   finishBlocked: {
     edit: (button: string) => `Save or cancel your changed answer first, then select ${button}.`,
   },
@@ -232,9 +232,14 @@ export const TEXT = {
     home: "Go to the home page",
     signOut: "Sign out",
   },
-  aiUnavailable: {
+  aiFailure: {
     title: "The planning chat can't start right now",
-    body: "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
+    body: {
+      "ai-unavailable":
+        "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
+      "ai-answer-unusable":
+        "Something went wrong with the AI's first message. Nothing is wrong with your project or your account, and your request is saved. Try again now. If it happens again, try later.",
+    },
     retry: "Try again",
   },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,

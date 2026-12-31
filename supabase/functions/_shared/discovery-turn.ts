@@ -13,7 +13,7 @@ import type { CallerReads, DiscoveryTurnSqlRow } from './discovery-reads.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
 import { needIntakeAnswer } from './need-intake.ts';
 import type { Caller } from './caller.ts';
-import { AI_UNAVAILABLE } from './ai-unavailable.ts';
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from './ai-unavailable.ts';
 import { isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
 import { fileCorrection, fileDigestContext, type AboutFile, type FileDigest, type FileRow } from './discovery-files.ts';
 import { aboutFileText, currentAnswersText } from './discovery-prompt.ts';
@@ -401,6 +401,10 @@ async function actReply(
     console.error(`discovery-message: ${reason}`);
     return failed(JSON.stringify(AI_UNAVAILABLE));
   };
+  const unusable = (reason: string) => {
+    console.error(`discovery-message: ${reason}`);
+    return failed(JSON.stringify(AI_ANSWER_UNUSABLE));
+  };
   const current = briefFromReservation(value);
   let request = { ...prepared, maxTokens: reservation.turn.max_output_tokens };
   let topicPlan: TopicPlan | null = null;
@@ -410,7 +414,7 @@ async function actReply(
     const planned = await port.create({ ...planning.request, maxTokens: reservation.turn.max_output_tokens });
     if (!planned.ok) return providerFailed(planned.reason);
     topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(planned.toolUse.input) : null;
-    if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
+    if (topicPlan === null) return unusable('The model did not plan the Discovery topics.');
     requests.push(...planned.requestUsage ?? [planned.usage]);
     const openingTopics = plannedOpeningTopics(topicPlan);
     const topicIds = openingTopics.map((topic) => topic.id);
@@ -421,7 +425,7 @@ async function actReply(
     : await port.create(request);
   if (signal?.aborted) return failed('the client cancelled the reply');
   if (!answer.ok) return providerFailed(answer.reason);
-  if (answer.stopReason === 'refusal') return failed('the model refused the request');
+  if (answer.stopReason === 'refusal') return unusable('the model refused the request');
   const reply = request.reply!;
   const planWith = (toolInput: unknown) => planReplyTurn({
     current, need: reservation.need.description ?? reservation.need.title,
@@ -431,7 +435,7 @@ async function actReply(
   });
   const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
   let plan = planWith(toolInput);
-  if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
+  if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');
   requests.push(...answer.requestUsage ?? [answer.usage]);
   if (plan.dataReportMissing) {
     const followUp = await port.create({
@@ -442,12 +446,12 @@ async function actReply(
     if (!followUp.ok) return providerFailed(followUp.reason);
     requests.push(...followUp.requestUsage ?? [followUp.usage]);
     const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
-    if (data === null) return failed('The model did not report the data the tool will handle.');
+    if (data === null) return unusable('The model did not report the data the tool will handle.');
     plan = planWith({ ...(toolInput as Record<string, unknown>), data });
-    if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
+    if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');
   }
   const usage = screenUsage(isRecord(value) ? value.usage : null);
-  if (usage === null) return failed('Discovery usage could not be read');
+  if (usage === null) return unusable('Discovery usage could not be read');
   const declined = plan.brief.document.fit?.verdict === 'declined';
   const tail = replyTail({
     filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief, reply),
@@ -455,7 +459,7 @@ async function actReply(
     corrected: reply.about && plan.fileFacts ? fileCorrection(reply.about.file, reply.about.digest.facts, plan.fileFacts) : null,
   });
   const decline = plan.decline === null ? null : discoveryDecline(plan.decline);
-  if (decline !== null && !decline.ok) return failed(decline.reason);
+  if (decline !== null && !decline.ok) return unusable(decline.reason);
   const messageId = assistantMessageId(reservation.turn, prepared.reply.messageId);
   return {
     args: {

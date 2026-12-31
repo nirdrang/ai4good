@@ -110,6 +110,7 @@ export type DiscoveryController = {
   replying: boolean;
   waiting: "next" | "brief" | null;
   saving: boolean;
+  unsent: boolean;
   pick(questionId: string, draft: Draft | null): void;
   writeOwn(questionId: string): void;
   setComposerText(text: string): void;
@@ -225,21 +226,23 @@ type SavedDraft = {
   bound: string | null;
   reopened: string[];
   about: AboutDraft | null;
+  otherCorrections: Record<string, string>;
 };
 
 function readDraft(key: string | null): SavedDraft {
-  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [], about: null };
+  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [], about: null, otherCorrections: {} };
   if (!key) return empty;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved === null || typeof saved !== "object") return empty;
-    const { drafts, composerText, bound, reopened, about } = saved as Partial<SavedDraft>;
+    const { drafts, composerText, bound, reopened, about, otherCorrections } = saved as Partial<SavedDraft>;
     return {
       drafts: drafts !== null && typeof drafts === "object" ? drafts : {},
       composerText: typeof composerText === "string" ? composerText : "",
       bound: typeof bound === "string" ? bound : null,
       reopened: Array.isArray(reopened) ? reopened.filter((id): id is string => typeof id === "string") : [],
       about: typeof about?.fileId === "string" && typeof about.text === "string" ? { fileId: about.fileId, text: about.text } : null,
+      otherCorrections: Object.fromEntries(Object.entries(otherCorrections ?? {}).filter(([, text]) => typeof text === "string")),
     };
   } catch {
     return empty;
@@ -249,7 +252,7 @@ function readDraft(key: string | null): SavedDraft {
 function writeDraft(key: string | null, draft: SavedDraft) {
   if (!key) return;
   try {
-    if (Object.keys(draft.drafts).length === 0 && draft.composerText.length === 0 && draft.reopened.length === 0 && draft.about === null) {
+    if (Object.keys(draft.drafts).length === 0 && draft.composerText.length === 0 && draft.reopened.length === 0 && draft.about === null && Object.keys(draft.otherCorrections).length === 0) {
       localStorage.removeItem(key);
     } else localStorage.setItem(key, JSON.stringify(draft));
   } catch {
@@ -368,7 +371,7 @@ export function useDiscovery(
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(saved.bound);
   const [about, setAbout] = useState(saved.about);
-  const [otherCorrections, setOtherCorrections] = useState<Record<string, string>>({});
+  const [otherCorrections, setOtherCorrections] = useState(saved.otherCorrections);
   const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
   const [writes, setWrites] = useState(0);
   const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
@@ -477,9 +480,12 @@ export function useDiscovery(
     });
   }, [port, setMessages]);
 
+  const waitingCorrections = Object.fromEntries(
+    Object.entries(otherCorrections).filter(([fileId, text]) => text.trim() && aboutTarget({ fileId, text })),
+  );
   useEffect(() => {
-    writeDraft(draftKey, { drafts, composerText, bound, reopened, about: aboutTarget(about) && about });
-  }, [draftKey, drafts, composerText, bound, reopened, about, files]);
+    writeDraft(draftKey, { drafts, composerText, bound, reopened, about: aboutTarget(about) && about, otherCorrections: waitingCorrections });
+  }, [draftKey, drafts, composerText, bound, reopened, about, otherCorrections, files]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -508,6 +514,11 @@ export function useDiscovery(
     : changing
       ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
       : !busy && (savesOnly || plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
+  const unsent =
+    Object.keys(waitingCorrections).length > 0 ||
+    !!aboutFile?.text.trim() ||
+    (composerText.trim().length > 0 && !changing) ||
+    questions.some((question) => !reopened.includes(question.id) && draftReady(question.id, question.options, drafts[question.id]));
   const shown = questions.findIndex((question) => question.id === shownId);
   const firstOpen = questions.findIndex(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
@@ -520,7 +531,11 @@ export function useDiscovery(
     if (!oneBox || waiting !== null) return;
     const current = boundRef.current;
     if (current !== null && boundSettled) settle(current);
-    else if (current === null && composerRef.current.length > 0) type(composerRef.current);
+    else if (current === null && composerRef.current.length > 0) {
+      const question = aimedAt(briefRef.current, askNow(), null, focusRef.current?.id ?? null);
+      const held = question ? draftWords(question, draftsRef.current[question.id]) : "";
+      type(held ? bothTexts(held, composerRef.current) : composerRef.current);
+    }
   }, [oneBox, waiting, boundSettled]);
   useEffect(() => {
     if (oneBox) return;
@@ -975,6 +990,7 @@ export function useDiscovery(
     replying: busy,
     waiting,
     saving: busy || writes > 0,
+    unsent,
     pick,
     writeOwn(questionId) {
       pick(questionId, { kind: "own", text: ownStart(draftsRef.current[questionId]) });

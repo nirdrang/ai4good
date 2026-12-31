@@ -1370,7 +1370,7 @@ atTest('AT-004.76', 'the phone chat shows the first question and one message box
       const typed = 'We also need a Sunday rota';
       await screen.composer.fill(typed);
       await expectAnswerLeaves(screen, { text: first?.text ?? given.questions.priority, topicId: first?.topicId ?? null }, 'the answered question leaves the chat', 15_000);
-      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+      await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.unsent), 15_000);
       expect(await screen.composer.value(), 'words typed during the reply stay in the box').toBe(typed);
       expect(await screen.composer.answering(), 'they answer an open question, not the one just answered').not.toBe(
         TEXT.answering(first?.text ?? given.questions.priority),
@@ -1700,7 +1700,7 @@ atTest('AT-004.77', 'the usage line always counts the free replies left and Repl
           await screen.composer.press();
           const kept = await eventually('the kept-open answer shows', () => screen.chat.yourText(), (text) => text.includes(TEXT.keptOpenReceipt));
           expect(kept, 'the answer held on its card is not sent').not.toContain(owner.other);
-          await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.saved), 15_000);
+          await eventually('the reply finishes', () => screen.progress.text(), (text) => text.includes(TEXT.saveState.unsent), 15_000);
           expect(await screen.usage.line(), 'keeping a question open spends no fuel').toBe(TEXT.usageLine.fuel(fuel));
           expect(await screen.composer.value(), 'the held answer comes back to the message box').toBe(owner.other);
           expect(await screen.composer.sendText(), 'Send names no price').toBe(TEXT.send);

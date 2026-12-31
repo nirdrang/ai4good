@@ -3,7 +3,7 @@ import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
-import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import { testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
@@ -90,6 +90,28 @@ it.each([429, 500, null])('a provider failure with status %s settles as failed a
     expect(acted.args).toMatchObject({ p_outcome: 'failed' });
     expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
     expect(log).toHaveBeenLastCalledWith(expect.stringContaining(`the provider answered ${status}`));
+  }
+  log.mockRestore();
+});
+
+it.each([
+  ['records nothing', { stopReason: 'tool_use', toolUse: null }],
+  ['records an empty reply', { stopReason: 'tool_use', toolUse: { name: 'reply', input: {} } }],
+  ['refuses', { stopReason: 'refusal', toolUse: null }],
+])('an AI answer that %s settles as failed and gives the NGO no technical sentence', async (_what, answer) => {
+  const reply = async () => ({ ok: true as const, text: '', model: 'test-model', usage: { inputTokens: 100, outputTokens: 20 }, ...answer });
+  const port: MessagesPort = { model: 'test-model', create: reply, stream: reply };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const running = { revision: 1, document: testOpening('Need').document };
+  const streamed = (value: unknown, given: DiscoveryReserveArgs) => discoveryStream(port)(value, given, () => {}, new AbortController().signal);
+  for (const [act, brief] of [[discoveryAct(port), undefined], [discoveryAct(port), running], [streamed, running]] as const) {
+    log.mockClear();
+    const acted = await act({ turn: { id: 'turn', max_output_tokens: 4096 }, need: {}, context: [], brief }, prepared.args);
+    expect(acted.args).toMatchObject({ p_outcome: 'failed' });
+    expect(JSON.parse(acted.failure!)).toEqual(AI_ANSWER_UNUSABLE);
+    expect(log, 'the cause is in the log').toHaveBeenCalledWith(expect.stringMatching(/^discovery-message: .+/));
   }
   log.mockRestore();
 });

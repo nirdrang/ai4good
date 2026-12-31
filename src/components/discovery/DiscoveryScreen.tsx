@@ -25,8 +25,8 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
-import { AiUnavailable } from "./AiUnavailable";
+import { isAiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
+import { AiFailed } from "./AiFailed";
 import { Refused } from "./Refused";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
 import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
@@ -61,8 +61,7 @@ function ProjectScreen({
   draftKey?: string | null;
 }) {
   const { state, failure } = useLoadedDiscovery(port);
-  if (failure === AI_UNAVAILABLE.kind) return <AiUnavailable />;
-  if (failure) return <Refused />;
+  if (failure) return isAiFailure(failure) ? <AiFailed failure={failure} /> : <Refused />;
   if (!state) return <p>Loading the planning chat.</p>;
   if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
@@ -189,7 +188,9 @@ function Loaded({
     ? TEXT.saveState.saving
     : editPending
       ? TEXT.saveState.unsaved
-      : TEXT.saveState.saved;
+      : discovery.unsent && !finished
+        ? TEXT.saveState.unsent
+        : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
   const reasons = Object.fromEntries(
     visible.map((question) => [
@@ -337,7 +338,7 @@ function Loaded({
       onPrevious={discovery.previousQuestion}
     />
   );
-  const composer = finished && confirmation ? (
+  const replyArea = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
@@ -394,13 +395,22 @@ function Loaded({
       />
     </div>
   );
+  const composer = (
+    <>
+      {discovery.refusal && (discovery.unsent || !isAiFailure(discovery.refusal.kind)) ? (
+        <p role="alert" className="m-0 shrink-0 text-sm font-semibold">
+          {discovery.refusal.reason}
+        </p>
+      ) : null}
+      {replyArea}
+    </>
+  );
   return (
     <div
       role={SCREEN.chat.role}
       aria-label={SCREEN.chat.name}
       className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}
     >
-      {discovery.refusal ? <p role="alert" className="m-0 shrink-0">{discovery.refusal.reason}</p> : null}
       <ProgressStrip
         brief={discovery.brief}
         projectTitle={discovery.project.title}
