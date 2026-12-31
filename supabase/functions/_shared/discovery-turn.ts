@@ -1,6 +1,6 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
 import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, dataAnswer, frozenFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type FrozenBrief, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
-import { askedQuestionIds, dataReportRequest, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
+import { askedQuestionIds, dataReportRequest, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyFields, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
 import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
@@ -429,7 +429,7 @@ async function actReply(
     toolInput, plan: topicPlan, topicIds: reply.topicIds, openingTitle: reply.opening ? reservation.need.title : null, discoveryFileCount: reply.discoveryFileCount,
     aboutFile: reply.about?.file,
   });
-  const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
+  const toolInput = answer.toolUse?.name === 'reply' ? replyFields(answer.toolUse.input) : null;
   let plan = planWith(toolInput);
   if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
   requests.push(...answer.requestUsage ?? [answer.usage]);
@@ -443,7 +443,7 @@ async function actReply(
     requests.push(...followUp.requestUsage ?? [followUp.usage]);
     const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
     if (data === null) return failed('The model did not report the data the tool will handle.');
-    plan = planWith({ ...(toolInput as Record<string, unknown>), data });
+    plan = planWith({ ...toolInput, data });
     if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
   }
   const usage = screenUsage(isRecord(value) ? value.usage : null);
