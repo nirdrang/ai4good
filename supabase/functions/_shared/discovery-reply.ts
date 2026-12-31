@@ -500,8 +500,7 @@ export function planReplyTurn(input: {
     tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
-  const answered = new Set(input.answers.map((answer) => base.document.questions[answer.questionId]?.topicId));
-  const filedByModel = filed.filter((topic) => !answered.has(topic.id));
+  const filedByModel = filed.filter((topic) => update.agreed.some((agreed) => agreed.topicId === topic.id));
   const words = input.current === null ? update.text : composed.text;
   return {
     ok: true,

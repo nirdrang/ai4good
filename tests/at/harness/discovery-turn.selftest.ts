@@ -159,10 +159,13 @@ it('refuses a reply without words to an answer, and keeps one that reopens a que
   const opened = first.brief;
   const [questionId, question] = Object.entries(opened.document.questions)[0]!;
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  const picked = await act({ reply: SILENT }, { message: '', answers: [{ questionId, choice: 'custom', text: 'Fewer gaps', certain: true }] }, opened);
+  const pick = { message: '', answers: [{ questionId, choice: 'custom', text: 'Fewer gaps', certain: true }] };
+  const picked = await act({ reply: SILENT }, pick, opened);
   expect(JSON.parse(picked.failure!), 'the NGO gets its answer back and pays nothing').toEqual(AI_ANSWER_UNUSABLE);
-  const recorded = await act({ reply: { ...SILENT, agreed: [{ topicId: question.topicId, answer: 'Fewer gaps' }] } }, {}, opened);
-  expect(recorded).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  const agrees = { ...SILENT, agreed: [{ topicId: question.topicId, answer: 'Fewer gaps' }] };
+  for (const message of [pick, {}]) {
+    expect(await act({ reply: agrees }, message, opened)).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  }
   const asked = await act({ reply: { ...SILENT, openQuestions: [{ topicId: question.topicId, importance: 'needed' }] } }, {}, opened);
   expect(asked).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
   log.mockRestore();
