@@ -1,0 +1,37 @@
+* 4cc846a draft/ngo-request
+| Draft: the charity's request
+| 
+|  screens/shift-details.tsx | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+* 8a6987b HEAD -> main
+| Add a filter to the calendar
+| 
+|  screens/shift-calendar.tsx | 63 +++++++++++++++++++++++++++++---------------
+|  1 file changed, 42 insertions(+), 21 deletions(-)
+* 7a7f50c 
+| Draft both screens
+| 
+|  screens/data.ts            | 16 +++++++++++++
+|  screens/flow.json          | 15 ++++++++++++
+|  screens/shift-calendar.tsx | 38 ++++++++++++++++++++++++++++++
+|  screens/shift-details.tsx  | 55 ++++++++++++++++++++++++++++++++++++++++++++
+|  4 files changed, 124 insertions(+)
+* 2e84ec8 
+  The closed PRD and the wireframe parts
+  
+   .gitignore           |   2 +
+   index.html           |   5 +++
+   main.tsx             |   6 +++
+   mount.tsx            |  66 ++++++++++++++++++++++++++++++
+   package.json         |   8 ++++
+   prd/data.md          |  13 ++++++
+   prd/notifications.md |  16 ++++++++
+   prd/scope.md         |  95 +++++++++++++++++++++++++++++++++++++++++++
+   prd/shifts.md        |  25 ++++++++++++
+   prd/success.md       |  10 +++++
+   prd/users.md         |  25 ++++++++++++
+   runtime.tsx          |   6 +++
+   screens/kit.tsx      | 107 +++++++++++++++++++++++++++++++++++++++++++++++++
+   style.css            |   1 +
+   vite.config.ts       |   5 +++
+   15 files changed, 390 insertions(+)
