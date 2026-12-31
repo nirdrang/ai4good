@@ -1,6 +1,6 @@
 # Resume note: item 789 (ended session on open pages)
 
-State: the fix and its tests are written. Open: reviews, comment audit, full runs on the real
+State: the fix, its tests and the Codex review (three findings, all fixed) are done. Open: Claude review, comment audit, full runs on the real
 database, pull request, merge, `/controller done 789`.
 
 - One session object per page (`src/lib/open-session.ts`) hears a session end that this tab did not
