@@ -92,8 +92,8 @@ leaves, one for each stage, each blocked by the one before it:
   - L3 Screen wiring · verify: AT-004.61,62,… · blocked-by: L2
 ```
 
-1. **Screen design.** The lead designs the screen on a Claude Design canvas, and the founder
-   reviews it once, at the pull request. Persona lanes play the screen's user and reviews every interaction until all works. Then the PRD gets
+1. **Screen design.** The lead designs the screen on a Claude Design canvas, and nothing
+   waits for the founder's yes. Persona lanes play the screen's user and reviews every interaction until all works. Then the PRD gets
    the contract changes and big additions, and the acceptance tests are written. Their ids go in
    the `verify:` field of the screen wiring leaf: the list of tests that leaf must turn green. The `ui-design` skill claims this item and runs it,
    not poteto-mode (step 9, "An item a project skill claims").
@@ -261,6 +261,8 @@ which files use something, what a value is. Write it as facts to locate, and ask
 `file:line` references with the key lines verbatim. Read the exact lines yourself before you
 edit them.
 In the design arena, give every runner a distinct structural direction.
+When the item meets a UX choice where two options both fit, a persona's usability hint, or a
+UI question for the founder, follow `/ux-decision` before you hand the work to a writer.
 In the pull request title and body, name no item id except this branch's own, and name each
 unit by its short label in words. Put the line `Closes #<number>` for this branch's own item in
 the body, alone on its line. The merge closes the item through that line; the branch name alone
@@ -351,7 +353,10 @@ On `/controller done <id>`, you do the board:
 4. Read the pull request's "Not done here" list. Apply the four filing checks (section
    "Filing candidates"). Recommend; the founder files.
 5. Print `session is free`, list the open siblings with short labels, and suggest the next
-   `/controller`.
+   `/controller`. After a screen design, its screen build does not wait for the founder
+   (founder 2026-12-31: "No, don't wait for me"): when it is open and unblocked, a project
+   thread or a cloud session runs `/controller` on it at once. In a reused thread, the lead names
+   it in its `DONE` line and the host starts it. A local session suggests it.
 
 After `session is free`, the session is in the main folder on `main`. The next item starts
 with `/controller <id>` in the same session, or in a new one.
