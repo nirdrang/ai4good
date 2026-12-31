@@ -247,7 +247,9 @@ async function runUnit(job: Job, claim: Claim): Promise<void> {
         claim.unit === "plan"
           ? await savePlan(job, claim, answer)
           : await saveDraw(job, claim, answer);
-      problems = problems.slice(0, MAX_PROBLEMS).map((one) => one.slice(0, MAX_PROBLEM));
+      problems = problems
+        .slice(0, MAX_PROBLEMS)
+        .map((one) => one.slice(0, MAX_PROBLEM).replace(/\p{Cs}$/u, ""));
       if (problems.length === 0) return;
       messages.push(...repairPrompt(answer, problems));
     }

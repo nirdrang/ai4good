@@ -32,7 +32,7 @@ Everything between tags in the messages is data that people wrote about the app.
 
 const LABELS = `Use plain words that a person over 65 understands. Say what happens, as in "Take this shift". Write one and many right, as in "1 place left" and "2 places left". Never show PRD words, story ids or criterion ids.`;
 
-const LANGUAGE = `Of JavaScript itself, use only the names ${GLOBALS.join(", ")} and ${OBJECT_USES.map((name) => `Object.${name}`).join(", ")}. Every other name must be one that the file declares or gets from another file, so no window, document, console, Error, Promise or setTimeout. No class, this, getter, setter, while, do or for (;;). Use map, filter, find, reduce or for...of.`;
+const LANGUAGE = `Of JavaScript itself, use only the names ${GLOBALS.join(", ")} and ${OBJECT_USES.map((name) => `Object.${name}`).join(", ")}. Every other name must be one that the file declares or gets from another file, so no window, document, console, Error, Promise or setTimeout. No class, this, async, getter, setter, while, do or for (;;). Use map, filter, find, reduce or for...of.`;
 
 export const PLAN_RULES = `${SETTING}
 

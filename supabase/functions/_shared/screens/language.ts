@@ -56,7 +56,7 @@ export function parseFile(
   if (source.length > MAX_LENGTH)
     throw new Error(`it is longer than ${MAX_LENGTH} characters. Write less`);
   if (/[\0\p{Cs}]/u.test(source)) throw new Error("it has a character that is not text");
-  const refused = /<!--|sourceMappingURL|@jsx/.exec(source);
+  const refused = /<!--|sourceMappingURL|@jsx|import\.meta/.exec(source);
   if (refused) throw new Error(`it has ${refused[0]}`);
   const made = transform(new Metered(source) as unknown as string, {
     transforms: jsxRuntime ? ["typescript", "jsx"] : ["typescript"],
@@ -190,6 +190,14 @@ export function languageProblems(tree: Tree): string[] {
 
     if (Object.hasOwn(REFUSED_SYNTAX, node.type))
       say(node, `${REFUSED_SYNTAX[node.type]} is not allowed.`);
+    if (node.async) say(node, "async is not allowed.");
+    if (
+      node.type === "VariableDeclaration" &&
+      node.kind === "const" &&
+      field !== "left" &&
+      node.declarations.some((one: Tree) => one.init === null)
+    )
+      say(node, "A const needs a value.");
     if (node.type === "Property" && node.kind !== "init")
       say(node, "Getters and setters are not allowed.");
     if (node.type === "ExportNamedDeclaration" && node.declaration?.kind === "let")

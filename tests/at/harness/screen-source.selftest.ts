@@ -144,7 +144,7 @@ it.each([
   ["this", `function f(this: any) { return this; }`, /this is not allowed/],
   ["super", `const a = { b() { return super.b; } };`, /super is not allowed/],
   ["new.target", `function f() { return new.target; }`, /new\.target or import\.meta is not/],
-  ["import.meta", `import.meta;`, /new\.target or import\.meta is not/],
+  ["import.meta", `import.meta;`, /it has import\.meta/],
   ["a class", `class A {}`, /class is not allowed/],
   ["a getter", `const a = { get b() { return 1; } };`, /Getters and setters are not/],
   ["a setter", `const a = { set b(c) {} };`, /Getters and setters are not/],
@@ -181,7 +181,7 @@ function count(this_: number, { name }: { name: string }, ...all: string[]): num
   switch (this_) { case 1: { const top = late; return Number(top); } default: let left = 2; return left; }
 }
 const named = function again(n: number): number { return n > 0 ? again(n - 1) : n; };
-async function wait() { try { await null; } catch (error) { return String(error); } finally { self += 1; } }
+function wait() { try { named(1); } catch (error) { return String(error); } finally { self += 1; } }
 export function* each() { for (const one of others) yield one; }
 outer: for (const key in rest) { for (const [at, one] of Object.entries(names)) { if (at === key) continue outer; names[key] = one; } }
 const all = [Math.max(0, NaN, Infinity), JSON.stringify(data[b as keyof typeof data] ?? undefined), new Date(0).getTime(), isNaN(parseInt("1")), isFinite(parseFloat("1")), new Map(Object.entries(names)), new Set(Object.keys(names)), Array.from({ length: 2 }, (_, index) => index), Boolean(document), Object.values(names), Object.fromEntries([]), new Intl.NumberFormat("en").format(1), "a (b) c".replace(/\\(/g, ""), State.Open];
@@ -223,6 +223,15 @@ it("refuses a comment that changes how the drawing is compiled", () => {
   const code = `/** @jsxImportSource other */`;
   expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain("@jsx");
   expect(dataProblems(code).join("\n")).toContain("@jsx");
+});
+
+it.each([
+  ["const a = 1; const b = 2; const x = async (a) => {} ? a : b; x;", "async is not allowed"],
+  ["const x = async () => 1; x;", "async is not allowed"],
+  ["const of = 1; const x\nof;", "A const needs a value"],
+])("refuses code that would leave the whole flow blank: %s", (code, problem) => {
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain(problem);
+  expect(dataProblems(code).join("\n")).toContain(problem);
 });
 
 it("asks for each link that the plan gives the screen", () => {
