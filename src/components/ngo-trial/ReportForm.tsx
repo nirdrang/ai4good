@@ -95,7 +95,7 @@ export function ReportForm({ slot }: { slot: Slot }) {
       editing: null,
       askDiscard: false,
       flash: draft.keepTrying
-        ? `Sent to ${volunteer}. You see her answer under Your reports.`
+        ? `Sent to ${volunteer}. You see ${volunteer}’s answer under Your reports.`
         : `Sent. Your app went back to ${volunteer} to fix.`,
     });
   };

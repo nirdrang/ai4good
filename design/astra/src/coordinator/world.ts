@@ -4025,7 +4025,11 @@ function session(s: ServerState, viewer: Viewer) {
         const mine = openAsks.find((a) => ts.indexOf(a.tid) >= 0);
         const inv = ts.find(inThread);
         if (mine)
-          c.link = { label: "Answer Priya’s question", tone: "waiting", action: open("ngoHome") };
+          c.link = {
+            label: "Answer Priya’s question",
+            tone: "waiting",
+            action: { kind: "open", to: { view: "ngoHome", focus: "ask" } },
+          };
         else if (inv)
           c.link = { label: "Open the discussion", tone: "progress", action: open("thread", inv) };
       });

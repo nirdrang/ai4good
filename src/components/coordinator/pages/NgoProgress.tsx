@@ -142,7 +142,7 @@ function ProgressCard({ progress }: { progress: Progress }) {
           <button
             type="button"
             data-testid={testIds.ngoProgressQuestions}
-            onClick={() => go({ view: "ngoHome" })}
+            onClick={() => go({ view: "ngoHome", focus: "ask" })}
             className="inline-flex min-h-9 items-center text-blue-700 underline"
           >
             <strong>{progress.questionsForNgo}</strong>&nbsp;from you
