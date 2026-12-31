@@ -1,4 +1,5 @@
 import { coordinatorRefusal, uuidOf } from '../_shared/coordinator-route.ts';
+import { holdsUnstorableText } from '../_shared/write-routes.ts';
 import { edgeHandler, json, moveBuildStage, readJsonBody, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
 
 const SUPABASE_URL = requireEnv('SUPABASE_URL');
@@ -11,6 +12,9 @@ Deno.serve(edgeHandler('project-stage', async (request: Request): Promise<Respon
   if (!caller) return refusal('authenticate before calling project-stage', 401);
   const body = await readJsonBody(request);
   if (!body.ok) return refusal(body.reason, 400);
+  if (holdsUnstorableText(body.value)) {
+    return json({ ok: false, kind: 'invalid-request', reason: 'the request text contains a NUL character or a broken character, which cannot be stored' }, 400);
+  }
   const projectId = uuidOf(body.value.projectId);
   if (projectId === null) return refusal('name the project by id (projectId)', 400);
   const to = body.value.to;

@@ -77,7 +77,7 @@ atTest('AT-005.5.26', 'without a recorded repository an online project with ever
     const { w, sut } = await open();
     const cast = await stagedCast(stackFromEnv(), sut, (tag) => w.email(tag));
     try {
-      for (const repo of [null, '   ', '\t\n']) {
+      for (const repo of [null, '   ', '\t\n', 'not-a-url', '\u200e']) {
         const p = await cast.project();
         await p.closePrd();
         await p.setRepo(repo);

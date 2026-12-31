@@ -147,6 +147,20 @@ atTest('AT-005.5.65', 'only the listed people may move a project, and a move bac
         expect(answer.status, `${who} moving building → ngo_trial: ${JSON.stringify(answer.json)}`).toBe(403);
         expect(answer.json.kind).toBe('not-your-move');
       }
+      for (const who of outsiders) {
+        for (const to of ['online', 'complete'] as const) {
+          const answer = await p.move(who, to);
+          expect(answer.status, `${who} probing building → ${to}: ${JSON.stringify(answer.json)}`).toBe(403);
+          expect(answer.json.kind).toBe('not-your-move');
+          expect(String(answer.json.reason), 'a refusal to an outsider names no stage').not.toMatch(/building|ngo_trial|online|complete|no stage/);
+        }
+      }
+      const missing = await cast.project();
+      await cast.sql`update public.projects set deleted_at = clock_timestamp() where id = ${missing.projectId}::uuid`;
+      expect((await missing.move('ngo', 'ngo_trial')).json, 'a deleted project answers like a project the caller may not move').toMatchObject({ ok: false, kind: 'not-your-move' });
+      const unstorable = await p.move('volunteer', 'ngo_trial', 'bad \u0000 note');
+      expect(unstorable.status, JSON.stringify(unstorable.json)).toBe(400);
+      expect(unstorable.json.kind).toBe('invalid-request');
       expect((await p.anonymousMove('ngo_trial')).status, 'an unauthenticated caller is refused').toBe(401);
       await expectUnchanged(p, 'building', 1, 'after the refused moves out of building');
 
@@ -161,7 +175,7 @@ atTest('AT-005.5.65', 'only the listed people may move a project, and a move bac
       }
       await expectUnchanged(p, 'ngo_trial', 2, 'after the refused moves out of ngo_trial');
 
-      for (const note of [undefined, '', '   ', '\t\n', '\u200b']) {
+      for (const note of [undefined, '', '   ', '\t\n', '\u200b', '\u200e', '\u00ad', '\u0007']) {
         const answer = await p.move('ngo', 'building', note);
         expect(answer.status, `a move back to building with note ${JSON.stringify(note)}: ${JSON.stringify(answer.json)}`).toBe(400);
         expect(answer.json.kind).toBe('note-required');

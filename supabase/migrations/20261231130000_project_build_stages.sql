@@ -45,6 +45,7 @@ create table public.requirement_done (
 
 revoke all on table public.build_stage_rules, public.build_stage_moves, public.requirement_done
   from public, anon, authenticated, service_role;
+revoke all on sequence public.build_stage_moves_id_seq from public, anon, authenticated;
 alter table public.build_stage_rules enable row level security;
 alter table public.build_stage_moves enable row level security;
 alter table public.requirement_done enable row level security;
@@ -55,7 +56,7 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select coalesce(p_text, '') ~ '[^[:space:]\u200b-\u200d\u2060\ufeff]';
+  select coalesce(p_text, '') ~ '[^[:space:][:cntrl:]\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0]';
 $$;
 revoke execute on function public.has_visible_text(text) from public, anon, authenticated, service_role;
 
@@ -82,7 +83,7 @@ security definer
 set search_path = ''
 as $$
   select coalesce((
-    select public.has_visible_text(r.repo_url)
+    select coalesce(r.repo_url, '') ~ '^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/[^[:space:]]*)?$'
        and not exists (
          select 1 from public.prd_sections s
           where s.project_id = p_project and s.required
@@ -109,6 +110,9 @@ declare
 begin
   select * into v_project from public.projects where id = p_project for update;
   if not found or v_project.deleted_at is not null then
+    if p_account_id is not null then
+      raise exception 'this caller may not move this project' using errcode = '42501', detail = 'not-your-move';
+    end if;
     raise exception 'project % does not exist', p_project using errcode = 'P0002', detail = 'no-project';
   end if;
   v_from := public.build_stage_of(p_project);
@@ -129,6 +133,9 @@ begin
       from public.accounts a
      where a.id = p_account_id and a.lifecycle = 'active';
     v_kinds := coalesce(v_kinds, array[]::public.stage_actor[]);
+    if cardinality(v_kinds) = 0 then
+      raise exception 'this caller may not move this project' using errcode = '42501', detail = 'not-your-move';
+    end if;
   end if;
 
   if not exists (select 1 from public.build_stage_rules r
