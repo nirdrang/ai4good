@@ -25,6 +25,11 @@ cd /home/user/ai4good && git fetch origin main && git show FETCH_HEAD:scripts/th
 
 - `STOP:` means the old task left something, or a step failed. Report the line and start nothing.
   Do not clean up around it.
+- `RESTART NEEDED:` means that the newest pstack is installed, but this session runs an older one.
+  It loads only when the thread's container wakes with a new Claude process. Schedule a wake with
+  `send_later` 30 minutes ahead, end the turn, and run the same command again on that wake. The
+  second time, schedule one more wake an hour ahead. The third time, report the line to the
+  founder and the coordinator and start nothing.
 - `stored` means that a sign-in file is there, not that it still works. Prove each one with a live
   prompt: `codex exec "Reply OK"` and `agy -p "Reply OK"`.
 - `NOT signed in` or a failed prompt for Codex or Gemini: ask for the sign-in as this project's sign-in rule says.

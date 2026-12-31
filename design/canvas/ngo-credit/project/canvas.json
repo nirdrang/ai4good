@@ -1,0 +1,123 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-28T13:40:00Z"
+ },
+ "title": "NGO credit in Settings",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Phone · Settings with credit",
+   "is_interactive": true
+  },
+  "PhoneProject.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Phone · One project's credit",
+   "is_interactive": true
+  },
+  "PhoneNoDonated.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Phone · No donated credit left",
+   "is_interactive": true
+  },
+  "PhoneHeld.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Phone · A reply is being written",
+   "is_interactive": true
+  },
+  "PhoneFails.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Phone · The first move fails",
+   "is_interactive": true
+  },
+  "PhoneNoProjects.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Phone · No posted project",
+   "is_interactive": true
+  },
+  "PhoneChanged.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Phone · The amounts changed meanwhile",
+   "is_interactive": true
+  },
+  "PhoneNoCredit.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "8 · Phone · No credit from ai4good yet",
+   "is_interactive": true
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "9 · Desktop · Settings",
+   "is_interactive": true
+  },
+  "DesktopProject.dc.html": {
+   "x": 1360,
+   "y": 1300,
+   "w": 1280,
+   "h": 900,
+   "title": "10 · Desktop · One project's credit",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "PhoneProject.dc.html",
+  "PhoneNoDonated.dc.html",
+  "PhoneHeld.dc.html",
+  "PhoneFails.dc.html",
+  "PhoneNoProjects.dc.html",
+  "PhoneChanged.dc.html",
+  "PhoneNoCredit.dc.html",
+  "Desktop.dc.html",
+  "DesktopProject.dc.html"
+ ],
+ "notes": {
+  "phone": {
+   "x": 0,
+   "y": -300,
+   "text": "NGO credit in Settings, phone (390 × 844)",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "desktop": {
+   "x": 0,
+   "y": 1000,
+   "text": "NGO credit in Settings, desktop (1280 × 900)",
+   "kind": "title1",
+   "maxW": 2640
+  }
+ },
+ "designSystems": []
+}
