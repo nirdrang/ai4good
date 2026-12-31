@@ -7,10 +7,14 @@
   record. It copies the "Not a fit" card of Your projects.
 - Vote, 8 of 8 each: the request leaves the public list; the urgency and the size leave its project page; the text of the
   edit screen is clear. Records: /mnt/project-files/ux-quorum/votes/850/. Decision d133. Causes are hidden when empty.
-- Open: the name of the edit button on a declined request (second vote, batch 850b). The code keeps it in one constant.
+- The edit button is "Edit the text on the public project page": 4 to 4 in the second vote, then a fresh judge. The heading
+  of the edit screen uses the same words, with its text directly under it.
+- The edit screen does not ask for the urgency of a declined request (lead decision, no vote).
+- No public note says why a request left the list. Only the NGO may know about the decline.
 - Lead decisions: every declined request leaves the public list, also after a match, because a matched project does not look
   for help. The other words on the edit screen say "public project page" in place of "public card".
 - The documents are amended first: REQ-007, REQ-010, REQ-011, AT-003.29 (new), AT-007.26, AT-010.28, AT-011.10.
 - The writer's task is /tmp/lead/writer-1.md, its result /tmp/lead/writer-1.out.md. It commits failing tests, then the fix.
 - Noticed, not done here: both lists also show a published or matched project as "New request" or "Planning chat in progress".
-- Next: review the writer's diff, button name, deslop, no-comments, interrogate (Claude and Codex), pull request.
+- Main is merged in. The migration is 20261231200000_lists_after_decline.sql and the decision is d133.
+- Next: no-comments, interrogate (Claude and Codex; Gemini has no allowance), the final test runs, CI, merge.

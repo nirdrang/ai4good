@@ -9,7 +9,8 @@ which cards belong to their own organisations.
   `state` is `intake` for a submitted need and `open` for a project with no need row.
   `postedAt` is the submission time for an intake and the creation time for an open project.
   `urgency` is null for an open project.
-- Drafts and soft-deleted projects never appear.
+- Drafts and soft-deleted projects never appear. Nor does a request ai4good has declined (a row in
+  `discovery_declines`), matched or not.
 - `mine` is true only when a valid bearer names a member of the card's organisation. Without a
   bearer, or with an expired one, every card says `mine: false`.
 - `verify_jwt = false`. The read runs as the service role through the definer
@@ -23,4 +24,4 @@ without `Authorization: Bearer <access_token>`.
 ## What proves it
 
 The list before and after a `project-need` `submit` (the card appears first) and a `delete`
-(it leaves), and the same list read with and without the owner's bearer (`mine` flips).
+(it leaves), before and after a decline (it leaves), and the same list read with and without the owner's bearer (`mine` flips).

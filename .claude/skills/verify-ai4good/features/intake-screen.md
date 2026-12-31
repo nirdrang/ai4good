@@ -41,6 +41,10 @@ the form.
    project from the edit view: `projects.deleted_at` is set, the card leaves `public-projects`,
    and `public-project`, `need-intake` and `discovery-conversation` answer as for a missing
    project.
+6. Decline a posted request (a `discovery_declines` row for a chat in the `declined` state). Its
+   card in Your projects says Not a fit, with the date and a fold that holds the reason and the
+   next step. It opens the past planning chat and the edit view, which does not ask for the
+   urgency. The card leaves `public-projects`, and `public-project` still answers 200.
 
 ## What proves it
 
@@ -50,7 +54,7 @@ and 1440 by 1000.
 
 ## Gotchas
 
-- The acceptance suite's integration tier drives the same route (AT-003.19 to .25 and .28). It
+- The acceptance suite's integration tier drives the same route (AT-003.19 to .25, .28 and .29). It
   renames the seeded admin to `dana@harborkitchen.org` and soft-deletes the projects of its own
   earlier seeds so the shared public list matches the screen design's world.
 - The planning chat link under the first AI message points at the project whose opening the
