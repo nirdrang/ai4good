@@ -4,7 +4,7 @@ This page is public. Never write a password, a key, a person's name, or a privat
 
 Two sections wait for something else:
 
-- **An email does not arrive** needs a mail service for the hosted site.
+- **An email does not arrive** needs a mail service for the hosted site. Until that service works, no email leaves the hosted site. Before you rely on email, check that a test invitation arrives.
 - **Delete a person's data** needs the privacy text.
 
 The steps were tried on a local copy of the app. Nobody has followed them on the hosted site yet.
@@ -33,7 +33,7 @@ FOUNDER_PASSWORD=
 - `PILOT_ADMIN_EMAIL` and `PILOT_ADMIN_PASSWORD` are your admin account. Choose an email address that has no ai4good account. The first `pilot-admin.ts` command creates the account.
 - `FOUNDER_EMAIL` and `FOUNDER_PASSWORD` are the same email and password again. The other scripts read these names.
 
-Use only letters and digits in the passwords in this file. A `$` or a `#` cuts off the rest of the line without a warning.
+Use long random passwords with only letters and digits in this file. A `$` or a `#` can change the value without a warning.
 
 Whoever has this file can change everything in the pilot. Keep it on your computer only.
 
@@ -82,13 +82,15 @@ You see `vetted now`. Delete `vet.local`, because it holds a person's name. The 
 bun --env-file=pilot.local scripts/read-briefs.ts
 ```
 
-2. Copy the project ID from the list, and read that brief in full:
+2. Copy the project ID from the list. Put it in place of `PROJECT_ID`, and read that brief in full:
 
 ```sh
-bun --env-file=pilot.local scripts/read-briefs.ts <project ID>
+bun --env-file=pilot.local scripts/read-briefs.ts "PROJECT_ID"
 ```
 
 Projects under **No match yet** wait for you, the longest wait first. **Already matched** means that an invitation is open or that a volunteer accepted.
+
+If the list says that the NGO has changed the brief and has not confirmed the change, stop. Do not move credit or invite anyone. Ask the NGO to tick the boxes and press **Finish chat** again. Then read the new version.
 
 ### 3. Give credit
 
@@ -113,15 +115,15 @@ Run `credit` once for each gift. A second run gives the money again.
 ### 4. Match a volunteer
 
 1. In the Supabase dashboard, open **Authentication**, then **Users**. Find the volunteer by email address and copy the value under **UID**.
-2. Run the command with the project ID, the user ID, and your reason. Put nothing private in the reason.
+2. Put the project ID, the UID, and your reason in this command, and run it. Put nothing private in the reason.
 
 ```sh
-bun --env-file=pilot.local scripts/match-volunteer.ts <project ID> <UID> "Why this volunteer fits"
+bun --env-file=pilot.local scripts/match-volunteer.ts "PROJECT_ID" "VOLUNTEER_UID" "Why this volunteer fits"
 ```
 
-You see `"state": "invited"`. The volunteer gets an email and has 7 days to answer. If you also see `"changed": false`, the invitation was already open and no new email went out.
+You see `"state": "invited"`. The volunteer gets an email and can answer until the end of the seventh day after the invitation. If you also see `"changed": false`, the invitation was already open and no new email went out.
 
-You get no message about the answer. To see it, open **Table Editor** in the Supabase dashboard, then `volunteer_matches`, and find the newest row with the project ID. In `state`, `invited` means that the volunteer has not answered, and `consented` means that they accepted. After a decline or after 7 days, the project is back under **No match yet**. Then invite someone.
+You get no message about the answer. To see it, open **Table Editor** in the Supabase dashboard, then `volunteer_matches`, and find the newest row with the project ID. In `state`, `invited` means that the volunteer has not answered, `consented` means that they accepted, and `declined` means that they said no. `answer_by` is the last moment to answer. After a decline or after that moment, the project is back under **No match yet**. Then invite someone else.
 
 If the command refuses, `kind` in the answer says why:
 
@@ -132,11 +134,11 @@ If the command refuses, `kind` in the answer says why:
 | `already-matched` | Another volunteer holds an open invitation. Wait for the answer. |
 | `already-assigned` | The project has its volunteer. |
 | `volunteer-not-linked` | Ask the volunteer to link GitHub. |
-| `not-a-volunteer` | Check the UID. If it is right, the person has not finished signing up. Ask them to sign in, link GitHub, and finish. |
+| `not-a-volunteer` | Check the UID. If it is right, the person has an NGO account or has not finished signing up. Ask which account they volunteer with, or ask them to sign in, link GitHub, and finish. |
 
 For any other `kind`, read `reason` in the answer.
 
-If a script answers `signing in answered 400`, the email or password in `pilot.local` is wrong, or the admin account does not exist yet. Vet an NGO first, because that creates the account.
+If a script answers `400` with `invalid_credentials`, check the project URL and both copies of the email and password in `pilot.local`. If you have never run a `pilot-admin.ts` command, the admin account does not exist yet. Your first vet or credit creates it.
 
 ## When something breaks
 
@@ -146,10 +148,10 @@ When these steps do not help, ask a project thread. Give it the link to the fail
 
 1. On GitHub, open **Actions**, then **Preview deploy**, then the newest run.
 2. Read the run's summary, even when the run is green. If it says `nothing deployed`, one of the three secrets that it names is missing. Add it on GitHub under **Settings**, **Secrets and variables**, **Actions**. Then open **Preview deploy** again and select **Run workflow**.
-3. If a step is red, select **Re-run failed jobs** once.
+3. If a step is red, open it. If **Seed the sample NGO and project** says that a password is missing, add the secret `PREVIEW_NGO_PASSWORD` and select **Run workflow**. For any other step, select **Re-run failed jobs** once.
 4. If it fails again, stop. Give a project thread the link to the run.
 
-This run deploys the database and the functions. The web pages deploy separately, through Vercel. After a failed run, the parts of the site can be at different versions.
+This run deploys the database and the functions. The web pages deploy separately, through Vercel. After a failed run, the parts of the site can be at different versions, and the database and the functions can already be live.
 
 ### An email does not arrive
 
@@ -162,24 +164,26 @@ This run deploys the database and the functions. The web pages deploy separately
 |---|---|
 | no row | The app did not send this email. |
 | `pending` | The email goes out within about a minute. If it stays `pending`, ask a project thread. |
-| `retrying` | The mail service refused it or did not answer. The app tries again by itself, first after 2 minutes and later once an hour. Check the mail service. |
+| `retrying` | The mail service refused it or did not answer. The app tries again by itself, first after 2 minutes and later once an hour. `available_at` is the time of the next try. Check the mail service. |
 | `sent` | The mail service took it. Look for the email in the mail service's own log. |
 
 Never delete or change a row here.
 
 ### The AI is down, or a spending cap is reached
 
-Both look the same to an NGO. In the planning chat, it sees a line such as `the provider answered 429`. Its message stays in the box, and it loses no free reply. In a new planning chat, it sees "You can't open this planning chat" and a sentence about a wrong link. The link is fine.
+Both look the same to an NGO. In the planning chat, it sees a line such as `the provider answered 429`. Its message goes back into the box, and it loses no free reply. In a new planning chat, it sees "You can't open this planning chat" and a sentence about a wrong link. If the NGO uses its own account and the right link, the AI is the likely cause.
 
-The number tells you the cause. A new planning chat shows no number, and neither does a lost connection. Then check your OpenAI account and the OpenAI status page.
+If the screen says **No free replies left today**, nothing is broken. The NGO waits for the next day (UTC), or you move credit to its project.
+
+The number narrows down the cause. A new planning chat shows no number, and neither does a lost connection. Then check your OpenAI account and the OpenAI status page.
 
 | Number | Cause | What to do |
 |---|---|---|
-| 429 | The spending cap is reached, the prepaid credit is used up, or too many calls came at once. | Look at the usage and the limits in your OpenAI account. Raise the cap, or decide to wait. |
+| 429 | The spending cap is reached, the prepaid credit is used up, or too many calls came at once. | Look at the usage, the credit, and the limits in your OpenAI account to see which one it is. Do not raise the cap before you know. If the cap is reached, decide whether to raise it or to wait. |
 | 401 | The key is wrong or switched off. | On GitHub, replace `PREVIEW_OPENAI_API_KEY` under **Settings**, **Secrets and variables**, **Actions**. Then open **Actions**, **Preview deploy**, and select **Run workflow**. |
 | 500 or higher | OpenAI has a problem. | Look at the OpenAI status page and wait. |
 
-Then write to the NGOs that are in a planning chat. Tell them that the AI is not available, that their answers are saved, and when to try again. After it works again, they reload the page and press **Send**.
+Then write to the NGOs that are in a planning chat. Tell them that the AI is not available and when to try again. Ask them to keep the page open and to copy an answer that is not sent yet. When the AI works again, they check that the answer is still in the box and press **Send**.
 
 ### A person cannot sign in
 
