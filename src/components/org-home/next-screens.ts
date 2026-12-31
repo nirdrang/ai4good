@@ -23,6 +23,16 @@ export const PLACEHOLDER: Readonly<
     text: "Here the admin reads the closed chat. The planning chat found this project is not a fit, so the chat takes no new answers. It is designed on the planning chat canvas.",
     namesProject: true,
   },
+  "project-page": {
+    title: "The project page",
+    text: "Here the admin sees which step the project is in and opens its workspaces. It is designed on the project page canvas.",
+    namesProject: true,
+  },
+  requirements: {
+    title: "The requirements",
+    text: "Here the admin answers the volunteer's questions about what the tool must do. It is designed on the requirements canvas.",
+    namesProject: true,
+  },
   "public-card": {
     title: "The public project list",
     text: "Here anyone can see the project's public card. It is designed on the New request canvas.",
