@@ -15,7 +15,7 @@ import { testIds } from '../../../../src/components/project-intake/testids.ts';
 
 export { testIds };
 
-export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-declined' | 'intake-ai-down' | 'intake-signed-out';
+export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-declined' | 'intake-late-decline' | 'intake-ai-down' | 'intake-signed-out';
 export type IntakeGiven = { scenario: IntakeScenario; viewport: Viewport };
 
 type IntakeCtx = { atId: string; open(): Promise<{ w: { email(name: string): string }; sut: NeedsSut }> };
@@ -36,6 +36,41 @@ const PASSWORD = 'correct horse battery staple';
 
 type Seed = { organizationId: string; session: Record<string, unknown> | null };
 const seededOrgs: string[] = [];
+
+async function recordDecline(sql: ReturnType<typeof sqlClient>, projectId: string): Promise<void> {
+  const [turn] = (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+      user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
+    select id, org_id, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0, now(), now()
+    from public.projects where id = ${projectId}::uuid returning id`) as { id: string }[];
+  if (!turn) throw new Error('no discovery turn for the declined project');
+  await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping, declined_at)
+    select id, org_id, ${turn.id}::uuid, 'developer-maintenance', ${DECLINE.reason}, ${DECLINE.nextStep}, '2026-12-28T12:00:00Z'
+    from public.projects where id = ${projectId}::uuid`;
+}
+
+async function onStack<T>(run: (sql: ReturnType<typeof sqlClient>) => Promise<T>): Promise<T> {
+  const sql = sqlClient(stackFromEnv());
+  try {
+    return await run(sql);
+  } finally {
+    await sql.close();
+  }
+}
+
+export async function declineWhileOpen(projectId: string): Promise<void> {
+  if (TIER === 'integration') await onStack((sql) => recordDecline(sql, projectId));
+}
+
+export async function setStoredUrgency(projectId: string, urgency: string | null): Promise<void> {
+  await onStack((sql) => sql`update public.need_intakes set urgency = ${urgency} where project_id = ${projectId}::uuid`);
+}
+
+export async function storedUrgency(projectId: string): Promise<string | null> {
+  const [row] = await onStack(async (sql) =>
+    (await sql`select urgency from public.need_intakes where project_id = ${projectId}::uuid`) as { urgency: string | null }[]);
+  if (!row) throw new Error('no need for this project');
+  return row.urgency;
+}
 
 async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx['open']>>, scenario: IntakeScenario): Promise<Seed> {
   const { w, sut } = ctx;
@@ -60,7 +95,7 @@ async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx[
     await sql`update auth.users set email = 'retired-' || id || '@example.test' where email = ${DANA_EMAIL}`;
     await sql`update auth.users set email = ${DANA_EMAIL} where id = ${dana.accountId}::uuid`;
     await sql`update public.organizations set name = ${ORG} where id = ${dana.organizationId}::uuid`;
-    if (scenario === 'intake-filled' || scenario === 'intake-posted' || scenario === 'intake-declined') {
+    if (scenario === 'intake-filled' || scenario === 'intake-posted' || scenario === 'intake-declined' || scenario === 'intake-late-decline') {
       const draft = await sut.startNeed(dana.session, { organizationId: dana.organizationId, title: SAMPLE_TITLE,
         description: SAMPLE_DESCRIPTION, urgency: 'soon' });
       if (!draft.ok) throw new Error(draft.reason);
@@ -68,16 +103,7 @@ async function seedIntakeScreen(stack: Stack, ctx: Awaited<ReturnType<IntakeCtx[
         const submitted = await sut.submitNeed(dana.session, { organizationId: dana.organizationId, projectId: draft.need.projectId });
         if (!submitted.ok) throw new Error(submitted.reason);
       }
-      if (scenario === 'intake-declined') {
-        const [turn] = (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
-            user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits, opened_at, settled_at)
-          values (${draft.need.projectId}::uuid, ${dana.organizationId}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb,
-            0, 0, 0, 0, now(), now()) returning id`) as { id: string }[];
-        if (!turn) throw new Error('no discovery turn for the declined project');
-        await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping, declined_at)
-          values (${draft.need.projectId}::uuid, ${dana.organizationId}::uuid, ${turn.id}::uuid, 'developer-maintenance',
-            ${DECLINE.reason}, ${DECLINE.nextStep}, '2026-12-28T12:00:00Z')`;
-      }
+      if (scenario === 'intake-declined') await recordDecline(sql, draft.need.projectId);
     }
     if (scenario === 'intake-signed-out') return { organizationId: dana.organizationId, session: null };
     const login = await authPost(stack, '/auth/v1/token?grant_type=password', { email: DANA_EMAIL, password: PASSWORD });

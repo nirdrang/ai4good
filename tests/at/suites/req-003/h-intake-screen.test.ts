@@ -3,11 +3,14 @@ import { eventually, type Viewport } from '../../harness/screen.ts';
 import { atTest, TIER } from './_bind.ts';
 import {
   byId,
+  declineWhileOpen,
   DECLINE,
   heading,
   intakeScreens,
   ORG,
   SAMPLE_TITLE,
+  setStoredUrgency,
+  storedUrgency,
   testIds,
   type IntakePage,
 } from './_screen.ts';
@@ -679,6 +682,23 @@ atTest(
   },
 );
 
+async function showsDecline(screen: IntakePage, title: string, when: string): Promise<void> {
+  const card = await screen.text(testIds.projectCard, title);
+  expect(card, `${when}: the card says that the request is not a fit`).toContain('Not a fit');
+  expect(card, `${when}: the card gives the date`).toContain(DECLINE.when);
+  expect(card, `${when}: no running chat`).not.toContain('Planning chat in progress');
+  expect(card, `${when}: no public card`).not.toContain('Public card posted');
+  expect(await screen.count(testIds.projectContinueDiscovery), `${when}: no chat to continue`).toBe(0);
+  await screen.page.click([{ testId: testIds.projectDecline }, { text: 'Why it was declined and what to try next' }]);
+  for (const part of [DECLINE.reason, DECLINE.nextStep]) {
+    await eventually(
+      `${when}: the record opens to “${part}”`,
+      () => screen.page.visible([{ testId: testIds.projectDecline }, { text: part, exact: false }]),
+      (visible) => visible,
+    );
+  }
+}
+
 async function declinedIsOffTheList(screen: IntakePage, titles: string[], who: string): Promise<void> {
   await screen.onView('Projects looking for help');
   for (const [card, title] of [
@@ -704,25 +724,8 @@ atTest(
       const newTitle = 'Kitchen shift rota';
       for (const viewport of BOTH) {
         await withIntake(ctx, { scenario: 'intake-declined', viewport }, async (screen) => {
-          const showsDecline = async (title: string, when: string) => {
-            const card = await screen.text(testIds.projectCard, title);
-            expect(card, `${viewport}, ${when}: the card says that the request is not a fit`).toContain('Not a fit');
-            expect(card, `${viewport}, ${when}: the card gives the date`).toContain(DECLINE.when);
-            expect(card, `${viewport}, ${when}: no running chat`).not.toContain('Planning chat in progress');
-            expect(card, `${viewport}, ${when}: no public card`).not.toContain('Public card posted');
-            expect(await screen.count(testIds.projectContinueDiscovery), `${viewport}, ${when}: no chat to continue`).toBe(0);
-            await screen.page.click([{ testId: testIds.projectDecline }, { text: 'Why it was declined and what to try next' }]);
-            for (const part of [DECLINE.reason, DECLINE.nextStep]) {
-              await eventually(
-                `${viewport}, ${when}: the record opens to “${part}”`,
-                () => screen.page.visible([{ testId: testIds.projectDecline }, { text: part, exact: false }]),
-                (visible) => visible,
-              );
-            }
-          };
-
           await screen.onView('Your projects');
-          await showsDecline(SAMPLE_TITLE, 'before the edit');
+          await showsDecline(screen, SAMPLE_TITLE, `${viewport}, before the edit`);
 
           const projectId = await screen.page.attribute(byId(testIds.projectCard), 'data-testkey');
           await screen.click(testIds.projectReadChat);
@@ -760,6 +763,9 @@ atTest(
           );
           await screen.click(testIds.projectDeleteNo);
 
+          if (projectId === null) throw new Error('the card names no project');
+          const urgency = viewport === 'phone' ? null : 'urgent';
+          if (TIER === 'integration') await setStoredUrgency(projectId, urgency);
           await screen.fill(testIds.projectTitleInput, newTitle);
           expect(await screen.text(testIds.cardEditSave)).toBe('Save the changes');
           await screen.click(testIds.cardEditSave);
@@ -767,7 +773,10 @@ atTest(
           expect(await screen.text(testIds.homeNotice), `${viewport}: the save is confirmed`).toBe(
             `Saved. The public project page for “${newTitle}” is updated.`,
           );
-          await showsDecline(newTitle, 'after the save');
+          await showsDecline(screen, newTitle, `${viewport}, after the save`);
+          if (TIER === 'integration') {
+            expect(await storedUrgency(projectId), `${viewport}: the save keeps the stored urgency`).toBe(urgency);
+          }
 
           await screen.click(viewport === 'phone' ? testIds.homePublicList : testIds.navPublicList);
           await declinedIsOffTheList(screen, [SAMPLE_TITLE, newTitle], `${viewport}, the admin`);
@@ -776,6 +785,34 @@ atTest(
           await screen.onView('You are signed out');
           await screen.click(testIds.signedOutPublicList);
           await declinedIsOffTheList(screen, [SAMPLE_TITLE, newTitle], `${viewport}, a signed-out visitor`);
+        });
+
+        await withIntake(ctx, { scenario: 'intake-late-decline', viewport }, async (screen) => {
+          await screen.onView('Your projects');
+          const projectId = await screen.page.attribute(byId(testIds.projectCard), 'data-testkey');
+          if (projectId === null) throw new Error('the card names no project');
+          await screen.click(testIds.projectEditCard);
+          await screen.onView('Edit the public card');
+          await declineWhileOpen(projectId);
+          await screen.fill(testIds.projectTitleInput, newTitle);
+          await screen.click(testIds.cardEditSave);
+          await screen.onView('Your projects');
+          expect(await screen.text(testIds.homeNotice), `${viewport}: the notice after a decline during the edit`).toBe(
+            `Saved. The public project page for “${newTitle}” is updated.`,
+          );
+          await showsDecline(screen, newTitle, `${viewport}, declined during the edit`);
+        });
+
+        await withIntake(ctx, { scenario: 'intake-late-decline', viewport }, async (screen) => {
+          await screen.onView('Your projects');
+          const projectId = await screen.page.attribute(byId(testIds.projectCard), 'data-testkey');
+          if (projectId === null) throw new Error('the card names no project');
+          await declineWhileOpen(projectId);
+          await screen.click(testIds.projectContinueDiscovery);
+          await screen.shows(testIds.projectReadChat, `${viewport}: the past chat after a reply that declines`);
+          expect(await screen.count(testIds.projectCardLink), `${viewport}: no link to a public card`).toBe(0);
+          await screen.home();
+          await showsDecline(screen, SAMPLE_TITLE, `${viewport}, declined by a reply`);
         });
       }
     },

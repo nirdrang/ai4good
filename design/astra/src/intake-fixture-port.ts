@@ -23,6 +23,7 @@ export const INTAKE_SCENARIOS = [
   "intake-filled",
   "intake-posted",
   "intake-declined",
+  "intake-late-decline",
   "intake-ai-down",
   "intake-signed-out",
 ] as const;
@@ -111,11 +112,12 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
   const projects: PostedProject[] =
     scenario === "intake-posted" ||
     scenario === "intake-declined" ||
+    scenario === "intake-late-decline" ||
     scenario === "intake-ai-down"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
-  const declinedId = scenario === "intake-declined" ? projects[0].id : null;
+  let declinedId = scenario === "intake-declined" ? projects[0].id : null;
   let posts = projects.length;
   const port: IntakePort = {
     async load() {
@@ -165,6 +167,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       const at = projects.findIndex((item) => item.id === id);
       if (at < 0) return refuse("unavailable", "This project is not available.");
+      if (scenario === "intake-late-decline") declinedId = id;
       if (hasProblems(formProblems(input)))
         return refuse("invalid", "The title, description and urgency are all needed.");
       const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
@@ -200,6 +203,10 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       if (!project) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-ai-down") return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
+      if (scenario === "intake-late-decline") {
+        declinedId = projectId;
+        return ok(DECLINE.reason);
+      }
       const firstName = viewer.name.split(" ")[0];
       return ok(
         `Hi ${firstName}. I have read your request about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,
