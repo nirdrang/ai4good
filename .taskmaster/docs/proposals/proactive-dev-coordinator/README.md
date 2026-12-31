@@ -4,7 +4,7 @@
 **Opened:** 2026-12-12, from the founder's message of that day: "This is the most critical element we have on the platform."
 **Not in the PRD yet.** New scope needs the founder's acceptance before it enters `prd-mvp.md` (the doc-sync change bundle, class "new scope"). When the founder accepts a shape, this file becomes a requirement through that bundle: a pure section, an isolate, an acceptance file, and a decision record.
 
-This topic split off from the UI Design screen design discussion of 2026-12-11. That screen design stays paused. The coordinator is now the main focus.
+This topic split off from the UI Design screen design discussion of 2026-12-11. That screen design was paused then. It runs again as item 424 (UI Design screen design).
 
 ## The goal
 

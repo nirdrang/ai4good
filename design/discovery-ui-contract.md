@@ -33,7 +33,7 @@ Assess the shared process bar separately from those screens.
 
 ## After Discovery: volunteer matching
 
-After the NGO confirms Discovery, the process bar highlights **Volunteer match**, before PRD.
+After the NGO publishes the brief, the process bar highlights **Volunteer match**, before PRD (revised 2026-12-31).
 The finished screen offers **Find a volunteer**. Since 2026-11-18 it first shows what volunteers will see, then **Publish brief** publishes the project at once; only a vetted NGO can publish. See Phone redesign, 2026-11-18.
 The project has been public since intake as an intake card; publishing swaps the intake need for the Discovery document and opens matching. ai4good then coordinates a volunteer match.
 The volunteer must consent, and the NGO must fund kickoff before PRD work begins.
