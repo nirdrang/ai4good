@@ -7,7 +7,7 @@ import { AccountDialog, PlaceholderDialog } from "./Dialogs";
 import { Header } from "./Header";
 import { IdentityCard } from "./Identity";
 import {
-  nothingToDo,
+  ngoNextStep,
   privateNote,
   publicProjection,
   publicScopeNote,
@@ -58,9 +58,24 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
 
   useEffect(() => {
     let live = true;
+    let shown: ProjectPageSnapshot | null = null;
+    const stop = port.onSessionEnded?.(() => {
+      if (shown?.person === null) return;
+      live = false;
+      dispatch({ type: "session-ended" });
+      port.load().then(
+        (snapshot) =>
+          dispatch(
+            shown ? { type: "signed-out", snapshot } : { type: "loaded", snapshot, focus: resume },
+          ),
+        () => dispatch({ type: "load-failed" }),
+      );
+    });
     port.load().then(
       (snapshot) => {
-        if (live) dispatch({ type: "loaded", snapshot, focus: resume });
+        if (!live) return;
+        shown = snapshot;
+        dispatch({ type: "loaded", snapshot, focus: resume });
       },
       () => {
         if (live) dispatch({ type: "load-failed" });
@@ -68,6 +83,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
     );
     return () => {
       live = false;
+      stop?.();
     };
   }, [port, resume]);
 
@@ -98,6 +114,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
   const view = state.preview ? publicProjection(snapshot.page) : snapshot.page;
   const entries = workspaceEntries(view, snapshot.asOf);
   const jump = waitingJump(view);
+  const ended = view.stage === "not-going-ahead";
   const participant = snapshot.page.workspaces !== null;
   const home = homeOf(snapshot.viewer);
   const open = (to: Destination, returnTo: string) => {
@@ -162,8 +179,8 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
             data-testid={testIds.signedOutNotice}
             className="rounded-[10px] border border-actor-dev-line bg-actor-dev-soft px-3.5 py-3 text-sm leading-5 text-actor-dev"
           >
-            You are signed out. This is the public page that anyone can see. Sign in to see your
-            workspaces.
+            You are signed out. This is the public page that anyone can see.
+            {ended ? null : " Sign in to see your workspaces."}
           </p>
         ) : null}
         <IdentityCard
@@ -173,7 +190,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           canPreview={participant && !state.preview}
           jump={jump}
           onPreview={() => dispatch({ type: "preview", open: true })}
-          nothingToDo={nothingToDo(view)}
+          nextStep={ngoNextStep(view)}
           onJump={(target) => open(target.opens, testIds.ngoWaitingJump)}
         />
         <div
@@ -184,7 +201,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           )}
         >
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
-            {view.workspaces ? (
+            {view.workspaces && !ended ? (
               <WorkspacesPanel
                 entries={entries}
                 privateNote={privateNote(view)}
@@ -198,7 +215,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           </div>
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
             <NeedSection view={view} phone={phone} onOpen={open} />
-            <RequirementsSection view={view} phone={phone} />
+            {ended ? null : <RequirementsSection view={view} phone={phone} />}
             <FilesSection view={view} phone={phone} onOpen={open} />
           </div>
         </div>

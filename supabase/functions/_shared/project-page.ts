@@ -2,7 +2,8 @@ import type { PublicProjectView } from './public-project.ts';
 import type { ComplexityTier } from './scope.ts';
 
 export type PageViewer = 'ngo-admin' | 'volunteer' | 'platform-admin' | 'public';
-export type PageStage = 'looking' | 'prd' | 'design';
+export type PageStage = 'chat' | 'not-going-ahead' | 'brief-written' | 'looking' | 'prd' | 'design';
+export type BuildStage = 'building' | 'ngo_trial' | 'online' | 'complete';
 export type PageWaiting = { count: number; oldestAskedAt: string } | null;
 
 export type PagePrd =
@@ -44,6 +45,7 @@ export type ProjectPageView = {
     need: { text: string; postedAt: string; urgency: string };
   };
   stage: PageStage;
+  buildStage: BuildStage | null;
   briefPublished: boolean;
   requirements: PageRequirement[] | null;
   progress: PageProgress;
@@ -65,6 +67,8 @@ export type ProjectPageFacts = {
   organization: { name: string; country: string; vetted: boolean };
   need: { description: string; urgency: string; postedAt: string | null };
   briefPublished: boolean;
+  briefConfirmed: boolean;
+  declined: boolean;
   volunteerAssignedAt: string | null;
   adminName: string | null;
   caller: {
@@ -85,6 +89,7 @@ export type ProjectPageFacts = {
     lastMoveAt: string | null;
   } | null;
   buildLastMoveAt: string | null;
+  buildStage: BuildStage | null;
   requirements: { title: string; required: boolean }[];
   files: { id: string; name: string; mediaType: string; sizeBytes: number; addedAt: string; description: string }[];
 };
@@ -95,12 +100,19 @@ const SIZE_WORDS: Readonly<Record<ComplexityTier, string>> = {
   large: 'Large tool · several months of volunteer time',
 };
 
-const STAGE_OF: Readonly<Record<PublicProjectView['status'], PageStage>> = {
-  planning_chat: 'looking',
-  volunteer_matched: 'prd',
-  requirements: 'prd',
-  ui_design: 'design',
-};
+function stageOf(status: PublicProjectView['status'], facts: ProjectPageFacts): PageStage {
+  switch (status) {
+    case 'planning_chat':
+      if (facts.declined) return 'not-going-ahead';
+      if (facts.briefPublished) return 'looking';
+      return facts.briefConfirmed ? 'brief-written' : 'chat';
+    case 'volunteer_matched':
+    case 'requirements':
+      return 'prd';
+    case 'ui_design':
+      return 'design';
+  }
+}
 
 function words(name: string): string[] {
   return name.trim().split(/\s+/).filter((word) => word !== '');
@@ -145,7 +157,7 @@ function personRole(caller: NonNullable<ProjectPageFacts['caller']>): string {
 
 function prdWorkspace(facts: ProjectPageFacts, stage: PageStage): PagePrd {
   const prd = facts.prd;
-  if (stage === 'looking') return { state: 'not-started' };
+  if (stage !== 'prd' && stage !== 'design') return { state: 'not-started' };
   if (prd?.state === 'closed') return { state: 'closed', closedAt: prd.closedAt ?? facts.asOf };
   return {
     state: 'open',
@@ -159,7 +171,7 @@ function prdWorkspace(facts: ProjectPageFacts, stage: PageStage): PagePrd {
 
 export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageFacts): ProjectPageSnapshot {
   const viewer = viewerOf(facts.caller);
-  const stage = STAGE_OF[view.status];
+  const stage = stageOf(view.status, facts);
   const role = viewer === 'ngo-admin' ? 'ngo-admin' : facts.caller?.isAssignedVolunteer ? 'volunteer' : null;
   const prd = prdWorkspace(facts, stage);
   const volunteer = view.volunteer;
@@ -193,6 +205,7 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
         },
       },
       stage,
+      buildStage: facts.buildStage,
       briefPublished: facts.briefPublished,
       requirements: stage === 'design'
         ? facts.requirements.map((item) => ({

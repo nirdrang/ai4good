@@ -130,10 +130,11 @@ export function HomeView(props: HomeViewProps) {
             </Button>
           </div>
         ) : (
-          byAdminNeed(projects).map((project) => (
+          byAdminNeed(projects, profile.vetting).map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
+              vetting={profile.vetting}
               confirming={props.confirmDiscard === project.id}
               declineOpen={props.openDeclines.includes(project.id)}
               canStart={!draft}

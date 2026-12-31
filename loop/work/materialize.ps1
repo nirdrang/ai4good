@@ -1,4 +1,4 @@
-# materialize.ps1 - parse a decomposition manifest into the dev-tree payload for /controller.
+# materialize.ps1 - parse a decomposition manifest into the items to create under its requirement, for /controller.
 # Emits JSON: parents (deliverables) + leaves with in-manifest blocked-by references.
 # The agent creates the items with loop/work/board.ts; this script only derives WHAT to create.
 #   powershell -File loop/work/materialize.ps1 -Req 001

@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsPhone } from "../discovery/use-is-phone";
 import { NgoSettings } from "@/components/account/NgoSettings";
+import { OrganisationsOnly } from "@/components/account/OrganisationsOnly";
+import { VolunteerAccount } from "@/components/account/session";
 import { Header } from "./Header";
 import { HomeView } from "./HomeView";
 import { readLogo } from "./logo";
@@ -55,8 +57,13 @@ function findTarget(root: HTMLElement, body: HTMLElement, target: FocusTarget): 
       return root.querySelector<HTMLElement>(`[data-testid="${testIds.orgProfileErrorSummary}"]`);
     case "control": {
       const control = `[data-testid="${target.testId}"]`;
-      const scope = target.key === undefined ? "" : `[data-testkey="${CSS.escape(target.key)}"] `;
-      return root.querySelector<HTMLElement>(scope + control);
+      if (target.key === undefined) return root.querySelector<HTMLElement>(control);
+      const card = root.querySelector<HTMLElement>(`[data-testkey="${CSS.escape(target.key)}"]`);
+      return (
+        card?.querySelector<HTMLElement>(control) ??
+        card?.querySelector<HTMLElement>("button") ??
+        null
+      );
     }
   }
 }
@@ -74,7 +81,9 @@ function useFocusRequest(
     const element = findTarget(root, body, request.target);
     if (!element) return;
     element.focus({ preventScroll: true });
-    if (request.scrollTop === null && body.contains(element)) revealIn(body, element);
+    const replaced =
+      request.target.kind === "control" && element.dataset.testid !== request.target.testId;
+    if ((request.scrollTop === null || replaced) && body.contains(element)) revealIn(body, element);
   }, [request, rootRef, bodyRef]);
 }
 
@@ -111,27 +120,51 @@ export function OrgHomeScreen({
   onProfileDone,
 }: OrgHomeScreenProps) {
   const [state, dispatch] = useReducer(reduce, initialState);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<{ volunteer: string | null } | null>(null);
   const phone = useIsPhone();
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
+
+  const ended = useCallback(() => {
+    const { snapshot, view } = latest.current;
+    const form = formOf(view);
+    if (form && formDirty(view) && snapshot && snapshot.kind !== "signed-out")
+      port.session?.keep(snapshot.person.email, form.draft);
+    setFailed(null);
+    dispatch({ type: "signed-out", snapshot: { kind: "signed-out" } });
+  }, [port]);
 
   useEffect(() => {
     let live = true;
+    const stop = port.session?.onEnded(() => {
+      live = false;
+      ended();
+    });
     port.load().then(
       (snapshot) => {
         if (!live) return;
-        dispatch({ type: "loaded", snapshot, resume });
+        if (snapshot.kind === "signed-out") {
+          void port.signIn().then((next) => dispatch({ type: "signed-in", snapshot: next }));
+          return;
+        }
+        const kept = port.session?.take(snapshot.person.email) ?? null;
+        dispatch({ type: "loaded", snapshot, resume, kept });
         if (startOn === "profile") dispatch({ type: "open-edit" });
       },
-      () => {
-        if (live) setFailed(true);
+      (error) => {
+        if (live)
+          setFailed({ volunteer: error instanceof VolunteerAccount ? error.volunteer : null });
       },
     );
     return () => {
       live = false;
+      stop?.();
     };
-  }, [port, resume, startOn]);
+  }, [port, resume, startOn, ended]);
 
   const visiting = useRef(startOn === "profile" && onProfileDone !== undefined);
   const editing = state.view.kind === "edit";
@@ -168,7 +201,8 @@ export function OrgHomeScreen({
     }
     dispatch({ type: "save-started" });
     port.saveProfile(input).then(
-      (next) => dispatch({ type: "saved", snapshot: next }),
+      (next) =>
+        next.kind === "signed-out" ? ended() : dispatch({ type: "saved", snapshot: next }),
       () => dispatch({ type: "save-failed" }),
     );
   }
@@ -201,6 +235,7 @@ export function OrgHomeScreen({
 
   const signIn = () => void after(port.signIn(), (next) => ({ type: "signed-in", snapshot: next }));
 
+  if (failed?.volunteer) return <OrganisationsOnly volunteer={failed.volunteer} />;
   if (failed)
     return (
       <Alert variant="destructive" className="m-4 w-auto rounded-xl">

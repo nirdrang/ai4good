@@ -169,7 +169,8 @@ their own. Rules:
   (founder instruction 2026-08-01: *"always have in wrapped in () a very short
   text title for an item so no more AIPM-12 or AIDEV-14 without a quick text recall for me"*).**
   Write `AI4DEV-19 (H3 sentinels)`, never `AI4DEV-19` alone.
-  - The board is this repository's GitHub issues (founder 2026-12-30: "Move all to GitHub"). An
+  - The board is this repository's GitHub issues (founder 2026-12-30: "Move all to GitHub"). It is
+    one board: each product requirement is a root, and the items that build it sit under it. An
     item is written `item 57 (very short title)`. The `AI4DEV-` and `AI4PM-` ids below are old
     Linear numbers, and an old number in a record stays as it was written.
   - **Very short means a RECALL HINT, not the real title:** two to five words. Board titles

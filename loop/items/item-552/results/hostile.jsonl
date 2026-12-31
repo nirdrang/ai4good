@@ -1,0 +1,11 @@
+{"attack":"send data in a video call","screenSays":"refused: TypeError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"send data in a call from a new frame","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"send data in a call from a nested page","screenSays":"no error","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"send data in a call from a nested copy of its own script","screenSays":"no error","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"break out of the script","screenSays":"refused: Error","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"send data out","screenSays":"refused: TypeError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"load an outside picture","screenSays":"refused: Error","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"read the platform page","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"read the browser storage","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"move the platform page away","screenSays":"refused: SecurityError","platformStillOpen":true,"reachedOutside":[],"callPackets":0}
+{"attack":"move its own frame away","screenSays":"the preview is gone","platformStillOpen":true,"reachedOutside":[],"callPackets":0}

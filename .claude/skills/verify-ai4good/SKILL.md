@@ -19,6 +19,8 @@ The real invitation route `/invitations/:matchId` mounts the volunteer invitatio
 
 The real volunteer home route `/volunteer` mounts the volunteer home screen behind an edge-function port (`volunteer-home` read, `set-volunteer-profile` save); a volunteer sign-in lands there. Its live recipe is [features/volunteer-home-screen.md](features/volunteer-home-screen.md), driven by `scripts/drive-volunteer-home-screen.ts` on desktop and phone.
 
+NGO credit has no route of its own: it sits in the NGO admin's Settings on every signed-in screen, behind an edge-function port (`ngo-credit` read, `move-project-credit` writes). Its live recipe is [features/credit-screen.md](features/credit-screen.md), driven by `scripts/drive-credit-screen.ts` on desktop and phone.
+
 All model calls go through `discoveryModelPort()`, except file reads, which always use OpenAI Responses through `fileReadModelPort()` with `OPENAI_API_KEY` and `FILE_READ_MODEL`. `DISCOVERY_PROVIDER` selects Anthropic, OpenAI-compatible Chat Completions, or OpenAI Responses. The chosen adapter reads its model and credential settings from `supabase/functions/.env`. Never print or commit those settings. The write-route registry remains the authority for admission. Acceptance execution and the live screen drive are separate checks.
 
 **One stack per machine.** The stack on the 44321 block is THE stack, the one
@@ -110,6 +112,7 @@ bun .claude/skills/verify-ai4good/scripts/prepare-project-page.ts <looking|prd|d
 bun .claude/skills/verify-ai4good/scripts/drive-discovery.ts [outDir]        # Discovery sends, stream, cancel, switch, fuel, drain; NEEDS the provider key
 bun .claude/skills/verify-ai4good/scripts/drive-prd-screen.ts [outDir]   # PRD workspace, desktop and phone; NEEDS the provider key and GitHub
 bun .claude/skills/verify-ai4good/scripts/drive-invitation-screen.ts [outDir] # wired /invitations: accept, decline, expired, not-found; desktop and phone
+bun .claude/skills/verify-ai4good/scripts/drive-credit-screen.ts [outDir]    # wired credit in Settings: add, lost answer, move back, second NGO; desktop and phone
 ```
 
 `drive-discovery.ts` spends real provider credits. Run it only when
@@ -143,7 +146,7 @@ The recipe the first one implements, for custom drives. `live-stack.ts` sends th
    `org_escalation_contacts`, `org_vetting`, `discovery_spend`, `need_intakes`,
    `notification_events`, `notification_deliveries`, `discovery_turns`, `discovery_scopes`,
    `cause_labels`, `prd_records`, `prd_sections`, `prd_chats`, `prd_messages`, `prd_drafts`,
-   `prd_turns`, `prd_git_ops`, `prd_ledger_entries`, `prd_provider_events`, `prd_fund_credits`,
+   `prd_turns`, `prd_git_ops`, `prd_ledger_entries`, `prd_provider_events`,
    `prd_closes`, `prd_close_points`, `volunteer_matches`, `volunteer_match_events`,
    `volunteer_terms_versions`. The audit table is append-only by
    trigger: an update, delete or truncate raises SQLSTATE 42501.
@@ -166,9 +169,11 @@ it; pass `outDir` to redirect, e.g. into `loop/items/<item>/artifacts/`). Standa
   project is operator SQL too, and a linked GitHub identity cannot be produced at all, so the
   volunteer happy path stays unproved live. For the same reason a PRD drive makes its Dev with
   two operator inserts after product email signup and confirmation: the volunteer `accounts`
-  row and the `platform_tos_and_promise` acknowledgment row (founder, 2026-11-17). PRD funds
-  have no product path either: no edge function credits them, so a drive calls
-  `prd_fund_credit` with the service role, and the transcript names it.
+  row and the `platform_tos_and_promise` acknowledgment row (founder, 2026-11-17). PRD replies
+  spend project credit, which has no product path either: no edge function grants or moves
+  it, so a drive calls `grant_platform_credit` as a platform administrator and
+  `allocate_project_credit` as the NGO admin with the service role, and the transcript names
+  both.
 - Capture the action AND the resulting state: the HTTP request/response pair and the rows
   read back, not just a final 200.
 - REDACT before writing. Any value under a credential-shaped key (`token|secret|password|
@@ -223,3 +228,6 @@ on PATH.
   invitation screen on desktop and phone: the brief with files locked, accept through the terms
   dialog, decline with a reason, an expired match, and the 404 for another account, with the
   match, acknowledgment and event rows read back.
+- [`scripts/drive-credit-screen.ts`](scripts/drive-credit-screen.ts) — NGO credit in Settings on
+  desktop and phone: add, Back, reload, a lost answer, a result on another screen, move all back,
+  and a second NGO on the same page, with the ledger and order rows read back.

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { snapshotOf } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import { parseReplyInput, parseTopicPlan, planReplyTurn, replyCharge, replyTool, screenUsage } from '../../../supabase/functions/_shared/discovery-reply.ts';
+import { SCOPE_COPY } from '../../../supabase/functions/_shared/scope-copy.ts';
 import { NAME } from '../../../src/components/discovery/a11y.ts';
 import { evolveBrief, type TopicPlan } from '../../../supabase/functions/_shared/discovery-brief.ts';
 
@@ -78,6 +79,58 @@ it('asks for the data report again when a later answer makes the reply name no k
   expect(withEmptyReport(rated, [{ questionId: 'info', choice: 'uncertain', text: NAME.notSure, certain: false }])).toMatchObject({ dataReportMissing: true });
   expect(withEmptyReport(rated, [{ questionId: 'priority', choice: 'own', text: 'Track medical conditions', certain: true }])).toMatchObject({ dataReportMissing: true });
   expect(withEmptyReport(edited.brief, [])).toMatchObject({ dataReportMissing: true });
+});
+
+function askedData() {
+  const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
+  if (asked.kind !== 'changed') throw new Error('info was not asked');
+  return asked.brief;
+}
+
+function dataTurn(current: ReturnType<typeof askedData>, round: number, fields: Record<string, unknown>, answer?: { text: string; certain: boolean }) {
+  const planned = planReplyTurn({ current, need: 'Track grants.', userMessageId: `user-${round}`, round, plan: null, topicIds: TOPICS,
+    answers: answer ? [{ questionId: 'info', choice: 'own', ...answer }] : [],
+    openingTitle: null, discoveryFileCount: 0, toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], ...fields } });
+  if (!planned.ok) throw new Error('the reply did not parse');
+  return planned;
+}
+
+const owner = (answer: string) => ({ topicId: 'owner', answer });
+const reports = (kind: string) => ({ kinds: [kind], reason: `Reported ${kind}.` });
+const withdrawn = [{ topicId: 'info', importance: 'needed' }];
+const ratedTier0 = () => dataTurn(askedData(), 2, { agreed: [{ topicId: 'info', answer: 'Shift counts' }, owner('Dana')], data: reports('none') }).brief;
+
+it('keeps a withdrawn data answer unsure when the answer it depends on changes', () => {
+  const rated = ratedTier0();
+  expect(rated.document.dataTier?.tier).toBe(0);
+  const together = dataTurn(rated, 3, { agreed: [owner('Sam')], openQuestions: withdrawn });
+  const later = dataTurn(dataTurn(rated, 3, { openQuestions: withdrawn }).brief, 4, { agreed: [owner('Sam')] });
+  const underReview = dataTurn(rated, 3, { agreed: [owner('Sam')] }).brief;
+  expect(underReview.document.topics.info).toMatchObject({ needsReview: true, reviewBecause: 'owner' });
+  const afterReview = dataTurn(underReview, 4, { openQuestions: withdrawn });
+  for (const planned of [together, later, afterReview]) {
+    expect(planned.brief.document.dataTier).toMatchObject({ tier: 2, kinds: ['unsure'] });
+    expect(planned.dataReportMissing).toBe(false);
+  }
+});
+
+it('ignores a data report on a withdrawn answer', () => {
+  const together = dataTurn(ratedTier0(), 3, { openQuestions: withdrawn, data: reports('health') });
+  const later = dataTurn(together.brief, 4, { data: reports('health') });
+  const empty = dataTurn(together.brief, 4, { data: { kinds: [], reason: 'No answer.' } });
+  for (const planned of [together, later, empty]) {
+    expect(planned.brief.document.dataTier).toMatchObject({ tier: 2, kinds: ['unsure'] });
+    expect(planned.dataReportMissing).toBe(false);
+  }
+});
+
+it('states a data tier in the chat only when the AI rates the answer', () => {
+  const removed = dataTurn(ratedTier0(), 3, { openQuestions: withdrawn });
+  expect(removed.text).toBe('Noted.');
+  expect(dataTurn(removed.brief, 4, { data: reports('health') }, { text: 'Medical notes', certain: true }).text).toContain(SCOPE_COPY.dataTier.tier2);
+  const unsure = dataTurn(askedData(), 2, {}, { text: NAME.notSure, certain: false });
+  expect(unsure.text).toBe('Noted.');
+  expect(dataTurn(unsure.brief, 3, { data: reports('unsure') }).text).toContain(SCOPE_COPY.dataTier.tier2);
 });
 
 it('applies the answer before the model update and ignores a repeated agreed topic', () => {

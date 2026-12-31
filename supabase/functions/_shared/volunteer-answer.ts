@@ -1,3 +1,5 @@
+import { renderCopy, type Copy } from './notification-copy.ts';
+import { channelsFor, taxonomyRow, type Channel, type TaxonomyRow } from './notification-taxonomy.ts';
 import {
   isRecord,
   refuseWrite,
@@ -20,6 +22,28 @@ export type MatchAnswer =
   | { readonly matchId: string; readonly answer: 'accept'; readonly agreedTermsVersion: string | null }
   | { readonly matchId: string; readonly answer: 'decline'; readonly reason: DeclineReason; readonly note: string | null };
 
+const NEXT_STEP = {
+  briefFinished: 'Nothing to do now. Next, %2$s writes the requirements, the list of what the tool must do.\n\nIf %2$s has a question for you, it waits on your project page in ai4good. You get no email about it, so look there from time to time.',
+  briefChanged: 'Next: finish the planning chat again, from Your projects in ai4good. You changed your brief. Finish before %2$s starts the requirements, or your change is left out of them.',
+} as const;
+
+type ConsentPayload = { readonly volunteer: string; readonly project: string; readonly nextStep: string };
+type ConsentMessage = { readonly payload: ConsentPayload; readonly copy: Copy };
+
+export type ConsentNotice = {
+  readonly channels: readonly Channel[];
+  readonly briefFinished: ConsentMessage;
+  readonly briefChanged: ConsentMessage;
+};
+
+function consentNotice(row: TaxonomyRow): ConsentNotice {
+  const message = (nextStep: string): ConsentMessage => {
+    const payload = { volunteer: '%1$s', project: '%3$s', nextStep };
+    return { payload, copy: renderCopy(row, payload) };
+  };
+  return { channels: channelsFor(row), briefFinished: message(NEXT_STEP.briefFinished), briefChanged: message(NEXT_STEP.briefChanged) };
+}
+
 export type MatchAnswerArgs = {
   readonly p_account_id: string;
   readonly p_match_id: string;
@@ -29,6 +53,7 @@ export type MatchAnswerArgs = {
   readonly p_decline_reason: DeclineReason | null;
   readonly p_decline_note: string | null;
   readonly p_ip: string | null;
+  readonly p_notice: ConsentNotice | null;
 };
 
 export type MatchAnswerRender = {
@@ -72,6 +97,8 @@ export function decideMatchAnswer(input: AccountWriteRouteInput): WriteRouteDeci
   const parsed = parseMatchAnswer(input.body);
   if (!parsed.ok) return refuseWrite('invalid-request', 400, parsed.reason);
   const answer = parsed.value;
+  const row = taxonomyRow('match.consented');
+  if (row === undefined) return refuseWrite('refused', 502, 'match.consented is missing from the notification taxonomy');
   return {
     ok: true,
     args: {
@@ -83,6 +110,7 @@ export function decideMatchAnswer(input: AccountWriteRouteInput): WriteRouteDeci
       p_decline_reason: answer.answer === 'decline' ? answer.reason : null,
       p_decline_note: answer.answer === 'decline' ? answer.note : null,
       p_ip: input.ip,
+      p_notice: answer.answer === 'accept' ? consentNotice(row) : null,
     },
   };
 }

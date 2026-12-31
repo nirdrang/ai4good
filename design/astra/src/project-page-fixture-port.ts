@@ -25,6 +25,8 @@ import {
   PROJECT_PAGE_VOLUNTEER,
 } from "./project-page-fixture-data";
 import {
+  isBriefPublished,
+  isMatched,
   PROJECT_PAGE_GIVEN,
   PROJECT_PAGE_SCENARIOS,
   type ProjectPageGiven,
@@ -43,6 +45,9 @@ const screensOf = (given: ProjectPageGiven) =>
 function progress(given: ProjectPageGiven): StepProgress {
   const { topicsAgreed, topicsTotal, lastMoveAt, closedAt } = PROJECT_PAGE_PRD;
   switch (given.stage) {
+    case "chat":
+    case "not-going-ahead":
+    case "brief-written":
     case "looking":
       return { requirements: null, screens: null, buildLastMoveAt: null };
     case "prd":
@@ -67,17 +72,16 @@ function workspaces(role: Workspaces["role"], given: ProjectPageGiven): Workspac
   return {
     role,
     adminName: "Dana",
-    prd:
-      given.stage === "looking"
-        ? { state: "not-started" }
-        : given.stage === "prd"
-          ? {
-              state: "open",
-              topicsAgreed: prd.topicsAgreed,
-              topicsTotal: prd.topicsTotal,
-              waiting: given.waiting ? prd.waiting : null,
-            }
-          : { state: "closed", closedAt: prd.closedAt },
+    prd: !isMatched(given)
+      ? { state: "not-started" }
+      : given.stage === "prd"
+        ? {
+            state: "open",
+            topicsAgreed: prd.topicsAgreed,
+            topicsTotal: prd.topicsTotal,
+            waiting: given.waiting ? prd.waiting : null,
+          }
+        : { state: "closed", closedAt: prd.closedAt },
     design:
       given.stage === "design"
         ? {
@@ -96,15 +100,16 @@ function viewerOf(who: ProjectPageWho): Viewer {
 }
 
 export function projectPageView(given: ProjectPageGiven, who: ProjectPageWho): ProjectPageView {
-  const matched = given.stage !== "looking";
+  const matched = isMatched(given);
   return {
     project: {
       ...PROJECT_PAGE_IDENTITY,
+      ngo: { ...PROJECT_PAGE_IDENTITY.ngo, vetted: !given.unvetted },
       volunteer: matched ? PROJECT_PAGE_VOLUNTEER : null,
       repoUrl: matched ? PROJECT_PAGE_REPO : null,
     },
     stage: given.stage,
-    briefPublished: !given.briefUnpublished,
+    briefPublished: isBriefPublished(given),
     requirements: given.stage === "design" ? PROJECT_PAGE_REQUIREMENTS : null,
     progress: progress(given),
     files: PROJECT_PAGE_FILES,

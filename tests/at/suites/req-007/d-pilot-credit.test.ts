@@ -147,8 +147,11 @@ const REPLY_REQUESTS = [
   { input: 60_000, cached: 0, output: 3_000 },
   { input: 60_000, cached: 50_000, output: 4_000 },
   { input: 12_345, cached: 0, output: 1 },
+  { input: 200_000, cached: 150_000, output: 1_000 },
+  { input: 272_000, cached: 272_000, output: 0 },
+  { input: 272_001, cached: 0, output: 0 },
 ];
-const REPLY_COST = 12_235;
+const REPLY_COST = 76_356;
 
 atTest('AT-007.46', 'a paid planning-chat reply settles at its priced usage and lowers its project credit by that amount', { timeoutMs: { integration: 120_000 } }, {
   loop: async () => { throw new AtPending('AT-007.46', 'sut-missing', 'The loop tier has no database to hold the fuel ledger.'); },

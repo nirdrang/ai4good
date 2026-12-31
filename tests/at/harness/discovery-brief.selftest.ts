@@ -179,7 +179,7 @@ it('keeps a not-sure answer open with the note typed after it', () => {
 
 it('returns the same confirmation when finish is repeated at one revision', () => {
   const version = withKeyTopics(testOpening(NEED));
-  const first = decideFinish(version, finishInput());
+  const first = decideFinish(version, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }));
   expect(first.ok).toBe(true);
   if (!first.ok) return;
   expect(first.confirmation.approver).toBe('Sam Taylor');
@@ -216,7 +216,8 @@ it('refuses finish while a key topic has no agreed answer, and names it', () => 
   const agreed = withKeyTopics(opening);
   expect(decideFinish(agreed, finishInput({ acks: { reviewed: true, openGaps: false, data: false } })))
     .toEqual({ ok: false, kind: 'open-gaps', reason: BRIEF_REASONS.openGaps });
-  expect(decideFinish(agreed, finishInput())).toMatchObject({ ok: true, confirmation: { revision: 4 } });
+  expect(decideFinish(agreed, finishInput()), 'a data answer the AI has not rated needs the data acknowledgement').toMatchObject({ ok: false, kind: 'data-ack' });
+  expect(decideFinish(agreed, finishInput({ acks: { reviewed: true, openGaps: true, data: true } }))).toMatchObject({ ok: true, confirmation: { revision: 4 } });
 });
 
 it('counts a key topic as required even when its stored flag says otherwise, and derives key from the id', () => {
@@ -253,7 +254,7 @@ it('finishes a fully settled brief without a gaps acknowledgement', () => {
     const topic = version.document.topics[id]!;
     return topic.state.kind === 'agreed' && topic.needsReview !== true;
   })).toBe(true);
-  const finished = decideFinish(version, finishInput({ acks: { reviewed: true, openGaps: false, data: false } }));
+  const finished = decideFinish(version, finishInput({ acks: { reviewed: true, openGaps: false, data: true } }));
   expect(finished).toMatchObject({
     ok: true,
     confirmation: { revision: 7, approver: 'Sam Taylor', acceptedGaps: [] },

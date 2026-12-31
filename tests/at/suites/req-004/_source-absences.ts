@@ -53,7 +53,12 @@ const COST_MICROS = new Set([
 ]);
 const MONEY_WORDS = ['usd', 'cents', 'dollars', 'price', 'amount', 'paid', 'stripe', 'fuel'] as const;
 const MONEY_TABLES = new Set(['discovery_spend', 'discovery_turns']);
-const ALLOWED_GRANT_SURFACES = new Set(['discovery-allowance', 'discovery_allowance']);
+const ALLOWED_GRANT_SURFACES = new Set([
+  'discovery-allowance',
+  'discovery_allowance',
+  'move-project-credit',
+  'move_project_credit',
+]);
 
 export type SupplementalGrantInput = {
   files: readonly SourceFile[];

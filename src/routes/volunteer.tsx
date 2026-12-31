@@ -50,7 +50,12 @@ function VolunteerHomePage() {
   }, [router]);
   const [port] = useState(() =>
     volunteerHomePort({
-      onSignIn: () => void navigate({ to: "/sign-in", search: { return: HERE } }),
+      onSignIn: () =>
+        void navigate({
+          to: "/sign-in",
+          search: { return: view === "profile" ? `${HERE}?view=profile` : HERE },
+          replace: true,
+        }),
     }),
   );
 

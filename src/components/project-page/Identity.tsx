@@ -1,6 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { STATUS_LABEL, volunteerConsent, type ProjectPageView, type WaitingJump } from "./model";
+import {
+  STATUS_LABEL,
+  volunteerConsent,
+  type NgoNextStep,
+  type ProjectPageView,
+  type WaitingJump,
+} from "./model";
 import { testIds } from "./testids";
 import { CARD, CHIP, FOCUS, SMALL, TONE } from "./ui";
 
@@ -13,12 +19,13 @@ export function IdentityCard(props: {
   scopeNote: string | null;
   canPreview: boolean;
   jump: WaitingJump | null;
-  nothingToDo: boolean;
+  nextStep: NgoNextStep | null;
   onPreview: () => void;
   onJump: (jump: WaitingJump) => void;
 }) {
-  const { view, phone, jump } = props;
+  const { view, phone, jump, nextStep } = props;
   const { project } = view;
+  const ended = view.stage === "not-going-ahead";
   return (
     <section
       aria-labelledby="pp-title"
@@ -71,12 +78,12 @@ export function IdentityCard(props: {
           {jump.text}
         </Button>
       ) : null}
-      {props.nothingToDo ? (
+      {nextStep ? (
         <p
-          data-testid={testIds.ngoNothingToDo}
+          data-testid={testIds.ngoNextStep}
           className="rounded-[10px] border border-border bg-background px-3.5 py-3 text-sm leading-5"
         >
-          <strong>Nothing to do now.</strong> We email you when a volunteer accepts.
+          <strong>{nextStep.lead}</strong> {nextStep.text}
         </p>
       ) : null}
       <h1
@@ -122,7 +129,9 @@ export function IdentityCard(props: {
           <dd data-testid={testIds.projectVolunteer} className={VALUE}>
             {project.volunteer
               ? `${project.volunteer.name} · GitHub ${project.volunteer.github}`
-              : "Not matched yet"}
+              : ended
+                ? "No volunteer"
+                : "Not matched yet"}
           </dd>
           {project.volunteer ? (
             <dd
@@ -151,7 +160,9 @@ export function IdentityCard(props: {
               </a>
             ) : (
               <span data-testid={testIds.projectRepoEmpty} className="text-muted-foreground">
-                No code yet. The volunteer sets up the code space when the project starts.
+                {ended
+                  ? "No code"
+                  : "No code yet. The volunteer sets up the code space when the project starts."}
               </span>
             )}
           </dd>

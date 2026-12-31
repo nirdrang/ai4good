@@ -17,7 +17,8 @@ The screen has four states:
 - Expired: `invitation-expired`, with no accept or decline button.
 
 A caller who is not the match's volunteer gets 404 from the read, and the screen shows "Your
-invitation could not be loaded". With no session the screen shows `signed-out`.
+invitation could not be loaded". With no session the route goes to
+`/sign-in?return=/invitations/<matchId>`.
 
 ## Prepare and reach the screen
 

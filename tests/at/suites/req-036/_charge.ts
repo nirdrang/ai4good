@@ -6,7 +6,16 @@ import { expect } from "vitest";
 import { loadGithubTest } from "../../harness/github.ts";
 import { AtPending } from "../../harness/registry.ts";
 import type { PrdSnapshot } from "../../../../src/lib/prd-stream.ts";
-import { credit, mainSha, open, readSnapshot, sectionFile, seed, topicById } from "./_record.ts";
+import {
+  credit,
+  mainSha,
+  open,
+  projectCreditMicros,
+  readSnapshot,
+  sectionFile,
+  seed,
+  topicById,
+} from "./_record.ts";
 
 const MODEL = "gpt-6-luna";
 const SPEND_CAP_MICROS = 250_000;
@@ -320,7 +329,7 @@ async function expectTurnCharge(
       `${event.event_id} reports tokens`,
     ).toBeGreaterThan(0);
     const card =
-      tokens.input + tokens.cacheRead + tokens.cacheWrite <= 100_000n ? "up-to-100k" : "over-100k";
+      tokens.input + tokens.cacheRead + tokens.cacheWrite <= 272_000n ? "up-to-272k" : "over-272k";
     const cost = priced(tokens, await ratesFor(seeded, version, card), feeBasisPoints);
     const key = `event:${event.event_id}`;
     const providerRow = entries.find((row) => row.component === "provider" && row.source_key === key);
@@ -448,6 +457,7 @@ export async function proveModelCharges(): Promise<void> {
     const opened = await open(seeded, seeded.dev);
     expect(opened.status, JSON.stringify(opened.json)).toBe(200);
     await credit(seeded, "1.000000");
+    const creditBefore = await projectCreditMicros(seeded);
     const ready = await readSnapshot(seeded, seeded.dev);
     expect(ready.funds.replyFunded, "the credit covers a reply").toBe(true);
     expect(ready.funds.pendingMicros).toBe(0);
@@ -524,6 +534,10 @@ export async function proveModelCharges(): Promise<void> {
     expect(replayed.funds.settledMicros, "the same request adds no charge").toBe(settled);
     expect(replayed.funds.pendingMicros).toBe(0);
     expect(texts(replayed, "main", "assistant"), "the assistant message stays one").toEqual([mainText]);
+    expect(
+      creditBefore - (await projectCreditMicros(seeded)),
+      "the project credit falls by the settled provider cost and fee",
+    ).toBe(replayed.funds.settledMicros - ready.funds.settledMicros);
 
     await expectSettings(seeded, mainTurn.id, service.baseURL);
     await expectSettings(seeded, sectionTurn.id, service.baseURL);

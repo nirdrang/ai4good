@@ -5,6 +5,7 @@ import { prepareWriteSet } from '../../../../supabase/functions/_shared/notifica
 import { functionPost, setNotificationSweep, sqlClient, stackFromEnv } from '../../harness/live-stack.ts';
 import { createLiveAdapter as createMatchingAdapter } from '../req-007/_live.ts';
 import { bearer, seedProject } from '../req-007/_match.ts';
+import { VOLUNTEER_TERMS_VERSION } from '../../../../supabase/functions/_shared/volunteer-answer.ts';
 import { atTest, AtPending } from './_bind.ts';
 import { messagesAddressedTo } from './_mail-witness.ts';
 
@@ -45,7 +46,9 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           const ngo = await sut.provisionNgo(world.email('ngo'), { emailVerified: true });
           const admin = await sut.provisionPlatformAdmin(world.email('admin'));
           const adminBearer = await bearer(stack, world.email('admin'));
-          const { projectId } = await seedProject(stack, needs, world.email('ngo-matched'), true);
+          const { projectId, ngo: matchedNgo } = await seedProject(stack, needs, world.email('ngo-matched'), true);
+          const title = 'Kitchen =?UTF-8?B?Um90YQ==?=';
+          await sql`update public.projects set name = ${title} where id = ${projectId}::uuid`;
           const volunteer = await needs.provisionVolunteer(world.email('volunteer'));
           await setNotificationSweep(sql, true);
 
@@ -56,6 +59,14 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
           const matchEvents = await sut.notificationEvents({ event: 'match.created', recipientId: volunteer.accountId });
           expect(matchEvents, 'the match and its repeat did not queue exactly one event').toHaveLength(1);
           const matchEventId = matchEvents[0]!.id;
+
+          const accept = { matchId: matched.json.matchId, answer: 'accept', agreedTermsVersion: VOLUNTEER_TERMS_VERSION };
+          const volunteerBearer = await bearer(stack, volunteer.email);
+          expect((await functionPost(stack, 'answer-match', accept, volunteerBearer)).json).toMatchObject({ ok: true, state: 'consented', changed: true });
+          expect((await functionPost(stack, 'answer-match', accept, volunteerBearer)).json).toMatchObject({ ok: true, state: 'consented', changed: false });
+          const consentEvents = await sut.notificationEvents({ event: 'match.consented', recipientId: matchedNgo.accountId });
+          expect(consentEvents, 'the accept and its repeat did not queue exactly one event').toHaveLength(1);
+          const consentEventId = consentEvents[0]!.id;
 
           const row = taxonomyRow('vetting.outcome');
           if (!row) throw new Error('vetting.outcome is missing from the notification taxonomy');
@@ -84,8 +95,9 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
             (await messagesAddressedTo([address], stack)).filter((message) => message.key !== null);
           const deadline = Date.now() + SWEEP_WAIT_MS;
           while (Date.now() < deadline) {
-            const sent = [...await deliveriesOf(eventId), ...await deliveriesOf(matchEventId)].every((delivery) => delivery.state === 'sent');
-            if (sent && (await notificationMail()).length > 0 && (await notificationMail(volunteer.email)).length > 0) break;
+            const sent = [...await deliveriesOf(eventId), ...await deliveriesOf(matchEventId), ...await deliveriesOf(consentEventId)].every((delivery) => delivery.state === 'sent');
+            const mailed = await Promise.all([ngo.email, volunteer.email, matchedNgo.email].map(notificationMail));
+            if (sent && mailed.every((messages) => messages.length > 0)) break;
             await new Promise((resolve) => setTimeout(resolve, POLL_MS));
           }
 
@@ -138,6 +150,20 @@ describe('AT-REQ-016 E — the running backend delivers', () => {
             body: 'A project match is ready. Read the brief. You accept or decline on the invitation page, which shows the date to answer by.',
             key: matchDelivered[0]!.key,
           }]);
+
+          const consentDelivered = await deliveriesOf(consentEventId);
+          expect(consentDelivered, 'the running backend left a consent delivery unsent').toMatchObject([
+            { channel: 'email', state: 'sent', process: expect.stringMatching(/^notification-pass:/) },
+            { channel: 'inapp', state: 'sent', process: expect.stringMatching(/^notification-pass:/) },
+          ]);
+          const consentMail = await notificationMail(matchedNgo.email);
+          expect(
+            consentMail.map(({ to, subject, key }) => ({ to, subject, key })),
+            'the NGO did not receive exactly the one email about the accept',
+          ).toEqual([{ to: [matchedNgo.email], subject: `A volunteer accepted your project: ${title}`, key: consentDelivered[0]!.key }]);
+          expect(consentMail[0]!.body).toContain(`, a volunteer developer, accepted your project "${title}".`);
+          expect(consentMail[0]!.body).toContain('Nothing to do now.');
+          expect(consentMail[0]!.body).not.toMatch(/\b(fund|pay|donat|credit|money)|[{}]/i);
         } finally {
           await setNotificationSweep(sql, false);
           await sql.close();

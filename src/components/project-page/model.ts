@@ -1,6 +1,6 @@
 export type Viewer = "ngo-admin" | "volunteer" | "platform-admin" | "public";
 
-export type Stage = "looking" | "prd" | "design";
+export type Stage = "chat" | "not-going-ahead" | "brief-written" | "looking" | "prd" | "design";
 
 export type Priority = "must" | "should" | "could";
 
@@ -143,12 +143,13 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export const STATUS_LABEL: Readonly<Record<Stage, string>> = {
+  chat: "Planning chat in progress",
+  "not-going-ahead": "Not going ahead",
+  "brief-written": "Brief written, not published",
   looking: "Looking for a volunteer",
   prd: "Writing the requirements",
   design: "Designing the screens",
 };
-
-export type StepState = "done" | "now" | "not-yet";
 
 export type StepBar =
   | { readonly kind: "done" }
@@ -161,13 +162,18 @@ export type StepBar =
     }
   | { readonly kind: "uncounted"; readonly goal: string };
 
-export type StageStep = {
+type StepText = {
   readonly key: "posted" | "discovery" | "matched" | "prd" | "design" | "build" | "handoff";
   readonly label: string;
   readonly note: string;
-  readonly state: StepState;
+};
+
+export type BarStep = StepText & {
+  readonly state: "done" | "now" | "not-yet";
   readonly bar: StepBar;
 };
+
+export type StageStep = BarStep | (StepText & { readonly state: "ended" });
 
 const GOAL_AFTER_CLOSE = "The goal is set when the requirements are closed.";
 
@@ -242,24 +248,43 @@ function buildBar(view: ProjectPageView, asOf: string): StepBar {
   );
 }
 
-const NOW_STEP: Readonly<Record<Stage, number>> = { looking: 2, prd: 3, design: 4 };
+const NOW_STEP: Readonly<Record<Exclude<Stage, "not-going-ahead">, number>> = {
+  chat: 1,
+  "brief-written": 1,
+  looking: 2,
+  prd: 3,
+  design: 4,
+};
+
+function briefLine(view: ProjectPageView): string {
+  const ngo = view.project.ngo.name;
+  if (view.stage === "not-going-ahead")
+    return view.briefPublished
+      ? "This project is not going ahead."
+      : "This project is not going ahead. The planning chat ended without a brief.";
+  if (view.briefPublished) return `${ngo} and the AI wrote the brief.`;
+  if (view.stage === "chat") return `${ngo} and the AI are writing the brief.`;
+  return `The brief is written. ${ngo} has not published it.`;
+}
 
 export function stageSteps(view: ProjectPageView, asOf: string): StageStep[] {
   const { project } = view;
   const volunteer = project.volunteer;
   const builder = volunteer ? firstName(volunteer.name) : "The volunteer";
-  const steps: Omit<StageStep, "state">[] = [
+  const posted: BarStep = {
+    key: "posted",
+    label: "Request posted",
+    note: `The public card went up on ${dayMonth(project.need.postedAt)}.`,
+    state: "done",
+    bar: { kind: "done" },
+  };
+  const chat: StepText = { key: "discovery", label: "Planning chat", note: briefLine(view) };
+  if (view.stage === "not-going-ahead") return [posted, { ...chat, state: "ended" }];
+  const steps: Omit<BarStep, "state">[] = [
+    posted,
     {
-      key: "posted",
-      label: "Request posted",
-      note: `The public card went up on ${dayMonth(project.need.postedAt)}.`,
-      bar: { kind: "done" },
-    },
-    {
-      key: "discovery",
-      label: "Planning chat",
-      note: `${project.ngo.name} and the AI wrote the brief.`,
-      bar: { kind: "done" },
+      ...chat,
+      bar: { kind: "uncounted", goal: "This bar fills when the brief is published." },
     },
     volunteer
       ? {
@@ -492,9 +517,15 @@ export function waitingJump(view: ProjectPageView): WaitingJump | null {
 export function publicScopeNote(view: ProjectPageView): string | null {
   if (!view.workspaces) return null;
   const parts = [
-    "Your workspaces",
+    ...(view.stage === "not-going-ahead" ? [] : ["Your workspaces"]),
     ...(waitingJump(view) ? ["the reminder to answer"] : []),
-    ...(nothingToDo(view) ? ["the note that there is nothing to do now"] : []),
+    ...(ngoNextStep(view)
+      ? [
+          view.stage === "looking"
+            ? "the note that there is nothing to do now"
+            : "the note about your next step",
+        ]
+      : []),
     ...(view.files.length > 0 ? ["opening the files"] : []),
   ];
   const listed =
@@ -508,8 +539,40 @@ export function volunteerConsent(volunteer: { name: string; github: string }): s
     : `${firstName(volunteer.name)} agreed to show this name and GitHub name here.`;
 }
 
-export function nothingToDo(view: ProjectPageView): boolean {
-  return view.workspaces?.role === "ngo-admin" && view.project.volunteer === null;
+export type NgoNextStep = { readonly lead: string; readonly text: string };
+
+export function ngoNextStep(view: ProjectPageView): NgoNextStep | null {
+  if (view.workspaces?.role !== "ngo-admin") return null;
+  switch (view.stage) {
+    case "chat":
+      return {
+        lead: "Next: finish the planning chat.",
+        text: "Continue it from Your projects. Volunteers can read the brief after you publish it.",
+      };
+    case "not-going-ahead":
+      return {
+        lead: "This request is not a fit for a volunteer-built tool.",
+        text: "To see the reason, open Your projects and press “Why it was declined and what to try next”. A person at ai4good reads every decline and will contact you if it was wrong.",
+      };
+    case "brief-written":
+      return view.project.ngo.vetted
+        ? {
+            lead: "Next: publish your brief.",
+            text: "In Your projects, press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
+          }
+        : {
+            lead: "Nothing to do now.",
+            text: "ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
+          };
+    case "looking":
+      return {
+        lead: "Nothing to do now.",
+        text: "We email you when a volunteer accepts.",
+      };
+    case "prd":
+    case "design":
+      return null;
+  }
 }
 
 export function privateNote(view: ProjectPageView): string {
