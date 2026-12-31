@@ -171,6 +171,26 @@
         "AT-026.42": {
           "kind": "pending",
           "phase": "sut-missing"
+        },
+        "AT-026.43": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.44": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.45": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.46": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.47": {
+          "kind": "pending",
+          "phase": "sut-missing"
         }
       }
     },
@@ -334,6 +354,26 @@
           "phase": "sut-missing"
         },
         "AT-026.42": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.43": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.44": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.45": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.46": {
+          "kind": "pending",
+          "phase": "sut-missing"
+        },
+        "AT-026.47": {
           "kind": "pending",
           "phase": "sut-missing"
         }

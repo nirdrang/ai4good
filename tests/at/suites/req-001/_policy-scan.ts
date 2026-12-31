@@ -60,7 +60,6 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_tool_commits: 'unreachable-by-client-roles',
   prd_money_config: 'unreachable-by-client-roles',
   prd_rate_versions: 'unreachable-by-client-roles',
-  prd_fund_credits: 'unreachable-by-client-roles',
   prd_reservations: 'unreachable-by-client-roles',
   prd_provider_events: 'unreachable-by-client-roles',
   prd_ledger_entries: 'unreachable-by-client-roles',
@@ -70,6 +69,8 @@ export const TENANT_CATALOG: { readonly [table: string]: TenantPosture } = {
   prd_check_gaps: 'unreachable-by-client-roles',
   prd_closes: 'unreachable-by-client-roles',
   prd_close_points: 'unreachable-by-client-roles',
+  screen_work: 'unreachable-by-client-roles',
+  screen_work_requests: 'unreachable-by-client-roles',
   fuel_ledger_entries: 'unreachable-by-client-roles',
   project_credit_orders: 'unreachable-by-client-roles',
   board_items: 'unreachable-by-client-roles',
@@ -133,14 +134,20 @@ export const WRITE_GATE_EXEMPT: Readonly<Record<string, string>> = {
     'the PRD tools stage a side-chat outcome for a turn that prd_action already admitted; the grant is the gate and no account acts in this call',
   commit_prepare:
     'the PRD tools register one commit for a turn that was already admitted; the grant is the gate and no account acts in this call',
-  prd_fund_credit:
-    'an operator credits a project with funds; it changes no account, and no account acts in this call',
   prd_turn_ingest:
     'the relay records what the provider reported for a turn that prd_turn_reserve or prd_action already admitted; ' +
     'no account acts in this call',
   prd_turn_settings_record:
     'the relay records the provider settings of a turn that prd_turn_reserve or prd_action already admitted; ' +
     'no account acts in this call',
+  screen_work_start:
+    'the screen edge starts paid work for an account it already admitted; no account acts in this call',
+  screen_work_call:
+    'the screen edge asks to make one model request for work that screen_work_start already admitted; no account acts in this call',
+  screen_work_settle:
+    'the screen edge records what the provider reported for work that screen_work_start already admitted; no account acts in this call',
+  screen_work_end:
+    'the screen edge ends work that screen_work_start already admitted; no account acts in this call',
   coord_raise_ask:
     'the coordinator turn raises an ask for the assigned volunteer of the project, whom it reads in the same call; no account acts in this call',
   coord_push_step:
