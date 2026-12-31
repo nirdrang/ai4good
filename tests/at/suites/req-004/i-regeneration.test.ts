@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import { atTest } from './_bind.ts';
 import { AWAITED, awaiting } from './_pending.ts';
 import { discoveryScreens } from './_screen.ts';
+import { eventually } from '../../harness/screen.ts';
 const USAGE = { inputTokens: 900, outputTokens: 400 };
 const MESSAGE = 'Help us scope the deadline tracker.';
 const OTHER_MESSAGE = 'What should the tracker do first?';
@@ -152,6 +153,26 @@ atTest('AT-004.84', 'the planning chat says that the AI is unavailable, and refu
         await screen.alert.text();
         expect(await screen.composer.value(), 'the unsent answer and the newer text are both in the box')
           .toBe('Our coordinators need fewer phone calls.\n\nIt takes most of Sunday.');
+      });
+      await withDiscovery(ctx, { scenario: 'ai-down-reply', viewport, pace: 'demo' }, async (screen) => {
+        const names = ['first rota.pdf', 'second rota.pdf'] as const;
+        for (const name of names) {
+          await screen.files.openAdd();
+          await screen.files.choose({ name, mimeType: 'application/pdf', base64: Buffer.from(`%PDF-1.4 ${name}`).toString('base64') });
+          await eventually(`the chat reports ${name}`, () => screen.chat.fileReport(name), (text) => text.length > 0, 15_000);
+        }
+        const correct = async (name: string, text: string) => {
+          await screen.chat.addOrCorrect(name);
+          await screen.composer.fill(text);
+        };
+        await correct(names[0], 'We are 50 now.');
+        await screen.composer.press();
+        await correct(names[0], 'And two drivers.');
+        await correct(names[1], 'This one is old.');
+        await screen.alert.text();
+        expect(await screen.composer.value(), 'the other file keeps its own correction').toBe('This one is old.');
+        await screen.chat.addOrCorrect(names[0]);
+        expect(await screen.composer.value(), 'both corrections of the first file are back').toBe('We are 50 now.\n\nAnd two drivers.');
       });
       await withDiscovery(ctx, { scenario: 'not-yours', viewport }, async (screen) => {
         const text = await screen.alert.text();

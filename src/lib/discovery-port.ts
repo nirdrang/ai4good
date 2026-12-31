@@ -15,6 +15,11 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function openingRuns(read: Record<string, unknown>): boolean {
+  const turns = record(read.conversation) && Array.isArray(read.conversation.turns) ? read.conversation.turns : [];
+  return turns.some((turn) => record(turn) && turn.billing === "opening" && turn.status === "open");
+}
+
 export function discoveryRefusal(value: unknown): DiscoveryRefusal {
   if (record(value) && typeof value.kind !== "string" && typeof value.reason === "string") {
     try {
@@ -89,7 +94,9 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
       let response = await request("discovery-conversation", {});
       let text = await response.text();
       const body = parsed(text);
-      if (response.ok && record(body) && body.ok === true && body.brief === null) {
+      let ask = response.ok && record(body) && body.ok === true && body.brief === null;
+      while (ask) {
+        ask = false;
         const opening = await request("discovery-message", { mode: "opening", message: "", answers: [], expectedCharge: "free", userMessageId: `opening-${scope.projectId}` });
         const output = await opening.text();
         const refusal = parsed(output);
@@ -99,7 +106,10 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         response = await request("discovery-conversation", {});
         text = await response.text();
         const read = parsed(text);
-        if (closedElsewhere && record(read) && read.brief === null) return { ok: false, refusal: AI_UNAVAILABLE };
+        if (closedElsewhere && record(read) && read.brief === null) {
+          ask = openingRuns(read);
+          if (!ask) return { ok: false, refusal: AI_UNAVAILABLE };
+        }
       }
       const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
       if (result.ok) state = result.value;

@@ -169,4 +169,20 @@ describe('Discovery polling and writes', () => {
       : new Response(JSON.stringify({ ok: true, brief: null }))));
     expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: false, refusal: AI_UNAVAILABLE });
   });
+  it('joins an opening that another page has asked for again', async () => {
+    const answers = [
+      { ok: true, brief: null },
+      { ok: false, kind: 'turn-not-open', reason: 'closed' },
+      { ok: true, brief: null, conversation: { turns: [{ billing: 'opening', status: 'failed' }, { billing: 'opening', status: 'open' }] } },
+      { ok: true },
+      { ok: true, state },
+    ];
+    const fetcher = vi.fn(async (_url: string) => {
+      const answer = answers.shift()!;
+      return new Response(JSON.stringify(answer), { status: answer.ok ? 200 : 409 });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    expect(await discoveryPort({ organizationId: 'org', projectId: 'project' }).load()).toEqual({ ok: true, value: state });
+    expect(fetcher.mock.calls.filter(([url]) => url.endsWith('discovery-message'))).toHaveLength(2);
+  });
 });

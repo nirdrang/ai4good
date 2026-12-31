@@ -806,7 +806,7 @@ export function useDiscovery(
         () => {
           const current = aboutRef.current;
           if (current?.text.trim() && current.fileId !== fileId) {
-            setOtherCorrections((others) => ({ ...others, [fileId]: target.text }));
+            setOtherCorrections((others) => ({ ...others, [fileId]: bothTexts(target.text, others[fileId] ?? "") }));
           } else setAbout({ fileId, text: bothTexts(target.text, current?.text ?? "") });
         },
       );

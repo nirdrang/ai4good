@@ -34,9 +34,11 @@ describe('an outage that the provider reports after a 200', () => {
   });
   it.each([
     ['responses', 'a failed event', sse({ type: 'response.failed', response: { status: 'failed', error: ERROR } })],
+    ['responses', 'a failed event with a usable tool call', sse({ type: 'response.failed', response: { error: ERROR, output: [{ type: 'function_call', name: 'reply', arguments: '{"text":"Thanks."}' }] } })],
     ['responses', 'a cut reply', sse({ type: 'response.function_call_arguments.delta', delta: '{"text":"Tha' })],
     ['compatible', 'an error event', sse({ error: ERROR })],
     ['compatible', 'an error after the whole tool call', sse(call('{"text":"Thanks."}'), { error: ERROR })],
+    ['compatible', 'an error as the finish reason', sse(call('{"text":"Thanks."}'), { choices: [{ index: 0, finish_reason: 'error', delta: {} }] })],
     ['compatible', 'a cut reply', sse(call('{"text":"Tha'))],
     ['compatible', 'a cut after the whole tool call', sse(call('{"text":"Thanks."}'))],
   ])('%s: %s is a failure', async (name, _what, text) => {

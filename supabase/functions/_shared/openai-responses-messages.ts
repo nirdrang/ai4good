@@ -32,8 +32,10 @@ function toolUse(item: ResponseItem | undefined): { name: string; input: unknown
   }
 }
 
+const providerError = (error: ResponseBody['error']): string => `the provider failed: ${error?.message ?? 'no reason given'}`;
+
 function answerFrom(body: ResponseBody, fallbackModel: string): DiscoveryModelAnswer {
-  if (body.status === 'failed') return { ok: false, status: null, reason: `the provider failed: ${body.error?.message ?? 'no reason given'}` };
+  if (body.status === 'failed') return { ok: false, status: null, reason: providerError(body.error) };
   return {
     ok: true,
     text: '',
@@ -86,7 +88,8 @@ export function openaiResponsesPort(settings: ResponsesSettings): MessagesPort {
               const decoded = decoder.push(event.delta);
               if (decoded.length > 0) onDelta(decoded);
             }
-            if ((event.type === 'response.completed' || event.type === 'response.incomplete' || event.type === 'response.failed') && event.response) completed = event.response;
+            if ((event.type === 'response.completed' || event.type === 'response.incomplete') && event.response) completed = event.response;
+            if (event.type === 'response.failed') return failed(null, providerError(event.response?.error));
           }
         }
         if (signal.aborted) return failed(499, sawChunk ? 'the client cancelled the reply' : 'the client cancelled before the provider answered');

@@ -119,6 +119,7 @@ async function streamOnce(
           choices?: { finish_reason?: unknown; delta?: { tool_calls?: { function?: { name?: unknown; arguments?: unknown } }[] } }[];
         };
         if (event.error) return failed(null, providerError(event.error));
+        if (event.choices?.[0]?.finish_reason === 'error') return failed(null, providerError({}));
         if (event.choices?.[0]?.finish_reason) finished = true;
         if (typeof event.model === 'string') model = event.model;
         if (event.usage) usage = event.usage;
