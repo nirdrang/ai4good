@@ -51,10 +51,29 @@ async function matchRows(stack: Stack, projectId: string) {
   } finally { await sql.close(); }
 }
 
+async function matchDeliveries(stack: Stack, volunteerId: string) {
+  const sql = sqlClient(stack);
+  try {
+    return [...await sql`select channel, event, role, recipient_address as address, payload->>'consentCta' as "consentCta", subject, body, to_jsonb(d)::text as row
+      from public.notification_deliveries d where recipient_id = ${volunteerId}::uuid order by channel` as
+      { channel: string; event: string; role: string; address: string; consentCta: string; subject: string; body: string; row: string }[]];
+  } finally { await sql.close(); }
+}
+
 atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot approve or decline', { timeoutMs: { integration: 120_000 } }, {
   loop: async ({ open }) => {
     await open();
-    expect(decide('platform_admin')).toEqual({ ok: true, args: { p_account_id: ADMIN, p_project_id: PROJECT, p_volunteer_id: VOLUNTEER, p_reason: 'pilot match' } });
+    expect(decide('platform_admin')).toEqual({ ok: true, args: {
+      p_account_id: ADMIN, p_project_id: PROJECT, p_volunteer_id: VOLUNTEER, p_reason: 'pilot match',
+      p_notice: {
+        channels: ['email', 'inapp'],
+        copy: {
+          subject: 'A project match is ready for your consent',
+          body: 'A project match is ready. Read the brief. You accept or decline on the invitation page, which shows the date to answer by.',
+        },
+        payload: { consentCta: 'Read the brief. You accept or decline on the invitation page, which shows the date to answer by.' },
+      },
+    } });
     expect(decide('ngo')).toMatchObject({ ok: false, kind: 'not-a-platform-admin', status: 403 });
     const routes = matchingRoutes();
     expect(routes.map(([name]) => name)).toEqual(['match-volunteer', 'answer-match']);
@@ -99,6 +118,21 @@ atTest('AT-007.09', 'the founder makes a binding invited match the NGO cannot ap
     const refused = await functionPost(stack, 'match-volunteer', { ...body, projectId: uncredited.projectId }, adminBearer);
     expect(refused).toMatchObject({ status: 409, json: { ok: false, kind: 'no-project-credit' } });
     expect(await matchRows(stack, uncredited.projectId)).toHaveLength(0);
+
+    const consentCta = 'Read the brief. You accept or decline on the invitation page, which shows the date to answer by.';
+    const events = (await sut.organizations.notificationEvents({ recipientId: volunteer.accountId }))
+      .map(({ type, actorAccountId, payload, recipients }) => ({ type, actorAccountId, payload, recipients }));
+    expect(events, 'one match queues one event, and the repeat and the refusals queue none').toEqual([{
+      type: 'match.created', actorAccountId: rows[0]!.matched_by, payload: { consentCta },
+      recipients: [{ role: 'volunteer', recipientId: volunteer.accountId, channels: ['email', 'inapp'] }],
+    }]);
+    const deliveries = await matchDeliveries(stack, volunteer.accountId);
+    const queued = {
+      event: 'match.created', role: 'volunteer', address: volunteerEmail, consentCta,
+      subject: 'A project match is ready for your consent', body: `A project match is ready. ${consentCta}`,
+    };
+    expect(deliveries.map(({ row: _row, ...delivery }) => delivery)).toEqual([{ channel: 'email', ...queued }, { channel: 'inapp', ...queued }]);
+    expect(JSON.stringify([events, deliveries]), 'the notice carries the match reason').not.toContain('pilot match by the founder');
   },
   default: async () => { throw new AtPending('AT-007.09', 'sut-missing', 'The drill stack has not been configured.'); },
 });
@@ -122,9 +156,11 @@ atTest('AT-007.10', 'non-admins, unlinked volunteers and unconfirmed briefs are 
     const linkedEmail = w.email('linked');
     const linked = await sut.needs.provisionVolunteer(linkedEmail);
     const unlinked = await sut.needs.provisionVolunteer(w.email('unlinked'));
+    const unreachable = await sut.needs.provisionVolunteer(w.email('unreachable'));
     const sql = sqlClient(stack);
     try {
       await sql`delete from public.volunteer_profiles where account_id = ${unlinked.accountId}::uuid`;
+      await sql`update auth.users set email = null where id = ${unreachable.accountId}::uuid`;
     } finally { await sql.close(); }
     const match = (projectId: string, volunteerId: string, callerBearer: string) =>
       functionPost(stack, 'match-volunteer', { projectId, volunteerId, reason: 'pilot match' }, callerBearer);
@@ -132,6 +168,7 @@ atTest('AT-007.10', 'non-admins, unlinked volunteers and unconfirmed briefs are 
     expect(await match(confirmed.projectId, linked.accountId, confirmed.ngoBearer)).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, linked.accountId, await bearer(stack, linkedEmail))).toMatchObject({ status: 403, json: { kind: 'not-a-platform-admin' } });
     expect(await match(confirmed.projectId, unlinked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'volunteer-not-linked' } });
+    expect(await match(confirmed.projectId, unreachable.accountId, adminBearer)).toMatchObject({ status: 409, json: { ok: false, kind: 'refused', reason: expect.stringContaining('no email address') } });
     expect(await match(unconfirmed.projectId, linked.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-confirmed' } });
     expect(await match(confirmed.projectId, confirmed.ngo.accountId, adminBearer)).toMatchObject({ status: 409, json: { kind: 'not-a-volunteer' } });
 
