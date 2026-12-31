@@ -379,7 +379,7 @@ export function replyStreamHead(value: unknown, args: DiscoveryReserveArgs): {
 }
 
 function storable<T>(answer: T): T {
-  return JSON.parse(JSON.stringify(answer), (_key, value: unknown) => typeof value === 'string' ? value.replaceAll('\u0000', '') : value) as T;
+  return JSON.parse(JSON.stringify(answer), (_key, value: unknown) => typeof value === 'string' ? value.replace(/[\0\p{Surrogate}]/gu, '') : value) as T;
 }
 
 async function actReply(

@@ -119,15 +119,15 @@ it.each([
   log.mockRestore();
 });
 
-it('takes null characters out of an AI answer, because the database refuses them', async () => {
+it('takes characters the database refuses out of an AI answer', async () => {
   const reply = async () => ({ ok: true as const, text: '', model: 'test-model', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 },
-    toolUse: { name: 'reply', input: { text: 'Than\u0000ks.', questions: [], agreed: [], openQuestions: [] } } });
+    toolUse: { name: 'reply', input: { text: 'Than\u0000ks\ud83d. \u{1f600}', questions: [], agreed: [], openQuestions: [] } } });
   const port: MessagesPort = { model: 'test-model', create: reply, stream: reply };
   const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
   if (!prepared.ok) throw new Error(prepared.reason);
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: { title: 'Need' }, context: [], brief: { revision: 1, document: testOpening('Need').document }, usage }, prepared.args);
   expect(acted.args).toMatchObject({ p_outcome: 'completed' });
-  expect(JSON.stringify(acted.args)).toContain('Thanks.');
+  expect(JSON.stringify(acted.args)).toContain('Thanks. \u{1f600}');
   expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
 });
 
