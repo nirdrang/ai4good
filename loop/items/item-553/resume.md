@@ -1,6 +1,6 @@
 # Resume note, item 553 (charge screen work to credit)
 
-State: built, reviewed by Opus and Codex, pull request open. This branch contains item 611's branch at 15151148 (PR 706, open) and main at 4e1f4e32.
+State: built, reviewed by Opus, Codex and Gemini, every finding settled. PR 782 is open and CI was green on a6a8ab4a. Only the holds are left. This branch contains item 611's branch at 15151148 (PR 706, open) and main at 4e1f4e32.
 
 Checks on 2026-12-31, reset local stack, merged code
 - 08:12Z live selftests `harness/prd- harness/screen-credit harness/project-credit`: 241 of 242 pass. The one failure, `prd-close.selftest.ts` "records each open point on close anyway", fails the same way on main at d49c6ce0: it expects no table named like "board", and the coordinator has two.
@@ -12,11 +12,11 @@ Reviews
 - deslop and the comment audit: nothing to remove.
 - Codex at 85b4704e: several open requests shared one hold (fixed); a move back under REPEATABLE READ (dropped, nothing runs at that level); the PRD funds card on a closed PRD ignored screen holds and shrank its total (fixed here).
 - Opus at ffa900a3: open work still got requests after other work had overrun the credit to zero (fixed). Its stress, crash, price and role probes held.
-- Gemini: one run on the final version, through "Run Codex and Gemini reviews".
+- Gemini at a6a8ab4a, the final code: no findings. It names one older oddity on main: `prd_usage_count` answers a count written as `1.0` with a database type error, not `invalid-request`. JavaScript writes whole numbers without the `.0`, so our callers do not send it.
 
 Shared hold rule: `project_credit_held_micros` here is the one total of all holds, agreed with the item 611 thread. Item 752 (credit admissions count all holds) will not ship, because the three kinds of work never hold credit at the same time.
 Item 755 (credit screen shows all holds) is done here. The pull request guard allows one closing line on a thread branch, so `/controller done 553` closes 755 from the merge commit, with a comment.
 
-Next: CI green, settle Gemini, wait for the holds. After 611 merges, merge main into this branch and rerun the checks.
+Next, when PR 706 has merged and Nir has answered the fee question: merge main into this branch, compare the bodies of `project_fuel_available_micros`, `prd_funds` and `allocate_project_credit` with main, rerun the checks, wait for CI, read the thread for holds, squash-merge, then `/controller done 553`. The 611 thread says when 706 merges. A no-fee answer needs no change here: both use `prd_money_config`.
 Holds: no merge before item 611 merges and Nir answers the platform fee question (coordinator, 2026-12-31T07:08:13Z).
 Not done here: the credit screen says held credit is "for a reply that is being written now", which is not true of a first draft (item 554 makes that visible). A last model request can cost more than what is left of its hold, as in PRD chats.
