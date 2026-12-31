@@ -1,0 +1,8 @@
+v1|codex|Grace Otieno, finance officer at a small girls' education charity in Kisumu, not technical, on a cheap Android phone. Worry: hidden costs.
+v2|codex|Luis Ortega, a front-end developer in Madrid who volunteers on weekends from his phone on the train. Worry: wasting time on a vague project.
+v3|codex|Miriam Cohen, director of a three-person elderly care nonprofit in Haifa, uses her iPhone for everything. Worry: does not understand technology and fears looking foolish.
+v4|codex|Priya Nair, a data engineer in Bangalore looking for meaningful side projects, browses on her phone at night. Worry: projects that are abandoned halfway.
+v5|claude|Samuel Mensah, volunteer coordinator at a youth football charity in Accra, not technical, phone only. Worry: being asked for money later.
+v6|claude|Katja Lindqvist, a retired software architect in Stockholm who wants to mentor and build, uses a large phone. Worry: unclear ownership of the code.
+v7|claude|Fatima El-Amin, administrator at a refugee legal aid nonprofit in Amman, careful about data, uses her phone between meetings. Worry: privacy of the people they help.
+v8|claude|Daniel Park, a junior full-stack developer in Toronto who wants portfolio work, phone first. Worry: needing to know what is expected before committing.

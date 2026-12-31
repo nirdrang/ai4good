@@ -5,6 +5,7 @@ import {
   AuthScreen,
   isStep,
   type Account,
+  type AccountType,
   type AuthSession,
   type Step,
 } from "@/components/sign-in";
@@ -20,9 +21,12 @@ declare module "@tanstack/history" {
 
 export const Route = createFileRoute("/sign-in")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { step?: Step; return?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { step?: Step; return?: string; as?: AccountType } => ({
     ...(typeof search.step === "string" && isStep(search.step) ? { step: search.step } : {}),
     ...returnSearch(search),
+    ...(search.as === "ngo" || search.as === "volunteer" ? { as: search.as } : {}),
   }),
   component: SignInPage,
 });
@@ -37,6 +41,10 @@ function readRoute(location: { search: string; state: { authDepth?: number } }):
 function SignInPage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const [accountType] = useState(() => {
+    const as = new URLSearchParams(router.history.location.search).get("as");
+    return (["ngo", "volunteer"] as const).find((type) => type === as);
+  });
   const [route, setRoute] = useState(() => readRoute(router.history.location));
   const [returnTo] = useState(() => {
     const path = new URLSearchParams(router.history.location.search).get("return");
@@ -126,6 +134,7 @@ function SignInPage() {
       back={depth > 0 ? () => router.history.back() : null}
       onSignedIn={(account, justFinished, opts) => void onSignedIn(account, justFinished, opts)}
       signedOut={signedOut}
+      accountType={accountType}
     />
   );
 }
