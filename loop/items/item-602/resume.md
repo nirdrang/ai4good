@@ -35,9 +35,19 @@ Since then:
   pilot: ai4good pays for the AI work." and the shipped privacy sentence in step 3. Codex seats
   B, A, B, B; Claude seats v5-v8 requested. Option B lives in .claude/worktrees/item-602-option-b.
 
+Since then:
+- writer-2 fix 6b81cc81 pushed: `as` read from the raw address with a guard; AT-001.52 has an
+  `as=admin` case; mutation run fails with the bug (AT-001.52 red), passes with the fix.
+- Vote 2 settled 7 of 8 for B (Claude seats B, B, B, B). Founder's list (money, privacy), so
+  card-1 asks Nir, with videos /mnt/project-files/item-602/start-page-{ngo,volunteer}.mp4.
+- doc-sync check: req-001 manifest behind (stamp 5d74fad). check-tree.ps1 fails the same three
+  requirements as on main; this branch adds AT-001.52 to req-001's missing list. Listed under
+  Not done here in PR 780.
+- PR 780 body updated. CI "verify" was in progress on 6b81cc81.
+
 Next:
-1. Read writer-2's result, rerun the probe, push, check CI on PR 780.
-2. Tally vote 2; then phone videos (nonprofit, volunteer) per ux-decision "Show" and one card to
-   Nir: the wording, with A and B. Gemini already played its persona in round 1.
-3. /doc-sync check for AT-001.52.
-4. Merge after Nir's answer, CI green on the exact head, findings settled.
+1. Read Nir's card answer. B: copy the two lines from .claude/worktrees/item-602-option-b
+   (src/routes/index.tsx diff against 7390c8a0) into src/routes/index.tsx, extend AT-001.52 to
+   check them, push. A: nothing to change.
+2. CI green on the exact head, no open question, then squash-merge PR 780 via gh api,
+   then /controller done 602. Next item: 603 (persona rehearsal on hosted site) is unblocked.
