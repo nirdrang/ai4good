@@ -16,8 +16,8 @@
 - The documents are amended first: REQ-007, REQ-010, REQ-011, AT-003.29 (new), AT-007.26, AT-010.28, AT-011.10.
 - The writer's task is /tmp/lead/writer-1.md, its result /tmp/lead/writer-1.out.md. It commits failing tests, then the fix.
 - Noticed, not done here: both lists also show a published or matched project as "New request" or "Planning chat in progress".
-- Main is merged in. The migration is 20261231200000_lists_after_decline.sql and the decision is d133.
+- Main is merged in. The migration is 20261231200500_lists_after_decline.sql and the decision is d133.
 - First review at 8c8bb405: a decline that came while the screen was open stayed hidden, and a save sent the hidden urgency.
   Both are fixed. The header of the past planning chat and `decline: null` for other requests stay as they are.
-- Another open branch uses the same migration number. Check main just before the merge.
+- The number 20261231200500 is after main and used by no open branch. Check main again just before the merge.
 - Next: second review of the new commits, the final test runs, CI, merge.
