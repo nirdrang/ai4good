@@ -15,9 +15,10 @@ A rule with a quote is the founder's own, with its date. Every other rule is a *
 
 Check these in order.
 
-1. **The founder decides** when the choice also changes the product's scope, money, consent, privacy, accounts or an earlier founder ruling. When two options both fit, run the vote first. Then follow "Show", even when the personas agree. (2026-12-18: "without interfering me only on critical usability decisions". The list of what is critical is a default.)
-2. **You decide** when the requirement, the screen's contract, `design/ui-ux-instructions.md`, the canvas copy or the review record already answers the choice, or only one option fits. Record it.
-3. **The personas decide** when two options both fit. Settle the choice before you hand the work to a writer, because a writer on another model does not see this skill.
+1. **Already decided.** The requirement, the screen's contract, `design/ui-ux-instructions.md`, the canvas copy or the review record answers the choice. Follow that answer. Decline a hint that goes against it, and record it.
+2. **The founder decides** when an option you would adopt changes the product's scope, money, consent, privacy, accounts or an earlier founder ruling. When two options both fit, run the vote first. Then follow "Show", even when the personas agree. (2026-12-18: "without interfering me only on critical usability decisions". The list of what is critical is a default.)
+3. **You decide** when only one option fits. Record it.
+4. **The personas decide** when two options both fit. Settle the choice before you hand the work to a writer, because a writer on another model does not see this skill.
 
 New requirement wording that the choice needs does not bring it to the founder. The vote stands in for the founder ruling that `/doc-sync` asks for.
 
@@ -40,10 +41,10 @@ The vote does not replace the persona review in `codex-review.md`, where the per
 
 ## A finished screen design
 
-The build does not wait for the founder. (2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?")
+The build does not wait for the founder. (2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?") This replaces every line in an item or a brief written before that day that waits for the founder on a finished design or brings them each usability hint.
 
 1. Follow the `ui-design` skill to its merge, with the persona review ending in ALL WORKS.
-2. The merge unblocks screen build, and the controller starts it like any other item.
+2. The merge unblocks screen build. It starts as its own item, through `/controller`.
 3. Send the founder a short video of the finished screens. A change they ask for is a ruling: record it in their words and make it.
 
 ## Show
@@ -52,7 +53,7 @@ Any UI choice that reaches the founder comes as a video. (2026-12-31: "when deci
 
 **In the video**
 
-- Record it with Playwright, the way the earlier walkthrough videos were made.
+- Record it with Playwright, on the canvas or the sample-data shell.
 - Show today's screen, then each option in use, labelled A and B, with the recommended one marked.
 - Show the whole screen at the size its user has, usually a phone. Start from the current build. Make an option that does not exist yet on the canvas in screen design, and in the sample-data shell from screen build on. (2026-12-18: "I want to see the full thing not the trimmed"; 2026-12-19: "Your screens are not the real ai4good screens at mobile screen size".)
 - Show each touch with a circle, and show every step the person takes. (2026-12-19: "there should be a circle hovering showing how the person is interacting with app".)
@@ -63,7 +64,7 @@ Any UI choice that reaches the founder comes as a video. (2026-12-31: "when deci
 
 - Ask one plain question, and say in a line what the person on the screen is trying to do. (2026-12-18: "give me more context about the use case".) Name the thing in words, not by its item number.
 - Say in a line which option you recommend and why. After a split, that is the one the judge leans to. (2026-12-18: "tell me which is the recommended one and why".)
-- Put the buttons for A and B and a place for a comment right below the video, where the founder is reading. (2026-12-17: "You have to let me select the option from the hint with an option to add comments to it".)
+- Put the buttons for A and B and a place for a comment right below the video, where the founder is reading. When only a card can be sent, send the video with it and say that a reply can hold a comment. (2026-12-17: "You have to let me select the option from the hint with an option to add comments to it".)
 - Send one choice at a time. (2026-12-18: "In one page show only a single hint with a send button".)
 - Look at the video's frames yourself before you send it: right scale, whole screen, readable text.
 
