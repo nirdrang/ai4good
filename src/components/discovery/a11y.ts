@@ -232,6 +232,11 @@ export const TEXT = {
     home: "Go to the home page",
     signOut: "Sign out",
   },
+  aiUnavailable: {
+    title: "The AI isn't available right now",
+    body: "Your request is saved. Try again later to start the planning chat.",
+    retry: "Try again",
+  },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,
   keptAnswer: (title: string, answer: string) => `You kept ${title}: ${answer}`,
   usedSuggestion: (title: string, answer: string) => `You used the suggestion for ${title}: ${answer}`,

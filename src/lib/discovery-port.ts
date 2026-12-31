@@ -2,6 +2,7 @@ import { DefaultChatTransport } from "ai";
 import type { DiscoveryPort, Result, ServerChange } from "../components/discovery/port";
 import type { DiscoveryFile, DiscoveryRefusal, DiscoveryState, DiscoveryUIMessage } from "./discovery-stream";
 import { SAMPLE_DATA_AGREEMENT } from "../../supabase/functions/_shared/acknowledgment-copy.ts";
+import { AI_UNAVAILABLE } from "../../supabase/functions/_shared/ai-unavailable.ts";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
@@ -85,7 +86,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
 
   async function load(): Promise<Result<DiscoveryState>> {
     if (loading) return loading;
-    loading = (async () => {
+    loading = (async (): Promise<Result<DiscoveryState>> => {
       let response = await request("discovery-conversation", {});
       let text = await response.text();
       const body = parsed(text);
@@ -100,7 +101,8 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
           response = await request("discovery-conversation", {});
           text = await response.text();
           const read = parsed(text);
-          if (!elsewhere || wait >= OPENING_WAITS || !(record(read) && read.brief === null)) break;
+          if (!elsewhere || !(record(read) && read.brief === null)) break;
+          if (wait >= OPENING_WAITS) return { ok: false, refusal: AI_UNAVAILABLE };
           await new Promise((resolve) => setTimeout(resolve, 1_000));
         }
       }
