@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReportForm } from "./ReportForm";
@@ -64,28 +64,62 @@ function Flash({ trial }: { trial: Trial }) {
 
 function DraftStrips({ trial }: { trial: Trial }) {
   const { world, client, patch } = trial;
-  const strip = (slot: Slot, testId: string, text: string, go: string, drop: string) => (
+  const [asking, setAsking] = useState<Slot | null>(null);
+  const drop = (slot: Slot) => {
+    setAsking(null);
+    patch({ [slot]: null });
+  };
+  const strip = (slot: Slot, testId: string, text: string, go: string, dropId: string) => (
     <div
       data-testid={testId}
       className="flex flex-wrap items-center gap-2 rounded-xl border border-orange-300 bg-orange-50 px-3 py-2.5"
     >
-      <span className="grow text-sm">{text}</span>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        data-testid={go}
-        onClick={() => patch({ editing: slot, flash: "" })}
-      >
-        Continue
-      </Button>
-      <Button
-        variant="outline"
-        className="min-h-11"
-        data-testid={drop}
-        onClick={() => patch({ [slot]: null })}
-      >
-        Discard
-      </Button>
+      {asking === slot ? (
+        <div
+          data-testid={trialIds.discardAsk}
+          role="group"
+          aria-label="Discard this report?"
+          className="flex grow flex-wrap items-center gap-2"
+        >
+          <span className="grow text-sm">Throw away what you wrote?</span>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            data-testid={trialIds.discardYes}
+            onClick={() => drop(slot)}
+          >
+            Yes, discard
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            data-testid={trialIds.discardNo}
+            onClick={() => setAsking(null)}
+          >
+            Keep it
+          </Button>
+        </div>
+      ) : (
+        <>
+          <span className="grow text-sm">{text}</span>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            data-testid={go}
+            onClick={() => patch({ editing: slot, flash: "" })}
+          >
+            Continue
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            data-testid={dropId}
+            onClick={() => (client[slot]?.text.trim() ? setAsking(slot) : drop(slot))}
+          >
+            Discard
+          </Button>
+        </>
+      )}
     </div>
   );
   const followPart = client.follow?.pick ? partName(world, client.follow.pick.part) : "";
