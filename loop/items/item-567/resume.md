@@ -14,3 +14,7 @@ Progress 17:55Z: PR 871 open (Closes #567). Codex rounds 1-11 in codex-review/; 
 Persona vote on hints H1-H9 (usability-hints.md) sent to thread "Judge open UX decisions with personas" (cmsg_01NG9wx5DWLeT9BV68uXZnZPNoQiTGDMWEu5gGAHemmy9K); merge waits on its answer.
 Declined with reason: "resume all" turns push on (decisions 20, 23); credit numbers (decision 4); item-specific ask-first rule (decision 36); answer press under no-credits rule (decision 9, also in vote notes).
 Left: build vote yes-hints, deslop, comment audit (pstack:comment-sicko), interrogate (codex, agy once, claude), CI green, merge, /controller done 567.
+
+## 2026-12-31 19:15Z
+- Round 12 volunteer review: restart attribution fixed in 73f769dc (selftest case added, fails without the fix); edit-the-choices finding recorded in the PR body under Not done here.
+- Review loop closed after round 12. Next: CI green on the head, check the thread for holds, squash merge PR 871, then /controller done 567.
