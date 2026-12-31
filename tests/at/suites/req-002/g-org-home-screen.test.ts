@@ -5,6 +5,7 @@ import {
   ORG_HOME_PERSON,
   ORG_HOME_PROFILE,
 } from "../../../../design/astra/src/org-home-fixture-data.ts";
+import type { OrgHomeScenario } from "../../../../design/astra/src/org-home-givens.ts";
 import { atTest, TIER } from "./_bind.ts";
 import {
   DRAFT_TITLE,
@@ -636,6 +637,15 @@ const STAGES: Record<
   },
   "Client case notes": { stage: "Not a fit", action: testIds.projectReadChat },
 };
+const BRIEF_CARD: Record<Exclude<OrgHomeScenario, "first-sign-in" | "home-empty">, string> = {
+  "home-projects":
+    "Nothing to do now. ai4good checks your organisation's registration details first. We will email you when you are vetted. Then you can publish the brief.",
+  "home-vetted":
+    "Next: publish your brief. Press Read the brief, then Find a volunteer. Volunteers can read the brief after you publish it.",
+  "home-published": "Nothing to do now. We email you when a volunteer accepts.",
+  "home-matched":
+    "Your brief is ready. The ai4good team reads every brief and will email you about the next step.",
+};
 const ACTIONS = Object.values(STAGES).map((item) => item.action);
 const UUID = "[0-9a-f-]{36}";
 const PUBLIC_LIST = new RegExp(`/projects/${UUID}\\?view=list$`);
@@ -757,6 +767,23 @@ atTest(
             await page.attribute(id(testIds.projectDecline), "open"),
             `${viewport}: the reason stays open`,
           ).not.toBeNull();
+        });
+      }
+      for (const scenario of [
+        "home-projects",
+        "home-vetted",
+        "home-published",
+        "home-matched",
+      ] as const) {
+        await withOrgHome(ctx, { scenario, viewport: "phone" }, async (screen) => {
+          expect
+            .soft(
+              await screen.page.text([
+                { testId: testIds.projectCard, text: "Weekly meal counts report" },
+              ]),
+              `${scenario}: the card names the next step after the brief is confirmed`,
+            )
+            .toContain(BRIEF_CARD[scenario]);
         });
       }
     },
