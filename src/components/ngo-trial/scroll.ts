@@ -6,3 +6,10 @@ export function scrollToReport(id: string) {
     0,
   );
 }
+
+export function scrollToTestId(testId: string) {
+  window.setTimeout(
+    () => document.querySelector(`[data-testid="${testId}"]`)?.scrollIntoView({ block: "start" }),
+    0,
+  );
+}

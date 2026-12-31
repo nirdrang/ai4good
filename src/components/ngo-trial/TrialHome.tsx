@@ -12,7 +12,10 @@ import { fixesReady, fixReadyLabel, openReportsLine, partName } from "./view";
 export function TrialHome({ onSeeProgress }: { onSeeProgress: () => void }) {
   const trial = useTrial();
   const patch = trial?.patch;
-  useEffect(() => () => patch?.({ editing: null, askDiscard: false, worksOpen: false }), [patch]);
+  useEffect(
+    () => () => patch?.({ editing: null, askDiscard: false, worksOpen: false, flash: "" }),
+    [patch],
+  );
   if (!trial) return null;
   const { world, client } = trial;
   const isTrial = world.stage === "ngo_trial";
@@ -60,6 +63,7 @@ function Flash({ trial }: { trial: Trial }) {
 function DraftStrips({ trial }: { trial: Trial }) {
   const { world, client, patch } = trial;
   const [asking, setAsking] = useState<Slot | null>(null);
+  if (asking && !client[asking]) setAsking(null);
   const drop = (slot: Slot) => {
     setAsking(null);
     patch({ [slot]: null });
@@ -184,7 +188,10 @@ function TrialCard({ trial, onSeeProgress }: { trial: Trial; onSeeProgress: () =
         <button
           type="button"
           data-testid={trialIds.fixReady}
-          onClick={() => scrollToReport(ready[0].id)}
+          onClick={() => {
+            patch({ flash: "" });
+            scrollToReport(ready[0].id);
+          }}
           className="flex min-h-11 items-center text-left text-sm font-semibold text-green-700 underline"
         >
           {fixReadyLabel(ready.length)}
@@ -330,7 +337,7 @@ function BuildingCard({ trial, onSeeProgress }: { trial: Trial; onSeeProgress: (
   return (
     <section
       data-testid={trialIds.buildingCard}
-      className="flex flex-col gap-2 rounded-[14px] border bg-card p-4"
+      className="flex scroll-mt-[84px] flex-col gap-2 rounded-[14px] border bg-card p-4"
     >
       <h2 className="m-0 text-lg font-bold">
         {back ? `Back with ${volunteer} to fix` : `${volunteer} is building your app`}

@@ -22,7 +22,7 @@ export function Reports() {
     <section
       data-testid={trialIds.reports}
       aria-labelledby="trial-reports-h"
-      className="flex flex-col gap-2.5"
+      className="flex scroll-mt-[84px] flex-col gap-2.5"
     >
       <h2 id="trial-reports-h" className="m-0 text-base font-bold">
         Your reports

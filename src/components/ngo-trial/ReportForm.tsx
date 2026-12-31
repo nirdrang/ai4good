@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { PartId } from "./port";
 import { emptyDraft, type Draft } from "./draft";
-import { scrollToReport } from "./scroll";
+import { scrollToReport, scrollToTestId } from "./scroll";
 import { useTrial, type Slot } from "./state";
 import { trialIds } from "./testids";
 import { partName, SOMETHING_ELSE } from "./view";
@@ -98,6 +98,7 @@ export function ReportForm({ slot }: { slot: Slot }) {
         ? `Sent to ${volunteer}. You see ${volunteer}’s answer under Your reports.`
         : `Sent. Your app went back to ${volunteer} to fix.`,
     });
+    scrollToTestId(draft.keepTrying ? trialIds.reports : trialIds.buildingCard);
   };
 
   const options: { id: PartId | null; name: string }[] = [
