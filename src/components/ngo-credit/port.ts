@@ -3,6 +3,7 @@ export type ProjectCredit = {
   readonly title: string;
   readonly leftMicros: number;
   readonly heldMicros: number;
+  readonly deleted: boolean;
 };
 
 export type Credit = {

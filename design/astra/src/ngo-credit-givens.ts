@@ -7,6 +7,7 @@ export const CREDIT_SCENARIOS = [
   "none-donated-offline-dropped",
   "none-donated-held",
   "held",
+  "deleted",
   "part-cent",
   "part-cent-held",
   "fails",
@@ -66,6 +67,7 @@ function sample(input: {
         title: "Volunteer scheduling",
         leftMicros: 5 * DOLLAR,
         heldMicros: 0,
+        deleted: false,
         ...input.scheduling,
       },
       {
@@ -73,6 +75,7 @@ function sample(input: {
         title: "Weekly meal counts report",
         leftMicros: 0,
         heldMicros: 0,
+        deleted: false,
         ...input.mealCounts,
       },
     ],
@@ -114,6 +117,7 @@ export const CREDIT_GIVEN: Readonly<Record<CreditScenario, CreditGiven>> = {
     credit: sample({ donated: 0, scheduling: { heldMicros: 5 * DOLLAR } }),
   },
   held: { ...NORMAL, credit: sample({ scheduling: { heldMicros: HELD_MICROS } }) },
+  deleted: { ...NORMAL, credit: sample({ scheduling: { deleted: true } }) },
   "part-cent": {
     ...NORMAL,
     credit: sample({ scheduling: { leftMicros: 5 * DOLLAR - REPLY_COST_MICROS } }),
