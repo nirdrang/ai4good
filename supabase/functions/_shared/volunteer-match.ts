@@ -1,3 +1,5 @@
+import { renderCopy, type Copy } from './notification-copy.ts';
+import { channelsFor, taxonomyRow, type Channel } from './notification-taxonomy.ts';
 import {
   isRecord,
   refuseWrite,
@@ -9,11 +11,20 @@ import {
 
 const MATCH_BODY_KEYS: ReadonlySet<string> = new Set(['projectId', 'volunteerId', 'reason']);
 
+const MATCH_CREATED_PAYLOAD = {
+  consentCta: 'Read the brief. You accept or decline on the invitation page, which shows the date to answer by.',
+} as const;
+
 export type VolunteerMatchArgs = {
   readonly p_account_id: string;
   readonly p_project_id: string;
   readonly p_volunteer_id: string;
   readonly p_reason: string;
+  readonly p_notice: {
+    readonly channels: readonly Channel[];
+    readonly copy: Copy;
+    readonly payload: typeof MATCH_CREATED_PAYLOAD;
+  };
 };
 
 export type VolunteerMatchRender = {
@@ -52,9 +63,19 @@ export function decideVolunteerMatch(input: AccountWriteRouteInput): WriteRouteD
   if (volunteer.lifecycle === 'deactivated') {
     return refuseWrite('volunteer-deactivated', 409, `volunteer ${volunteerId} is deactivated`);
   }
+  const row = taxonomyRow('match.created');
+  if (row === undefined) {
+    return refuseWrite('refused', 502, 'match.created is missing from the notification taxonomy');
+  }
   return {
     ok: true,
-    args: { p_account_id: input.caller.id, p_project_id: projectId, p_volunteer_id: volunteerId, p_reason: reason },
+    args: {
+      p_account_id: input.caller.id,
+      p_project_id: projectId,
+      p_volunteer_id: volunteerId,
+      p_reason: reason,
+      p_notice: { channels: channelsFor(row), copy: renderCopy(row, MATCH_CREATED_PAYLOAD), payload: MATCH_CREATED_PAYLOAD },
+    },
   };
 }
 
