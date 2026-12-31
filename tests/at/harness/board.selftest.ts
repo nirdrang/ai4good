@@ -69,6 +69,7 @@ const REPLIES: Record<string, unknown> = {
   "issues/308/sub_issues?per_page=100": [[]],
   "issues/308/dependencies/blocked_by?per_page=100": [[]],
   "issues/308/dependencies/blocking?per_page=100": [[]],
+  "issues/312": { ...issue(312, "owner", "A pilot item"), labels: [{ name: "pilot" }] },
   "issues/311": { ...issue(311, "owner", "A requirement"), labels: [{ name: "requirement" }] },
   "issues/309": {
     ...issue(309, "owner", "A group item"),
@@ -182,10 +183,15 @@ describe("the board command", () => {
   });
 
   it("files a work item with its milestone, its mark and its parent", () => {
-    const { status, writes } = create("--milestone", "PRD", "--label", "pilot", "--parent", "300");
+    const args = ["--milestone", "PRD", "--label", "pilot", "--label", "bug", "--parent", "300"];
+    const { status, writes } = create(...args);
     expect(status).toBe(0);
     expect(writes).toMatchObject([
-      { method: "POST", path: "issues", body: { title: "New", labels: ["pilot"], milestone: 4 } },
+      {
+        method: "POST",
+        path: "issues",
+        body: { title: "New", labels: ["pilot", "bug"], milestone: 4 },
+      },
       { method: "POST", path: "issues/300/sub_issues", body: { sub_issue_id: 3100 } },
     ]);
   });
@@ -225,11 +231,16 @@ describe("the board command", () => {
       "exclude each other",
     ],
     [
+      "a requirement with a parent and --no-parent",
+      ["--label", "requirement", "--parent", "300", "--no-parent"],
+      "exclude each other",
+    ],
+    [
       "a requirement with a milestone",
       ["--label", "requirement", "--milestone", "PRD"],
       "gets no milestone",
     ],
-    ["a group item without a parent", ["--group"], "a group item needs --parent"],
+    ["a group item without a parent", ["--group", "--no-parent"], "a group item needs --parent"],
     [
       "a group item with a milestone",
       ["--group", "--parent", "300", "--milestone", "PRD"],
@@ -244,7 +255,9 @@ describe("the board command", () => {
 
   it("files a work item without a requirement when the command says so", () => {
     const args = ["--milestone", "After the pilot", "--label", "post-pilot", "--no-parent"];
-    expect(create(...args).writes).toMatchObject([
+    const { status, writes } = create(...args);
+    expect(status).toBe(0);
+    expect(writes).toMatchObject([
       { path: "issues", body: { labels: ["post-pilot"], milestone: 7 } },
     ]);
   });
@@ -252,6 +265,7 @@ describe("the board command", () => {
   it("files a requirement and a group item without a milestone", () => {
     const requirement = create("--label", "requirement").writes;
     expect(requirement).toHaveLength(1);
+    expect(requirement[0].body.labels).toEqual(["requirement"]);
     expect(requirement[0].body).not.toHaveProperty("milestone");
     const [group, link] = create("--group", "--parent", "300").writes;
     expect(group.body).not.toHaveProperty("milestone");
@@ -259,11 +273,11 @@ describe("the board command", () => {
   });
 
   it.each([
-    ["PRD", 4, "pilot"],
-    ["After the pilot", 7, "post-pilot"],
-  ])("sets the milestone %s together with its mark", (title, milestone, mark) => {
-    expect(board("milestone", "308", title).writes).toEqual([
-      { method: "PATCH", path: "issues/308", body: { milestone, labels: ["bug", "todo", mark] } },
+    ["PRD", "308", { milestone: 4, labels: ["bug", "todo", "pilot"] }],
+    ["After the pilot", "312", { milestone: 7, labels: ["post-pilot"] }],
+  ])("sets the milestone %s together with its mark", (title, number, body) => {
+    expect(board("milestone", number, title).writes).toEqual([
+      { method: "PATCH", path: `issues/${number}`, body },
     ]);
   });
 
