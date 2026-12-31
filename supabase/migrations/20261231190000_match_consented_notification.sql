@@ -31,9 +31,6 @@ declare
   v_email text;
   v_name text;
   v_notice jsonb;
-  v_filled text;
-  v_slot text;
-  v_value text;
 begin
   if p_answer is null or p_answer not in ('accept', 'decline') then
     raise exception 'answer_volunteer_match refuses answer %: a match is accepted or declined', coalesce(p_answer, '<null>')
@@ -122,19 +119,15 @@ begin
       select 1 from public.discovery_confirmations c
        where c.project_id = v_match.project_id
          and c.revision = (select max(r.revision) from public.brief_revisions r where r.project_id = v_match.project_id)
+    ) or exists (
+      select 1 from public.discovery_declines d where d.project_id = v_match.project_id
     ) then 'briefFinished' else 'briefChanged' end;
-    v_filled := v_notice::text;
-    for v_slot, v_value in
-      select slot, to_jsonb(value)::text
-        from (values
-          ('{volunteer}', v_name),
-          ('{firstName}', coalesce(substring(v_name from '\S+'), v_name)),
-          ('{project}', v_title)
-        ) as filled(slot, value)
-    loop
-      v_filled := replace(v_filled, v_slot, substr(v_value, 2, length(v_value) - 2));
-    end loop;
-    v_notice := v_filled::jsonb;
+    select format(v_notice::text, variadic array_agg(substr(quoted, 2, length(quoted) - 2) order by n))::jsonb
+      into v_notice
+      from (
+        select n, to_jsonb(value)::text as quoted
+          from unnest(array[v_name, coalesce(substring(v_name from '\S+'), v_name), v_title]) with ordinality as names(value, n)
+      ) as filled;
 
     perform public.emit_notification(jsonb_build_object(
       'event', jsonb_build_object(
