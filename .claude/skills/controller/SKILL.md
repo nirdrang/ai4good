@@ -116,8 +116,8 @@ manifest's `verify:` field.
 Requirement states: no decomposition file → propose writing `loop/decomp/req-0NN.md` as the work.
 Merged but unclaimed → materialise it: `loop/work/materialize.ps1` reads the manifest at a named
 merged commit and emits the deliverables and their leaves; with `create`, put each deliverable
-directly under the requirement and each leaf under its deliverable, except the leaves of a UI
-screen (see above). Match idempotently by exact title, and never remove a leaf that has work
+directly under the requirement (`--group`) and each leaf under its deliverable, except the leaves
+of a UI screen (see above). Match idempotently by exact title, and never remove a leaf that has work
 against it. The requirement is the root: create no second root item under it. Titles (founder
 2026-08-07): every item under a requirement gets plain words with the code as a suffix at most
 (`Email and Google signup, three account types (D1.L1)`); only the requirement may carry a
@@ -377,6 +377,9 @@ never closes a requirement alone.
 The mechanic's "Not done here" list and anything it reports are recommendations. Apply the four
 checks from `/work` (actionable, distinct, worth a stranger's time, batch the small). The
 founder files items. Nothing is filed automatically.
+
+A new work item gets its parent under its requirement, its milestone and its mark in the `create`
+command that files it. If it belongs to no requirement, say so with `--no-parent`.
 
 ## Never
 

@@ -25,6 +25,7 @@ export function IdentityCard(props: {
 }) {
   const { view, phone, jump, nextStep } = props;
   const { project } = view;
+  const ended = view.stage === "not-going-ahead";
   return (
     <section
       aria-labelledby="pp-title"
@@ -128,7 +129,9 @@ export function IdentityCard(props: {
           <dd data-testid={testIds.projectVolunteer} className={VALUE}>
             {project.volunteer
               ? `${project.volunteer.name} · GitHub ${project.volunteer.github}`
-              : "Not matched yet"}
+              : ended
+                ? "No volunteer"
+                : "Not matched yet"}
           </dd>
           {project.volunteer ? (
             <dd
@@ -157,7 +160,9 @@ export function IdentityCard(props: {
               </a>
             ) : (
               <span data-testid={testIds.projectRepoEmpty} className="text-muted-foreground">
-                No code yet. The volunteer sets up the code space when the project starts.
+                {ended
+                  ? "No code"
+                  : "No code yet. The volunteer sets up the code space when the project starts."}
               </span>
             )}
           </dd>
