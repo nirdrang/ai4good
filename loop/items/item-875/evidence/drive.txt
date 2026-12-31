@@ -1,0 +1,20 @@
+PASS Projects page, the AI answer cannot be used | The planning chat can't start right now Something went wrong with the AI's first message. Nothing is wrong with your project or your account, and your request is saved. Try again now. If it happens again, try later. Try again Go to the home page
+PASS new chat, the AI answer cannot be used | The planning chat can't start right now Something went wrong with the AI's first message. Nothing is wrong with your project or your account, and your request is saved. Try again now. If it happens again, try later. Try again Go to the home page
+PASS another account's project is still refused
+PASS Try again opens the chat
+PASS running chat, junk answer | Your answer was not sent, because something went wrong with the AI's reply. It is still here, and it cost nothing. Send it again now. If it happens again, try later.
+PASS the text is back in the box | Our operations lead decides.
+PASS the header says that the draft is not sent
+PASS the text is on the wide screen
+PASS the text is back in the narrow window | Our operations lead decides.
+PASS the notice goes when the text is cleared
+PASS running chat, blank answer | Your answer was not sent, because something went wrong with the AI's reply. It is still here, and it cost nothing. Send it again now. If it happens again, try later.
+PASS the text is back in the box | Our operations lead decides.
+PASS the header says that the draft is not sent
+PASS the notice goes when the text is cleared
+PASS no free reply is used by a failed answer | 10 of 10 left today -> 10 of 10 left today
+PASS a reply with a null character brings no error
+PASS and it is saved without the character
+turns: [{"status":"failed","billing":"opening","charged_credits":0},{"status":"failed","billing":"opening","charged_credits":0},{"status":"settled","billing":"opening","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0},{"status":"failed","billing":"free","charged_credits":0},{"status":"settled","billing":"free","charged_credits":1}]
+PASS every failed turn is closed and charged 0
+ALL PASS
