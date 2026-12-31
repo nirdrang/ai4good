@@ -146,6 +146,23 @@ Volunteer: 5 interactions did not work. NGO: 4. All 9 are fixed.
 | A bar with the next step above the chat box on the phone | Declined: it takes height from the picture, and the first button already shows |
 | See the example again after sending; larger small print; amounts of credit | Declined: the words and the part stay in Questions; the phone's text size decides; no estimate exists |
 
+### Round 5, Codex lane
+
+NGO: 3 interactions did not work. All 3 are fixed. The volunteer's session ended without a report, so round 6 repeats both.
+
+| Finding | Fix |
+| --- | --- |
+| A suggested answer replaced the words that Maya typed, and Cancel lost them | Her words stay as a choice of their own, "Your words: ..." |
+| A practice booking on Before was gone on Latest, with no reason | A line says that another version starts practice again |
+| In the large view, a picked part put her words in a box that she could not see | Picking a part closes the large view |
+
+| Hint | Decision |
+| --- | --- |
+| "2 screens need you" beside All | Applied: the All button shows "2 for you" |
+| Ask before giving up a practice shift; bigger places and dates | Declined: a change to the sample app |
+| Large view on the phone; the amount of credit; "Tell Priya this screen is ready" | Declined, as in rounds 2 to 4 |
+| Keep the request and its buttons without scrolling | Declined: the example must stay in view first, and the box and the first button already show |
+
 ## Rules for screen build
 
 - A change takes 7 to 10 seconds to draw. The chat says "Drawing your change", and the person can go on using the page. The preview draws at once.
