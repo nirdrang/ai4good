@@ -27,7 +27,7 @@ export function CoordinatorShell() {
   }
 
   return (
-    <div data-runtime="fixtures-only">
+    <div className="coordinator-shell" data-runtime="fixtures-only">
       <CoordinatorScreen port={port} viewer={selection.viewer} route={route} navigate={navigate} />
     </div>
   );
