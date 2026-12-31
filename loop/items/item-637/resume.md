@@ -12,9 +12,8 @@ deslop: nothing. Interrogate: Codex adversary, 3 verified findings fixed (2c8412
 interrogate/verdict.md; Gemini dropout. Loop tier on 2c841278 at 17:29Z: exit 0, 17 green, 30 red.
 Claude adversary: 4 findings, 3 fixed and 1 declined (aa400acf). Comment audit: no comments.
 Persona round 6 on aa400acf: no reproduced failure. Loop tier on aa400acf at 17:41Z: exit 0.
-Pull request 873 open (assigned nirdrang). Loop tier req-026 on 13890399 at 18:06Z: exit 0.
-CI on the head fails only AT-001.24: the coordinator build's new route is missing from main's
-signed-out route list. The coordinator thread was told (it owns the fix, in its own pull request).
+Pull request 873 open (assigned nirdrang). Coordinator fix 0cfdea38 merged in; req-026 and req-001 loop runs exit 0 at 18:37Z.
+AT-001.24 fixed on the coordinator branch (0cfdea38) and merged here.
 Next: wait for the coordinator screens pull request to merge; merge main in; rerun
 `bun run at:verify req-026 --tier loop --expect`; check CI green on the exact head; read the thread
 for holds; merge with --squash; /controller done 637.
