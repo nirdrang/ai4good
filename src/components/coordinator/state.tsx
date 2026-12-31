@@ -37,6 +37,7 @@ export type ClientState = {
   readonly askDraftOpen: boolean;
   readonly askDraft: string | null;
   readonly confirm: { readonly tid: ThreadId; readonly kind: "stop" | "merge" } | null;
+  readonly sendBox: string | null;
   readonly memoryEdit: {
     readonly list: MemoryList;
     readonly index: number;
@@ -68,6 +69,7 @@ const INITIAL_CLIENT: ClientState = {
   askDraftOpen: false,
   askDraft: null,
   confirm: null,
+  sendBox: null,
   memoryEdit: null,
   memoryKept: {},
   memoryGone: null,
@@ -167,6 +169,7 @@ export function CoordinatorProvider({
       };
       const change = (current: ClientState): Partial<ClientState> => ({
         confirm: null,
+        sendBox: null,
         focus: to.focus ?? null,
         highlight: to.highlight ?? [],
         navOpen: false,

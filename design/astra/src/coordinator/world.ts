@@ -823,6 +823,8 @@ function session(s: ServerState, viewer: Viewer) {
     return true;
   };
 
+  const inviteWords = (tid: string) => "Priya invited you to a discussion: " + tname(tid);
+
   const remindWords = () =>
     'Priya sent you a reminder about her question: "' + (ngoAskOpen ? ngoAskOpen.q : "") + '"';
 
@@ -1416,7 +1418,7 @@ function session(s: ServerState, viewer: Viewer) {
           : more
             ? more.label
             : "Record this answer",
-    yes: () => {
+    yes: (choice?: string) => {
       if (pd0.kind === "review" && pd0.msg) {
         set({ pend: null });
         sendShown(pd0.msg, pd0.q || "");
@@ -1428,7 +1430,7 @@ function session(s: ServerState, viewer: Viewer) {
       }
       set({ pend: null });
       if (pd0.kind === "ask") postAsk(pd0.q || "");
-      else recordDec(pd0.lab || "");
+      else recordDec(choice || pd0.lab || "");
     },
     no: () => {
       const said = pd0.kind === "review" ? "I sent nothing to Maya." : "I did nothing with that.";
@@ -1442,6 +1444,11 @@ function session(s: ServerState, viewer: Viewer) {
       });
     },
   };
+
+  const otherChoices: readonly string[] =
+    pd0.kind === "dec"
+      ? DECISION.options.map(([label]) => label).filter((l) => l !== pd0.lab && l !== s.decision)
+      : [];
 
   const holdRule = s.rules.map((x) => x.text).filter(holdStart)[0];
   const timed = (t: string) =>
@@ -1645,6 +1652,21 @@ function session(s: ServerState, viewer: Viewer) {
       ]),
       ...extra,
     });
+
+  const resumeAll = (t: string) => {
+    if (s.fresh) {
+      freshPush(t, true);
+      return;
+    }
+    const was = Object.keys(s.paused).filter((id) => s.paused[id]);
+    const reply =
+      "Push is on and I resumed " +
+      (was.length ? was.map(tname).join(", ") : "nothing else, because no thread was paused") +
+      ".";
+    const change: Patch = { handoff: "auto", paused: {} };
+    if (t) chatWith(t, reply, change);
+    else set({ ...change, chat: sayAi(reply) });
+  };
 
   const ngoChatReply = (t: string, about: string, quote: (x: string) => string) =>
     /(change|wrong|mistake|undo|fix).*(answer|picked|choice)|(answer|picked|choice).*(change|wrong|mistake|undo|fix)/i.test(
@@ -2291,22 +2313,8 @@ function session(s: ServerState, viewer: Viewer) {
       );
       return;
     }
-    if (s.fresh && allOn.test(t)) {
-      freshPush(t, true);
-      return;
-    }
     if (allOn.test(t)) {
-      const was = Object.keys(s.paused).filter((id) => s.paused[id]);
-      chatWith(
-        t,
-        "Push is on and I resumed " +
-          (was.length ? was.map(tname).join(", ") : "nothing else, because no thread was paused") +
-          ".",
-        {
-          handoff: "auto",
-          paused: {},
-        },
-      );
+      resumeAll(t);
       return;
     }
     if (stopsAll.test(t)) {
@@ -2972,14 +2980,7 @@ function session(s: ServerState, viewer: Viewer) {
       });
       return;
     }
-    if (
-      !shown &&
-      reviewFirst(
-        { kind: "invite", ref: tid, words: "Priya invited you to a discussion: " + tname(tid) },
-        tid,
-      )
-    )
-      return;
+    if (!shown && reviewFirst({ kind: "invite", ref: tid, words: inviteWords(tid) }, tid)) return;
     const { x, outbox } = queue(newMsg("invite", tid, !!barWord("invite")));
     set({
       mayaOk: null,
@@ -3280,6 +3281,12 @@ function session(s: ServerState, viewer: Viewer) {
           });
         return;
       }
+      case "everything":
+        if (!isDev) return;
+        if (c.action === "resume") resumeAll("");
+        else if (s.handoff === "auto" || running.length)
+          set({ handoff: "ask", paused: pauseAll(), chat: sayAi(allText) });
+        return;
       case "thread-pause":
         if (
           !isDev ||
@@ -3318,8 +3325,9 @@ function session(s: ServerState, viewer: Viewer) {
           sendSteer(c.place, c.text, c.confirming);
         return;
       case "check":
-        if (!isDev || !pd0.kind) return;
-        if (c.answer === "yes") pend.yes();
+        if (!isDev || !pd0.kind || (c.choice !== undefined && !otherChoices.includes(c.choice)))
+          return;
+        if (c.answer === "yes") pend.yes(c.choice);
         else pend.no();
         return;
       case "pull":
@@ -3403,6 +3411,73 @@ function session(s: ServerState, viewer: Viewer) {
   const apply = (c: Command): { state: ServerState; effect: Effect | null } => {
     handle(c);
     return { state: { ...s, ...acc }, effect: Object.keys(fx).length ? fx : null };
+  };
+
+  const arrives = (x: MayaStatus) =>
+    x.state === "held"
+      ? "Maya gets it at " + x.at + " " + x.day + ", Toronto time, because " + x.why + "."
+      : "Maya gets it now, at " + NOW + " Toronto time.";
+  const delivery = (m: MayaMsg, armed: boolean) => {
+    const x = stOf(m);
+    if (x.state !== "barred") return arrives(x);
+    return (
+      'Your rule "' +
+      x.rule.replace(/[.!]+$/, "") +
+      '" holds it. ' +
+      (armed
+        ? "Sending makes one exception. "
+        : "If you send, I ask you first to make one exception. Then ") +
+      arrives(mayaStatus(m, s.rules, true, NOW))
+    );
+  };
+  const outbox = (): CoordinatorWorld["outbox"] => {
+    if (!isDev) return { remind: null, post: null, invite: {}, accept: {} };
+    const canRemind =
+      !!ngoAskOpen && (!remSt || remSt.state === "free" || remSt.state === "barred");
+    return {
+      remind: canRemind
+        ? {
+            words: remindWords(),
+            audience: "Only Maya sees it, in her Questions and updates.",
+            when: delivery(remMsg || newMsg("remind", "a1", false), s.mayaOk === "remind"),
+          }
+        : null,
+      post:
+        t1st === "you"
+          ? {
+              audience:
+                "Maya sees it with its choices in her Questions and updates. You see it in Questions.",
+              when: delivery(newMsg("post", "a2", false), s.mayaOk === "post"),
+            }
+          : null,
+      invite: Object.fromEntries(
+        ids
+          .filter((id) => live(id) && !invitedTo(id))
+          .map((id) => [
+            id,
+            {
+              words: inviteWords(id),
+              audience: "Only Maya gets it. Then she can read this discussion and reply in it.",
+              when: delivery(newMsg("invite", id, false), s.mayaOk === "invite"),
+            },
+          ]),
+      ),
+      accept: Object.fromEntries(
+        s.suggestions
+          .filter((g) => g.state === "open" && g.tid)
+          .map((g) => [
+            g.id,
+            {
+              words: acceptWords(g.title),
+              audience:
+                "It goes in the " +
+                tname(g.tid || "") +
+                " discussion, where Maya and you can read it.",
+              when: delivery(newMsg("accept", g.id, false), s.mayaOk === g.id),
+            },
+          ]),
+      ),
+    };
   };
 
   const project = (effect: Effect | null): CoordinatorWorld => {
@@ -4520,8 +4595,14 @@ function session(s: ServerState, viewer: Viewer) {
       chat: { welcome, history, feed, actions: chatActions },
       check:
         isDev && pd0.kind && pd0.where
-          ? { place: pd0.where, text: pend.text, yesLabel: pend.yesLabel }
+          ? {
+              place: pd0.where,
+              text: pend.text,
+              yesLabel: pend.yesLabel,
+              choices: otherChoices,
+            }
           : null,
+      outbox: outbox(),
       overview,
       questions: [
         { key: "you", label: "Waiting on you", rows: forPriya },

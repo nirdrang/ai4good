@@ -228,6 +228,19 @@ export class CoordinatorScreen {
     await this.gone(id(testIds.typedCheck), "the typed check closes after No");
   }
 
+  async sendToNgo(button: LocatorStep[], when = "Toronto time"): Promise<string> {
+    await this.page.click(button);
+    const box = await this.contains(
+      id(testIds.sendBox),
+      when,
+      `the first press opens the words, who sees them and "${when}"`,
+    );
+    expect(box, "the box names who can see the words").toMatch(/Maya/);
+    await this.page.click(id(testIds.sendBoxSend));
+    await this.gone(id(testIds.sendBox), "the second press sends");
+    return box;
+  }
+
   noCheck(what: string): Promise<number> {
     return this.gone(id(testIds.typedCheck), what);
   }

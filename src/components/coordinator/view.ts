@@ -1,4 +1,13 @@
-import type { CoordinatorWorld, Push, Thread, ThreadState, View, Viewer } from "./port";
+import type {
+  Command,
+  CoordinatorWorld,
+  Outgoing,
+  Push,
+  Thread,
+  ThreadState,
+  View,
+  Viewer,
+} from "./port";
 
 export type NavKey = "chat" | "overview" | "questions" | "pm" | "dev" | "memory" | "ngohome";
 
@@ -67,6 +76,37 @@ export function pushLabel(push: Push, phone: boolean): string {
     (push.state === "off" ? "Push off" : "Push paused") +
     (running ? " · " + running + " running" : "")
   );
+}
+
+export function everything(push: Push): { label: string; action: "pause" | "resume" } | null {
+  const running = push.running.length;
+  if (push.state === "on" || running)
+    return {
+      label: "Pause everything" + (running ? " · " + running + " running" : ""),
+      action: "pause",
+    };
+  return push.state === "paused" ? { label: "Resume all", action: "resume" } : null;
+}
+
+export function outgoingFor(world: CoordinatorWorld, command: Command): Outgoing | null {
+  const { outbox } = world;
+  switch (command.type) {
+    case "remind":
+      return outbox.remind;
+    case "invite":
+      return outbox.invite[command.tid] ?? null;
+    case "suggestion":
+      return command.action === "accept" ? (outbox.accept[command.id] ?? null) : null;
+    case "ask-ngo":
+      return outbox.post
+        ? {
+            ...outbox.post,
+            words: command.text + " Choices: " + world.decision.draftChoices.join(" · "),
+          }
+        : null;
+    default:
+      return null;
+  }
 }
 
 export function threadNavTitle(viewer: Viewer): string {

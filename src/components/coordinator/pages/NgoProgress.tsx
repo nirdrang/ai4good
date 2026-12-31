@@ -134,24 +134,23 @@ function ProgressCard({ progress }: { progress: Progress }) {
           </div>
         ))}
       </div>
-      <p className="m-0 text-[13px] text-slate-700">
-        Waiting on answers:{" "}
-        {progress.questionsForNgo > 0 ? (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-700">
+        <span>
+          Waiting on answers: <strong>{progress.questionsForNgo}</strong> from you,{" "}
+          <strong>{progress.questionsForVolunteer}</strong> from {volunteer}.
+        </span>
+        {progress.questionsForNgo > 0 && (
           <button
             type="button"
             data-testid={testIds.ngoProgressQuestions}
             onClick={() => go({ view: "ngoHome" })}
-            className="inline-flex min-h-9 items-center text-blue-700 underline"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border bg-background px-3 text-[13px] font-semibold hover:border-slate-500"
           >
-            <strong>{progress.questionsForNgo}</strong>&nbsp;from you
+            <span aria-hidden="true" className="size-2 rounded-full bg-orange-700" />
+            Answer {volunteer}&rsquo;s {progress.questionsForNgo === 1 ? "question" : "questions"}
           </button>
-        ) : (
-          <>
-            <strong>0</strong> from you
-          </>
         )}
-        , <strong>{progress.questionsForVolunteer}</strong> from {volunteer}.
-      </p>
+      </div>
       <div className="flex flex-col gap-1">
         <h3 className="m-0 text-[13px] font-semibold">Steps done each week</h3>
         <div className="flex items-end gap-2.5 pt-1">

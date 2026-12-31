@@ -1,8 +1,10 @@
 import { GitPullRequest } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { PullRequest, Thread } from "./port";
+import type { Action, PullRequest, Thread, TypedCheck } from "./port";
+import { useCoordinator } from "./state";
 import { testIds } from "./testids";
-import { ringMark, STATE_TEXT, stepPercent, stepText } from "./view";
+import { outgoingFor, ringMark, STATE_TEXT, stepPercent, stepText } from "./view";
 
 export function StepRing({ thread, size = 18 }: { thread: Thread; size?: number }) {
   const r = 7;
@@ -54,4 +56,97 @@ export function PrChip({ pr, className }: { pr: PullRequest; className?: string 
 
 export function PageHeading({ children }: { children: React.ReactNode }) {
   return <h1 className="m-0 text-xl font-bold md:text-[22px]">{children}</h1>;
+}
+
+export function useSend(): (box: string, action: Action) => void {
+  const { world, patch, run } = useCoordinator();
+  return (box, action) => {
+    if (action.kind === "command" && outgoingFor(world, action.command)) patch({ sendBox: box });
+    else run(action);
+  };
+}
+
+export function SendBox({ box, action }: { box: string; action: Action }) {
+  const { world, client, patch, act } = useCoordinator();
+  const command = action.kind === "command" ? action.command : null;
+  const outgoing = command && outgoingFor(world, command);
+  if (client.sendBox !== box || !command || !outgoing) return null;
+  return (
+    <div
+      role="group"
+      aria-label={"Before it goes to " + world.project.ngo}
+      data-testid={testIds.sendBox}
+      className="flex basis-full flex-col gap-1.5 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2.5 text-left text-[13px] leading-snug whitespace-normal"
+    >
+      <span className="text-[11px] font-bold text-amber-800">
+        This goes to {world.project.ngo} under your name
+      </span>
+      <span className="text-sm font-semibold">&ldquo;{outgoing.words}&rdquo;</span>
+      <span>{outgoing.audience}</span>
+      <span>{outgoing.when}</span>
+      <span className="flex flex-wrap gap-2 pt-0.5">
+        <Button
+          data-testid={testIds.sendBoxSend}
+          onClick={() => {
+            patch({ sendBox: null });
+            void act(command);
+          }}
+        >
+          {command.type === "suggestion" ? "Accept and post it" : "Send to " + world.project.ngo}
+        </Button>
+        <Button
+          variant="outline"
+          data-testid={testIds.sendBoxCancel}
+          onClick={() => patch({ sendBox: null })}
+        >
+          Cancel
+        </Button>
+      </span>
+    </div>
+  );
+}
+
+export function CheckStrip({ check, onAnswer }: { check: TypedCheck; onAnswer?: () => void }) {
+  const { act } = useCoordinator();
+  const answer = (yes: boolean, choice?: string) => {
+    onAnswer?.();
+    void act({ type: "check", answer: yes ? "yes" : "no", ...(choice ? { choice } : {}) });
+  };
+  return (
+    <div
+      role="status"
+      data-testid={testIds.typedCheck}
+      className="flex basis-full flex-col gap-2 rounded-[10px] border border-violet-300 bg-purple-50 px-3 py-2.5 text-[13px]"
+    >
+      <span>{check.text}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <Button type="button" data-testid={testIds.typedCheckYes} onClick={() => answer(true)}>
+          {check.yesLabel}
+        </Button>
+        {check.choices.length > 0 && (
+          <span className="text-muted-foreground">Or did you mean:</span>
+        )}
+        {check.choices.map((choice) => (
+          <Button
+            key={choice}
+            type="button"
+            size="sm"
+            variant="outline"
+            data-testid={testIds.typedCheckChoice}
+            onClick={() => answer(true, choice)}
+          >
+            {choice}
+          </Button>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          data-testid={testIds.typedCheckNo}
+          onClick={() => answer(false)}
+        >
+          No, do nothing
+        </Button>
+      </span>
+    </div>
+  );
 }

@@ -21,7 +21,15 @@ import type { CoordinatorPort, CoordinatorWorld, Viewer } from "./port";
 import { SCROLL_KEY, type CoordinatorRoute } from "./route";
 import { CoordinatorProvider, useCoordinator } from "./state";
 import { testIds } from "./testids";
-import { menuLabel, navItems, pushLabel, stepText, threadNavTitle, type NavKey } from "./view";
+import {
+  everything,
+  menuLabel,
+  navItems,
+  pushLabel,
+  stepText,
+  threadNavTitle,
+  type NavKey,
+} from "./view";
 
 export type CoordinatorScreenProps = {
   readonly port?: CoordinatorPort;
@@ -251,73 +259,119 @@ function NavButton({
 
 const LEVEL_BAR = { green: "bg-usage-ok", yellow: "bg-usage-warn", red: "bg-usage-stop" } as const;
 
+const PILL =
+  "inline-flex min-h-9 items-center rounded-full border px-2 text-xs font-semibold whitespace-nowrap md:px-3 md:text-[13px]";
+
 function Header({ phone, onMenu }: { phone: boolean; onMenu: () => void }) {
-  const { world, route, act, go, back } = useCoordinator();
-  const { push, credits, project } = world;
-  const label = pushLabel(push, phone);
+  const { world, route, go, back } = useCoordinator();
+  const { credits, project } = world;
   const openQuestions = world.viewer === "ngo" ? world.badges.ngoHome : 0;
+  const volunteer = world.viewer === "volunteer";
+  const ownRows = phone && volunteer;
   return (
-    <header className="flex h-[52px] shrink-0 items-center gap-2 border-b px-2.5 md:h-14 md:gap-3.5 md:px-5">
-      {phone && (
-        <button
-          type="button"
-          data-testid={testIds.menu}
-          aria-label={menuLabel(world)}
-          onClick={onMenu}
-          className="relative grid size-10 place-items-center rounded-[10px] border bg-background"
-        >
-          <Menu aria-hidden="true" />
-          {openQuestions > 0 && (
+    <header className="shrink-0 border-b">
+      <div className="flex h-[52px] items-center gap-2 px-2.5 md:h-14 md:gap-3.5 md:px-5">
+        {phone && (
+          <button
+            type="button"
+            data-testid={testIds.menu}
+            aria-label={menuLabel(world)}
+            onClick={onMenu}
+            className={cn(
+              "relative inline-flex h-10 shrink-0 items-center rounded-[10px] border bg-background",
+              volunteer ? "w-10 justify-center" : "gap-1.5 px-2.5 text-[13px] font-semibold",
+            )}
+          >
+            <Menu aria-hidden="true" />
+            {!volunteer && <span aria-hidden="true">Menu</span>}
+            {openQuestions > 0 && (
+              <span
+                data-testid={testIds.menuBadge}
+                className="absolute -top-1.5 -right-1.5 h-[18px] min-w-[18px] rounded-full bg-orange-700 px-1 text-[11px] leading-[18px] font-bold text-white"
+              >
+                {openQuestions}
+              </span>
+            )}
+          </button>
+        )}
+        <span className="flex min-w-0 flex-col leading-tight md:flex-row md:items-center md:gap-3.5">
+          <span className="text-base font-bold tracking-tight md:text-xl">ai4good</span>
+          <span aria-hidden="true" className="hidden h-[22px] w-px bg-border md:block" />
+          {!ownRows && (
             <span
-              data-testid={testIds.menuBadge}
-              className="absolute -top-1.5 -right-1.5 h-[18px] min-w-[18px] rounded-full bg-orange-700 px-1 text-[11px] leading-[18px] font-bold text-white"
+              data-testid={testIds.projectName}
+              className="truncate text-[11px] text-muted-foreground md:text-sm"
             >
-              {openQuestions}
+              {project.organization} · {project.name}
             </span>
           )}
-        </button>
-      )}
-      <span className="flex min-w-0 flex-col leading-tight md:flex-row md:items-center md:gap-3.5">
-        <span className="text-base font-bold tracking-tight md:text-xl">ai4good</span>
-        <span aria-hidden="true" className="hidden h-[22px] w-px bg-border md:block" />
-        <span className="truncate text-[11px] text-muted-foreground md:text-sm">
-          {project.organization} · {project.name}
         </span>
-      </span>
-      <span className="grow" />
-      {world.viewer === "volunteer" && (
+        <span className="grow" />
+        {volunteer && !phone && <PushButtons />}
         <button
           type="button"
-          data-testid={testIds.headPush}
-          aria-label={"Push: " + label}
-          onClick={() => void act({ type: "push", on: push.state !== "on", from: "header" })}
-          className={cn(
-            "inline-flex min-h-9 items-center rounded-full border px-2 text-xs font-semibold whitespace-nowrap md:px-3 md:text-[13px]",
-            push.state === "on"
-              ? "border-actor-dev-line bg-actor-dev-soft text-actor-dev"
-              : "border-slate-300 bg-slate-50 text-slate-500",
-          )}
+          data-testid={testIds.creditsChip}
+          aria-label={"Project credits: " + credits.label}
+          onClick={() => (route.view === "credits" ? back() : go({ view: "credits" }))}
+          className="inline-flex min-h-9 items-center gap-2 rounded-full border bg-background px-3 text-[13px]"
         >
-          {label}
+          <span className="text-xs font-semibold md:text-[13px]">Credits</span>
+          <span className="flex h-2.5 w-10 overflow-hidden rounded bg-slate-200 md:w-[110px]">
+            <span
+              className={cn("h-2.5", LEVEL_BAR[credits.level])}
+              style={{ width: credits.leftPercent + "%" }}
+            />
+          </span>
+          {!phone && <span>{credits.label}</span>}
         </button>
+      </div>
+      {ownRows && (
+        <>
+          <div data-testid={testIds.projectName} className="px-2.5 text-xs text-muted-foreground">
+            {project.organization} · {project.name}
+          </div>
+          <div data-testid={testIds.headRow} className="flex flex-wrap gap-2 px-2.5 pt-1 pb-1.5">
+            <PushButtons />
+          </div>
+        </>
       )}
+    </header>
+  );
+}
+
+function PushButtons() {
+  const { world, act } = useCoordinator();
+  const phone = useIsMobile();
+  const { push } = world;
+  const label = pushLabel(push, phone);
+  const all = everything(push);
+  return (
+    <>
       <button
         type="button"
-        data-testid={testIds.creditsChip}
-        aria-label={"Project credits: " + credits.label}
-        onClick={() => (route.view === "credits" ? back() : go({ view: "credits" }))}
-        className="inline-flex min-h-9 items-center gap-2 rounded-full border bg-background px-3 text-[13px]"
+        data-testid={testIds.headPush}
+        aria-label={"Push: " + label}
+        onClick={() => void act({ type: "push", on: push.state !== "on", from: "header" })}
+        className={cn(
+          PILL,
+          push.state === "on"
+            ? "border-actor-dev-line bg-actor-dev-soft text-actor-dev"
+            : "border-slate-300 bg-slate-50 text-slate-500",
+        )}
       >
-        <span className="text-xs font-semibold md:text-[13px]">Credits</span>
-        <span className="flex h-2.5 w-10 overflow-hidden rounded bg-slate-200 md:w-[110px]">
-          <span
-            className={cn("h-2.5", LEVEL_BAR[credits.level])}
-            style={{ width: credits.leftPercent + "%" }}
-          />
-        </span>
-        {!phone && <span>{credits.label}</span>}
+        {label}
       </button>
-    </header>
+      {all && (
+        <button
+          type="button"
+          data-testid={testIds.headAll}
+          onClick={() => void act({ type: "everything", action: all.action })}
+          className={cn(PILL, "border-slate-300 bg-background text-foreground")}
+        >
+          {all.label}
+        </button>
+      )}
+    </>
   );
 }
 
