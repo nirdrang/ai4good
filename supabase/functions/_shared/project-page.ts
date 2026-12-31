@@ -2,7 +2,8 @@ import type { PublicProjectView } from './public-project.ts';
 import type { ComplexityTier } from './scope.ts';
 
 export type PageViewer = 'ngo-admin' | 'volunteer' | 'platform-admin' | 'public';
-export type PageStage = 'chat' | 'brief-written' | 'looking' | 'prd' | 'design';
+export type PageStage = 'chat' | 'not-going-ahead' | 'brief-written' | 'looking' | 'prd' | 'design';
+export type BuildStage = 'building' | 'ngo_trial' | 'online' | 'complete';
 export type PageWaiting = { count: number; oldestAskedAt: string } | null;
 
 export type PagePrd =
@@ -44,6 +45,7 @@ export type ProjectPageView = {
     need: { text: string; postedAt: string; urgency: string };
   };
   stage: PageStage;
+  buildStage: BuildStage | null;
   briefPublished: boolean;
   requirements: PageRequirement[] | null;
   progress: PageProgress;
@@ -66,6 +68,7 @@ export type ProjectPageFacts = {
   need: { description: string; urgency: string; postedAt: string | null };
   briefPublished: boolean;
   briefConfirmed: boolean;
+  declined: boolean;
   volunteerAssignedAt: string | null;
   adminName: string | null;
   caller: {
@@ -86,6 +89,7 @@ export type ProjectPageFacts = {
     lastMoveAt: string | null;
   } | null;
   buildLastMoveAt: string | null;
+  buildStage: BuildStage | null;
   requirements: { title: string; required: boolean }[];
   files: { id: string; name: string; mediaType: string; sizeBytes: number; addedAt: string; description: string }[];
 };
@@ -99,6 +103,7 @@ const SIZE_WORDS: Readonly<Record<ComplexityTier, string>> = {
 function stageOf(status: PublicProjectView['status'], facts: ProjectPageFacts): PageStage {
   switch (status) {
     case 'planning_chat':
+      if (facts.declined) return 'not-going-ahead';
       if (facts.briefPublished) return 'looking';
       return facts.briefConfirmed ? 'brief-written' : 'chat';
     case 'volunteer_matched':
@@ -200,6 +205,7 @@ export function projectPageSnapshot(view: PublicProjectView, facts: ProjectPageF
         },
       },
       stage,
+      buildStage: facts.buildStage,
       briefPublished: facts.briefPublished,
       requirements: stage === 'design'
         ? facts.requirements.map((item) => ({

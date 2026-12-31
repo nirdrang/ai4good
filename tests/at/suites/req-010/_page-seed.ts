@@ -23,7 +23,7 @@ export const PASSWORD = "correct horse battery staple";
 export type Person = { accountId: string; email: string };
 export type Cast = Record<Exclude<ProjectPageWho, "public">, Person> & { organizationId: string };
 
-async function adminUser(stack: Stack, email: string): Promise<string> {
+export async function adminUser(stack: Stack, email: string): Promise<string> {
   const created = await fetch(`${stack.apiUrl.replace(/\/$/, "")}/auth/v1/admin/users`, {
     method: "POST",
     headers: {
@@ -93,6 +93,8 @@ export async function seedCast(
   }
 }
 
+export const DECLINE_REASON = "The shift tool needs a developer to keep it running for years.";
+
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 export type SeededProject = {
@@ -142,13 +144,27 @@ export async function seedProject(
       sql`insert into public.brief_revisions (project_id, revision, document, created_by)
         values (${projectId}::uuid, ${revision}, ${JSON.stringify(brief.document)}::text::jsonb, ${dana}::uuid)`;
     await writeBrief(brief.revision);
-    if (given.stage !== "chat" || given.editedAfterConfirming)
+    const confirmed =
+      given.stage === "not-going-ahead" ? given.publishedBeforeDecline : given.stage !== "chat";
+    if (confirmed || given.editedAfterConfirming)
       await sql`insert into public.discovery_confirmations (project_id, revision, actor_id, actor_name, confirmed_at, accepted_gaps)
         values (${projectId}::uuid, ${brief.revision}, ${dana}::uuid, ${cast["ngo-admin"].email}, now(), '[]'::jsonb)`;
     if (given.editedAfterConfirming) await writeBrief(brief.revision + 1);
     if (isBriefPublished(given))
       await sql`insert into public.discovery_publications (project_id, revision, published_at, published_by)
         values (${projectId}::uuid, ${brief.revision}, now(), ${dana}::uuid)`;
+    if (given.stage === "not-going-ahead") {
+      const [turn] =
+        (await sql`insert into public.discovery_turns (project_id, org_id, seq, status, billing, utc_day,
+          user_message, request_settings, max_output_tokens, reserved_micros, reserved_credits, charged_credits,
+          opened_at, settled_at)
+        values (${projectId}::uuid, ${org}::uuid, 1, 'failed', 'fuel', current_date, 'seed', '{}'::jsonb, 0, 0, 0, 0,
+          now(), now()) returning id`) as { id: string }[];
+      if (!turn) throw new Error("no discovery turn for the declined project");
+      await sql`insert into public.discovery_declines (project_id, org_id, turn_id, cause, reason, reshaping)
+        values (${projectId}::uuid, ${org}::uuid, ${turn.id}::uuid, 'developer-maintenance', ${DECLINE_REASON},
+          'A simple sign-up form that your staff can change themselves.')`;
+    }
     if (!isMatched(given)) return seeded;
 
     await sql`update public.projects set assigned_volunteer_id = ${maya}::uuid where id = ${projectId}::uuid`;

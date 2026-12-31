@@ -9,9 +9,9 @@ import {
   PRIORITY_LABEL,
   REQUIREMENT_STATUS_LABEL,
   stageSteps,
+  type BarStep,
   type Destination,
   type ProjectPageView,
-  type StageStep,
 } from "./model";
 import {
   fileOpenTestId,
@@ -28,13 +28,18 @@ import {
 } from "./testids";
 import { ACTION, CARD, OUTLINE, SECTION_TITLE, SMALL } from "./ui";
 
-const STEP_WORDS = { done: ", done", now: ", now", "not-yet": ", not yet" } as const;
+const STEP_WORDS = {
+  done: ", done",
+  now: ", now",
+  "not-yet": ", not yet",
+  ended: ", ended",
+} as const;
 
 function cardClass(phone: boolean) {
   return cn(CARD, "flex min-w-0 flex-col gap-3", phone ? "p-4" : "p-5");
 }
 
-function StepBarLines({ step }: { step: StageStep }) {
+function StepBarLines({ step }: { step: BarStep }) {
   const bar = step.bar;
   const percent = bar.kind === "done" ? 100 : bar.kind === "counted" ? bar.percent : null;
   return (
@@ -124,6 +129,7 @@ export function StepsSection(props: { view: ProjectPageView; phone: boolean; asO
                 "flex size-[26px] shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold",
                 step.state === "done" && "border-funds-ok bg-funds-ok text-white",
                 step.state === "now" && "border-actor-dev bg-actor-dev text-white",
+                step.state === "ended" && "border-muted-foreground bg-muted-foreground text-white",
                 step.state === "not-yet" &&
                   "border-muted-foreground/50 bg-background text-muted-foreground",
               )}
@@ -141,12 +147,14 @@ export function StepsSection(props: { view: ProjectPageView; phone: boolean; asO
                 <span className="sr-only">{STEP_WORDS[step.state]}</span>
               </span>
               <span className={SMALL}>{step.note}</span>
-              <StepBarLines step={step} />
+              {step.state === "ended" ? null : <StepBarLines step={step} />}
             </div>
           </li>
         ))}
       </ol>
-      <p className={SMALL}>Each bar counts that step's own work.</p>
+      {view.stage === "not-going-ahead" ? null : (
+        <p className={SMALL}>Each bar counts that step's own work.</p>
+      )}
     </section>
   );
 }

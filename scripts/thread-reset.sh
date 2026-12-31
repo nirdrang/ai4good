@@ -69,6 +69,7 @@ while [ -z "$loaded" ] && [ "${pid:-0}" -gt 0 ]; do
   pid="${stat[1]}"
 done
 if [ "$loaded" != "$installed" ]; then
+  [[ "$loaded" != *$'\n'* ]] || loaded="an unknown version: its process is listed under ${loaded//$'\n'/ and }"
   echo "RESTART NEEDED: pstack $installed is installed, but this session loaded ${loaded:-unknown}"
   exit 3
 fi

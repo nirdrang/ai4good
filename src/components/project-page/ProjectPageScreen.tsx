@@ -98,6 +98,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
   const view = state.preview ? publicProjection(snapshot.page) : snapshot.page;
   const entries = workspaceEntries(view, snapshot.asOf);
   const jump = waitingJump(view);
+  const ended = view.stage === "not-going-ahead";
   const participant = snapshot.page.workspaces !== null;
   const home = homeOf(snapshot.viewer);
   const open = (to: Destination, returnTo: string) => {
@@ -162,8 +163,8 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
             data-testid={testIds.signedOutNotice}
             className="rounded-[10px] border border-actor-dev-line bg-actor-dev-soft px-3.5 py-3 text-sm leading-5 text-actor-dev"
           >
-            You are signed out. This is the public page that anyone can see. Sign in to see your
-            workspaces.
+            You are signed out. This is the public page that anyone can see.
+            {ended ? null : " Sign in to see your workspaces."}
           </p>
         ) : null}
         <IdentityCard
@@ -184,7 +185,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           )}
         >
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
-            {view.workspaces ? (
+            {view.workspaces && !ended ? (
               <WorkspacesPanel
                 entries={entries}
                 privateNote={privateNote(view)}
@@ -198,7 +199,7 @@ export function ProjectPageScreen({ port, leave, resume = null }: ProjectPageScr
           </div>
           <div className={cn("flex min-w-0 flex-col", phone ? "gap-3.5" : "gap-5")}>
             <NeedSection view={view} phone={phone} onOpen={open} />
-            <RequirementsSection view={view} phone={phone} />
+            {ended ? null : <RequirementsSection view={view} phone={phone} />}
             <FilesSection view={view} phone={phone} onOpen={open} />
           </div>
         </div>
