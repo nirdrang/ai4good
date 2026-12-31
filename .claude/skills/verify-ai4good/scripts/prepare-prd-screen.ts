@@ -36,17 +36,44 @@ function accountIdFromToken(token: string): string {
   return typeof payload.sub === 'string' ? payload.sub : '';
 }
 
-async function creditFunds(stack: Stack, projectId: string): Promise<void> {
-  const response = await fetch(`${stack.apiUrl}/rest/v1/rpc/prd_fund_credit`, {
+async function serviceRpc(stack: Stack, name: string, args: Record<string, unknown>): Promise<void> {
+  const response = await fetch(`${stack.apiUrl}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
       apikey: stack.serviceRoleKey,
       Authorization: `Bearer ${stack.serviceRoleKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ p_project: projectId, p_amount: '5.000000', p_note: 'verify skill PRD funds' }),
+    body: JSON.stringify(args),
   });
-  if (!response.ok) throw new Error(`prd_fund_credit answered ${response.status}`);
+  if (!response.ok) throw new Error(`${name} answered ${response.status}`);
+}
+
+async function creditFunds(stack: Stack, organizationId: string, projectId: string, ngoId: string): Promise<string> {
+  const created = await fetch(`${stack.apiUrl}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: {
+      apikey: stack.serviceRoleKey,
+      Authorization: `Bearer ${stack.serviceRoleKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email: `verify-prd-admin-${Date.now()}-${randomBytes(3).toString('hex')}@example.com`, email_confirm: true }),
+  });
+  const adminId = String(((await created.json()) as { id?: string }).id ?? '');
+  if (!created.ok || !adminId) throw new Error(`The admin users API answered ${created.status}.`);
+  const sql = sqlClient(stack);
+  try {
+    await sql`insert into public.accounts (id, account_type) values (${adminId}::uuid, 'platform_admin')`;
+  } finally {
+    await sql.close();
+  }
+  await serviceRpc(stack, 'grant_platform_credit', {
+    p_admin_id: adminId, p_org_id: organizationId, p_amount_micros: 5_000_000, p_reason: 'verify skill PRD funds',
+  });
+  await serviceRpc(stack, 'allocate_project_credit', {
+    p_account_id: ngoId, p_project_id: projectId, p_amount_micros: 5_000_000,
+  });
+  return adminId;
 }
 
 export async function preparePrd(outDir: string, repos: string[] = []): Promise<PreparedPrd> {
@@ -133,12 +160,13 @@ export async function preparePrd(outDir: string, repos: string[] = []): Promise<
       await sql.close();
     }
 
-    await creditFunds(discovery.stack, discovery.projectId);
+    const adminId = await creditFunds(discovery.stack, discovery.organizationId, discovery.projectId, accountIdFromToken(discovery.bearer));
     steps.push({
-      step: 'prd_fund_credit',
+      step: 'project credit',
       path: 'operator',
-      amount: '5.000000',
-      why: 'No edge function credits PRD funds. The credit is the service-role prd_fund_credit RPC.',
+      amountMicros: 5_000_000,
+      adminAccountId: adminId,
+      why: 'No edge function grants or moves credit yet. A platform administrator made through the admin users API and one operator insert into public.accounts grants the organisation credit with the service-role grant_platform_credit RPC, and the NGO admin moves it to the project with the service-role allocate_project_credit RPC. PRD replies spend that project credit.',
     });
 
     const opened = await functionPost(discovery.stack, 'prd-open', {

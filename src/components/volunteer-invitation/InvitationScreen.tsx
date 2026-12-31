@@ -1,4 +1,6 @@
-import { useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from "react";
+import { OrganisationAccount } from "@/components/account/session";
+import { VolunteersOnly } from "@/components/account/VolunteersOnly";
 import { VolunteerSettings } from "@/components/account/VolunteerSettings";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -57,24 +59,55 @@ export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
+
+  const ended = useCallback(() => {
+    const { snapshot, decline, dialog } = latest.current;
+    if (snapshot?.kind === "signed-out") return;
+    if (snapshot && (decline.reason !== null || decline.note !== ""))
+      port.session?.keep(snapshot.viewer.email, {
+        decline: { ...decline, tried: false },
+        open: dialog.kind === "decline",
+      });
+    dispatch({ type: "session", snapshot: { kind: "signed-out" } });
+  }, [port]);
+
   useEffect(() => {
     let live = true;
+    const stop = port.session?.onEnded(() => {
+      live = false;
+      ended();
+    });
     port.load().then(
       (snapshot) => {
         if (!live) return;
         if (snapshot.kind === "signed-out")
           void port.signIn().then((next) => dispatch({ type: "session", snapshot: next }));
-        else dispatch({ type: "loaded", snapshot });
+        else {
+          const kept = port.session?.take(snapshot.viewer.email) ?? null;
+          dispatch({ type: "loaded", snapshot, kept });
+        }
       },
-      () => live && dispatch({ type: "load-failed" }),
+      (error) =>
+        live &&
+        dispatch({
+          type: "load-failed",
+          organisation: error instanceof OrganisationAccount ? error.organisation : null,
+        }),
     );
     return () => {
       live = false;
+      stop?.();
     };
-  }, [port]);
+  }, [port, ended]);
 
   useFocusRequest(state.focus, bodyRef);
 
+  if (state.failed?.organisation)
+    return <VolunteersOnly organisation={state.failed.organisation} />;
   if (state.failed)
     return (
       <Alert variant="destructive" className="m-4 w-auto rounded-xl">
@@ -98,7 +131,8 @@ export function InvitationScreen({ port, onProfile }: InvitationScreenProps) {
       (next) => dispatch({ type: "saved", match: next }),
       () =>
         port.load().then(
-          (snapshot) => dispatch({ type: "save-failed", snapshot }),
+          (snapshot) =>
+            snapshot.kind === "signed-out" ? ended() : dispatch({ type: "save-failed", snapshot }),
           () => dispatch({ type: "save-failed", snapshot: null }),
         ),
     );

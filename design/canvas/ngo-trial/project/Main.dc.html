@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGO trial, NGO phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#fff}
+main{overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:#64748b}
+.pri{background:#0f172a;color:#fff;border-color:#0f172a}
+.pri:hover{background:#334155}
+.card{border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font-size:14px}
+.opt:hover{border-color:#6d28d9;background:#faf5ff}
+.nav{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer;font-size:15px}
+.nav:hover{background:#f1f5f9}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden">
+<header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid #e2e8f0">
+<button type="button" data-testid="menu" onClick="{{ toggleNav }}" onKeyDown="{{ navKey }}" aria-label="{{ menuLabel }}" aria-expanded="{{ navOpen }}" style="width: 44px; height: 44px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4 L16 4 M2 9 L16 9 M2 14 L16 14" stroke="#0f172a" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<span style="display: flex; flex-direction: column; line-height: 1.2; min-width: 0"><span style="font-size: 16px; font-weight: 700">ai4good</span><span style="font-size: 12px; color: #475569">Harbor Kitchen · Volunteer scheduling</span></span>
+</header>
+<sc-if value="{{ navOpen }}" hint-placeholder-val="{{ false }}">
+<button type="button" data-testid="nav-backdrop" onClick="{{ toggleNav }}" onKeyDown="{{ navKey }}" aria-label="Close menu" style="position: absolute; top: 56px; left: 0; right: 0; bottom: 0; z-index: 4; border: 0; background: rgba(15,23,42,.25); cursor: pointer"></button>
+<nav data-testid="nav" aria-label="Pages" onKeyDown="{{ navKey }}" style="position: absolute; top: 56px; left: 0; right: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 16px rgba(15,23,42,.08)">
+<button type="button" class="nav" data-testid="nav-home" onClick="{{ goHome }}" aria-current="{{ homeCurrent }}" style="background: {{ homeBg }}; font-weight: {{ homeWeight }}">Questions and updates</button>
+<button type="button" class="nav" data-testid="nav-progress" onClick="{{ goProgress }}" aria-current="{{ progCurrent }}" style="background: {{ progBg }}; font-weight: {{ progWeight }}">Your app so far</button>
+</nav>
+</sc-if>
+<sc-if value="{{ flash }}" hint-placeholder-val="{{ false }}"><div role="status" data-testid="trial-flash" style="border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; border-radius: 0; border-width: 0 0 1px 0; padding: 8px 12px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start"><span style="flex-grow: 1">{{ flash }}</span><button type="button" data-testid="trial-flash-close" onClick="{{ closeFlash }}" aria-label="Close message" style="width: 32px; height: 32px; border: 0; background: transparent; cursor: pointer; font-size: 18px; color: #166534">×</button></div></sc-if>
+<main style="flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+
+
+
+<sc-if value="{{ pHome }}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0; font-size: 20px">Questions and updates</h1>
+
+<sc-if value="{{ hasNewDraft }}" hint-placeholder-val="{{ false }}"><div data-testid="trial-draft" class="card" style="padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-color: #fdba74; background: #fff7ed"><span style="flex-grow: 1; font-size: 14px">You have a report you did not send.</span><button type="button" class="btn" data-testid="trial-draft-continue" onClick="{{ continueNew }}">Continue</button><button type="button" class="btn" data-testid="trial-draft-discard" onClick="{{ discardNew }}">Discard</button></div></sc-if>
+<sc-if value="{{ hasFollowDraft }}" hint-placeholder-val="{{ false }}"><div data-testid="trial-follow-draft" class="card" style="padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-color: #fdba74; background: #fff7ed"><span style="flex-grow: 1; font-size: 14px">You did not send your check of the fix for {{ followDraftPart }}.</span><button type="button" class="btn" data-testid="trial-follow-continue" onClick="{{ continueFollow }}">Continue</button><button type="button" class="btn" data-testid="trial-follow-discard" onClick="{{ discardFollow }}">Discard</button></div></sc-if>
+<sc-if value="{{ isTrial }}" hint-placeholder-val="{{ true }}">
+<section data-testid="ngo-trial-card" aria-labelledby="trial-h" style="border: 1px solid #c4b5fd; background: #faf5ff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="trial-h" style="margin: 0; font-size: 18px">Your app is ready to try</h2>
+<p style="margin: 0; font-size: 14px; color: #334155">Priya sent it to you on {{ sentOn }}. Try the parts below the way your team would use them, then tell Priya what you found.</p>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><p data-testid="trial-stage-line" style="margin: 0; font-size: 13px; font-weight: 600; color: #6d28d9; flex-grow: 1">With you to try · not online yet</p><button type="button" data-testid="trial-see-progress" onClick="{{ goProgress }}" style="min-height: 44px; border: 0; background: transparent; color: #1d4ed8; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0 4px">Your app so far</button></div>
+<sc-if value="{{ hasFixReady }}" hint-placeholder-val="{{ false }}"><a data-testid="trial-fix-ready" href="{{ fixReadyHref }}" style="font-size: 14px; font-weight: 600; color: #15803d; min-height: 44px; display: flex; align-items: center">{{ fixReadyLabel }}</a></sc-if>
+<button type="button" class="btn pri" data-testid="trial-try" onClick="{{ tryApp }}" style="align-self: stretch">Try your app</button>
+<sc-if value="{{ opened }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-opened" style="margin: 0; font-size: 13px; color: #334155">Your app opened in a new tab. Come back to this page to tell Priya what you found.</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 0; font-size: 14px">What to try</h3>
+<ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ doneParts }}" as="p" hint-placeholder-count="4"><li data-testid="trial-part" data-testkey="{{ p.id }}">{{ p.name }}</li></sc-for>
+</ul>
+<p style="margin: 0; font-size: 13px; color: #475569">Not ready yet: {{ notReady }}.</p>
+</div>
+<sc-if value="{{ worked }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><p data-testid="trial-works-done" style="margin: 0; font-size: 14px; color: #166534; font-weight: 600; flex-grow: 1">You told Priya it works for you · {{ workedAt }}</p><sc-if value="{{ canUndoWorks }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" data-testid="trial-works-undo" onClick="{{ undoWorks }}">Undo</button></sc-if></div></sc-if>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="btn" data-testid="trial-report-open" onClick="{{ openReport }}" style="flex: 1 1 140px; border-color: #fdba74; background: #fff7ed">This doesn't work</button>
+<sc-if value="{{ canWork }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" data-testid="trial-works-open" onClick="{{ openWorks }}" style="flex: 1 1 140px; border-color: #86efac; background: #f0fdf4">This works for us</button></sc-if>
+</div>
+<p data-testid="trial-not-online" style="margin: 0; font-size: 13px; color: #475569">Neither answer puts your app online.</p>
+<sc-if value="{{ worksOpen }}" hint-placeholder-val="{{ false }}">
+<div id="trial-works-ask" data-testid="trial-works-ask" role="group" aria-labelledby="works-h" style="border: 1px solid #86efac; background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h3 id="works-h" style="margin: 0; font-size: 15px">Tell Priya the app works for you?</h3>
+<sc-if value="{{ hasOpenReports }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-works-open-reports" style="margin: 0; font-size: 14px; color: #9a3412">{{ openReportsLine }}</p></sc-if>
+<p style="margin: 0; font-size: 14px; color: #334155">Priya and ai4good will see that the parts you tried work for Harbor Kitchen. This does not put your app online. You can still report a problem afterwards.</p>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn pri" data-testid="trial-works-confirm" onClick="{{ confirmWorks }}">Yes, it works for us</button><button type="button" class="btn" data-testid="trial-works-cancel" onClick="{{ cancelWorks }}">Not yet</button></div>
+</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{ isBuilding }}" hint-placeholder-val="{{ false }}">
+<section data-testid="trial-building-card" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 18px">{{ buildTitle }}</h2>
+<p style="margin: 0; font-size: 14px; color: #334155">{{ buildText }}</p>
+<sc-if value="{{ hasBackNote }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-back-note" style="margin: 0; font-size: 14px; color: #334155; border-left: 0; background: #f8fafc; border-radius: 8px; padding: 8px 10px">Your note: “{{ backNote }}”</p></sc-if>
+<button type="button" class="btn" data-testid="trial-building-progress" onClick="{{ goProgress }}" style="align-self: flex-start">See your app so far</button>
+</section>
+</sc-if>
+
+<sc-if value="{{ hasReports }}" hint-placeholder-val="{{ false }}">
+<section data-testid="trial-reports" aria-labelledby="trial-reports-h" style="display: flex; flex-direction: column; gap: 10px">
+<h2 id="trial-reports-h" style="margin: 0; font-size: 16px">Your reports</h2>
+<sc-for list="{{ reports }}" as="r" hint-placeholder-count="2">
+<article id="rep-{{ r.id }}" class="card" data-testid="trial-report" data-testkey="{{ r.id }}" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap"><strong style="font-size: 14px; flex-grow: 1">{{ r.part }}</strong><span style="font-size: 12px; color: #475569">{{ r.when }}</span></div>
+<p style="margin: 0; font-size: 14px; color: #334155">{{ r.text }}</p>
+<p data-testid="trial-report-status" style="margin: 0; font-size: 13px; font-weight: 600; color: {{ r.color }}">{{ r.status }}</p>
+<sc-if value="{{ r.hasReason }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #334155">Priya: “{{ r.reason }}”</p></sc-if>
+<sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" data-testid="trial-fixed-undo" onClick="{{ r.undo }}" style="align-self: flex-start">Undo</button></sc-if>
+<sc-if value="{{ r.openedHere }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-fixed-opened" style="margin: 0; font-size: 13px; color: #334155">Your app opened in a new tab. Come back here to say whether the fix works.</p></sc-if>
+<sc-if value="{{ r.isFixed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn pri" data-testid="trial-fixed-try" onClick="{{ r.tryHere }}">Try your app</button><button type="button" class="btn" data-testid="trial-fixed-ok" onClick="{{ r.ok }}" style="border-color: #86efac; background: #f0fdf4">{{ r.part }} works now</button><button type="button" class="btn" data-testid="trial-fixed-again" onClick="{{ r.again }}" style="border-color: #fdba74; background: #fff7ed">Still not working</button></div></sc-if>
+</article>
+</sc-for>
+</section>
+</sc-if>
+
+<section class="card" data-testid="ngo-updates" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 15px">Questions for you</h2>
+<p style="margin: 0; font-size: 14px; color: #475569">No questions are waiting for you.</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ pReport }}" hint-placeholder-val="{{ false }}">
+<form data-testid="trial-report-form" onSubmit="{{ sendReport }}" style="display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-size: 20px">What doesn't work?</h1>
+<sc-if value="{{ hasAbout }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-report-fixed-part" style="margin: 0; font-size: 14px"><strong>Part:</strong> {{ aboutPart }}</p></sc-if>
+<sc-if value="{{ noAbout }}" hint-placeholder-val="{{ true }}">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 6px">Which part? Pick one</legend>
+<sc-for list="{{ partOpts }}" as="o" hint-placeholder-count="5"><button type="button" class="opt" data-testid="trial-report-part" data-testkey="{{ o.id }}" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="border-color: {{ o.border }}; background: {{ o.bg }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 2px solid {{ o.border }}; background: {{ o.dot }}; flex-shrink: 0"></span>{{ o.name }}</button></sc-for>
+</fieldset>
+</sc-if>
+<sc-if value="{{ hasAbout }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-report-about" style="margin: 0; font-size: 14px; color: #334155; background: #f8fafc; border-radius: 8px; padding: 8px 10px">About the fix for your report of {{ aboutWhen }}: “{{ aboutText }}”</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="rep-text" style="font-size: 14px; font-weight: 600">What happened?</label>
+<textarea id="rep-text" data-testid="trial-report-text" rows="4" onChange="{{ onText }}" placeholder="For example: I pressed Sign up for the Saturday shift and nothing happened." style="padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; resize: vertical; font-size: 14px">{{ text }}</textarea>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<legend style="font-size: 14px; font-weight: 600; margin-bottom: 6px">Can your team keep trying the rest?</legend>
+<button type="button" class="opt" data-testid="trial-report-keep" onClick="{{ pickKeep }}" aria-pressed="{{ keepOn }}" style="border-color: {{ keepBorder }}; background: {{ keepBg }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 2px solid {{ keepBorder }}; background: {{ keepDot }}; flex-shrink: 0"></span>Yes, we keep trying</button>
+<button type="button" class="opt" data-testid="trial-report-blocks" onClick="{{ pickBlocks }}" aria-pressed="{{ blocksOn }}" style="border-color: {{ blocksBorder }}; background: {{ blocksBg }}"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 2px solid {{ blocksBorder }}; background: {{ blocksDot }}; flex-shrink: 0"></span><span style="display: flex; flex-direction: column; gap: 2px"><span>No, we can't use it until this is fixed</span><span style="font-size: 12px; color: #9a3412">The app goes back to Priya with this report. You try it again when she sends it back.</span></span></button>
+</fieldset>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="submit" class="btn pri" data-testid="trial-report-send" disabled="{{ cantSend }}">{{ sendLabel }}</button><button type="button" class="btn" data-testid="trial-report-cancel" onClick="{{ cancelReport }}">Discard</button></div>
+<sc-if value="{{ askDiscard }}" hint-placeholder-val="{{ false }}"><div data-testid="trial-discard-ask" role="group" aria-label="Discard this report?" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid #fdba74; background: #fff7ed; border-radius: 10px; padding: 8px 10px"><span style="flex-grow: 1; font-size: 14px">Throw away what you wrote?</span><button type="button" class="btn" data-testid="trial-discard-yes" onClick="{{ discardYes }}">Yes, discard</button><button type="button" class="btn" data-testid="trial-discard-no" onClick="{{ discardNo }}">Keep writing</button></div></sc-if>
+<sc-if value="{{ cantSend }}" hint-placeholder-val="{{ true }}"><p data-testid="trial-report-missing" style="margin: 0; font-size: 13px; color: #475569">{{ missing }}</p></sc-if>
+</form>
+</sc-if>
+
+<sc-if value="{{ pProgress }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 20px">Your app so far</h1>
+<ol data-testid="trial-stage" aria-label="Where your app is" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ stages }}" as="s" hint-placeholder-count="4"><li data-testid="trial-stage-step" data-testkey="{{ s.id }}" aria-current="{{ s.current }}" style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: {{ s.bg }}; font-size: 14px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 11px; background: {{ s.dot }}; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ s.n }}</span><span style="flex-grow: 1; font-weight: {{ s.weight }}">{{ s.name }}</span><span style="font-size: 12px; color: #475569">{{ s.tag }}</span></li></sc-for>
+</ol>
+<section data-testid="ngo-progress" style="border: 1px solid #bbf7d0; background: #f7fef9; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-size: 16px; flex-grow: 1">Parts built</h2><span style="font-size: 24px; font-weight: 800; color: #15803d">{{ doneCount }} of {{ partTotal }}</span></div>
+<sc-if value="{{ preTrial }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-progress-pretrial" style="margin: 0; font-size: 13px; color: #475569">Priya checks the built parts before she sends the app to you to try.</p></sc-if>
+<sc-if value="{{ hasBackPart }}" hint-placeholder-val="{{ false }}"><p data-testid="trial-progress-back" style="margin: 0; font-size: 13px; color: #9a3412">{{ backPartLine }}</p></sc-if>
+<ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #334155; display: flex; flex-direction: column; gap: 4px"><sc-for list="{{ allParts }}" as="p" hint-placeholder-count="6"><li>{{ p.name }} · {{ p.state }}</li></sc-for></ul>
+</section>
+<button type="button" class="btn" data-testid="progress-home" onClick="{{ goHome }}" style="align-self: flex-start">Back to questions and updates</button>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["trial","reports","building","sentBack","worked"],"default":"trial"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const start = props.start || 'trial';
+    const s = { page: 'home', navOpen: false, opened: false, flash: '', worksOpen: false, worked: start === 'worked' ? 'Today 13:40' : '', stage: start === 'building' || start === 'sentBack' ? 'building' : 'ngo_trial', backNote: '', backAt: '', reports: [], form: null };
+    if (start === 'sentBack') {
+      s.backAt = 'today at 11:20';
+      s.backPart = 'Shift sign-up form';
+      s.backNote = 'The sign-up button does nothing on my phone, so volunteers cannot sign up.';
+      s.reports = [{ id: 'r1', part: 'Shift sign-up form', text: s.backNote, when: 'Today 11:20', status: 'sent' }];
+    }
+    if (start === 'reports') {
+      s.reports = [
+        { id: 'r3', part: 'Who is coming', text: 'The list shows last week\u2019s names.', when: 'Today 10:05', status: 'sent' },
+        { id: 'r2', part: 'Reminder emails', text: 'The reminder came at 3 in the morning.', when: 'Yesterday 16:30', status: 'fixing' },
+        { id: 'r1', part: 'Shift sign-up form', text: 'I could not pick Saturday.', when: 'Mon 09:12', status: 'fixed' },
+        { id: 'r0', part: 'Something else', text: 'Can the app be in Spanish too?', when: 'Mon 09:15', status: 'notFix', reason: 'This is a new wish, not a fault. I added it to the list of ideas for after the trial.' }
+      ];
+    }
+    this.state = s;
+    this.seq = 10;
+  }
+  parts() {
+    return [
+      { id: 'signup', name: 'Shift sign-up form', done: true },
+      { id: 'reminders', name: 'Reminder emails', done: true },
+      { id: 'coming', name: 'Who is coming', done: true },
+      { id: 'google', name: 'Google sign-in', done: true },
+      { id: 'roles', name: 'Shift roles', done: false },
+      { id: 'hours', name: 'Hours export', done: false }
+    ];
+  }
+  scrollTo(id) { setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'nearest' }); }, 120); }
+  go(page) { this.setState({ page, navOpen: false, worksOpen: false, askDiscard: false }); }
+  newForm(part, about) { return { part: part || '', text: '', blocks: false, about: about || null }; }
+  renderVals() {
+    const st = this.state;
+    const isTrial = st.stage === 'ngo_trial';
+    const sentBack = st.stage === 'building' && !!st.backNote;
+    const parts = this.parts();
+    const slot = st.editing === 'follow' ? 'follow' : 'form';
+    const f = st[slot] || this.newForm();
+    const put = (patch) => this.setState({ [slot]: Object.assign({}, f, patch) });
+    const sel = '#6d28d9';
+    const pickStyle = (on) => ({ border: on ? sel : '#cbd5e1', bg: on ? '#faf5ff' : '#fff', dot: on ? sel : '#fff' });
+    const partOpts = parts.filter((p) => p.done).map((p) => p.name).concat(['Something else']).map((name, i) => {
+      const on = f.part === name;
+      const ps = pickStyle(on);
+      return { id: 'p' + i, name, on, border: ps.border, bg: ps.bg, dot: ps.dot, pick: () => put({ part: name }) };
+    });
+    const textEmpty = f.text.trim() === '';
+    const missing = !f.part && textEmpty ? 'Pick a part and say what happened to send.' : !f.part ? 'Pick a part to send.' : 'Say what happened to send.';
+    const statusOf = { sent: ['Sent to Priya · not looked at yet', '#475569'], fixing: ['Priya is fixing it', '#6d28d9'], fixed: [isTrial ? 'Fixed · please try it again' : 'Fixed · check it when Priya sends the app back', '#15803d'], again: ['Fixed, but you said it still does not work · see your newer report', '#9a3412'], works: ['Fixed · you said it works now', '#166534'], notFix: ['Priya did not change the app', '#9a3412'] };
+    const order = (r) => ((r.status === 'fixed' || (r.status === 'works' && r.byYou)) && isTrial ? 0 : 1);
+    const reports = st.reports.slice().sort((a, b) => order(a) - order(b)).map((r) => ({
+      id: r.id, part: r.part, text: r.text, when: r.when,
+      status: statusOf[r.status][0], color: statusOf[r.status][1],
+      hasReason: !!r.reason, reason: r.reason || '',
+      isFixed: r.status === 'fixed' && isTrial,
+      canUndo: r.status === 'works' && isTrial && !!r.byYou,
+      dropped: r.dropped || null,
+      openedHere: r.status === 'fixed' && isTrial && st.openedFrom === r.id,
+      tryHere: () => this.setState({ openedFrom: r.id }),
+      ok: () => { const dropped = st.follow && st.follow.about && st.follow.about.id === r.id ? st.follow : null; this.setState({ follow: dropped ? null : st.follow, reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'works', byYou: true, dropped }) : x), flash: 'Thanks. Priya sees that ' + r.part.toLowerCase() + ' works now.' }); },
+      undo: () => this.setState({ follow: r.dropped || st.follow, reports: st.reports.map((x) => x.id === r.id ? Object.assign({}, x, { status: 'fixed', byYou: false, dropped: null }) : x), flash: 'Taken back. Priya sees that the fix still waits for your check.' }),
+      again: () => this.setState({ page: 'report', navOpen: false, editing: 'follow', follow: st.follow && st.follow.about && st.follow.about.id === r.id ? st.follow : this.newForm(r.part, r), flash: '' })
+    }));
+    const keepOn = !f.blocks, blocksOn = f.blocks;
+    const k = pickStyle(keepOn), b = pickStyle(blocksOn);
+    const stageIdx = { building: 0, ngo_trial: 1 }[st.stage];
+    const stageNames = [['building', sentBack ? 'Back with Priya to fix' : 'Priya builds a version to try', ''], ['ngo_trial', 'You try it', ''], ['online', 'Online for your team', ''], ['complete', 'Complete', '']];
+    const stages = stageNames.map((x, i) => {
+      const cur = i === stageIdx;
+      return { id: x[0], n: i + 1, name: x[1], current: cur ? 'step' : 'false', tag: cur ? 'Now' : i < stageIdx ? 'Done' : '', border: cur ? '#6d28d9' : '#e2e8f0', bg: cur ? '#faf5ff' : '#fff', dot: cur ? '#6d28d9' : i < stageIdx ? '#15803d' : '#94a3b8', weight: cur ? 700 : 400 };
+    });
+    const openOf = (name) => st.reports.find((x) => x.part === name && ['sent', 'fixing', 'fixed'].indexOf(x.status) >= 0);
+    const partState = (p) => {
+      if (!p.done) return 'being built';
+      if (sentBack && st.backPart === p.name) return 'back with Priya to fix';
+      const o = openOf(p.name);
+      if (o && o.status === 'sent') return 'built · you reported a problem';
+      if (o && o.status === 'fixing') return 'built · Priya is fixing a problem';
+      if (o && o.status === 'fixed') return isTrial ? 'built · fixed, try it again' : 'built · fixed, check it when Priya sends the app back';
+      return isTrial ? 'built · ready to try' : 'built';
+    };
+    const openReports = st.reports.filter((x) => ['sent', 'fixing', 'fixed'].indexOf(x.status) >= 0);
+    return {
+      navOpen: st.navOpen, menuLabel: st.navOpen ? 'Close menu' : 'Open menu',
+      toggleNav: () => this.setState({ navOpen: !st.navOpen }),
+      goHome: () => this.go('home'), goProgress: () => this.go('progress'),
+      homeCurrent: st.page === 'home' ? 'page' : 'false', progCurrent: st.page === 'progress' ? 'page' : 'false',
+      pHome: st.page === 'home', pReport: st.page === 'report', pProgress: st.page === 'progress',
+      flash: st.flash, closeFlash: () => this.setState({ flash: '' }),
+      isTrial, isBuilding: st.stage === 'building',
+      sentOn: '30 Dec',
+      tryApp: () => this.setState({ opened: true, openedFrom: '' }), opened: st.opened && !st.openedFrom,
+      doneParts: parts.filter((p) => p.done), notReady: 'Shift roles, Hours export',
+      worked: !!st.worked, workedAt: st.worked, canWork: !st.worked,
+      openReport: () => this.setState({ page: 'report', editing: 'new', form: st.form || this.newForm(), worksOpen: false, flash: '' }),
+      continueFollow: () => this.setState({ page: 'report', editing: 'follow', flash: '' }),
+      continueNew: () => this.setState({ page: 'report', editing: 'new', flash: '' }),
+      discardFollow: () => this.setState({ follow: null }),
+      discardNew: () => this.setState({ form: null }),
+      hasNewDraft: isTrial && !!st.form && (st.form.text.trim() !== '' || !!st.form.part || st.form.blocks), hasFollowDraft: isTrial && !!st.follow && (st.follow.text.trim() !== '' || st.follow.blocks), followDraftPart: st.follow ? st.follow.part : '',
+      hasAbout: !!f.about, noAbout: !f.about, aboutPart: f.about ? f.about.part : '', aboutWhen: f.about ? f.about.when : '', aboutText: f.about ? f.about.text : '',
+      hasFixReady: isTrial && st.page === 'home' && st.reports.some((x) => x.status === 'fixed'),
+      fixReadyLabel: (() => { const n = st.reports.filter((x) => x.status === 'fixed').length; return n === 1 ? '1 fix is ready to try again' : n + ' fixes are ready to try again'; })(),
+      openWorks: () => { this.setState({ worksOpen: true, flash: '' }); this.scrollTo('trial-works-ask'); },
+      worksOpen: st.worksOpen,
+      canUndoWorks: !!st.worked && isTrial,
+      navKey: (e) => { if (e.key === 'Escape' && st.navOpen) this.setState({ navOpen: false }); },
+      homeBg: st.page === 'home' ? '#f1f5f9' : 'transparent', homeWeight: st.page === 'home' ? 700 : 400, progBg: st.page === 'progress' ? '#f1f5f9' : 'transparent', progWeight: st.page === 'progress' ? 700 : 400,
+      fixReadyHref: (() => { const x = st.reports.find((y) => y.status === 'fixed'); return x ? '#rep-' + x.id : '#trial-reports-h'; })(),
+      sendLabel: f.blocks ? 'Send the app back to Priya' : 'Send to Priya',
+      preTrial: st.stage === 'building' && !st.backNote,
+      undoWorks: () => this.setState({ worked: '', flash: 'Taken back. Priya no longer sees that the app works for you.' }),
+      confirmWorks: () => this.setState({ worked: 'Today 14:05', worksOpen: false, flash: 'Sent. Priya and ai4good see that the app works for you.' }),
+      cancelWorks: () => this.setState({ worksOpen: false }),
+      buildTitle: sentBack ? 'Back with Priya to fix' : 'Priya is building your app',
+      buildText: sentBack ? 'You sent your app back ' + st.backAt + '. Priya fixes it and sends it to you again to try. Nothing you made is lost.' : 'When the parts are ready, Priya sends the app to you to try. You will see it here.',
+      hasBackNote: sentBack, backNote: st.backNote,
+      hasReports: reports.length > 0, reports,
+      partOpts, text: f.text,
+      onText: (e) => put({ text: e.target.value }),
+      keepOn, blocksOn, keepBorder: k.border, keepBg: k.bg, keepDot: k.dot, blocksBorder: b.border, blocksBg: b.bg, blocksDot: b.dot,
+      pickKeep: () => put({ blocks: false }),
+      pickBlocks: () => put({ blocks: true }),
+      cantSend: textEmpty || !f.part, missing,
+      cancelReport: () => { if (f.text.trim() !== '') { this.setState({ askDiscard: true }); return; } const back = f.about ? 'rep-' + f.about.id : ''; this.setState({ page: 'home', [slot]: null }); if (back) this.scrollTo(back); },
+      askDiscard: !!st.askDiscard && st.page === 'report',
+      discardYes: () => { const back = f.about ? 'rep-' + f.about.id : ''; this.setState({ page: 'home', [slot]: null, askDiscard: false }); if (back) this.scrollTo(back); },
+      discardNo: () => this.setState({ askDiscard: false }),
+      sendReport: (e) => {
+        e.preventDefault();
+        if (!isTrial) return;
+        if (textEmpty || !f.part) return;
+        this.seq += 1;
+        const r = { id: 'n' + this.seq, part: f.part, text: f.text.trim(), when: 'Just now', status: 'sent' };
+        const rest = st.reports.map((x) => f.about && x.id === f.about.id ? Object.assign({}, x, { status: 'again' }) : x);
+        if (f.blocks) {
+          this.setState({ page: 'home', [slot]: null, reports: [r].concat(rest), stage: 'building', backNote: r.text, backAt: 'just now', backPart: r.part, flash: 'Sent. Your app went back to Priya to fix.' });
+        } else {
+          this.setState({ page: 'home', [slot]: null, reports: [r].concat(rest), flash: 'Sent to Priya. You see her answer under Your reports.' });
+        }
+      },
+      stages,
+      hasBackPart: sentBack && !!st.backPart, backPartLine: !st.backPart ? '' : parts.some((p) => p.name === st.backPart) ? st.backPart + ' went back to Priya to fix, so it is not counted as built. Nothing you made is lost.' : 'You sent the app back to Priya: “' + st.backNote + '”',
+      hasOpenReports: openReports.length > 0,
+      openReportsLine: (openReports.length === 1 ? '1 report is still open: ' : openReports.length + ' reports are still open: ') + openReports.map((x) => x.part).join(', ') + (openReports.length === 1 ? '. Saying it works does not close it.' : '. Saying it works does not close them.'),
+      partTotal: parts.length,
+      doneCount: parts.filter((p) => p.done && !(sentBack && st.backPart === p.name)).length,
+      allParts: parts.map((p) => ({ name: p.name, state: partState(p) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

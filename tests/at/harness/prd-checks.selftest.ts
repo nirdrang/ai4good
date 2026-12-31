@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseSection, parseSectionDocument, renderSection } from "../../../supabase/functions/_shared/prd/file.ts";
 import type { SectionDocument } from "../../../supabase/functions/_shared/prd/file.ts";
 import { STACK_ENV, sqlClient, stackFromEnv, type Stack } from "./live-stack.ts";
+import { creditProject } from "./prd-credit.ts";
 import { madeSha, openWithoutGithub } from "./prd-git.ts";
 
 type Sql = ReturnType<typeof sqlClient>;
@@ -158,7 +159,7 @@ async function decision(sql: Sql, actor: string, project: string, key: string) {
 }
 
 async function credit(sql: Sql, project: string): Promise<void> {
-  await sql`select public.prd_fund_credit(${project}::uuid, ${"1000"}::numeric, 'selftest funds')`;
+  await creditProject(stackFromEnv(), sql, project, 1_000_000_000n);
 }
 
 describe.skipIf(!live)("completion check rows on the local stack", () => {

@@ -229,6 +229,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "posting":
       return { ...state, posting: true };
     case "posted":
+      if (state.viewer === null) return state;
       return {
         ...state,
         posting: false,
@@ -258,6 +259,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         homeNotice: "",
       };
     case "card-saved":
+      if (state.viewer === null) return state;
       return {
         ...state,
         projects: state.projects.map((project) =>
@@ -268,6 +270,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         homeNotice: `Saved. The public card for “${event.project.title}” is updated.`,
       };
     case "project-deleted":
+      if (state.viewer === null) return state;
       return {
         ...state,
         projects: state.projects.filter((project) => project.id !== event.id),
@@ -301,7 +304,9 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     case "signed-out":
       return {
         ...state,
+        phase: "ready",
         viewer: null,
+        posting: false,
         accountOpen: false,
         view: state.viewer?.kind === "member" ? "signed-out" : "list",
         focus: focus(state, "heading"),
@@ -328,6 +333,12 @@ export function useIntake(port: IntakePort, start: StartView) {
 
   useEffect(() => {
     let live = true;
+    const stop = port.onSessionEnded?.(() => {
+      live = false;
+      clearTimeout(saveTimer.current);
+      savePending.current = false;
+      dispatch({ type: "signed-out" });
+    });
     void port.load().then((result) => {
       if (!live) return;
       if (result.ok) dispatch({ type: "loaded", snapshot: result.value, start });
@@ -335,6 +346,7 @@ export function useIntake(port: IntakePort, start: StartView) {
     });
     return () => {
       live = false;
+      stop?.();
     };
   }, [port, start]);
 
