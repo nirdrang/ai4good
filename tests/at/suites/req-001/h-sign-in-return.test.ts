@@ -271,7 +271,13 @@ atTest(
   'a logged-out visitor renders public surfaces only; authenticated surfaces redirect to sign-in',
   { surface: 'ui', timeoutMs: { loop: 180_000, integration: 300_000 } },
   {
-    default: () => browseSignedOut({ organizationId: crypto.randomUUID(), projectId: crypto.randomUUID() }, null),
+    default: async (ctx) => {
+      const world = await ctx.open();
+      const { organizationId } = await ngo(world, 'signed-out', 'unfinished');
+      const project = await world.sut.createProjectAsOperator(organizationId, 'Volunteer scheduling');
+      expect(await world.sut.publicProjectPage(project.id), 'the public project page needs no sign-in').toMatchObject({ ok: true });
+      await browseSignedOut({ organizationId, projectId: project.id }, null);
+    },
     integration: async (ctx) => {
       const ids = await at00124(await ctx.open());
       const card = `Night shelter rota ${crypto.randomUUID().slice(0, 8)}`;
