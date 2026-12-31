@@ -106,7 +106,7 @@ export const DELETED_PROJECT =
 export function leftText(project: ProjectCredit): string {
   const held = heldAmount(project);
   const left = `${project.deleted ? "Deleted project · " : ""}${money(wholeCents(project.leftMicros))} left`;
-  return held ? `${left}, ${held} of it held for a reply` : left;
+  return held ? `${left}, ${held} of it held for AI work` : left;
 }
 
 export function heldText(credit: Credit, project: ProjectCredit): string | null {
@@ -116,7 +116,7 @@ export function heldText(credit: Credit, project: ProjectCredit): string | null 
 
 function heldNow(project: ProjectCredit): string | null {
   const held = heldAmount(project);
-  return held && `${held.replace(/^l/, "L")} is held for a reply that is being written now.`;
+  return held && `${held.replace(/^l/, "L")} is held for AI work that is running now.`;
 }
 
 export function donatedEmptyText(credit: Credit): string | null {
@@ -148,7 +148,7 @@ export function nothingToMoveText(
   if (direction === "back") {
     const left = wholeCents(project.leftMicros);
     return left > 0 && project.heldMicros > 0
-      ? `Nothing can move back now. The ${money(left)} left is held until the reply is finished.`
+      ? `Nothing can move back now. The ${money(left)} left is held until the AI work is finished.`
       : "This project has no credit to move back.";
   }
   if (sourceProjects(credit, project.id).length > 0)

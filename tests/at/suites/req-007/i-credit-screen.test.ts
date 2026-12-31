@@ -98,7 +98,7 @@ atTest("AT-007.47", "Settings shows donated, bought and per-project credit", UI,
     }
     await withCredit(ctx, { credit: "held", viewport: "phone" }, async (screen) => {
       await screen.shows(id(testIds.projectList), "the projects show");
-      expect(await screen.leftInList(SCHEDULING)).toBe("$5.00 left, $0.60 of it held for a reply");
+      expect(await screen.leftInList(SCHEDULING)).toBe("$5.00 left, $0.60 of it held for AI work");
       expect(await screen.leftInList(MEAL_COUNTS)).toBe("$0.00 left");
     });
     await withCredit(ctx, { credit: "load-fails", viewport: "phone" }, async (screen) => {
@@ -286,19 +286,19 @@ atTest("AT-007.48", "adding donated credit to a project", UI, {
 atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, {
   default: async (ctx) => {
     const HELD_REST =
-      "Nothing can move back now. The $0.60 left is held until the reply is finished.";
+      "Nothing can move back now. The $0.60 left is held until the AI work is finished.";
     for (const viewport of SIZES) {
       await withCredit(ctx, { credit: "held", viewport }, async (screen) => {
         const { page } = screen;
         await screen.openProject(SCHEDULING);
         await screen.reads(
           testIds.held,
-          "$0.60 is held for a reply that is being written now. $4.40 can move back.",
+          "$0.60 is held for AI work that is running now. $4.40 can move back.",
         );
         await screen.move("10");
         await screen.reads(
           testIds.held,
-          "$0.60 is held for a reply that is being written now. $14.40 can move back.",
+          "$0.60 is held for AI work that is running now. $14.40 can move back.",
         );
         await screen.type("3");
         await page.click(id(testIds.backTab));
@@ -323,7 +323,7 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
         await screen.back(SCHEDULING);
         await screen.inSettings({
           donated: "$184.40",
-          projects: { [SCHEDULING]: "$0.60 left, $0.60 of it held for a reply" },
+          projects: { [SCHEDULING]: "$0.60 left, $0.60 of it held for AI work" },
         });
 
         await screen.openProject(MEAL_COUNTS);
@@ -373,11 +373,11 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
     });
     await withCredit(ctx, { credit: "part-cent-held", viewport: "phone" }, async (screen) => {
       await screen.shows(id(testIds.projectList), "the projects show");
-      expect(await screen.leftInList(SCHEDULING)).toBe("$5.00 left, $0.60 of it held for a reply");
+      expect(await screen.leftInList(SCHEDULING)).toBe("$5.00 left, $0.60 of it held for AI work");
       await screen.openProject(SCHEDULING);
       await screen.reads(
         testIds.held,
-        "$0.60 is held for a reply that is being written now. $4.39 can move back.",
+        "$0.60 is held for AI work that is running now. $4.39 can move back.",
       );
       await screen.reads(
         testIds.available,
@@ -390,17 +390,17 @@ atTest("AT-007.49", "moving unused credit back, except what a reply holds", UI, 
       );
       await screen.back(SCHEDULING);
       expect(await screen.leftInList(MEAL_COUNTS)).toBe(
-        "$0.01 left, less than $0.01 of it held for a reply",
+        "$0.01 left, less than $0.01 of it held for AI work",
       );
       await screen.openProject(MEAL_COUNTS);
       await screen.reads(
         testIds.held,
-        "Less than $0.01 is held for a reply that is being written now. $0.00 can move back.",
+        "Less than $0.01 is held for AI work that is running now. $0.00 can move back.",
       );
       await screen.page.click(id(testIds.backTab));
       await screen.reads(
         testIds.nothingToMove,
-        "Nothing can move back now. The $0.01 left is held until the reply is finished.",
+        "Nothing can move back now. The $0.01 left is held until the AI work is finished.",
       );
     });
   },
@@ -717,7 +717,7 @@ async function changedAmounts(ctx: Ctx): Promise<void> {
     ],
     [
       "held-late",
-      "$4.40 can move back now. $0.60 is held for a reply that is being written now. Check the amount and try again.",
+      "$4.40 can move back now. $0.60 is held for AI work that is running now. Check the amount and try again.",
       "You can move back up to $4.40.",
       "$5.00",
     ],
@@ -1071,7 +1071,7 @@ atTest("AT-007.54", "a deleted project that still holds credit", UI, {
         await screen.inSettings({
           donated: "$180.00",
           projects: {
-            [SCHEDULING]: "Deleted project · $5.00 left, $0.60 of it held for a reply",
+            [SCHEDULING]: "Deleted project · $5.00 left, $0.60 of it held for AI work",
             [MEAL_COUNTS]: "$0.00 left",
           },
         });
