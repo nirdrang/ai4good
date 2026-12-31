@@ -1,6 +1,6 @@
 import { Parser, type Node } from "npm:acorn@8.16.0";
 import jsx from "npm:acorn-jsx@5.3.2";
-import { transform } from "npm:sucrase@3.35.1";
+import { getFormattedTokens, transform, type Transform } from "npm:sucrase@3.35.1";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- acorn-jsx gives no types for its nodes
 export type Tree = Node & Record<string, any>;
@@ -36,6 +36,8 @@ const NAME_FIELDS: Record<string, string> = {
   ContinueStatement: "label",
 };
 
+const REMOVED_BLOCK = /^\S+ +name +(?:namespace|module) .* isType .*\n\S+ +(?:name|string) /m;
+
 const JsxParser = Parser.extend(jsx({ allowNamespaces: false }));
 
 // sucrase can read the same text again for each level around it, so its reads have a limit.
@@ -58,8 +60,13 @@ export function parseFile(
   if (/[\0\p{Cs}]/u.test(source)) throw new Error("it has a character that is not text");
   const refused = /<!--|sourceMappingURL/.exec(source);
   if (refused) throw new Error(`it has ${refused[0]}`);
+  const transforms: Transform[] = jsxRuntime ? ["typescript", "jsx"] : ["typescript"];
+  if (
+    REMOVED_BLOCK.test(getFormattedTokens(new Metered(source) as unknown as string, { transforms }))
+  )
+    throw new Error("it has a namespace or module block");
   const made = transform(new Metered(source) as unknown as string, {
-    transforms: jsxRuntime ? ["typescript", "jsx"] : ["typescript"],
+    transforms,
     jsxRuntime: jsxRuntime ?? undefined,
     production: true,
     disableESTransforms: true,

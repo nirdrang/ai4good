@@ -219,6 +219,24 @@ it.each([
   expect(dataProblems(code).join("\n")).toContain(problem);
 });
 
+it.each([
+  `namespace Other { export const a = 1; }`,
+  `export declare namespace Other.Deep/* { */ . /**/ More // {
+{ const a = 1; }`,
+  `module \\u0041bc{ const a = 1; }`,
+  `if (1) { namespace $ { const a = 1; } }`,
+  `const long = "${"x".repeat(50)}"; /* \n */ namespace N$ { const a = 1; }`,
+])("refuses a block that is not in the checked code: %s", (code) => {
+  expect(screenProblems(screen("", code), [], DATA).join("\n")).toContain("module block");
+  expect(dataProblems(code).join("\n")).toContain("module block");
+});
+
+it("takes the words namespace and module in a text", () => {
+  const code = `const a = "Training module 1"; const module = { a }; \`module \${module.a}\`;
+type Course = { module: string; namespace?: string }; const course: Course = { module: a }; course;`;
+  expect(screenProblems(screen("", code), [], DATA)).toEqual([]);
+});
+
 it("accepts a type that is imported without the word type", () => {
   const code = `import { ReactNode } from "react";
 import { ScreenProps } from "./kit";
