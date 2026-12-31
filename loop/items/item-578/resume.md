@@ -1,6 +1,6 @@
 # Resume note: item 578 (sign-in rate limit test)
 
-State: first reviews settled, pull request open. Left: Codex check of the final version, CI, merge, `/controller done 578`.
+State: all reviews settled, pull request 848 open. Left: CI on the last head, merge, `/controller done 578`.
 
 - Design: one suite module, `_rate-limited-auth.ts`, starts the stack's own Auth image with the running
   container's settings plus GOTRUE_RATE_LIMIT_HEADER, for this test only. Rejected: a new member on the
@@ -20,3 +20,7 @@ State: first reviews settled, pull request open. Left: Codex check of the final 
 - Gemini is a dropout: 2% of its allowance is left until 2 January 21:55 Israel time.
 - If volunteer sign-ups are refused in a run, the functions container was started from another worktree
   without supabase/functions/.env. Run db:stop and db:start in this checkout.
+- Second Codex round: a limit that refills too slowly passed. The test now needs at least five sign-ins
+  after five refill intervals; real rates of 30, 100 and 300 in place of 150 fail, and 150 passed 5 of 5.
+  Accepted, not changed: a rate up to about 20% too high passes, because an exact count depends on
+  timing. So does 300 when the first batch is held back 11 seconds, which needs an artificial delay.

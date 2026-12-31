@@ -2448,6 +2448,7 @@ export async function at00134(ctx: Ctx): Promise<void> {
 
   const limit = configuredSignInLimit();
   const refillMs = 300_000 / limit;
+  const refillsAwaited = 5;
   const attackerAddress = '203.0.113.34';
   const ownerAddress = '203.0.113.35';
   const signedIn = { status: 200, errorCode: null, signedIn: true };
@@ -2473,12 +2474,12 @@ export async function at00134(ctx: Ctx): Promise<void> {
       'the owner could not sign in from another address while the first address was limited',
     ).toEqual(signedIn);
 
-    await wait(5 * refillMs);
+    await wait(refillsAwaited * refillMs);
     const later = await attack(20, PASSWORD);
     const refilled = 1 + (Date.now() - attackStarted) / refillMs;
     const allowed = later.filter((answer) => answer.status !== 429);
-    expect(allowed, 'the limited address could not sign in after the limit had time to refill').not.toEqual([]);
     for (const answer of allowed) expect(answer, 'a sign-in within the refilled limit failed').toEqual(signedIn);
+    expect(allowed.length, `the limit refilled slower than ${limit} sign-ins in 5 minutes`).toBeGreaterThanOrEqual(refillsAwaited);
     expect(allowed.length, `the limit refilled faster than ${limit} sign-ins in 5 minutes`).toBeLessThanOrEqual(refilled);
   } finally {
     auth.stop();
