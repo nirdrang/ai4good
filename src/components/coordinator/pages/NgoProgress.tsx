@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { TrialProgress } from "@/components/ngo-trial";
 import type { BoardCard, Progress, Tone } from "../port";
 import { useCoordinator } from "../state";
 import { testIds } from "../testids";
@@ -38,6 +39,7 @@ export function NgoProgress() {
     <div className="flex max-w-[760px] flex-col">
       <h1 className="m-0 mb-1 text-[22px] font-bold">{board.title}</h1>
       <p className="m-0 mb-4 text-sm text-slate-600">{board.sub}</p>
+      <TrialProgress />
       <ProgressCard progress={world.ngo.progress} />
       <div ref={listRef} className="grid grid-cols-1 gap-3">
         {board.columns.map((column) => (
@@ -143,7 +145,7 @@ function ProgressCard({ progress }: { progress: Progress }) {
           <button
             type="button"
             data-testid={testIds.ngoProgressQuestions}
-            onClick={() => go({ view: "ngoHome" })}
+            onClick={() => go({ view: "ngoHome", focus: "ask" })}
             className="inline-flex min-h-9 items-center gap-2 rounded-lg border bg-background px-3 text-[13px] font-semibold hover:border-slate-500"
           >
             <span aria-hidden="true" className="size-2 rounded-full bg-orange-700" />
