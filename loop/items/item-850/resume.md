@@ -26,7 +26,9 @@
 - Claude review at 85ba295c: a slow read after a save locked the screen, and a late decline dropped the keyboard focus. Both
   are fixed. Accepted: an urgency that the user picked before the decline is stored; a request posted without an urgency
   keeps none until another one is picked.
-- HOLD on the merge (coordinator, 2026-12-31): no full Codex review of the last commits exists, and the merge rule asks for
-  finished reviews. The coordinator asks the founder. Do not merge before the answer, and do not rerun Codex reworded.
+- Grok reviewed 09b0d0d4 in full, in Gemini's place: no findings. Main is merged in again after it, with the AI failure
+  messages on the same screen.
+- HOLD on the merge until a complete Codex review is settled. The stopped one runs again on the newest version with the same
+  instructions. If the filter stops it again, do not reword it: the question stays with the founder.
 - Before the merge: check main for the migration number (20261231200500) and the decision id (d133). The branch of the item
   about accepting a declined request has 20261231220000 and also uses d133.
