@@ -28,12 +28,13 @@ If the controller started you, read `loop/items/<item>/brief.md`. If the founder
 3. **Run the persona review.** When every board is made, run the review as `codex-review.md` says, on its three model lanes at once.
 4. **Fix what blocks a main task, in at most four rounds.** A round is one run of the review on all its lanes. A round that runs again because a lane did not finish counts once.
    - A finding blocks a main task when the user cannot finish one of the numbered tasks in the prompt, or finishes it with a wrong result. When the lanes disagree, repeat the steps yourself.
+   - Count blockers only on the boards this stage keeps. You can move the phone boards to screen build, as step 5 says, after any round before round 4. Their open interactions, blockers included, then go to screen build.
    - When a round finds a blocker, fix it on the canvas and run the next round.
    - Stop at the first round that finds no blocker.
-   - If round 4 still finds a blocker, stop. Do not run a fifth round, and do not merge. Ask the founder how to go on, and name each task that is still blocked.
-   - Every other interaction that does not work goes to screen build. List it in the review record under "Open for screen build", with its board, its steps, and what the user expected.
-   - Decide each usability hint: adopt it, or decline it with a reason. A hint that two lanes report weighs more. When adopting and declining both fit, or the hint is on the founder's list in `/ux-decision`, follow `/ux-decision`. Record and mark these decisions as in step 2. List each adopted hint under "Open for screen build" too.
-   - A board that step 5 moves to screen build carries its open interactions, blockers included, in the same list.
+   - If round 4 still finds a blocker, stop. Do not run a fifth round, do not move the board to screen build, and do not merge. Ask the founder how to go on, and name each task that is still blocked.
+   - Every other interaction that does not work goes to screen build. Mark it as in step 2 if its fix changes the contract.
+   - Decide each usability hint: adopt it, or decline it with a reason. A hint that two lanes report weighs more. When adopting and declining both fit, or the hint is on the founder's list in `/ux-decision`, follow `/ux-decision`. Record and mark these decisions as in step 2. Each adopted hint goes to screen build too.
+   - List what goes to screen build in the review record under the heading "Open for screen build". Start the list with this line: "Screen build makes each of these changes, even where the canvas copy or the item text says otherwise." For each entry, give the board, the steps, what the user expected, and the `data-testid` of the control. Name a new `data-testid` for a control that the boards do not have.
    - These rules replace a line in an older item or brief that repeats the review until all works.
 5. **Close the design.** Decide whether the screen is complete in both sizes, or complete on desktop with the phone moved to screen build, and record the decision and why.
 6. **Update the PRD, last.** Update the PRD and the contract for the marked decisions only. Smaller details stay on the boards.

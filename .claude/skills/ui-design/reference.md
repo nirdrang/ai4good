@@ -47,7 +47,7 @@ Other choices, from options the design session gave:
 | Screen code | The real components | `src/components/<screen>/` |
 | Backend | Edge functions and the database | `supabase/` |
 
-Each layer comes from the layer above it. If a layer below disagrees, fix the layer above first, then copy the change down. Never fix the screen code to disagree with the complete design, and never fix the design to disagree with the requirement.
+Each layer comes from the layer above it. If a layer below disagrees, fix the layer above first, then copy the change down. Never fix the screen code to disagree with the complete design, and never fix the design to disagree with the requirement. One exception: the list "Open for screen build" in the review record wins over the canvas copy.
 
 ## Rules for each step
 
@@ -67,7 +67,7 @@ Each layer comes from the layer above it. If a layer below disagrees, fix the la
 
 **Step 7, the acceptance tests.** Write them once, when the design is complete. New ids are pending stubs, so CI stays green and screen build has a red target.
 
-**Step 8, the copy in git.** Two design places drift apart: Discovery revisions 1 to 11 were in the Astra mock and revision 12 only on the canvas, and they no longer matched. The copy in `design/canvas/<screen>/project/` is the one design that screen build uses.
+**Step 8, the copy in git.** Two design places drift apart: Discovery revisions 1 to 11 were in the Astra mock and revision 12 only on the canvas, and they no longer matched. The copy in `design/canvas/<screen>/project/` is the one design that screen build uses, with the changes in the list "Open for screen build".
 
 ## What the Discovery design taught
 
