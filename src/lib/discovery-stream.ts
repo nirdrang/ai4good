@@ -145,6 +145,8 @@ export type DiscoveryState = {
   published?: boolean;
   publishedBrief?: BriefSnapshot;
   frozen?: { laterChanges: boolean; planReady: boolean } | null;
+  /** The newest chat turn. The transcript holds its message only after the reply completed. */
+  lastTurn?: { messageId: string; running: boolean } | null;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */
