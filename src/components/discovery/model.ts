@@ -6,6 +6,7 @@ import type {
   BriefTopic,
   Confirmation,
   DiscoveryFile,
+  DiscoveryState,
   DiscoveryUIMessage,
   DiscoveryUsage,
   Importance,
@@ -176,6 +177,18 @@ export function mergeTranscript(
     next.splice(at === -1 ? next.length : at, 0, message);
   }
   return next.length === current.length ? current : next;
+}
+
+const REACHES_SERVER_MS = 10_000;
+
+export function sendFate(
+  sent: { messageId: string; sentAt: number },
+  state: DiscoveryState | null,
+  now: number,
+): "arrived" | "running" | "lost" {
+  if (state?.transcript.some((message) => message.id === sent.messageId)) return "arrived";
+  const running = state?.lastTurn?.messageId === sent.messageId ? state.lastTurn.running : Math.abs(now - sent.sentAt) < REACHES_SERVER_MS;
+  return running ? "running" : "lost";
 }
 
 export function latestAsks(messages: readonly DiscoveryUIMessage[]): string[] {
