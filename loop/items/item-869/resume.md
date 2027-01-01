@@ -17,6 +17,6 @@
   pull request.
 - Main's email link migration (20261231200000) also replaces `answer_volunteer_match`. The refusal is rebuilt on that version
   as 20261231220000. After that merge: integration req-007 36 green and req-014 10 green, as declared. Two starts used of each.
-- Pull request 876 is open and green. The merge waits for the founder: the Codex review did not finish, and the question
-  about such stops is with them.
-- Next: the founder's answer, hold check, merge, `/controller done 869`.
+- On 1 January Nir asked for another Codex run. Codex and Grok are complete on 03ded81a. Grok found nothing. Codex's one
+  finding (failed reads after a refused accept bring Accept back) is fixed in d9c3c4b9.
+- Next: full suites on the final code, hold check, merge, `/controller done 869`.
