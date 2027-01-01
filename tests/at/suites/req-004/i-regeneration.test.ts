@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { atTest } from './_bind.ts';
 import { AWAITED, awaiting } from './_pending.ts';
-import { discoveryScreens } from './_screen.ts';
+import { discoveryScreens, type DiscoveryPage } from './_screen.ts';
 import { eventually } from '../../harness/screen.ts';
 import { TEXT } from '../../../../src/components/discovery/a11y.ts';
 import { GIVEN } from '../../../../design/astra/src/givens.ts';
@@ -396,6 +396,151 @@ atTest('AT-004.85', 'an answer that was not sent stays in the planning chat, and
       await eventually('a lone waiting answer moves to the box with its question', () => screen.composer.answering(), (text) => text === TEXT.answering(INFO.question));
       expect(await screen.composer.value()).toBe(INFO.other);
     });
+  },
+  integration: awaiting(AWAITED.anthropicLive),
+  drill: awaiting(AWAITED.discoverySurface),
+});
+
+atTest('AT-004.86', 'a reload during a send leaves the text in the chat or unsent, never in both places and never lost', { surface: 'ui', timeoutMs: { loop: 240_000 } }, {
+  default: async (ctx) => {
+    const NOTE = 'We also run a food bank.';
+    const ANSWER = 'Our night manager and her deputy.';
+    const times = (text: string, part: string) => text.split(part).length - 1;
+    const addRota = async (screen: DiscoveryPage) => {
+      await screen.files.openAdd();
+      await screen.files.choose({ name: ROTA, mimeType: 'application/pdf', base64: Buffer.from('%PDF-1.4 rota').toString('base64') });
+      await eventually('the chat reports the file', () => screen.chat.fileReport(ROTA), (text) => text.length > 0, 15_000);
+    };
+    const reloadDuringSend = async (screen: DiscoveryPage, text: string) => {
+      await screen.composer.press();
+      await eventually('the sent text is in the chat', () => screen.chat.yourText(), (shown) => shown.includes(text));
+      await screen.reload();
+      expect(times(await screen.chat.logText(), text), 'the sent text shows once while the result is not known').toBe(1);
+      expect(await screen.progress.text()).toContain(TEXT.saveState.saving);
+      expect(await screen.composer.value(), 'the sent text is not in the box too').not.toContain(text);
+    };
+    const arrived = async (screen: DiscoveryPage, text: string) => {
+      await eventually('nothing is left to send', () => screen.progress.text(), (now) => now.includes(TEXT.saveState.saved), 15_000);
+      expect(times(await screen.chat.yourText(), text), 'the chat shows the sent text once').toBe(1);
+      expect(await screen.composer.value()).toBe('');
+      await screen.reload();
+      expect(await screen.progress.text(), 'nothing comes back later').toContain(TEXT.saveState.saved);
+      expect(await screen.chat.yourText()).toContain(text);
+    };
+    const returned = async (screen: DiscoveryPage) => {
+      await eventually('the text is not sent yet', () => screen.progress.text(), (now) => now.includes(TEXT.saveState.unsent), 15_000);
+    };
+    for (const viewport of ['phone', 'desktop'] as const) {
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport, pace: 'slow' }, async (screen) => {
+        await screen.composer.fill(NOTE);
+        await reloadDuringSend(screen, NOTE);
+        await arrived(screen, NOTE);
+      });
+      await withDiscovery(ctx, { scenario: 'mid-interview', viewport, pace: 'slow' }, async (screen) => {
+        await addRota(screen);
+        await screen.chat.addOrCorrect(ROTA);
+        await screen.composer.fill('We are 52 now.');
+        await reloadDuringSend(screen, 'We are 52 now.');
+        await arrived(screen, 'We are 52 now.');
+      });
+      await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport, pace: 'slow' }, async (screen) => {
+        await screen.chat.addOrCorrect(ROTA);
+        await screen.composer.fill('We are 52 now.');
+        await reloadDuringSend(screen, 'We are 52 now.');
+        await returned(screen);
+        expect(await screen.composer.value(), 'the correction is open again').toBe('We are 52 now.');
+        expect(await screen.chat.logText()).not.toContain('We are 52 now.');
+        await screen.composer.cancelAbout(ROTA);
+      });
+    }
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone', pace: 'slow' }, async (screen) => {
+      await screen.composer.fill(ANSWER);
+      await reloadDuringSend(screen, ANSWER);
+      await screen.composer.fill(NOTE);
+      await eventually('the sent answer is in the chat', () => screen.chat.lastAssistantText(), (text) => text.includes('I added this to your brief'), 15_000);
+      await returned(screen);
+      expect(await screen.composer.value(), 'the words typed after the reload stay').toBe(NOTE);
+      expect(times(await screen.chat.yourText(), ANSWER)).toBe(1);
+    });
+    await withDiscovery(ctx, { scenario: 'reply-cut', viewport: 'phone' }, async (screen) => {
+      await screen.composer.fill(ANSWER);
+      await screen.composer.press();
+      await arrived(screen, ANSWER);
+      expect(await screen.alert.count(), 'no notice stands over an answer that arrived').toBe(0);
+    });
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop', pace: 'slow' }, async (screen) => {
+      await screen.chat.question(OWNER.question).pick(OWNER.other);
+      await reloadDuringSend(screen, OWNER.other);
+      await arrived(screen, OWNER.other);
+      expect(await screen.chat.question(OWNER.question).isAsked(), 'the answered question is closed').toBe(false);
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'desktop', pace: 'slow' }, async (screen) => {
+      await screen.chat.question(OWNER.question).writeOwn();
+      await screen.chat.question(OWNER.question).fillOwn(ANSWER);
+      await screen.chat.question(INFO.question).pick(INFO.other);
+      await screen.composer.fill(NOTE);
+      await reloadDuringSend(screen, NOTE);
+      await screen.composer.fill('And a clothes bank.');
+      await screen.reload();
+      await returned(screen);
+      expect(await screen.chat.question(OWNER.question).ownValue(), 'the own answer is on its card').toBe(ANSWER);
+      expect(await screen.chat.question(INFO.question).isPressed(INFO.other), 'the picked answer is on its card').toBe(true);
+      expect(await screen.composer.value(), 'the note and the words typed after the reload are in the box').toBe(`${NOTE}\n\nAnd a clothes bank.`);
+      expect(await screen.chat.logText()).not.toContain(NOTE);
+      await screen.reload();
+      expect(await screen.composer.value(), 'the text is kept once').toBe(`${NOTE}\n\nAnd a clothes bank.`);
+    });
+    await withDiscovery(ctx, { scenario: 'ai-unusable-reply', viewport: 'phone', pace: 'slow' }, async (screen) => {
+      await screen.composer.fill(ANSWER);
+      await reloadDuringSend(screen, ANSWER);
+      await returned(screen);
+      expect(await screen.composer.value(), 'the answer is back in the box').toBe(ANSWER);
+      expect(await screen.composer.answering(), 'the box still answers the same question').toBe(TEXT.answering(OWNER.question));
+      await screen.composer.press();
+      await screen.resize('desktop');
+      await screen.reload();
+      await returned(screen);
+      expect(await screen.chat.question(OWNER.question).ownValue(), 'on a wider window the answer is on its card').toBe(ANSWER);
+      expect(await screen.composer.value()).toBe('');
+    });
+  },
+  integration: awaiting(AWAITED.anthropicLive),
+  drill: awaiting(AWAITED.discoverySurface),
+});
+
+atTest('AT-004.87', 'a planning chat that did not load says so and opens on a later try, and only a wrong link or another account is refused', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+  default: async (ctx) => {
+    const didNotLoad = async (screen: DiscoveryPage) => {
+      const text = await screen.alert.text();
+      expect(text).toMatch(/did(n't| not) load/i);
+      expect(text).not.toMatch(WRONG_ACCOUNT);
+      expect(text).not.toMatch(/\bAI\b|fetch|\d{3}/);
+      expect((await screen.alert.buttonBox('Try again')).height).toBeGreaterThanOrEqual(44);
+    };
+    const opensOnALaterTry = async (screen: DiscoveryPage) => {
+      await didNotLoad(screen);
+      await screen.alert.press('Try again');
+      await didNotLoad(screen);
+      await screen.alert.press('Try again');
+    };
+    for (const viewport of ['phone', 'desktop'] as const) {
+      await withDiscovery(ctx, { scenario: 'load-fails', viewport }, async (screen) => {
+        await opensOnALaterTry(screen);
+        await screen.composer.fill('We also run a food bank.');
+        await screen.reload();
+        await opensOnALaterTry(screen);
+        expect(await screen.composer.value(), 'the text typed before the reload is still there').toBe('We also run a food bank.');
+        expect(await screen.alert.count(), 'the message is gone').toBe(0);
+      });
+      await withDiscovery(ctx, { scenario: 'load-fails-review', viewport }, async (screen) => {
+        await opensOnALaterTry(screen);
+        await screen.review.ready();
+        expect(await screen.alert.count(), 'the message is gone').toBe(0);
+      });
+      for (const scenario of ['not-yours', 'wrong-link'] as const) await withDiscovery(ctx, { scenario, viewport }, async (screen) => {
+        expect(await screen.alert.text()).toMatch(WRONG_ACCOUNT);
+      });
+    }
   },
   integration: awaiting(AWAITED.anthropicLive),
   drill: awaiting(AWAITED.discoverySurface),

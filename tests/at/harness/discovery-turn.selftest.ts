@@ -1,8 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
+import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream, discoveryTranscript, lastTurnOf, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
+import { sendFate } from '../../../src/components/discovery/model.ts';
+import type { DiscoveryState } from '../../../src/lib/discovery-stream.ts';
 import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
 import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
@@ -308,4 +310,24 @@ it.each([
   expect(JSON.parse(acted.failure!)).toEqual(told);
   expect(log).toHaveBeenCalledWith(`discovery-message: ${cause}`);
   log.mockRestore();
+});
+
+it('calls the newest turn running only while it is open and inside its deadline', () => {
+  const opened = Date.parse('2027-01-01T10:00:00Z');
+  const turn = (status: string) => turnViewFromSql(settledTurn(1, new Date(opened).toISOString(), { status, user_message_id: 'sent-1' } as Partial<DiscoveryTurnSqlRow>));
+  expect(lastTurnOf([], opened)).toBeNull();
+  expect(lastTurnOf([turn('open')], opened + 149_000)).toEqual({ messageId: 'sent-1', running: true });
+  expect(lastTurnOf([turn('open')], opened + 151_000)).toEqual({ messageId: 'sent-1', running: false });
+  expect(lastTurnOf([turn('failed')], opened + 1_000)).toEqual({ messageId: 'sent-1', running: false });
+});
+
+it('calls a sent message lost only when the server closed its turn or never got it', () => {
+  const sent = { messageId: 'sent-1', sentAt: 50_000 };
+  const state = (ids: string[], lastTurn: DiscoveryState['lastTurn'] = null) => ({ transcript: ids.map((id) => ({ id })), lastTurn }) as unknown as DiscoveryState;
+  expect(sendFate(sent, state(['sent-1', 'reply']), 500_000)).toBe('arrived');
+  expect(sendFate(sent, state([], { messageId: 'sent-1', running: true }), 190_000)).toBe('running');
+  expect(sendFate(sent, state([], { messageId: 'sent-1', running: false }), 50_100)).toBe('lost');
+  expect(sendFate(sent, state([], { messageId: 'older', running: false }), 52_000)).toBe('running');
+  expect(sendFate(sent, state([], { messageId: 'older', running: false }), 61_000)).toBe('lost');
+  expect(sendFate(sent, state([]), 20_000), 'a clock that went back does not hold the text').toBe('lost');
 });

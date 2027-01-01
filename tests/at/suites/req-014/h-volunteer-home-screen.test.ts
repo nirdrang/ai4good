@@ -106,6 +106,36 @@ atTest(
   },
 );
 
+atTest("AT-014.17", "the invitation of a stopped project stays and says so", UI, {
+  default: async (ctx) => {
+    for (const viewport of SIZES) {
+      await withHome(ctx, { scenario: "stopped", viewport }, async (screen) => {
+        const { page } = screen;
+        const text = await page.text(id(testIds.invitationCard));
+        expect(text).toContain(INVITATION.title);
+        expect(text).toContain(INVITATION.ngoName);
+        expect(text).toContain(
+          "You can no longer accept this invitation. You do not have to do anything.",
+        );
+        expect(await screen.text(testIds.invitationStatus)).toBe(
+          "Invitation · project not going ahead",
+        );
+        for (const absent of [
+          testIds.invitationAnswerBy,
+          testIds.invitationCutoff,
+          testIds.homeEmpty,
+        ])
+          expect(await page.count(id(absent)), `${viewport}: no ${absent}`).toBe(0);
+        await screen.opensPlaceholder(
+          id(testIds.invitationOpen),
+          "Invitation and consent",
+          `${viewport}: Open the invitation`,
+        );
+      });
+    }
+  },
+});
+
 atTest(
   "AT-014.09",
   "after accept the home shows the project at the PRD step, after decline it shows no project",

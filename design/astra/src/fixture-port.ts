@@ -18,7 +18,7 @@ export function fixturePort(scenario: ScreenScenario, pace: Pace = "test"): Disc
   const scope = { organizationId: "fixture", projectId: "fixture" };
   return {
     load: () => world.load(),
-    chat: new FixtureChatTransport(world, pace, scope),
+    chat: new FixtureChatTransport(world, pace, scope, scenario === "reply-cut"),
     async addFile(file: File, { agreed }: { agreed: boolean }): Promise<Result<DiscoveryFile>> {
       const blocked = world.fileRefusal(file, agreed);
       if (blocked) return { ok: false, refusal: blocked };

@@ -482,6 +482,80 @@ atTest("AT-007.41", "an unanswered invitation expires", UI, {
   },
 });
 
+atTest("AT-007.58", "a stopped project says so and can still be declined", UI, {
+  default: async (ctx) => {
+    const stoppedPage = async (screen: InvitationPage) => {
+      const { page } = screen;
+      await screen.shows(id(testIds.invitationStopped), "the notice shows", SAVED_MS);
+      expect(await status(screen)).toBe("Invitation · project not going ahead");
+      expect(await page.text(id(testIds.invitationStopped))).toContain(
+        `You can no longer accept this invitation. It is not because of you. You do not have to do anything: the invitation ends by itself on ${formatDate(screen.answerBy)}. You can decline it now if you want it closed. ai4good can still invite you to other projects.`,
+      );
+      expect(await page.text(id(testIds.invitationStopped))).toContain(
+        "This project is not going ahead",
+      );
+      for (const shown of [
+        testIds.browsePublicButton,
+        testIds.consentDeclineButton,
+        testIds.helpOpen,
+      ])
+        expect(await page.count(id(shown)), shown).toBe(1);
+      for (const absent of [
+        testIds.brief,
+        testIds.consentAcceptButton,
+        testIds.invitationCutoff,
+        testIds.answerError,
+        testIds.termsDialog,
+      ])
+        expect(await page.count(id(absent)), `no ${absent}`).toBe(0);
+    };
+    const declines = async (screen: InvitationPage) => {
+      const { page } = screen;
+      await page.click(reason("I do not have time right now"));
+      await page.click(id(testIds.declineSubmitButton));
+      await screen.shows(id(testIds.invitationDeclined), "the decline is shown", SAVED_MS);
+      const declined = await page.text(id(testIds.invitationDeclined));
+      expect(declined).toContain("This project is not going ahead.");
+      expect(declined).not.toContain("offer the project to someone else");
+      expect(await screen.calls()).toEqual([{ event: "declined", reason: "no-time", note: null }]);
+    };
+    for (const viewport of SIZES) {
+      await withInvitation(ctx, { scenario: "invitation-stopped", viewport }, async (screen) => {
+        const { page } = screen;
+        await stoppedPage(screen);
+        await openDecline(screen);
+        await page.click(id(testIds.declineCancelButton));
+        await closedTo(screen, testIds.declineDialog, testIds.consentDeclineButton, "Keep");
+        await openDecline(screen);
+        await declines(screen);
+      });
+    }
+    await withInvitation(
+      ctx,
+      { scenario: "invitation-stops-later", viewport: "phone" },
+      async (screen) => {
+        const { page } = screen;
+        await page.click(id(testIds.consentAcceptButton));
+        await page.click(id(testIds.termsAgreeCheckbox));
+        await screen.stopProject();
+        await page.click(id(testIds.termsSubmitButton));
+        await stoppedPage(screen);
+        await screen.isFocused(id(testIds.projectTitle), "focus moves to the title");
+        expect(await screen.calls(), "no terms and no consent are stored").toEqual([]);
+      },
+    );
+    await withInvitation(
+      ctx,
+      { scenario: "invitation-stops-later", viewport: "phone" },
+      async (screen) => {
+        await openDecline(screen);
+        await screen.stopProject();
+        await declines(screen);
+      },
+    );
+  },
+});
+
 atTest("AT-007.42", "the terms can be read before accepting", UI, {
   default: async (ctx) => {
     for (const viewport of SIZES) {

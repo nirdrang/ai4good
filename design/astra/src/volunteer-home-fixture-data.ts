@@ -34,6 +34,7 @@ export const REPO_URL = "https://github.com/ai4good-projects/harbor-volunteer-sc
 export const INVITATION: Invitation = {
   projectId: PROJECT_ID,
   title: PROJECT_TITLE,
+  projectStopped: false,
   ngoName: NGO_NAME,
   cause: "Food security",
   summary:

@@ -34,6 +34,40 @@ function InvitationCard(props: {
   onOpen: () => void;
 }) {
   const { invitation } = props;
+  if (invitation.projectStopped)
+    return (
+      <section
+        data-testid={testIds.invitationCard}
+        data-testkey={`inv-${invitation.projectId}`}
+        aria-labelledby="vh-inv-title"
+        className={cn(CARD, "flex flex-col gap-3 p-5")}
+      >
+        <span
+          data-testid={testIds.invitationStatus}
+          className="self-start rounded-full border border-border bg-muted px-2.5 py-1 text-[13px] font-bold text-foreground/80"
+        >
+          Invitation · project not going ahead
+        </span>
+        <h2 id="vh-inv-title" className="text-xl font-bold leading-[26px]">
+          {invitation.title}
+        </h2>
+        <span className="text-[15px] text-foreground/80">
+          {invitation.ngoName} · {invitation.cause}
+        </span>
+        <p className="text-[15px] leading-[22px]">
+          You can no longer accept this invitation. You do not have to do anything.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          data-testid={testIds.invitationOpen}
+          onClick={props.onOpen}
+          className={cn(OUTLINE, props.phone ? "self-stretch" : "self-start")}
+        >
+          Open the invitation
+        </Button>
+      </section>
+    );
   return (
     <section
       data-testid={testIds.invitationCard}

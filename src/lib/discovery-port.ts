@@ -5,7 +5,10 @@ import { SAMPLE_DATA_AGREEMENT } from "../../supabase/functions/_shared/acknowle
 import { AI_UNAVAILABLE } from "../../supabase/functions/_shared/ai-unavailable.ts";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
+const LOAD_TIMEOUT_MS = 30_000;
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+const STREAM_END = "data: [DONE]\n\n";
 
 function parsed(text: string): unknown {
   try { return JSON.parse(text); } catch { return null; }
@@ -41,6 +44,12 @@ export function parseDiscoveryResponse<T>(text: string, field: string, accepts: 
   return { ok: true, value: body[field] };
 }
 
+function readAnswer(status: number, text: string): Result<DiscoveryState> {
+  const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
+  if (result.ok || result.refusal.kind !== "refused" || status === 400 || status === 404) return result;
+  return { ok: false, refusal: { ...result.refusal, kind: "request-failed" } };
+}
+
 export function isDiscoveryState(value: unknown): value is DiscoveryState {
   return record(value) && record(value.project) && typeof value.project.title === "string"
     && typeof value.project.organizationName === "string" && typeof value.project.funded === "boolean"
@@ -70,9 +79,10 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
     return { Authorization: `Bearer ${data.session.access_token}`, apikey: supabasePublishableKey() };
   }
 
-  async function request(name: string, body: Record<string, unknown> | FormData): Promise<Response> {
-    const auth = await headers();
-    return fetch(url(name), { method: "POST", headers: body instanceof FormData ? auth : { ...auth, "Content-Type": "application/json" },
+  async function request(name: string, body: Record<string, unknown> | FormData, signal?: AbortSignal): Promise<Response> {
+    const expired = signal && new Promise<never>((_, reject) => { signal.addEventListener("abort", () => reject(signal.reason), { once: true }); });
+    const auth = await (expired ? Promise.race([headers(), expired]) : headers());
+    return fetch(url(name), { method: "POST", signal, headers: body instanceof FormData ? auth : { ...auth, "Content-Type": "application/json" },
       body: body instanceof FormData ? body : JSON.stringify({ ...body, ...scope }) });
   }
 
@@ -91,7 +101,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
   async function load(): Promise<Result<DiscoveryState>> {
     if (loading) return loading;
     loading = (async (): Promise<Result<DiscoveryState>> => {
-      let response = await request("discovery-conversation", {});
+      let response = await request("discovery-conversation", {}, AbortSignal.timeout(LOAD_TIMEOUT_MS));
       let text = await response.text();
       const body = parsed(text);
       let ask = response.ok && record(body) && body.ok === true && body.brief === null;
@@ -101,9 +111,9 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         const output = await opening.text();
         const refusal = parsed(output);
         const closedElsewhere = opening.status === 409 && record(refusal) && refusal.kind === "turn-not-open";
-        if (!opening.ok && !closedElsewhere) return parseDiscoveryResponse(output, "state", isDiscoveryState);
+        if (!opening.ok && !closedElsewhere) return readAnswer(opening.status, output);
         if (output.includes('"type":"error"')) return { ok: false, refusal: discoveryRefusal("The opening reply did not finish. Reload to try again.") } as Result<DiscoveryState>;
-        response = await request("discovery-conversation", {});
+        response = await request("discovery-conversation", {}, AbortSignal.timeout(LOAD_TIMEOUT_MS));
         text = await response.text();
         const read = parsed(text);
         if (closedElsewhere && record(read) && read.brief === null) {
@@ -111,7 +121,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
           if (!ask) return { ok: false, refusal: AI_UNAVAILABLE };
         }
       }
-      const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
+      const result = readAnswer(response.status, text);
       if (result.ok) state = result.value;
       if (result.ok && result.value.frozen) announce(result.value);
       schedule();
@@ -145,12 +155,20 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         if (!response.ok) {
           void refresh();
           const result = parseDiscoveryResponse(await response.text(), "state", isDiscoveryState);
-          if (!result.ok) throw new Error(JSON.stringify(result.refusal));
+          if (!result.ok) throw new Error(JSON.stringify(response.status >= 500 && result.refusal.kind === "refused" ? { ...result.refusal, kind: "request-failed" } : result.refusal));
         }
         if (!response.body) return response;
+        const decoder = new TextDecoder();
+        let end = "";
         const body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-          transform(chunk, controller) { controller.enqueue(chunk); },
-          flush() { void refresh(); },
+          transform(chunk, controller) {
+            end = (end + decoder.decode(chunk, { stream: true })).slice(-STREAM_END.length);
+            controller.enqueue(chunk);
+          },
+          flush(controller) {
+            void refresh();
+            if (end !== STREAM_END) controller.error(new TypeError("The reply ended early."));
+          },
         }));
         return new Response(body, { status: response.status, headers: response.headers });
       },

@@ -147,4 +147,4 @@ req-001, req-004, and req-007 fail with the same missing and extra ids as before
 18 green, 13 red (AT-036.19 through AT-036.31 pending, "The UI Design screens are not built yet."), 0 missing. Matches `tests/at/expected/req-036.json`.
 
 Decision and heading scan, including `git show 5da50d3aa8c07bf98690c4c87fdc95b70e811341:loop/state/decisions.jsonl`  
-141 unique decision ids. The only id added since the base is d135. Missing d63 and d111 are already missing in the base. AT-036 has 31 headings. AT-026 has 47 headings. No duplicate heading ids.
+141 unique decision ids. The only id added since the base is d133. Missing d63 and d111 are already missing in the base. AT-036 has 31 headings. AT-026 has 47 headings. No duplicate heading ids.

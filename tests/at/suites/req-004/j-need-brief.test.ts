@@ -1124,6 +1124,7 @@ async function cardQuestion(screen: DiscoveryPage): Promise<BriefQuestion> {
   const question = state.brief.questions.find((item) => card.includes(item.text));
   if (question === undefined) throw new Error('the answer card shows no question of the real brief');
   expect(latestAsks(state.transcript), 'the card shows a question the AI just asked').toContain(question.id);
+  expect(state.lastTurn, 'the chat names its newest turn, which is over').toEqual({ messageId: expect.any(String), running: false });
   return question;
 }
 

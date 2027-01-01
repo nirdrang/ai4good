@@ -145,6 +145,7 @@ export type DiscoveryState = {
   published?: boolean;
   publishedBrief?: BriefSnapshot;
   frozen?: { laterChanges: boolean; planReady: boolean } | null;
+  lastTurn?: { messageId: string; running: boolean } | null;
 };
 
 /** One structured answer. `choice` is a suggestion id, "custom", or "uncertain". */

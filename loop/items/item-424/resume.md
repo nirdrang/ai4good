@@ -18,4 +18,4 @@ Next:
 
 1. Yes: post the videos, read the thread for holds, check main and CI on the exact head, mark ready, squash merge, `/controller done 424`.
 2. No: run round 20 with all six lanes on the pages as they are, then fix and repeat.
-3. If main moved, merge it again and check that decision number d135 is still free.
+3. If main moved, merge it again and check that decision number d135 is still free. It was d133 until 2027-01-01. Main took d133, and pull request 874 takes d134.
