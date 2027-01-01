@@ -411,6 +411,29 @@ Canvas version `1798757503-57fb`. Grok as the volunteer: ALL WORKS. The other la
 
 Hints that showed a wrong statement are applied: the chat says that a request was not sent, a decision that is not used no longer stands beside "Nothing is settled yet", and sign-off warns about a screen with no content. The other hints repeat earlier ones, and the decisions stay.
 
+### Round 17, Codex, Claude and Grok
+
+Canvas version `1798759949-9e23`. The six lanes report 19 problems: Codex 7, Claude 6, Grok 6. They are 14 different ones. 12 are fixed, one could not be repeated, and one works as intended.
+
+| Finding | Result |
+| --- | --- |
+| After a claim, the friend tick changed the booking, and the text still said "when you claim" (two reports) | The text now says what the tick does after a claim |
+| "Serving is cancelled" when only her own place was given up | "You gave up your place on Serving" |
+| In the large view the tour had no text and no Next (two reports) | The tour closes the large view |
+| "Check and send" did nothing in the large view | It closes the large view and shows the request |
+| "Priya made your change" above words that were still "for Priya to draw" (two reports) | The made version says "Changed from your words". The preview draws only a few changes |
+| After the last approval, Maya's list did not say that she can stop | It says so. Without credit it says that building waits for her credit |
+| "Undo" on a newer message brought back an older request | A new message always clears the old Undo |
+| The chat still said "You did not send this request" after Undo | Undo takes that line away |
+| The chat still said "Your question is with Priya" after she took it back | The chat says that she took it back, and Undo is there |
+| The AI said "v2 already has that" to "Take away the friend option" and "Allow two friends" | It names what v2 has, and it always drafts the words |
+| The arrows on the laptop went from the last screen to the first (three reports) | They stop at both ends |
+| "Fix it first on My shifts" opened the screen with no word about what to fix | A note there says what is missing |
+| Choosing a week opened a shift | Not repeated. The headless test browser does not draw the native list, so the tap landed on the page under it |
+| "About half a minute" and the drawing never ended | Works as intended: the strip "Preview only" plays the next step |
+
+The hints repeat earlier ones, and the decisions stay. One hint came back in many rounds: on the phone the message box hides the buttons at the bottom. It goes to a persona vote: today's framed box, 81 pixels high, or a flat bar, 50 pixels high.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
