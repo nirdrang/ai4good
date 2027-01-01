@@ -44,6 +44,12 @@ export function parseDiscoveryResponse<T>(text: string, field: string, accepts: 
   return { ok: true, value: body[field] };
 }
 
+function readAnswer(status: number, text: string): Result<DiscoveryState> {
+  const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
+  if (result.ok || result.refusal.kind !== "refused" || status === 400 || status === 404) return result;
+  return { ok: false, refusal: { ...result.refusal, kind: "request-failed" } };
+}
+
 export function isDiscoveryState(value: unknown): value is DiscoveryState {
   return record(value) && record(value.project) && typeof value.project.title === "string"
     && typeof value.project.organizationName === "string" && typeof value.project.funded === "boolean"
@@ -105,7 +111,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         const output = await opening.text();
         const refusal = parsed(output);
         const closedElsewhere = opening.status === 409 && record(refusal) && refusal.kind === "turn-not-open";
-        if (!opening.ok && !closedElsewhere) return parseDiscoveryResponse(output, "state", isDiscoveryState);
+        if (!opening.ok && !closedElsewhere) return readAnswer(opening.status, output);
         if (output.includes('"type":"error"')) return { ok: false, refusal: discoveryRefusal("The opening reply did not finish. Reload to try again.") } as Result<DiscoveryState>;
         response = await request("discovery-conversation", {}, AbortSignal.timeout(LOAD_TIMEOUT_MS));
         text = await response.text();
@@ -115,7 +121,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
           if (!ask) return { ok: false, refusal: AI_UNAVAILABLE };
         }
       }
-      const result = parseDiscoveryResponse(text, "state", isDiscoveryState);
+      const result = readAnswer(response.status, text);
       if (result.ok) state = result.value;
       if (result.ok && result.value.frozen) announce(result.value);
       schedule();

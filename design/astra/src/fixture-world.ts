@@ -332,7 +332,8 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
       if (scenario === "ai-unusable-opening" || scenario === "ai-unusable-review") return { ok: false, refusal: AI_ANSWER_UNUSABLE };
       if (failingLoads > 0) {
-        failingLoads -= 1;
+        const left = failingLoads - 1;
+        setTimeout(() => (failingLoads = left));
         return refusal("request-failed", "Failed to fetch");
       }
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
