@@ -442,6 +442,31 @@ One hint came back in many rounds: on the phone the message box hides the button
 
 Result: 8 of 8 chose the flat bar, with no blocker (Claude 4, Codex 3, Grok 1). It is built for the phone, in canvas version `1798763524-ca18`. The laptop keeps the framed box. The reason they give is that "Looks right" and "Ask for a change" show without scrolling. Seven of them name the same weak point: the flat bar looks less like a place to type. Screen build keeps the coloured line, the grey prompt text and the round send button, so that it still reads as a message box.
 
+### Round 18, Codex, Claude and Grok
+
+Canvas version `1798763524-ca18`. Grok as the NGO: ALL WORKS. The other lanes report 14 problems: Codex 6, Claude 5, Grok 3. 11 are fixed, and 3 work as intended.
+
+| Finding | Result |
+| --- | --- |
+| Questions said "Nothing needs you now" while a draft waited for the volunteer | The draft is under "Needs you", and it counts |
+| "You do not need to do anything now" while a message to Priya was not sent | The list says that a message is not sent, and opens it |
+| The Return key sent half an answer to the other person | Return makes a new line in a message that goes straight to a person. It still sends to the AI |
+| A changed persona question still offered the persona's old line for the plan | Only the unchanged question brings that line |
+| "No credit" stayed after the credit came back | It goes away |
+| "My shifts has no way back" stayed under the draft that adds the way back | It goes away with the draft |
+| "See 3 persona suggestions" showed nothing on the laptop | The suggestions get a short highlight |
+| "Edit the draft with the AI" seemed to do nothing | The message box shows that it is active |
+| Two quick taps cancelled two shifts, skipped the "Looks right" confirmation, and left the claimed shift (three reports) | The second tap of a double tap does not press a button that just appeared there |
+| My shifts has no way back | Works as intended: the sample has this gap, and the check before sign-off finds it |
+| "Maya's problem, fixed in v3" before the sign-off | Works as intended: Maya has said that v3 looks right. The same page says that v2 is still being built |
+| "You asked: How late can a volunteer cancel a shift?" | Works as intended: on this board the volunteer asked, and Maya was not sure |
+
+One hint is applied because it is about money: the last sign-off question always starts on "Not yet", so two presses of Enter do not start a build. The other hints repeat earlier ones, and the decisions stay.
+
+Where the 14 came from: 3 were in text that an earlier round added, 4 exist only in the sample app or the scripted replies, and none stops a person in a main task. Two could make a person believe something wrong: the message that was not sent, and the half answer.
+
+Rules for screen build: ignore the second tap of a double tap on a button that just appeared, and remove a notice when its cause is gone.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
