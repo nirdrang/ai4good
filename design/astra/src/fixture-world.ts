@@ -253,6 +253,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
   let sampleDataAgreed = readSampleDataAgreed(scenario);
   let turnBeforeReload = readOpenTurn(scenario);
   let lastTurn: DiscoveryState["lastTurn"];
+  let failingLoads = scenario === "load-fails" || scenario === "load-fails-review" ? 2 : 0;
   const listeners = new Set<(change: ServerChange) => void>();
   const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
@@ -330,6 +331,10 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     async load() {
       if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
       if (scenario === "ai-unusable-opening" || scenario === "ai-unusable-review") return { ok: false, refusal: AI_ANSWER_UNUSABLE };
+      if (failingLoads > 0) {
+        failingLoads -= 1;
+        return refusal("request-failed", "Failed to fetch");
+      }
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
       finishTurnBeforeReload();
       return { ok: true, value: structuredClone({ ...state, lastTurn }) };
