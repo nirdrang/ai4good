@@ -329,6 +329,5 @@ it('calls a sent message lost only when the server closed its turn or never got 
   expect(sendFate(sent, state([], { messageId: 'sent-1', running: false }), 50_100)).toBe('lost');
   expect(sendFate(sent, state([], { messageId: 'older', running: false }), 52_000)).toBe('running');
   expect(sendFate(sent, state([], { messageId: 'older', running: false }), 61_000)).toBe('lost');
-  expect(sendFate(sent, null, 61_000)).toBe('lost');
   expect(sendFate(sent, state([]), 20_000), 'a clock that went back does not hold the text').toBe('lost');
 });

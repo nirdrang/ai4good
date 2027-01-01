@@ -127,6 +127,7 @@ export class FixtureChatTransport implements ChatTransport<DiscoveryUIMessage> {
     private readonly world: FixtureWorld,
     private readonly pace: Pace,
     private readonly scope: ProjectScope,
+    private readonly cutsReply = false,
   ) {}
 
   async sendMessages(
@@ -141,6 +142,7 @@ export class FixtureChatTransport implements ChatTransport<DiscoveryUIMessage> {
     if (options.abortSignal?.aborted) throw new DOMException("The request was stopped.", "AbortError");
     const turned = this.world.applyTurn({ messages: options.messages, request });
     if (!turned.ok) throw refusalError(turned.refusal.kind, turned.refusal.reason);
+    if (this.cutsReply) throw new TypeError("network error");
     await reportModelCall("chat-turn");
     return streamTurn(this.pace, options.abortSignal, turned.value);
   }

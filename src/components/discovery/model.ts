@@ -183,11 +183,11 @@ const REACHES_SERVER_MS = 10_000;
 
 export function sendFate(
   sent: { messageId: string; sentAt: number },
-  state: DiscoveryState | null,
-  now: number,
+  state: DiscoveryState,
+  askedAt: number,
 ): "arrived" | "running" | "lost" {
-  if (state?.transcript.some((message) => message.id === sent.messageId)) return "arrived";
-  const running = state?.lastTurn?.messageId === sent.messageId ? state.lastTurn.running : Math.abs(now - sent.sentAt) < REACHES_SERVER_MS;
+  if (state.transcript.some((message) => message.id === sent.messageId)) return "arrived";
+  const running = state.lastTurn?.messageId === sent.messageId ? state.lastTurn.running : Math.abs(askedAt - sent.sentAt) < REACHES_SERVER_MS;
   return running ? "running" : "lost";
 }
 

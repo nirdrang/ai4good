@@ -148,9 +148,11 @@ export type DiscoveryController = {
   restore: Restore | null;
 };
 
+const RESULT_UNKNOWN = "request-failed";
+
 function parseRefusal(error: unknown): { kind: string; reason: string } {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  const fallback = { kind: "send-failed", reason: message || "The reply did not finish." };
+  const fallback = { kind: RESULT_UNKNOWN, reason: message || "The reply did not finish." };
   try {
     const parsed: unknown = JSON.parse(message);
     if (
@@ -395,7 +397,7 @@ export function useDiscovery(
 ): DiscoveryController {
   const [saved] = useState(() => {
     const draft = readDraft(draftKey);
-    return draft.sent && sendFate(draft.sent, initial, Date.now()) === "arrived" ? { ...draft, sent: null } : draft;
+    return draft.sent && sendFate(draft.sent, initial, draft.sent.sentAt) === "arrived" ? { ...draft, sent: null } : draft;
   });
   const noticeKey = draftKey === null ? null : `${draftKey}:fuel-notice`;
   const [fuelPick, setFuelPick] = useState(() => readFuelPick(noticeKey));
@@ -432,6 +434,7 @@ export function useDiscovery(
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const aboutRef = useRef(about);
+  const sentRef = useRef(sent);
   const otherCorrectionsRef = useRef(otherCorrections);
   const composerRef = useRef(composerText);
   const parkedRef = useRef(parkedNote);
@@ -454,6 +457,7 @@ export function useDiscovery(
   briefRef.current = brief;
   draftsRef.current = drafts;
   aboutRef.current = about;
+  sentRef.current = sent;
   otherCorrectionsRef.current = otherCorrections;
   composerRef.current = composerText;
   parkedRef.current = parkedNote;
@@ -686,11 +690,9 @@ export function useDiscovery(
   }
 
   function takeTranscript(incoming: readonly DiscoveryUIMessage[]) {
-    const inFlight = chat.status === "submitted" || chat.status === "streaming";
-    setMessages((current) => {
-      const answered = inFlight ? [...current].reverse().find((message) => message.role === "user") : undefined;
-      return mergeTranscript(current, incoming, answered?.id ?? null);
-    });
+    const own = sentRef.current?.messageId;
+    const before = own && !incoming.some((message) => message.id === own) ? own : null;
+    setMessages((current) => mergeTranscript(current, incoming, before));
   }
 
   function aboutTarget(draft: AboutDraft | null): (AboutFile & AboutDraft) | null {
@@ -913,12 +915,14 @@ export function useDiscovery(
   }
 
   async function arrives(turn: SentTurn, known: DiscoveryState | null): Promise<boolean> {
-    let state = known;
-    while (sendFate(turn, state, Date.now()) === "running") {
+    let fate = known ? sendFate(turn, known, turn.sentAt) : "running";
+    while (fate === "running") {
       await new Promise((resolve) => setTimeout(resolve, 1_000));
-      state = (await refresh()) ?? state;
+      const askedAt = Date.now();
+      const state = await refresh();
+      if (state) fate = sendFate(turn, state, askedAt);
     }
-    return sendFate(turn, state, Date.now()) === "arrived";
+    return fate === "arrived";
   }
 
   function unsend(turn: SentTurn) {
@@ -974,7 +978,8 @@ export function useDiscovery(
     }
     const keepOnly = (own: string | null) =>
       setMessages((current) => current.filter((message) => before.has(message.id) || message.id === own || reportedFile(message) !== null));
-    if (failure instanceof TypeError) {
+    const parsed = parseRefusal(failure);
+    if (parsed.kind === RESULT_UNKNOWN) {
       keepOnly(turn.messageId);
       if (await arrives(turn, null)) {
         setSent(null);
@@ -984,8 +989,7 @@ export function useDiscovery(
     keepOnly(null);
     const open = aboutRef.current;
     const openThen = open && (place === CHAT || open.text.trim()) ? open.fileId : place;
-    unsend(turn);
-    const parsed = parseRefusal(failure);
+    unsendRef.current(turn);
     if (parsed.kind === "mode-changed" || parsed.kind === "stale-revision") await refresh();
     if (isAiFailure(parsed.kind)) {
       setRefusal(null);

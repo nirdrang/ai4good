@@ -453,6 +453,21 @@ atTest('AT-004.86', 'a reload during a send leaves the text in the chat or unsen
         await screen.composer.cancelAbout(ROTA);
       });
     }
+    await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'phone', pace: 'slow' }, async (screen) => {
+      await screen.composer.fill(ANSWER);
+      await reloadDuringSend(screen, ANSWER);
+      await screen.composer.fill(NOTE);
+      await eventually('the sent answer is in the chat', () => screen.chat.lastAssistantText(), (text) => text.includes('I added this to your brief'), 15_000);
+      await returned(screen);
+      expect(await screen.composer.value(), 'the words typed after the reload stay').toBe(NOTE);
+      expect(times(await screen.chat.yourText(), ANSWER)).toBe(1);
+    });
+    await withDiscovery(ctx, { scenario: 'reply-cut', viewport: 'phone' }, async (screen) => {
+      await screen.composer.fill(ANSWER);
+      await screen.composer.press();
+      await arrived(screen, ANSWER);
+      expect(await screen.alert.count(), 'no notice stands over an answer that arrived').toBe(0);
+    });
     await withDiscovery(ctx, { scenario: 'mid-interview', viewport: 'desktop', pace: 'slow' }, async (screen) => {
       await screen.chat.question(OWNER.question).pick(OWNER.other);
       await reloadDuringSend(screen, OWNER.other);
