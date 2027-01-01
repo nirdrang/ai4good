@@ -142,7 +142,7 @@ export class FixtureChatTransport implements ChatTransport<DiscoveryUIMessage> {
     if (options.abortSignal?.aborted) throw new DOMException("The request was stopped.", "AbortError");
     const turned = this.world.applyTurn({ messages: options.messages, request });
     if (!turned.ok) throw refusalError(turned.refusal.kind, turned.refusal.reason);
-    if (this.cutsReply) throw new TypeError("network error");
+    if (this.cutsReply) throw new Error("network error");
     await reportModelCall("chat-turn");
     return streamTurn(this.pace, options.abortSignal, turned.value);
   }

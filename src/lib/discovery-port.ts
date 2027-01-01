@@ -74,7 +74,8 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
   }
 
   async function request(name: string, body: Record<string, unknown> | FormData, signal?: AbortSignal): Promise<Response> {
-    const auth = await headers();
+    const expired = signal && new Promise<never>((_, reject) => { signal.addEventListener("abort", () => reject(signal.reason), { once: true }); });
+    const auth = await (expired ? Promise.race([headers(), expired]) : headers());
     return fetch(url(name), { method: "POST", signal, headers: body instanceof FormData ? auth : { ...auth, "Content-Type": "application/json" },
       body: body instanceof FormData ? body : JSON.stringify({ ...body, ...scope }) });
   }
@@ -148,7 +149,7 @@ export function discoveryPort(scope: { organizationId: string; projectId: string
         if (!response.ok) {
           void refresh();
           const result = parseDiscoveryResponse(await response.text(), "state", isDiscoveryState);
-          if (!result.ok) throw new Error(JSON.stringify(result.refusal));
+          if (!result.ok) throw new Error(JSON.stringify(response.status >= 500 && result.refusal.kind === "refused" ? { ...result.refusal, kind: "request-failed" } : result.refusal));
         }
         if (!response.body) return response;
         const decoder = new TextDecoder();

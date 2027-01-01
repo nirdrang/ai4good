@@ -691,7 +691,7 @@ export function useDiscovery(
 
   function takeTranscript(incoming: readonly DiscoveryUIMessage[]) {
     const own = sentRef.current?.messageId;
-    const before = own && !incoming.some((message) => message.id === own) ? own : null;
+    const before = own && (chat.status === "streaming" || !incoming.some((message) => message.id === own)) ? own : null;
     setMessages((current) => mergeTranscript(current, incoming, before));
   }
 
@@ -915,12 +915,13 @@ export function useDiscovery(
   }
 
   async function arrives(turn: SentTurn, known: DiscoveryState | null): Promise<boolean> {
-    let fate = known ? sendFate(turn, known, turn.sentAt) : "running";
+    let notBefore = turn.sentAt;
+    let fate = known ? sendFate(turn, known, notBefore) : "running";
     while (fate === "running") {
       await new Promise((resolve) => setTimeout(resolve, 1_000));
-      const askedAt = Date.now();
       const state = await refresh();
-      if (state) fate = sendFate(turn, state, askedAt);
+      if (state) fate = sendFate(turn, state, notBefore);
+      notBefore = Date.now();
     }
     return fate === "arrived";
   }
