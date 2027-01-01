@@ -257,7 +257,7 @@ function NextStep(props: {
   );
 }
 
-function EndActions({ onOpen }: { onOpen: OpenNext }) {
+function EndActions({ onOpen, children }: { onOpen: OpenNext; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap gap-2.5">
       <Button
@@ -268,6 +268,7 @@ function EndActions({ onOpen }: { onOpen: OpenNext }) {
       >
         See other public projects
       </Button>
+      {children}
       <Button
         type="button"
         variant="outline"
@@ -278,6 +279,40 @@ function EndActions({ onOpen }: { onOpen: OpenNext }) {
         Contact the ai4good team
       </Button>
     </div>
+  );
+}
+
+function StoppedPanel(props: {
+  invitation: Invitation;
+  saving: boolean;
+  onDecline: () => void;
+  onOpen: OpenNext;
+}) {
+  return (
+    <section
+      data-testid={testIds.invitationStopped}
+      role="status"
+      className={cn(PANEL, "border-border bg-muted/60")}
+    >
+      <h2 className={PANEL_TITLE}>This project is not going ahead</h2>
+      <p className={cn(PANEL_TEXT, "text-foreground/80")}>
+        You can no longer accept this invitation. It is not because of you. You do not have to do
+        anything: the invitation ends by itself on {formatDate(props.invitation.answerBy)}. You can
+        decline it now if you want it closed. ai4good can still invite you to other projects.
+      </p>
+      <EndActions onOpen={props.onOpen}>
+        <Button
+          type="button"
+          variant="outline"
+          data-testid={testIds.consentDeclineButton}
+          disabled={props.saving}
+          onClick={props.onDecline}
+          className={SECONDARY}
+        >
+          Decline
+        </Button>
+      </EndActions>
+    </section>
   );
 }
 
@@ -314,7 +349,10 @@ function DeclinedPanel({
         {match.note
           ? `Only the ai4good team sees your reason and note; the ${ngo} never does.`
           : `Only the ai4good team sees your reason; the ${ngo} never does.`}{" "}
-        The team will offer the project to someone else. Thank you for answering.
+        {invitation.projectStopped
+          ? "This project is not going ahead."
+          : "The team will offer the project to someone else."}{" "}
+        Thank you for answering.
       </p>
       <EndActions onOpen={onOpen} />
     </section>
@@ -330,11 +368,13 @@ function ExpiredPanel({ invitation, onOpen }: { invitation: Invitation; onOpen: 
     >
       <h2 className={PANEL_TITLE}>This invitation has ended</h2>
       <p className={PANEL_TEXT}>
-        You did not answer by {formatDate(invitation.answerBy)}, so the invitation ended, and the
-        ai4good team may match the project with another volunteer. The brief is no longer shown to
-        you. Missing the date does not count against you. You can mark interest in other projects,
-        and the ai4good team reads every one. If you were away and still want this kind of project,
-        tell the team.
+        You did not answer by {formatDate(invitation.answerBy)}, so the invitation ended
+        {invitation.projectStopped
+          ? ". This project is not going ahead."
+          : ", and the ai4good team may match the project with another volunteer."}{" "}
+        The brief is no longer shown to you. Missing the date does not count against you. You can
+        mark interest in other projects, and the ai4good team reads every one. If you were away and
+        still want this kind of project, tell the team.
       </p>
       <EndActions onOpen={onOpen} />
     </section>
@@ -505,6 +545,8 @@ function IfYouAccept({ ngo }: { ngo: string }) {
 
 export function InvitationView(props: ViewProps) {
   const { invitation, match, phone, onOpen } = props;
+  const stopped = match.kind === "invited" && invitation.projectStopped;
+  const answerable = match.kind === "invited" && !stopped;
   return (
     <>
       <div className="flex flex-col gap-1.5">
@@ -512,10 +554,10 @@ export function InvitationView(props: ViewProps) {
           data-testid={testIds.invitationStatus}
           className={cn(
             "self-start rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-[18px]",
-            CHIP[match.kind],
+            CHIP[stopped ? "declined" : match.kind],
           )}
         >
-          {statusChip(match)}
+          {statusChip(match, invitation.projectStopped)}
         </span>
         <h1
           data-testid={testIds.projectTitle}
@@ -541,7 +583,7 @@ export function InvitationView(props: ViewProps) {
           ) : null}
         </p>
       </div>
-      {match.kind === "invited" ? (
+      {answerable ? (
         <p data-testid={testIds.invitationIntro} className="text-base leading-6">
           The ai4good team invites you to build this project.{" "}
           {invitation.interestOn === null
@@ -554,7 +596,7 @@ export function InvitationView(props: ViewProps) {
           . Until you accept, nothing is shared with you beyond this page.
         </p>
       ) : null}
-      {match.kind === "invited" ? (
+      {answerable ? (
         <p data-testid={testIds.invitationCutoff} className="text-base leading-6">
           {cutoffLine(invitation.answerBy)}
         </p>
@@ -562,11 +604,19 @@ export function InvitationView(props: ViewProps) {
       {match.kind === "started" ? (
         <ConsentPanel invitation={invitation} match={match} onOpen={onOpen} />
       ) : null}
+      {stopped ? (
+        <StoppedPanel
+          invitation={invitation}
+          saving={props.saving}
+          onDecline={props.onDecline}
+          onOpen={onOpen}
+        />
+      ) : null}
       {match.kind === "declined" ? (
         <DeclinedPanel invitation={invitation} match={match} onOpen={onOpen} />
       ) : null}
       {match.kind === "expired" ? <ExpiredPanel invitation={invitation} onOpen={onOpen} /> : null}
-      {match.kind === "invited" || match.kind === "started" ? (
+      {answerable || match.kind === "started" ? (
         <div
           className={
             phone ? "flex flex-col gap-4" : "grid grid-cols-[minmax(0,1fr)_340px] items-start gap-7"

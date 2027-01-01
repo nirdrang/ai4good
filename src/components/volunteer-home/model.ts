@@ -11,6 +11,7 @@ export type Volunteer = {
 export type Invitation = {
   readonly projectId: string;
   readonly title: string;
+  readonly projectStopped: boolean;
   readonly ngoName: string;
   readonly cause: string;
   readonly summary: string;

@@ -193,6 +193,7 @@ export const WRITE_REFUSAL_KINDS = [
   'volunteer-deactivated',
   'volunteer-not-linked',
   'already-assigned',
+  'project-stopped',
   'already-matched',
   'no-project-credit',
   'no-such-match',

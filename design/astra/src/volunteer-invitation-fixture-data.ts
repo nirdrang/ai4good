@@ -12,6 +12,8 @@ export const INVITATION_SCENARIOS = [
   "invitation-signed",
   "invitation-changed",
   "invitation-expired",
+  "invitation-stopped",
+  "invitation-stops-later",
   "invitation-started",
 ] as const;
 export type InvitationScenario = (typeof INVITATION_SCENARIOS)[number];
@@ -64,6 +66,7 @@ export const EXPIRED_INVITED_ON = "2026-12-01";
 
 export const INVITATION: Invitation = {
   projectTitle: "Volunteer shift scheduling",
+  projectStopped: false,
   ngoName: "Harbor Community Kitchen",
   ngoShortName: "kitchen",
   ngoPlace: "London, United Kingdom",
@@ -156,6 +159,7 @@ const EARLIER_ACCEPT = "2026-12-09";
 export type InvitationGiven = Readonly<{
   match: MatchState;
   invitation: Invitation;
+  stopsBeforeAnswer?: boolean;
 }>;
 
 export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiven>> = {
@@ -182,6 +186,15 @@ export const INVITATION_GIVEN: Readonly<Record<InvitationScenario, InvitationGiv
   "invitation-expired": {
     match: { kind: "expired" },
     invitation: { ...INVITATION, answerBy: addDays(EXPIRED_INVITED_ON, ANSWER_DAYS) },
+  },
+  "invitation-stopped": {
+    match: { kind: "invited", terms: { kind: "never" } },
+    invitation: { ...INVITATION, projectStopped: true },
+  },
+  "invitation-stops-later": {
+    match: { kind: "invited", terms: { kind: "never" } },
+    invitation: INVITATION,
+    stopsBeforeAnswer: true,
   },
   "invitation-started": {
     match: {

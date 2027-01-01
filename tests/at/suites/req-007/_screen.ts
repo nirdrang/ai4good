@@ -33,7 +33,7 @@ import {
 } from "../../../../supabase/functions/_shared/discovery-brief.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
 import { AtPending } from "./_bind.ts";
-import { bearer, creditProject, PASSWORD } from "./_match.ts";
+import { bearer, creditProject, declineRequest, PASSWORD } from "./_match.ts";
 
 export { testIds };
 
@@ -50,6 +50,7 @@ export class InvitationPage {
     readonly answerBy: string,
     private readonly recorded: (() => Promise<InvitationCall[]>) | null = null,
     readonly volunteer: { id: string; email: string } | null = null,
+    readonly stopProject: () => Promise<void> = async () => {},
   ) {}
 
   get width(): number {
@@ -110,6 +111,8 @@ type Sut = {
 };
 type Seed = {
   matchId: string;
+  projectId: string;
+  organizationId: string;
   volunteerId: string;
   volunteerEmail: string;
   answerBy: string;
@@ -300,6 +303,8 @@ async function seedInvitation(
           answer_by_date = ${answerBy}::date
         where id = ${matchId}::uuid`;
     }
+    if (scenario === "invitation-stopped")
+      await declineRequest(stack, projectId, ngo.organizationId);
     if (scenario === "invitation-started") {
       const accepted = await functionPost(
         stack,
@@ -313,13 +318,12 @@ async function seedInvitation(
         );
     }
 
-    const [seeded] =
-      (await sql`select to_char(answer_by_date, 'YYYY-MM-DD') as answer_by,
+    const [seeded] = (await sql`select to_char(answer_by_date, 'YYYY-MM-DD') as answer_by,
       to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as seeded_at
       from public.volunteer_matches where id = ${matchId}::uuid`) as {
-        answer_by: string;
-        seeded_at: string;
-      }[];
+      answer_by: string;
+      seeded_at: string;
+    }[];
     const login = await authPost(stack, "/auth/v1/token?grant_type=password", {
       email: volunteerEmail,
       password: PASSWORD,
@@ -328,6 +332,8 @@ async function seedInvitation(
       throw new Error(`signing the volunteer in answered ${login.status}`);
     return {
       matchId,
+      projectId,
+      organizationId: ngo.organizationId,
       volunteerId: volunteer.accountId,
       volunteerEmail,
       answerBy: seeded!.answer_by,
@@ -476,6 +482,7 @@ function useInvitationScreens() {
                 seed.answerBy,
                 recordedCalls(stack, seed),
                 { id: seed.volunteerId, email: seed.volunteerEmail },
+                () => declineRequest(stack, seed.projectId, seed.organizationId),
               )
             : new InvitationPage(
                 opened.page,
