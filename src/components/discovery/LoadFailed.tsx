@@ -3,10 +3,10 @@ import { TEXT } from "./a11y";
 import { AiFailed, TryAgain } from "./AiFailed";
 import { Refused } from "./Refused";
 
-const NO_ACCESS = ["refused", "not-a-member", "not-an-admin", "no-such-organisation", "no-such-project"];
+const NOT_LOADED = ["request-failed", "signed-out", "turn-in-flight"];
 
 export function LoadFailed({ kind, onRetry }: { kind: string; onRetry: () => void }) {
   if (isAiFailure(kind)) return <AiFailed failure={kind} />;
-  if (NO_ACCESS.includes(kind)) return <Refused />;
-  return <TryAgain {...TEXT.notLoaded} onRetry={onRetry} />;
+  if (NOT_LOADED.includes(kind)) return <TryAgain {...TEXT.notLoaded} onRetry={onRetry} />;
+  return <Refused />;
 }

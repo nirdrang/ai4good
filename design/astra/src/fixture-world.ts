@@ -337,6 +337,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("request-failed", "Failed to fetch");
       }
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
+      if (scenario === "wrong-link") return refusal("invalid-request", "the organisation id is not a well-formed id");
       finishTurnBeforeReload();
       return { ok: true, value: structuredClone({ ...state, lastTurn }) };
     },

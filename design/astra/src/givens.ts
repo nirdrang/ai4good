@@ -32,6 +32,7 @@ export const SCENARIOS = [
   "load-fails",
   "load-fails-review",
   "not-yours",
+  "wrong-link",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -200,6 +201,7 @@ export const GIVEN = {
   "load-fails": { start: "chat" as Start },
   "load-fails-review": { start: "review" as Start },
   "not-yours": { start: "chat" as Start },
+  "wrong-link": { start: "chat" as Start },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 
 export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;

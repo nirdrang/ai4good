@@ -508,7 +508,7 @@ atTest('AT-004.86', 'a reload during a send leaves the text in the chat or unsen
   drill: awaiting(AWAITED.discoverySurface),
 });
 
-atTest('AT-004.87', 'a planning chat that did not load says so and opens on a later try, and only another account is refused', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+atTest('AT-004.87', 'a planning chat that did not load says so and opens on a later try, and only a wrong link or another account is refused', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
   default: async (ctx) => {
     const didNotLoad = async (screen: DiscoveryPage) => {
       const text = await screen.alert.text();
@@ -537,7 +537,7 @@ atTest('AT-004.87', 'a planning chat that did not load says so and opens on a la
         await screen.review.ready();
         expect(await screen.alert.count(), 'the message is gone').toBe(0);
       });
-      await withDiscovery(ctx, { scenario: 'not-yours', viewport }, async (screen) => {
+      for (const scenario of ['not-yours', 'wrong-link'] as const) await withDiscovery(ctx, { scenario, viewport }, async (screen) => {
         expect(await screen.alert.text()).toMatch(WRONG_ACCOUNT);
       });
     }
