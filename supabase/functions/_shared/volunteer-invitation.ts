@@ -30,6 +30,7 @@ export type VolunteerInvitation = {
   viewer: { name: string; email: string; github: string };
   invitation: {
     projectTitle: string;
+    projectStopped: boolean;
     ngoName: string;
     ngoShortName: string;
     ngoPlace: string;
@@ -237,6 +238,7 @@ export function renderVolunteerInvitation(value: unknown): VolunteerInvitation {
     viewer: { name: text(viewer.name), email: text(viewer.email), github: text(viewer.github) },
     invitation: {
       projectTitle: text(project.title),
+      projectStopped: project.stopped === true,
       ngoName: text(organization.name),
       ngoShortName: shortName,
       ngoPlace: text(organization.country),

@@ -39,6 +39,7 @@ export type OpenQuestion = {
 
 export type Invitation = {
   readonly projectTitle: string;
+  readonly projectStopped: boolean;
   readonly ngoName: string;
   readonly ngoShortName: string;
   readonly ngoPlace: string;
@@ -119,9 +120,10 @@ export function declineProblems(draft: DeclineDraft): DeclineProblems {
   };
 }
 
-export function statusChip(match: MatchState): string {
+export function statusChip(match: MatchState, projectStopped: boolean): string {
   switch (match.kind) {
     case "invited":
+      if (projectStopped) return "Invitation · project not going ahead";
       return "Invitation · waiting for your answer";
     case "started":
       return "Accepted · writing the requirements (PRD)";

@@ -1,4 +1,8 @@
-import type { InvitationPort, InvitationSnapshot } from "../components/volunteer-invitation";
+import type {
+  InvitationPort,
+  InvitationSnapshot,
+  ReadyInvitation,
+} from "../components/volunteer-invitation/port";
 import {
   DECLINE_REASONS,
   type Invitation,
@@ -99,6 +103,7 @@ function invitationOf(value: unknown): Invitation {
   const facts = record(invitation.facts);
   return {
     projectTitle: text(invitation.projectTitle),
+    projectStopped: invitation.projectStopped === true,
     ngoName: text(invitation.ngoName),
     ngoShortName: text(invitation.ngoShortName),
     ngoPlace: text(invitation.ngoPlace),
@@ -129,7 +134,7 @@ function invitationOf(value: unknown): Invitation {
   };
 }
 
-function snapshotOf(body: Record<string, unknown>): InvitationSnapshot {
+function snapshotOf(body: Record<string, unknown>): ReadyInvitation {
   const viewer = record(body.viewer);
   const terms = record(body.terms);
   return {
@@ -153,6 +158,8 @@ export function volunteerInvitationPort(opts: {
   onSignIn: () => void;
 }): InvitationPort {
   const url = (name: string) => `${supabaseUrl().replace(/\/$/, "")}/functions/v1/${name}`;
+
+  let page: ReadyInvitation | null = null;
 
   async function call(name: string, body: Record<string, unknown>): Promise<Answer> {
     const { data } = await getSupabase().auth.getSession();
@@ -185,19 +192,22 @@ export function volunteerInvitationPort(opts: {
     if (answer.status === 403 || answer.status === 404) await refuseOrganisationAccount();
     if (answer.status !== 200 || answer.body.ok !== true)
       throw new Error(`volunteer-invitation answered ${answer.status}`);
-    return snapshotOf(answer.body);
+    page = snapshotOf(answer.body);
+    return page;
   }
 
-  async function answer(body: Record<string, unknown>): Promise<MatchState> {
+  async function answer(body: Record<string, unknown>): Promise<ReadyInvitation> {
     const answered = await call("answer-match", { matchId: opts.matchId, ...body });
     if (answered.status !== 200 && answered.status !== 409)
       throw new Error(`answer-match answered ${answered.status} ${text(answered.body.kind)}`);
+    if (page !== null && answered.body.kind === "project-stopped")
+      return { ...page, invitation: { ...page.invitation, projectStopped: true } };
     const snapshot = await load();
     if (snapshot.kind !== "ready")
       throw new Error("the session ended before the answer was read back");
     if (answered.status === 409 && snapshot.match.kind === "invited")
       throw new Error(`answer-match refused the answer: ${text(answered.body.kind)}`);
-    return snapshot.match;
+    return snapshot;
   }
 
   return {

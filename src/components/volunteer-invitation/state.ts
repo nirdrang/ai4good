@@ -1,6 +1,6 @@
-import { clipNote, type DeclineDraft, type DeclineReason, type MatchState } from "./model";
+import { clipNote, type DeclineDraft, type DeclineReason } from "./model";
 import type { NextTarget } from "./next-screens";
-import type { DeclineEdits, InvitationSnapshot } from "./port";
+import type { DeclineEdits, InvitationSnapshot, ReadyInvitation } from "./port";
 import { testIds, type TestId } from "./testids";
 
 export type Dialog =
@@ -64,7 +64,7 @@ export type ScreenEvent =
   | { readonly type: "clear-decline" }
   | { readonly type: "decline-refused"; readonly focus: TestId }
   | { readonly type: "saving"; readonly saving: "accept" | "decline" }
-  | { readonly type: "saved"; readonly match: MatchState }
+  | { readonly type: "saved"; readonly snapshot: ReadyInvitation }
   | { readonly type: "save-failed"; readonly snapshot: InvitationSnapshot | null }
   | {
       readonly type: "open-placeholder";
@@ -195,21 +195,22 @@ export function reduce(state: ScreenState, event: ScreenEvent): ScreenState {
       };
     case "saving":
       return { ...state, saving: event.saving, answerFailed: false };
-    case "saved": {
-      const snapshot = state.snapshot;
-      if (snapshot?.kind !== "ready") return state;
+    case "saved":
       return {
         ...state,
-        snapshot: { ...snapshot, match: event.match },
+        snapshot: event.snapshot,
         saving: null,
         dialog: NONE,
         placeholder: null,
         focus: focusOn(state, HEADING, 0),
       };
-    }
     case "save-failed": {
       const snapshot = event.snapshot ?? state.snapshot;
-      if (snapshot?.kind === "ready" && snapshot.match.kind === "invited")
+      const refused =
+        state.saving === "accept" &&
+        snapshot?.kind === "ready" &&
+        snapshot.invitation.projectStopped;
+      if (snapshot?.kind === "ready" && snapshot.match.kind === "invited" && !refused)
         return {
           ...state,
           snapshot,

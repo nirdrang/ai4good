@@ -1,7 +1,7 @@
 import { authPost, functionPost, sqlClient, type Stack } from "../../harness/live-stack.ts";
 import { testOpening } from "../../harness/discovery-topic-plan.ts";
 import type { NeedsSut } from "../req-003/_contract.ts";
-import { bearer, creditProject, PASSWORD } from "../req-007/_match.ts";
+import { bearer, creditProject, declineRequest, PASSWORD } from "../req-007/_match.ts";
 import {
   INVITATION,
   NEWER_WAITING,
@@ -199,7 +199,9 @@ export async function seedHome(
       scenario === "declined"
         ? { matchId, answer: "decline", reason: "no-time" }
         : { matchId, answer: "accept", agreedTermsVersion: "1" };
-    if (scenario !== "invited") {
+    if (scenario === "stopped") {
+      await declineRequest(stack, projectId, organizationId);
+    } else if (scenario !== "invited") {
       const answered = await functionPost(stack, "answer-match", answer, volunteerBearer);
       if (answered.status !== 200)
         throw new Error(
