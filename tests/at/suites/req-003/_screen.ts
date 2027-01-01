@@ -15,7 +15,7 @@ import { testIds } from '../../../../src/components/project-intake/testids.ts';
 
 export { testIds };
 
-export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-declined' | 'intake-late-decline' | 'intake-slow-read' | 'intake-ai-down' | 'intake-signed-out';
+export type IntakeScenario = 'intake-empty' | 'intake-filled' | 'intake-posted' | 'intake-declined' | 'intake-late-decline' | 'intake-slow-read' | 'intake-ai-down' | 'intake-ai-unusable' | 'intake-signed-out';
 export type IntakeGiven = { scenario: IntakeScenario; viewport: Viewport };
 
 type IntakeCtx = { atId: string; open(): Promise<{ w: { email(name: string): string }; sut: NeedsSut }> };

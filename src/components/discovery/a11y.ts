@@ -111,6 +111,7 @@ export const TEXT = {
   intro: (topics: number) =>
     `Answer ${topics} short questions. Your answers become a brief a volunteer can build from.`,
   choiceNote: "Your choice, or Write my own, goes to the message box below. Change the words if you like, then press Send.",
+  waitingText: (text: string) => `Not sent yet: ${text}`,
   heldDraft: (text: string) => `Not sent yet. It moves to the message box after you send: ${text}`,
   thinking: { next: "Preparing your next question…", brief: "Updating your brief…" },
   topicsAnswered: (agreed: number, total: number) => `${agreed} of ${total} topics answered`,
@@ -221,7 +222,7 @@ export const TEXT = {
   saveChange: "Save change",
   cancelChange: "Cancel",
   stage: { open: "Planning chat in progress", finished: "Planning chat finished" },
-  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", saved: "All changes saved" },
+  saveState: { saving: "Saving…", unsaved: "Changed answer not saved", unsent: "Draft kept, not sent yet", saved: "All changes saved" },
   finishBlocked: {
     edit: (button: string) => `Save or cancel your changed answer first, then select ${button}.`,
   },
@@ -232,9 +233,18 @@ export const TEXT = {
     home: "Go to the home page",
     signOut: "Sign out",
   },
-  aiUnavailable: {
+  notLoaded: {
+    title: "The planning chat did not load",
+    body: "The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later.",
+  },
+  aiFailure: {
     title: "The planning chat can't start right now",
-    body: "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
+    body: {
+      "ai-unavailable":
+        "The AI isn't available. Nothing is wrong with your project or your account, and your request is saved. Try again later.",
+      "ai-answer-unusable":
+        "Something went wrong with the AI's first message. Nothing is wrong with your project or your account, and your request is saved. Try again now. If it happens again, try later.",
+    },
     retry: "Try again",
   },
   changedAnswer: (title: string, answer: string) => `You changed ${title}: ${answer}`,

@@ -38,6 +38,7 @@ import { orgHomeFixturePort, orgHomeSelection } from "./org-home-fixture-port";
 import { InvitationScreen } from "@/components/volunteer-invitation";
 import { invitationFixturePort, invitationSelection } from "./volunteer-invitation-fixture-port";
 import { ProjectPageScreen } from "@/components/project-page";
+import { CoordinatorShell } from "./coordinator/CoordinatorShell";
 import { projectPageFixturePort, projectPageSelection } from "./project-page-fixture-port";
 import { IntakeShell } from "./IntakeShell";
 import { VolunteerHomeShell } from "./VolunteerHomeShell";
@@ -425,6 +426,7 @@ function Workspace() {
         />
       </div>
     );
+  if (route === "coordinator") return <CoordinatorShell />;
   if (route === "volunteer-home")
     return (
       <div data-runtime="fixtures-only">

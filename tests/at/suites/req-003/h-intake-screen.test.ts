@@ -482,9 +482,9 @@ atTest(
   {
     default: async (ctx) => {
       if (TIER === 'loop') {
-        for (const viewport of BOTH) await withIntake(ctx, { scenario: 'intake-ai-down', viewport }, async (screen) => {
+        for (const viewport of BOTH) for (const [scenario, words] of [['intake-ai-down', /AI isn't available/], ['intake-ai-unusable', /Something went wrong with the AI/]] as const) await withIntake(ctx, { scenario, viewport }, async (screen) => {
           await screen.click(testIds.projectContinueDiscovery);
-          const down = () => eventually('the page says that the AI is unavailable', () => screen.text(testIds.discoveryStart), (text) => /AI isn't available/.test(text));
+          const down = () => eventually('the page says what is wrong with the AI', () => screen.text(testIds.discoveryStart), (text) => words.test(text));
           await down();
           expect(await screen.page.count([{ role: 'status', name: 'The AI is writing' }]), 'nothing claims that the AI is writing').toBe(0);
           await screen.page.click([{ role: 'alert' }, { role: 'button', name: 'Try again' }]);

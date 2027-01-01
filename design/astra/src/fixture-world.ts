@@ -11,8 +11,8 @@ import type {
   DiscoveryUsage,
 } from "../../../src/lib/discovery-stream";
 import type { Result, ServerChange } from "../../../src/components/discovery/port";
-import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, scriptForName, seedState } from "./fixture-data";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
+import { correctFacts, fileFacts, nextFileId, nextOpenQuestions, questionForTopic, planStartedState, questionPart, replyKind, reportId, scriptForName, seedState } from "./fixture-data";
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
 import { SAMPLE_ACCOUNT, type Pace, type ScreenScenario } from "./givens";
 
 const STALE = "The brief changed. Review the latest revision.";
@@ -27,12 +27,17 @@ export type AppliedTurn = {
   usage: DiscoveryUsage;
 };
 
+type TurnInput = { messages: DiscoveryUIMessage[]; request: DiscoveryRequestBody };
+
+type OpenTurn = TurnInput & { endsAt: number };
+
 export type FixtureWorld = {
   load(): Promise<Result<DiscoveryState>>;
   read(): DiscoveryState;
   subscribe(listener: (change: ServerChange) => void): () => void;
   reserveHold(request: DiscoveryRequestBody): () => void;
-  applyTurn(input: { messages: DiscoveryUIMessage[]; request: DiscoveryRequestBody }): Result<AppliedTurn>;
+  openTurn(input: TurnInput, ms: number): void;
+  applyTurn(input: TurnInput): Result<AppliedTurn>;
   saveBriefEdit(input: { sectionId: string; text: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   acceptSuggestion(input: { topicId: string; baseRevision: number }): Promise<Result<BriefSnapshot>>;
   undoSuggestion(input: { topicId: string; revision: number }): Promise<Result<BriefSnapshot>>;
@@ -136,10 +141,6 @@ function roundsSoFar(snapshot: DiscoveryState): number {
   );
 }
 
-function reportId(fileId: string): string {
-  return `file-report:${fileId}`;
-}
-
 function nextReplyId(transcript: readonly DiscoveryUIMessage[]): string {
   let n = transcript.length + 1;
   while (transcript.some((message) => message.id === `reply-${n}`)) n += 1;
@@ -230,10 +231,29 @@ function readSpentDay(scenario: ScreenScenario): string {
   }
 }
 
+function readOpenTurn(scenario: ScreenScenario): OpenTurn | null {
+  try {
+    return JSON.parse(localStorage.getItem(`${storageKey(scenario)}.open-turn`) ?? "null") as OpenTurn | null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOpenTurn(scenario: ScreenScenario, turn: OpenTurn | null) {
+  try {
+    localStorage.setItem(`${storageKey(scenario)}.open-turn`, JSON.stringify(turn));
+  } catch {
+    return;
+  }
+}
+
 function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld {
   let state = loadStored(scenario) ?? seedState(scenario);
   let spentDay = readSpentDay(scenario);
   let sampleDataAgreed = readSampleDataAgreed(scenario);
+  let turnBeforeReload = readOpenTurn(scenario);
+  let lastTurn: DiscoveryState["lastTurn"];
+  let failingLoads = scenario === "load-fails" || scenario === "load-fails-review" ? 2 : 0;
   const listeners = new Set<(change: ServerChange) => void>();
   const accepted = new Map<number, { topicId: string; topics: BriefTopic[]; questions: BriefSnapshot["questions"] }>();
 
@@ -298,11 +318,28 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
     return state.frozen ? refusal("discovery-frozen", TEXT.closed.title) : null;
   }
 
+  function finishTurnBeforeReload() {
+    if (!turnBeforeReload) return;
+    const messageId = turnBeforeReload.messages.at(-1)?.id ?? "";
+    lastTurn = { messageId, running: Date.now() < turnBeforeReload.endsAt };
+    if (lastTurn.running) return;
+    world.applyTurn(turnBeforeReload);
+    turnBeforeReload = null;
+  }
+
   const world: FixtureWorld = {
     async load() {
       if (scenario === "ai-down-opening" || scenario === "ai-down-review") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "ai-unusable-opening" || scenario === "ai-unusable-review") return { ok: false, refusal: AI_ANSWER_UNUSABLE };
+      if (failingLoads > 0) {
+        const left = failingLoads - 1;
+        setTimeout(() => (failingLoads = left));
+        return refusal("request-failed", "Failed to fetch");
+      }
       if (scenario === "not-yours") return refusal("refused", "no such thing is visible to this caller");
-      return { ok: true, value: structuredClone(state) };
+      if (scenario === "wrong-link") return refusal("invalid-request", "the organisation id is not a well-formed id");
+      finishTurnBeforeReload();
+      return { ok: true, value: structuredClone({ ...state, lastTurn }) };
     },
     read() {
       return structuredClone(state);
@@ -318,7 +355,11 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
       commit({ ...state, usage: held(state.usage, 1) });
       return () => commit({ ...state, usage: held(state.usage, -1) });
     },
+    openTurn(input, ms) {
+      writeOpenTurn(scenario, { ...input, endsAt: Date.now() + ms });
+    },
     applyTurn({ messages, request }) {
+      writeOpenTurn(scenario, null);
       const refused = closed();
       if (refused) return refused;
       if (state.confirmation) return refusal("finished", TEXT.finishedClosed);
@@ -329,6 +370,7 @@ function createFixtureWorld(scenario: ScreenScenario, pace: Pace): FixtureWorld 
         return refusal("discovery-ready", TEXT.readyInvite(SCREEN.finish.name));
       }
       if (scenario === "ai-down-reply") return { ok: false, refusal: AI_UNAVAILABLE };
+      if (scenario === "ai-unusable-reply") return { ok: false, refusal: AI_ANSWER_UNUSABLE };
       rollDay();
       const actual = replyKind(state.usage);
       if (request.expectedCharge !== "free" && request.expectedCharge !== "paid") {

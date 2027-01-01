@@ -16,7 +16,7 @@ import {
   reviewNotice,
 } from "@/components/project-intake/model";
 import type { StartView } from "@/components/project-intake/use-intake";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
 
 export const INTAKE_SCENARIOS = [
   "intake-empty",
@@ -26,6 +26,7 @@ export const INTAKE_SCENARIOS = [
   "intake-late-decline",
   "intake-slow-read",
   "intake-ai-down",
+  "intake-ai-unusable",
   "intake-signed-out",
 ] as const;
 export type IntakeScenario = (typeof INTAKE_SCENARIOS)[number];
@@ -115,7 +116,8 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
     scenario === "intake-declined" ||
     scenario === "intake-late-decline" ||
     scenario === "intake-slow-read" ||
-    scenario === "intake-ai-down"
+    scenario === "intake-ai-down" ||
+    scenario === "intake-ai-unusable"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
@@ -211,6 +213,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       if (!project) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-ai-down") return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
+      if (scenario === "intake-ai-unusable") return refuse("ai-answer-unusable", AI_ANSWER_UNUSABLE.reason);
       stalled = scenario === "intake-slow-read";
       if (scenario === "intake-late-decline") {
         declinedId = projectId;

@@ -1,0 +1,3 @@
+VOTE: B
+WHY: I am slow on a phone, and my thumb sometimes lands on the wrong button, and Discard sits right beside Continue. With B, one wrong tap does not cost me what I wrote; I get a second chance with "Keep it". The report form already asks me this question, so the strip should ask it too and behave the same way.
+PROBLEMS: After the report is thrown away (A-2 and B-3), the strip just disappears with no word that the report is gone, so I would wonder if it was sent or lost. The strip does not tell me which report it is or what I wrote in it, so I cannot judge whether to keep it. The page greets "Hi Maya", not me.

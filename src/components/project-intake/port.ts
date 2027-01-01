@@ -1,3 +1,4 @@
+import type { AiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
 import type { OpenSession } from "../account/session";
 
 export type Urgency = "urgent" | "soon" | "flexible";
@@ -27,7 +28,7 @@ export type IntakeSnapshot = {
   projects: ListedProject[];
 };
 export type IntakeRefusal = {
-  kind: "personal-details" | "invalid" | "signed-out" | "unavailable" | "ai-unavailable";
+  kind: "personal-details" | "invalid" | "signed-out" | "unavailable" | AiFailure;
   message: string;
 };
 export type Result<T> = { ok: true; value: T } | { ok: false; refusal: IntakeRefusal };

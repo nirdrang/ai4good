@@ -1,7 +1,7 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
 import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, dataAnswer, frozenFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type FrozenBrief, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
-import { askedQuestionIds, dataReportRequest, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
-import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
+import { askedQuestionIds, dataReportRequest, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyFields, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
+import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, DISCOVERY_TURN_DEADLINE_SECONDS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
 import { channelsFor, taxonomyRow, type Channel } from './notification-taxonomy.ts';
@@ -13,7 +13,7 @@ import type { CallerReads, DiscoveryTurnSqlRow } from './discovery-reads.ts';
 import { orgAdminActionAllowed } from './memberships.ts';
 import { needIntakeAnswer } from './need-intake.ts';
 import type { Caller } from './caller.ts';
-import { AI_UNAVAILABLE } from './ai-unavailable.ts';
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from './ai-unavailable.ts';
 import { isRecord, refuseWrite, stringField, uuidField, type AccountWriteRouteInput, type WriteRouteDecision } from './write-routes.ts';
 import { fileCorrection, fileDigestContext, type AboutFile, type FileDigest, type FileRow } from './discovery-files.ts';
 import { aboutFileText, currentAnswersText } from './discovery-prompt.ts';
@@ -86,6 +86,11 @@ export function discoveryTranscript(input: {
   }
   transcript.push(...lines, ...reports.map((report) => report.message));
   return transcript;
+}
+export function lastTurnOf(turns: readonly DiscoveryTurnView[], now: number): { messageId: string; running: boolean } | null {
+  const turn = turns.at(-1);
+  if (turn === undefined) return null;
+  return { messageId: turn.userMessageId, running: turn.status === 'open' && Date.parse(turn.openedAt) > now - DISCOVERY_TURN_DEADLINE_SECONDS * 1000 };
 }
 const PREPARED_REQUEST = Symbol('discovery prepared request');
 const PREPARED_PLANNING = Symbol('discovery prepared topic planning');
@@ -378,6 +383,10 @@ export function replyStreamHead(value: unknown, args: DiscoveryReserveArgs): {
   };
 }
 
+function storable<T>(answer: T): T {
+  return JSON.parse(JSON.stringify(answer), (_key, value: unknown) => typeof value === 'string' ? value.replace(/[\0\p{Surrogate}]/gu, '') : value) as T;
+}
+
 async function actReply(
   port: MessagesPort, value: unknown, args: DiscoveryReserveArgs,
   onDelta: ((text: string) => void) | null, signal: AbortSignal | undefined,
@@ -397,10 +406,12 @@ async function actReply(
     },
     failure: reason,
   });
-  const providerFailed = (reason: string) => {
+  const failedTelling = (told: typeof AI_UNAVAILABLE | typeof AI_ANSWER_UNUSABLE) => (reason: string) => {
     console.error(`discovery-message: ${reason}`);
-    return failed(JSON.stringify(AI_UNAVAILABLE));
+    return failed(JSON.stringify(told));
   };
+  const providerFailed = failedTelling(AI_UNAVAILABLE);
+  const unusable = failedTelling(AI_ANSWER_UNUSABLE);
   const current = briefFromReservation(value);
   let request = { ...prepared, maxTokens: reservation.turn.max_output_tokens };
   let topicPlan: TopicPlan | null = null;
@@ -409,8 +420,8 @@ async function actReply(
   if (current === null && planning !== undefined) {
     const planned = await port.create({ ...planning.request, maxTokens: reservation.turn.max_output_tokens });
     if (!planned.ok) return providerFailed(planned.reason);
-    topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(planned.toolUse.input) : null;
-    if (topicPlan === null) return failed('The model did not plan the Discovery topics.');
+    topicPlan = planned.toolUse?.name === TOPIC_PLAN_TOOL.name && isRecord(planned.toolUse.input) ? parseTopicPlan(storable(planned.toolUse.input)) : null;
+    if (topicPlan === null) return unusable('The model did not plan the Discovery topics.');
     requests.push(...planned.requestUsage ?? [planned.usage]);
     const openingTopics = plannedOpeningTopics(topicPlan);
     const topicIds = openingTopics.map((topic) => topic.id);
@@ -421,7 +432,7 @@ async function actReply(
     : await port.create(request);
   if (signal?.aborted) return failed('the client cancelled the reply');
   if (!answer.ok) return providerFailed(answer.reason);
-  if (answer.stopReason === 'refusal') return failed('the model refused the request');
+  if (answer.stopReason === 'refusal') return unusable('the model refused the request');
   const reply = request.reply!;
   const planWith = (toolInput: unknown) => planReplyTurn({
     current, need: reservation.need.description ?? reservation.need.title,
@@ -429,9 +440,11 @@ async function actReply(
     toolInput, plan: topicPlan, topicIds: reply.topicIds, openingTitle: reply.opening ? reservation.need.title : null, discoveryFileCount: reply.discoveryFileCount,
     aboutFile: reply.about?.file,
   });
-  const toolInput = answer.toolUse?.name === 'reply' ? answer.toolUse.input : null;
+  const toolInput = answer.toolUse?.name === 'reply' ? replyFields(storable(answer.toolUse.input)) : null;
   let plan = planWith(toolInput);
-  if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
+  if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');
+  const corrected = reply.about && plan.fileFacts ? fileCorrection(reply.about.file, reply.about.digest.facts, plan.fileFacts) : null;
+  if (plan.silent && corrected === null) return unusable('The model said nothing, asked nothing and recorded nothing.');
   requests.push(...answer.requestUsage ?? [answer.usage]);
   if (plan.dataReportMissing) {
     const followUp = await port.create({
@@ -441,21 +454,21 @@ async function actReply(
     });
     if (!followUp.ok) return providerFailed(followUp.reason);
     requests.push(...followUp.requestUsage ?? [followUp.usage]);
-    const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(followUp.toolUse.input) : null;
-    if (data === null) return failed('The model did not report the data the tool will handle.');
-    plan = planWith({ ...(toolInput as Record<string, unknown>), data });
-    if (!plan.ok) return failed('The model did not record a valid reply tool answer.');
+    const data = followUp.toolUse?.name === DATA_REPORT_TOOL.name ? parseDataReport(storable(followUp.toolUse.input)) : null;
+    if (data === null) return unusable('The model did not report the data the tool will handle.');
+    plan = planWith({ ...toolInput, data });
+    if (!plan.ok) return unusable('The model did not record a valid reply tool answer.');
   }
   const usage = screenUsage(isRecord(value) ? value.usage : null);
-  if (usage === null) return failed('Discovery usage could not be read');
+  if (usage === null) return unusable('Discovery usage could not be read');
   const declined = plan.brief.document.fit?.verdict === 'declined';
   const tail = replyTail({
     filed: plan.filed, charge: replyCharge(reservation.turn.billing), questions: declined ? [] : openQuestions(plan.brief, reply),
     ready: declined ? null : plan.ready, brief: snapshotOf(plan.brief), usage,
-    corrected: reply.about && plan.fileFacts ? fileCorrection(reply.about.file, reply.about.digest.facts, plan.fileFacts) : null,
+    corrected,
   });
   const decline = plan.decline === null ? null : discoveryDecline(plan.decline);
-  if (decline !== null && !decline.ok) return failed(decline.reason);
+  if (decline !== null && !decline.ok) return unusable(decline.reason);
   const messageId = assistantMessageId(reservation.turn, prepared.reply.messageId);
   return {
     args: {

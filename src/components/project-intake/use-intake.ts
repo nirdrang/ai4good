@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { isAiFailure, type AiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
 import {
   fieldCheck,
   formProblems,
@@ -56,7 +57,7 @@ export type IntakeState = {
   listFrom: "discovery" | null;
   cards: PublicCard[] | null;
   cardFocus: ProjectId | null;
-  openings: Partial<Record<ProjectId, { kind: "said"; text: string } | { kind: "ai-unavailable" }>>;
+  openings: Partial<Record<ProjectId, { kind: "said"; text: string } | { kind: AiFailure }>>;
   accountOpen: boolean;
   focus: { target: FocusTarget; seq: number; problem: boolean } | null;
 };
@@ -468,8 +469,8 @@ export function useIntake(port: IntakePort, start: StartView) {
       dispatch({ type: "opening", id, opening: undefined });
       void port.discoveryOpening(id).then((result) => {
         if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
-        else if (result.refusal.kind === "ai-unavailable")
-          dispatch({ type: "opening", id, opening: { kind: "ai-unavailable" } });
+        else if (isAiFailure(result.refusal.kind))
+          dispatch({ type: "opening", id, opening: { kind: result.refusal.kind } });
         void readDeclines();
       });
     },

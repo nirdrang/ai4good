@@ -332,8 +332,16 @@ export function replyTool(topicIds: readonly string[], aboutFile = false): Reply
   };
 }
 
-export function parseReplyInput(input: unknown, topicIds: readonly string[], aboutFile = false): ReplyUpdate | null {
-  if (!isRecord(input) || !replyKeysValid(input, aboutFile)) return null;
+export function replyFields(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const fields = Object.entries(value).map(([key, field]) => [key.trim(), field] as const);
+  if (new Set(fields.map(([key]) => key)).size !== fields.length) return null;
+  return Object.fromEntries(fields.filter(([key, field]) => field !== null || (key !== 'causeLabels' && key !== 'fit')));
+}
+
+export function parseReplyInput(value: unknown, topicIds: readonly string[], aboutFile = false): ReplyUpdate | null {
+  const input = replyFields(value);
+  if (input === null || !replyKeysValid(input, aboutFile)) return null;
   const text = stringValue(input.text);
   if (text === null || !Array.isArray(input.questions) || !Array.isArray(input.agreed) || !Array.isArray(input.openQuestions)) {
     return null;
@@ -372,10 +380,10 @@ export function parseReplyInput(input: unknown, topicIds: readonly string[], abo
   let causeLabels: string[] | undefined;
   if (input.causeLabels !== undefined) {
     if (!Array.isArray(input.causeLabels) || input.causeLabels.length > SCOPE_CAUSE_LABELS_MAX
-      || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label) !== '' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
-    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))];
+      || !input.causeLabels.every((label) => typeof label === 'string' && canonicalLabel(label).length <= SCOPE_CAUSE_LABEL_MAX_CHARS)) return null;
+    causeLabels = [...new Set(input.causeLabels.map(canonicalLabel))].filter((label) => label !== '' && label !== 'unknown');
   }
-  const noKinds = isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
+  const noKinds = input.data === null || isRecord(input.data) && Array.isArray(input.data.kinds) && input.data.kinds.length === 0;
   const data = input.data === undefined ? undefined : noKinds ? { kinds: [], reason: '' } : parseDataReport(input.data);
   if (data === null) return null;
   const fit = input.fit === undefined ? undefined : parseFit(input.fit);
@@ -437,6 +445,7 @@ export type ReplyTurnPlan =
   | {
       ok: true;
       text: string;
+      silent: boolean;
       prefix: string;
       suffix: string;
       brief: BriefVersion;
@@ -481,6 +490,7 @@ export function planReplyTurn(input: {
       ? { revision: 1, document: applied.brief.document }
       : applied.brief;
   const changed = input.current === null || (applied.kind === 'changed' && brief.revision !== input.current.revision);
+  const filed = applied.kind === 'changed' ? applied.filed : [];
   const agreement = requiredAgreement(brief);
   const tier = toldTier(brief.document);
   const fit = brief.document.fit;
@@ -490,13 +500,16 @@ export function planReplyTurn(input: {
     tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
+  const filedByModel = filed.filter((topic) => update.agreed.some((agreed) => agreed.topicId === topic.id));
+  const words = input.current === null ? update.text : composed.text;
   return {
     ok: true,
     text: composed.text,
+    silent: words.trim() === '' && update.questions.length + update.openQuestions.length + filedByModel.length === 0,
     prefix: composed.prefix,
     suffix: composed.suffix,
     brief,
-    filed: applied.kind === 'changed' ? applied.filed : [],
+    filed,
     changed: input.current === null ? true : changed,
     ready: { agreed: agreement.agreed, total: agreement.total },
     decline,
