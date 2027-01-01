@@ -10,17 +10,17 @@ vi.mock("../../../src/lib/supabase", () => ({
 
 import { volunteerInvitationPort } from "../../../src/lib/volunteer-invitation-port.ts";
 
-function answering(opts: { kind: string; projectStopped: boolean }) {
+function refusing(kind: string) {
   const called: string[] = [];
   vi.stubGlobal("fetch", async (url: string) => {
     const name = url.split("/").pop()!;
     called.push(name);
     if (name === "answer-match")
-      return new Response(JSON.stringify({ ok: false, kind: opts.kind }), { status: 409 });
+      return new Response(JSON.stringify({ ok: false, kind }), { status: 409 });
     return new Response(
       JSON.stringify({
         ok: true,
-        invitation: { projectTitle: "Rota", projectStopped: opts.projectStopped },
+        invitation: { projectTitle: "Rota", projectStopped: false },
         terms: { version: "1" },
         match: { kind: "invited", terms: { kind: "never" } },
       }),
@@ -30,26 +30,27 @@ function answering(opts: { kind: string; projectStopped: boolean }) {
   return called;
 }
 
-const accept = () =>
-  volunteerInvitationPort({ matchId: "match", onSignIn: () => {} }).accept({
-    agreedTermsVersion: 1,
-  });
+async function accept() {
+  const port = volunteerInvitationPort({ matchId: "match", onSignIn: () => {} });
+  await port.load();
+  return port.accept({ agreedTermsVersion: 1 });
+}
 
 describe("the real volunteer invitation port", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("answers an accept of a stopped project with the page it read after the refusal", async () => {
-    const called = answering({ kind: "project-stopped", projectStopped: true });
+  it("answers an accept of a stopped project from the refusal, without another read", async () => {
+    const called = refusing("project-stopped");
     expect(await accept()).toMatchObject({
       kind: "ready",
       invitation: { projectStopped: true },
       match: { kind: "invited" },
     });
-    expect(called).toEqual(["answer-match", "volunteer-invitation"]);
+    expect(called).toEqual(["volunteer-invitation", "answer-match"]);
   });
 
   it("fails an accept that is refused while the invitation is still open", async () => {
-    answering({ kind: "terms-required", projectStopped: false });
+    refusing("terms-required");
     await expect(accept()).rejects.toThrow("terms-required");
   });
 });
