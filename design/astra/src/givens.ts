@@ -28,6 +28,7 @@ export const SCENARIOS = [
   "ai-unusable-opening",
   "ai-unusable-review",
   "ai-unusable-reply",
+  "reply-cut",
   "not-yours",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
@@ -190,6 +191,7 @@ export const GIVEN = {
   "ai-down-opening": { start: "chat" as Start },
   "ai-down-review": { start: "review" as Start },
   "ai-down-reply": INTERVIEW,
+  "reply-cut": INTERVIEW,
   "ai-unusable-opening": { start: "chat" as Start },
   "ai-unusable-review": { start: "review" as Start },
   "ai-unusable-reply": { ...INTERVIEW, files: ["volunteer-rota.pdf", "sunday-gaps.pdf"] as const },

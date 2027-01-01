@@ -1,7 +1,7 @@
 import { renderDiscoveryAllowance, type Allowance } from './discovery-allowance.ts';
 import { BRIEF_REASONS, briefVersionFrom, briefViewFromRead, dataAnswer, frozenFromRead, notSureNote, plannedOpeningTopics, snapshotOf, type BriefSnapshot, type BriefVersion, type Confirmation, type DeclinedFit, type DiscoveryAnswer, type FrozenBrief, type OpeningTopic, type PersonLine, type TopicPlan } from './discovery-brief.ts';
 import { askedQuestionIds, dataReportRequest, DATA_REPORT_TOOL, DISCOVERY_FILE_LIMIT, OPENING_TEXT_RULE, openQuestions, parseDataReport, parseTopicPlan, persistedParts, planReplyTurn, replyCharge, replyFields, replyPrefix, replySystemPrompt, replyTail, replyTool, screenUsage, TOPIC_PLAN_TOOL, topicPlanSystem } from './discovery-reply.ts';
-import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
+import { DISCOVERY_MESSAGE_MAX_CHARS, DISCOVERY_REQUEST_SETTINGS, DISCOVERY_TURN_DEADLINE_SECONDS, reserveSettings, type DiscoveryReserveSettings, type ModelUsage } from './discovery-metering.ts';
 import { contextMessagesFrom, type DiscoveryNeed, type SystemBlock } from './discovery-prompt.ts';
 import { renderCopy } from './notification-copy.ts';
 import { channelsFor, taxonomyRow, type Channel } from './notification-taxonomy.ts';
@@ -86,6 +86,11 @@ export function discoveryTranscript(input: {
   }
   transcript.push(...lines, ...reports.map((report) => report.message));
   return transcript;
+}
+export function lastTurnOf(turns: readonly DiscoveryTurnView[], now: number): { messageId: string; running: boolean } | null {
+  const turn = turns.at(-1);
+  if (turn === undefined) return null;
+  return { messageId: turn.userMessageId, running: turn.status === 'open' && Date.parse(turn.openedAt) > now - DISCOVERY_TURN_DEADLINE_SECONDS * 1000 };
 }
 const PREPARED_REQUEST = Symbol('discovery prepared request');
 const PREPARED_PLANNING = Symbol('discovery prepared topic planning');

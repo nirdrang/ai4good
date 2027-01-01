@@ -963,7 +963,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "plan-starting") return planStartingState();
   if (scenario === "daily-empty") return dailyEmptyState();
   if (scenario === "ai-unusable-reply") return withReportedFiles(midState(false), GIVEN[scenario].files);
-  if (scenario === "mid-interview" || scenario === "ai-down-reply" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
+  if (scenario === "mid-interview" || scenario === "ai-down-reply" || scenario === "reply-cut" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();
   const three =
     scenario === "first-reply-three-files" ||
