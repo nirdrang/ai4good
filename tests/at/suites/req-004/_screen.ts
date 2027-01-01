@@ -670,8 +670,9 @@ export class DiscoveryPage {
     return this.page.text([this.chatRoot()]);
   }
 
-  resize(viewport: Viewport): Promise<void> {
-    return this.page.resize(viewport);
+  async resize(viewport: Viewport): Promise<void> {
+    await this.page.resize(viewport);
+    await eventually(`the ${viewport} layout shows`, () => this.page.count([{ testId: 'open-brief' }]), (shown) => (shown > 0) === (viewport === 'phone'));
   }
 
   reload(): Promise<void> {
