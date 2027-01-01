@@ -1,0 +1,31 @@
+## 1. Works
+
+- **Catching up.** On my laptop and phone, I could see that Google sign-in had merged, Reminder emails had finished step 2, and the push had started Hours export while I was away. Tonight I needed to decide what to do about overlapping shifts, review #12, follow up on Maya’s roles question and decide whether WhatsApp belonged on the PM board.
+- **Moving around.** I could show and hide earlier messages, follow chat updates into threads, switch between Project chat and Threads, open the phone menu, and use Overview, Questions, both boards, Memory and Credits. Browser Back took me through the pages I’d visited and kept my changes. The Back button in Credits returned me to the thread I’d come from.
+- **Finding work.** I could collapse and reopen thread groups, search for part of a name, clear the search with Escape, and open working, waiting, review and finished threads. The step buttons highlighted the matching progress entries.
+- **Pausing for the night.** **Pause the push** told me Reminder emails and Hours export were still spending credits. **Pause running threads too** or typing `stop all` paused them and the threads waiting for answers. I answered a question while paused and the thread stayed paused. **Resume the push** left those individual pauses in place. `resume all` restored them.
+- **Controlling new work.** With the push off, I could start Hours export by itself from chat or the Dev board. In a separate run, I told the coordinator “Never start Hours export without my approval.” Turning on the push left D-9 in the backlog for me.
+- **Answering the sign-up question.** I tried all three choices on separate runs. I also typed an answer, declined the suggested interpretation once, then recorded it on another run. Chat, Questions and the thread reflected my decision. I’d choose the warning so people working two roles can still sign up.
+- **Asking Maya.** I could edit the question, cancel it or post it, then find it under Waiting on Maya. I changed the cutoff to 18:00 Toronto time and saw the question, invitation and reminder scheduled for the morning. Moving the morning limit to 10:00 rescheduled an existing reminder. A rule against contacting Maya stopped a reminder and asked me for an exception.
+- **Reviewing and stopping work.** On my laptop I could open #12 and its preview, see the sample connection notice, cancel approval, request a change or confirm the merge. I tried the merge on a separate run and saw the boards and Memory update. I’d hold the real merge until I could inspect the preview. I could pause, resume, cancel a stop or confirm it. Stopping Hours export took it off tonight’s list, and `resume all` left it stopped.
+- **Teaching the coordinator.** I could save a rule in my own words, add one directly in Memory, edit rules and facts, cancel an edit, save, remove and undo removal. Changing the push setting there also updated chat.
+- **Checking credits.** I saw green, “plenty left,” and about **three more weeks** at this pace. Discovery and PRD chats used the most overall. Who is coming and Shift sign-up used the most among build threads. I could open each thread from its usage row.
+- **Handling WhatsApp.** I could add Maya’s idea as S-1, open it on the PM board, accept it or dismiss it, and find the outcome in Questions. The suggestion stayed separate from approved work until I accepted it. I could also ask the coordinator to tell Maya the outcome.
+
+## 2. Does not work
+
+1. **Project chat and Questions, laptop and phone.** I typed “Always show me a draft before messaging Maya.” The coordinator said it saved the rule. I pressed **Send reminder** and it reported sending a message from me at 19:10 without showing me a draft. I reproduced this from Questions with “Always show me a draft before messaging Maya” on my laptop. I need to see and approve the words going out under my name.
+2. **Questions, laptop and phone.** I clicked **Add to PM board** on WhatsApp, then **Accept** in Questions. I opened Reminder emails and found a first-person message from me committing the kitchen’s credits and acknowledging a possible delay. The PM board warns that accepting posts a reply Maya can read. Questions gave me no warning or chance to review that message.
+3. **Shift sign-up form and Project chat, laptop and phone.** I set an 18:00 cutoff, chose **Ask Maya (NGO) instead**, then **Post to Maya**. Chat said the question was queued. I returned to Project chat and typed “Never message Maya.” Chat and Questions said delivery was on hold until I made an exception. I reopened the thread and it still said “Posted to Maya” and promised she’d see it at 08:00 tomorrow. I couldn’t tell from the thread whether I’d stopped it.
+4. **Pre-push Project chat, laptop.** I typed “Never start Hours export without my approval,” clicked **Resume the push**, then followed the coordinator’s instruction to press **Pull and start** on the Dev board. That board had no button with that name. I found **Start a thread now** under D-9. **Pull and start** was in project chat.
+
+## 3. Usability hints
+
+- On the bus, I’d like **Pause everything** beside **Pause the push** from the start. When I resume, let me pick which paused threads can spend credits again.
+- I need a number for the kitchen’s remaining credits and amounts beside the usage bars. “Plenty” and three weeks help me plan my evenings, but I can’t tell Maya how much Hours export used.
+- Show me the exact message, who can see it, and the Toronto delivery time before I send a reminder or accept work that posts a reply. Put **Edit** and **Cancel** beside queued messages.
+- On my phone, the project name shrinks to “Harbor Co…” when two threads are still running. I’d like the full kitchen name visible when I’m changing spending permissions.
+- I’d put tonight’s decisions above the board history on my phone. I had to scroll past the activity log to reach the sign-up decision and the review.
+- When I asked what needed my approval tonight, the coordinator explained why it had started Hours export. I’d like the same ranked list I saw when I arrived.
+
+4 interactions that do not work.

@@ -149,7 +149,7 @@ export class JsonTextFieldDecoder {
     }
     if (ch === '"') {
       this.inString = false;
-      if (this.capturingKey && this.key === this.field) this.afterKey = true;
+      if (this.capturingKey && this.key.trim() === this.field) this.afterKey = true;
       this.capturingKey = false;
       this.pos += 1;
       return true;

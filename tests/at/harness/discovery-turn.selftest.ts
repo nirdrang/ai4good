@@ -1,10 +1,12 @@
 import { expect, it, vi } from 'vitest';
-import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream, discoveryTranscript, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
+import { decideDiscoveryMessage, discoveryAct, discoveryPrepare, discoveryStream, discoveryTranscript, lastTurnOf, replyStreamHead, turnViewFromSql, type CallerReads, type DiscoveryReserveArgs, type DiscoveryTurnSqlRow, type MessagesPort } from '../../../supabase/functions/_shared/discovery-turn.ts';
 import { reserveSettings } from '../../../supabase/functions/_shared/discovery-metering.ts';
 import { evolveBrief, NOT_SURE } from '../../../supabase/functions/_shared/discovery-brief.ts';
 import type { FileRow } from '../../../supabase/functions/_shared/discovery-files.ts';
-import { AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
-import { testOpening } from './discovery-topic-plan.ts';
+import { sendFate } from '../../../src/components/discovery/model.ts';
+import type { DiscoveryState } from '../../../src/lib/discovery-stream.ts';
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from '../../../supabase/functions/_shared/ai-unavailable.ts';
+import { planToolInput, TEST_TOPIC_PLAN, testOpening } from './discovery-topic-plan.ts';
 import type { AccountWriteRouteInput } from '../../../supabase/functions/_shared/write-routes.ts';
 
 const projectId = '11111111-1111-4111-8111-111111111111';
@@ -94,6 +96,91 @@ it.each([429, 500, null])('a provider failure with status %s settles as failed a
   log.mockRestore();
 });
 
+const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
+
+it.each([
+  ['records nothing', { stopReason: 'tool_use', toolUse: null }],
+  ['records an empty reply', { stopReason: 'tool_use', toolUse: { name: 'reply', input: {} } }],
+  ['says nothing and asks nothing', { stopReason: 'tool_use', toolUse: { name: 'reply', input: { text: ' ', questions: [], agreed: [], openQuestions: [] } } }],
+  ['refuses', { stopReason: 'refusal', toolUse: null }],
+])('an AI answer that %s settles as failed and gives the NGO no technical sentence', async (_what, answer) => {
+  const reply = async () => ({ ok: true as const, text: '', model: 'test-model', usage: { inputTokens: 100, outputTokens: 20 }, ...answer });
+  const port: MessagesPort = { model: 'test-model', create: reply, stream: reply };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const running = { revision: 1, document: testOpening('Need').document };
+  const streamed = (value: unknown, given: DiscoveryReserveArgs) => discoveryStream(port)(value, given, () => {}, new AbortController().signal);
+  for (const [act, brief] of [[discoveryAct(port), undefined], [discoveryAct(port), running], [streamed, running]] as const) {
+    log.mockClear();
+    const acted = await act({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: {}, context: [], brief, usage }, prepared.args);
+    expect(acted.args).toMatchObject({ p_outcome: 'failed' });
+    expect(JSON.parse(acted.failure!)).toEqual(AI_ANSWER_UNUSABLE);
+    expect(log, 'the cause is in the log').toHaveBeenCalledWith(expect.stringMatching(/^discovery-message: .+/));
+  }
+  log.mockRestore();
+});
+
+it('takes characters the database refuses out of an AI answer', async () => {
+  const reply = async () => ({ ok: true as const, text: '', model: 'test-model', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 },
+    toolUse: { name: 'reply', input: { text: 'Than\u0000ks\ud83d. \u{1f600}', questions: [], agreed: [], openQuestions: [] } } });
+  const port: MessagesPort = { model: 'test-model', create: reply, stream: reply };
+  const prepared = await discoveryPrepare(port, [])(caller, args(), reads);
+  if (!prepared.ok) throw new Error(prepared.reason);
+  const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: { title: 'Need' }, context: [], brief: { revision: 1, document: testOpening('Need').document }, usage }, prepared.args);
+  expect(acted.args).toMatchObject({ p_outcome: 'completed' });
+  expect(JSON.stringify(acted.args)).toContain('Thanks. \u{1f600}');
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
+});
+
+const SILENT = { text: ' ', questions: [], agreed: [], openQuestions: [] };
+const answering = (inputs: Record<string, unknown>): MessagesPort['create'] => async (request) => ({ ok: true as const, text: '', model: 'test-model', stopReason: 'tool_use',
+  usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name: request.toolChoice!.name, input: inputs[request.toolChoice!.name] } });
+async function act(inputs: Record<string, unknown>, sent: Record<string, unknown>, brief?: ReturnType<typeof testOpening>) {
+  const port: MessagesPort = { model: 'test-model', create: answering(inputs), stream: answering(inputs) as MessagesPort['stream'] };
+  const decided = decision({ ...body, ...sent });
+  if (!decided.ok) throw new Error(decided.reason);
+  const prepared = await discoveryPrepare(port, [])(caller, decided.args, { ...reads,
+    discoveryTurnsOf: async () => ({ ok: true, rows: [] }),
+    ...(brief ? { discoveryBriefOf: async () => ({ ok: true as const, value: { revision: brief.revision, document: brief.document, confirmation: null, lines: [], vocabulary: [] } as never }) } : {}) });
+  if (!prepared.ok) throw new Error(prepared.reason);
+  return discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} }, need: { title: 'Need' }, context: [], brief, usage }, prepared.args);
+}
+
+it('refuses a first reply in which the AI says and asks nothing', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const acted = await act({ plan_topics: planToolInput(TEST_TOPIC_PLAN), reply: SILENT }, { mode: 'opening', message: '', expectedCharge: undefined });
+  expect(JSON.parse(acted.failure!)).toEqual(AI_ANSWER_UNUSABLE);
+  expect(log).toHaveBeenCalledWith('discovery-message: The model said nothing, asked nothing and recorded nothing.');
+  log.mockRestore();
+});
+
+it('refuses a reply without words to an answer, and keeps one that reopens a question or records an answer', async () => {
+  const first = evolveBrief(testOpening('Need'), { kind: 'ask-topic', topicId: 'priority', round: 1 });
+  if (first.kind !== 'changed') throw new Error(first.kind);
+  const opened = first.brief;
+  const [questionId, question] = Object.entries(opened.document.questions)[0]!;
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const pick = { message: '', answers: [{ questionId, choice: 'custom', text: 'Fewer gaps', certain: true }] };
+  const picked = await act({ reply: SILENT }, pick, opened);
+  expect(JSON.parse(picked.failure!), 'the NGO gets its answer back and pays nothing').toEqual(AI_ANSWER_UNUSABLE);
+  const agrees = { ...SILENT, agreed: [{ topicId: question.topicId, answer: 'Fewer gaps' }] };
+  for (const message of [pick, {}]) {
+    expect(await act({ reply: agrees }, message, opened)).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  }
+  const asked = await act({ reply: { ...SILENT, openQuestions: [{ topicId: question.topicId, importance: 'needed' }] } }, {}, opened);
+  expect(asked).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  log.mockRestore();
+});
+
+it('takes broken characters out of the topic plan and out of a reply with small form slips', async () => {
+  const plan = JSON.parse(JSON.stringify(planToolInput(TEST_TOPIC_PLAN)).replace('"title":"', '"title":"\\u0000')) as Record<string, unknown>;
+  const acted = await act({ plan_topics: plan, reply: { ' text': 'Hel\u0000lo.', questions: [], agreed: [], openQuestions: [], causeLabels: ['\u0000', 'food'], fit: null } }, { mode: 'opening', message: '', expectedCharge: undefined });
+  expect(acted).toMatchObject({ failure: null, args: { p_outcome: 'completed' } });
+  expect(JSON.stringify(acted.args)).toContain('Hello.');
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
+});
+
 it('has no token prices in reserve settings', () => {
   expect(Object.keys(reserveSettings()).sort()).toEqual(['effort', 'max_output_tokens', 'message_max_chars', 'model', 'turn_deadline_seconds']);
 });
@@ -179,8 +266,8 @@ it('sends the corrected digest to settle and reports the change, also after a se
   const answer = (name: string, input: unknown) => ({ ok: true as const, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name, input } });
   const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => {
     seen.push(request);
-    return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal data.' })
-      : answer('reply', { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
+    return request.toolChoice?.name === 'data_report' ? answer('data_report', { kinds: ['none'], reason: 'No personal\u0000 data.' })
+      : answer('reply', { ' text': 'I corrected it.', ' data': null, questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [],
         fileFacts: [{ sectionId: 'usersToday', text: '50 volunteers' }, { sectionId: 'priority', text: 'Fewer gaps' }] });
   } };
   const earlier = settledTurn(1, '2026-01-01T09:00:00+00:00', { request_settings: { model: 'm', max_tokens: 1, effort: 'low', about_file: aboutFile } });
@@ -189,11 +276,12 @@ it('sends the corrected digest to settle and reports the change, also after a se
   if (!prepared.ok) throw new Error(prepared.reason);
   expect(prepared.args.p_settings.about_file_digest).toEqual(rota.digest);
   const brief = await source.discoveryBriefOf(projectId);
-  const usage = { daily_left: 1, daily_grant: 3, available_micros: 0, reserved_micros: 0, allocation_micros: 0, settled_micros: 0, hold_micros: 0, next_reply: 'free' };
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, billing: 'free', max_output_tokens: 4096, request_settings: {} },
     need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value, usage }, prepared.args);
   expect(acted.failure).toBeNull();
+  expect(JSON.stringify(acted.args)).not.toContain('\\u0000');
   expect(seen.map((request) => request.toolChoice?.name)).toEqual(['reply', 'data_report']);
+  expect(seen[1]!.messages.at(-2)).toEqual({ role: 'assistant', content: 'I corrected it.' });
   expect(seen[0]!.messages[0]!.content).toBe('About the file "rota.pdf": Message 1');
   expect(seen[0]!.messages.at(-1)!.content).toBe('About the file "rota.pdf": We are 50 now.');
   expect(acted.args?.p_elicitation).toMatchObject({
@@ -205,10 +293,13 @@ it('sends the corrected digest to settle and reports the change, also after a se
   expect((acted.args?.p_elicitation?.ui as { parts: unknown[] }).parts).toContainEqual(corrected);
 });
 
-it('says that the AI is unavailable when only the separate data report fails', async () => {
+it.each([
+  ['fails', { ok: false as const, status: 429, reason: 'the provider answered 429' }, AI_UNAVAILABLE, 'the provider answered 429'],
+  ['cannot be used', { ok: true as const, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: null }, AI_ANSWER_UNUSABLE, 'The model did not report the data the tool will handle.'],
+])('tells the NGO what happened when only the separate data report %s', async (_what, report, told, cause) => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const port: MessagesPort = { model: 'm', stream: noProvider, create: async (request) => request.toolChoice?.name === 'data_report'
-    ? { ok: false, status: 429, reason: 'the provider answered 429' }
+    ? report
     : { ok: true, text: '', model: 'm', stopReason: 'tool_use', usage: { inputTokens: 1, outputTokens: 1 }, toolUse: { name: 'reply',
       input: { text: 'I corrected it.', questions: [], agreed: [{ topicId: 'info', answer: 'No personal data' }], openQuestions: [], fileFacts: rota.digest!.facts } } } };
   const source = aboutReads([rota], []);
@@ -216,7 +307,27 @@ it('says that the AI is unavailable when only the separate data report fails', a
   if (!prepared.ok) throw new Error(prepared.reason);
   const brief = await source.discoveryBriefOf(projectId);
   const acted = await discoveryAct(port)({ turn: { id: 'turn', seq: 2, max_output_tokens: 4096 }, need: { title: 'Tracker' }, context: [], brief: brief.ok && brief.value }, prepared.args);
-  expect(JSON.parse(acted.failure!)).toEqual(AI_UNAVAILABLE);
-  expect(log).toHaveBeenCalledWith('discovery-message: the provider answered 429');
+  expect(JSON.parse(acted.failure!)).toEqual(told);
+  expect(log).toHaveBeenCalledWith(`discovery-message: ${cause}`);
   log.mockRestore();
+});
+
+it('calls the newest turn running only while it is open and inside its deadline', () => {
+  const opened = Date.parse('2027-01-01T10:00:00Z');
+  const turn = (status: string) => turnViewFromSql(settledTurn(1, new Date(opened).toISOString(), { status, user_message_id: 'sent-1' } as Partial<DiscoveryTurnSqlRow>));
+  expect(lastTurnOf([], opened)).toBeNull();
+  expect(lastTurnOf([turn('open')], opened + 149_000)).toEqual({ messageId: 'sent-1', running: true });
+  expect(lastTurnOf([turn('open')], opened + 151_000)).toEqual({ messageId: 'sent-1', running: false });
+  expect(lastTurnOf([turn('failed')], opened + 1_000)).toEqual({ messageId: 'sent-1', running: false });
+});
+
+it('calls a sent message lost only when the server closed its turn or never got it', () => {
+  const sent = { messageId: 'sent-1', sentAt: 50_000 };
+  const state = (ids: string[], lastTurn: DiscoveryState['lastTurn'] = null) => ({ transcript: ids.map((id) => ({ id })), lastTurn }) as unknown as DiscoveryState;
+  expect(sendFate(sent, state(['sent-1', 'reply']), 500_000)).toBe('arrived');
+  expect(sendFate(sent, state([], { messageId: 'sent-1', running: true }), 190_000)).toBe('running');
+  expect(sendFate(sent, state([], { messageId: 'sent-1', running: false }), 50_100)).toBe('lost');
+  expect(sendFate(sent, state([], { messageId: 'older', running: false }), 52_000)).toBe('running');
+  expect(sendFate(sent, state([], { messageId: 'older', running: false }), 61_000)).toBe('lost');
+  expect(sendFate(sent, state([]), 20_000), 'a clock that went back does not hold the text').toBe('lost');
 });

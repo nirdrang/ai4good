@@ -1,4 +1,5 @@
 import { Chat, useChat } from "@ai-sdk/react";
+import { generateId } from "ai";
 import { useEffect, useRef, useState } from "react";
 import type {
   AboutFile,
@@ -13,6 +14,7 @@ import type {
   DiscoveryUsage,
 } from "@/lib/discovery-stream";
 import { FILE_MEDIA_TYPES } from "../../../supabase/functions/_shared/file-media-types.ts";
+import { isAiFailure } from "../../../supabase/functions/_shared/ai-unavailable.ts";
 import { NAME, TEXT } from "./a11y";
 import {
   answerText,
@@ -47,6 +49,7 @@ import {
   replyTarget,
   reviewGate,
   reviewSections,
+  sendFate,
   type AskState,
   type Draft,
   type FileReadView,
@@ -110,6 +113,11 @@ export type DiscoveryController = {
   replying: boolean;
   waiting: "next" | "brief" | null;
   saving: boolean;
+  unsent: boolean;
+  waitingCorrections: Readonly<Record<string, string>>;
+  unsentCorrections: Readonly<Record<string, string>>;
+  parkedNote: string;
+  unsentNote: string;
   pick(questionId: string, draft: Draft | null): void;
   writeOwn(questionId: string): void;
   setComposerText(text: string): void;
@@ -140,9 +148,11 @@ export type DiscoveryController = {
   restore: Restore | null;
 };
 
+const RESULT_UNKNOWN = "request-failed";
+
 function parseRefusal(error: unknown): { kind: string; reason: string } {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  const fallback = { kind: "send-failed", reason: message || "The reply did not finish." };
+  const fallback = { kind: RESULT_UNKNOWN, reason: message || "The reply did not finish." };
   try {
     const parsed: unknown = JSON.parse(message);
     if (
@@ -219,27 +229,53 @@ function draftStillMatches(draft: Draft | undefined, answer: DiscoveryAnswer): b
 
 type AboutDraft = { fileId: string; text: string };
 
+type Refusal = { kind: string; reason: string };
+type FailedText = { questionIds: string[]; note: boolean };
+type SentTurn = {
+  messageId: string;
+  sentAt: number;
+  text: string;
+  about: AboutFile | null;
+  drafts: Record<string, Draft>;
+  box: { text: string; bound: string | null } | null;
+  waiting: "next" | "brief";
+};
+type Failure = Refusal & FailedText;
+
+const CHAT = "chat";
+
 type SavedDraft = {
   drafts: Record<string, Draft>;
   composerText: string;
   bound: string | null;
   reopened: string[];
   about: AboutDraft | null;
+  otherCorrections: Record<string, string>;
+  parkedNote: string;
+  sent: SentTurn | null;
 };
 
+function sentMessage(sent: SentTurn): DiscoveryUIMessage {
+  const about = sent.about ? [{ type: "data-about-file" as const, data: sent.about }] : [];
+  return { id: sent.messageId, role: "user", parts: [...about, { type: "text", text: sent.text }] };
+}
+
 function readDraft(key: string | null): SavedDraft {
-  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [], about: null };
+  const empty: SavedDraft = { drafts: {}, composerText: "", bound: null, reopened: [], about: null, otherCorrections: {}, parkedNote: "", sent: null };
   if (!key) return empty;
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
     if (saved === null || typeof saved !== "object") return empty;
-    const { drafts, composerText, bound, reopened, about } = saved as Partial<SavedDraft>;
+    const { drafts, composerText, bound, reopened, about, otherCorrections, parkedNote, sent } = saved as Partial<SavedDraft>;
     return {
       drafts: drafts !== null && typeof drafts === "object" ? drafts : {},
       composerText: typeof composerText === "string" ? composerText : "",
       bound: typeof bound === "string" ? bound : null,
       reopened: Array.isArray(reopened) ? reopened.filter((id): id is string => typeof id === "string") : [],
       about: typeof about?.fileId === "string" && typeof about.text === "string" ? { fileId: about.fileId, text: about.text } : null,
+      otherCorrections: Object.fromEntries(Object.entries(otherCorrections ?? {}).filter(([, text]) => typeof text === "string")),
+      parkedNote: typeof parkedNote === "string" ? parkedNote : "",
+      sent: typeof sent?.messageId === "string" && typeof sent.text === "string" ? sent : null,
     };
   } catch {
     return empty;
@@ -249,7 +285,7 @@ function readDraft(key: string | null): SavedDraft {
 function writeDraft(key: string | null, draft: SavedDraft) {
   if (!key) return;
   try {
-    if (Object.keys(draft.drafts).length === 0 && draft.composerText.length === 0 && draft.reopened.length === 0 && draft.about === null) {
+    if (Object.keys(draft.drafts).length === 0 && draft.composerText.length === 0 && draft.reopened.length === 0 && draft.about === null && Object.keys(draft.otherCorrections).length === 0 && draft.parkedNote.length === 0 && draft.sent === null) {
       localStorage.removeItem(key);
     } else localStorage.setItem(key, JSON.stringify(draft));
   } catch {
@@ -328,6 +364,10 @@ function draftWords(question: BriefQuestion, draft: Draft | undefined): string {
   return draft.kind === "own" ? draft.text : (answerText(question, draft) ?? "");
 }
 
+function joined(first: string, second: string): string {
+  return first.trim() ? bothTexts(first, second) : second;
+}
+
 function aimedAt(brief: BriefSnapshot, ask: AskState, bound: string | null, focusId: string | null): BriefQuestion | null {
   return brief.questions.find((question) => question.id === bound) ?? replyTarget(brief, ask, focusId);
 }
@@ -355,7 +395,10 @@ export function useDiscovery(
   draftKey: string | null = null,
   oneBox = false,
 ): DiscoveryController {
-  const [saved] = useState(() => readDraft(draftKey));
+  const [saved] = useState(() => {
+    const draft = readDraft(draftKey);
+    return draft.sent && sendFate(draft.sent, initial, draft.sent.sentAt) === "arrived" ? { ...draft, sent: null } : draft;
+  });
   const noticeKey = draftKey === null ? null : `${draftKey}:fuel-notice`;
   const [fuelPick, setFuelPick] = useState(() => readFuelPick(noticeKey));
   const [brief, setBrief] = useState(initial.brief);
@@ -368,10 +411,14 @@ export function useDiscovery(
   const [composerText, setComposerText] = useState(saved.composerText);
   const [bound, setBound] = useState<string | null>(saved.bound);
   const [about, setAbout] = useState(saved.about);
-  const [otherCorrections, setOtherCorrections] = useState<Record<string, string>>({});
-  const [waiting, setWaiting] = useState<"next" | "brief" | null>(null);
+  const [otherCorrections, setOtherCorrections] = useState(saved.otherCorrections);
+  const [sent, setSent] = useState(saved.sent);
+  const [waiting, setWaiting] = useState(saved.sent?.waiting ?? null);
   const [writes, setWrites] = useState(0);
-  const [refusal, setRefusal] = useState<{ kind: string; reason: string } | null>(null);
+  const [parkedNote, setParkedNote] = useState(saved.parkedNote);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [failures, setFailures] = useState<Record<string, Failure>>({});
+  const [failedElsewhere, setFailedElsewhere] = useState<{ place: string; openThen: string } | null>(null);
   const [reopened, setReopened] = useState<string[]>(saved.reopened);
   const [pinned, setPinned] = useState<string[]>([]);
   const [panel, setPanel] = useState<DiscoveryPanel | null>(null);
@@ -387,14 +434,17 @@ export function useDiscovery(
   const briefRef = useRef(brief);
   const draftsRef = useRef(drafts);
   const aboutRef = useRef(about);
+  const sentRef = useRef(sent);
+  const otherCorrectionsRef = useRef(otherCorrections);
   const composerRef = useRef(composerText);
+  const parkedRef = useRef(parkedNote);
   const boundRef = useRef(bound);
   const focusRef = useRef(focus);
   const reopenedRef = useRef(reopened);
   const pinnedRef = useRef(pinned);
   const filesRef = useRef(files);
   const panelRef = useRef(panel);
-  const sending = useRef(false);
+  const sending = useRef(saved.sent !== null);
   const savingChange = useRef(false);
   const adding = useRef(false);
   const confirmationRef = useRef(confirmation);
@@ -407,7 +457,10 @@ export function useDiscovery(
   briefRef.current = brief;
   draftsRef.current = drafts;
   aboutRef.current = about;
+  sentRef.current = sent;
+  otherCorrectionsRef.current = otherCorrections;
   composerRef.current = composerText;
+  parkedRef.current = parkedNote;
   boundRef.current = bound;
   focusRef.current = focus;
   reopenedRef.current = reopened;
@@ -419,7 +472,7 @@ export function useDiscovery(
   if (chatStore.current === null) {
     chatStore.current = new Chat<DiscoveryUIMessage>({
       id: "discovery",
-      messages: structuredClone(initial.transcript),
+      messages: [...structuredClone(initial.transcript), ...(saved.sent ? [sentMessage(saved.sent)] : [])],
       transport: port.chat,
       onData: (part) => {
         if (part.type === "data-brief") setBrief((current) => newerBrief(current, part.data));
@@ -477,9 +530,33 @@ export function useDiscovery(
     });
   }, [port, setMessages]);
 
+  const unsendRef = useRef(unsend);
+  unsendRef.current = unsend;
   useEffect(() => {
-    writeDraft(draftKey, { drafts, composerText, bound, reopened, about: aboutTarget(about) && about });
-  }, [draftKey, drafts, composerText, bound, reopened, about, files]);
+    const before = saved.sent;
+    if (!before) return;
+    let live = true;
+    void arrives(before, initial).then((arrived) => {
+      if (!live) return;
+      if (arrived) setSent(null);
+      else {
+        setMessages((current) => current.filter((message) => message.id !== before.messageId));
+        unsendRef.current(before);
+      }
+      sending.current = false;
+      setWaiting(null);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const waitingCorrections = Object.fromEntries(
+    Object.entries(otherCorrections).filter(([fileId, text]) => text.trim() && aboutTarget({ fileId, text })),
+  );
+  useEffect(() => {
+    writeDraft(draftKey, { drafts, composerText, bound, reopened, about: aboutTarget(about) && about, otherCorrections: waitingCorrections, parkedNote, sent });
+  }, [draftKey, drafts, composerText, bound, reopened, about, otherCorrections, parkedNote, sent, files]);
 
   useEffect(() => {
     if (!highlight) return;
@@ -492,7 +569,7 @@ export function useDiscovery(
   const questions = currentQuestions(brief, ask);
   const sendable = inReplyBox(questions, reopened, bound, oneBox);
   const confirming = sendable.filter((question) => confirmsUnchanged(brief, question, drafts[question.id]));
-  const busy = status === "submitted" || status === "streaming";
+  const busy = status === "submitted" || status === "streaming" || sent !== null;
   const progress = progressOf(brief);
   const requiredDone = progress.total > 0 && progress.agreed === progress.total;
   const plan = replyPlan(
@@ -508,6 +585,20 @@ export function useDiscovery(
     : changing
       ? !busy && writes === 0 && changeSavable(brief, changing, drafts[changing.id])
       : !busy && (savesOnly || plan.answers.length > 0 || (!requiredDone && plan.note.length > 0));
+  const waits = (question: BriefQuestion | undefined) => !!question && draftReady(question.id, question.options, drafts[question.id]);
+  const noteWaits = (composerText.trim().length > 0 && !changing) || parkedNote.trim().length > 0;
+  const chatUnsent = noteWaits || questions.some((question) => !reopened.includes(question.id) && waits(question));
+  const unsentCorrections = aboutFile?.text.trim() ? { ...waitingCorrections, [aboutFile.fileId]: aboutFile.text } : waitingCorrections;
+  const unsent = chatUnsent || Object.keys(unsentCorrections).length > 0;
+  const stillWaits = (place: string, failed: FailedText) =>
+    place === CHAT
+      ? (failed.note && noteWaits) || failed.questionIds.some((id) => waits(brief.questions.find((question) => question.id === id)))
+      : !!unsentCorrections[place];
+  const waitingFailures = Object.fromEntries(Object.entries(failures).filter(([place, failed]) => stillWaits(place, failed)));
+  if (Object.keys(waitingFailures).length < Object.keys(failures).length) setFailures(waitingFailures);
+  const openPlace = aboutFile?.fileId ?? CHAT;
+  if (failedElsewhere && failedElsewhere.openThen !== openPlace) setFailedElsewhere(null);
+  const notice = refusal ?? waitingFailures[openPlace] ?? (failedElsewhere ? waitingFailures[failedElsewhere.place] : undefined) ?? null;
   const shown = questions.findIndex((question) => question.id === shownId);
   const firstOpen = questions.findIndex(
     (question) => brief.topics.find((topic) => topic.id === question.topicId)?.state.kind === "open",
@@ -516,12 +607,26 @@ export function useDiscovery(
   const answering = oneBox && !aboutFile ? aimedAt(brief, ask, bound, focus?.id ?? null) : null;
   const boundSettled = bound !== null && !reopened.includes(bound) && !questions.some((question) => question.id === bound);
 
+  const parkedCanMove = parkedNote.length > 0 && bound === null;
   useEffect(() => {
     if (!oneBox || waiting !== null) return;
     const current = boundRef.current;
     if (current !== null && boundSettled) settle(current);
-    else if (current === null && composerRef.current.length > 0) type(composerRef.current);
-  }, [oneBox, waiting, boundSettled]);
+    else if (current === null) moveToBox();
+  }, [oneBox, waiting, boundSettled, parkedCanMove]);
+  useEffect(() => {
+    if (oneBox) return;
+    if (boundRef.current !== null) {
+      const onCard = questions.some((question) => question.id === boundRef.current);
+      boundRef.current = null;
+      setBound(null);
+      if (onCard) setBox("");
+    }
+    if (parkedRef.current.length > 0) {
+      setBox(joined(composerRef.current, parkedRef.current));
+      setParked("");
+    }
+  }, [oneBox, bound, parkedNote]);
   useEffect(() => {
     if (oneBox) return;
     if (panel?.kind === "files") {
@@ -537,18 +642,57 @@ export function useDiscovery(
     return { justAsked: latestAsks(messagesRef.current), reopened: reopenedRef.current, pinned: pinnedRef.current };
   }
 
-  function aim(questionId: string, text: string) {
-    boundRef.current = questionId;
-    setBound(questionId);
+  function setBox(text: string) {
+    composerRef.current = text;
     setComposerText(text);
   }
 
-  function takeTranscript(incoming: readonly DiscoveryUIMessage[]) {
-    const inFlight = chat.status === "submitted" || chat.status === "streaming";
-    setMessages((current) => {
-      const answered = inFlight ? [...current].reverse().find((message) => message.role === "user") : undefined;
-      return mergeTranscript(current, incoming, answered?.id ?? null);
+  function setParked(text: string) {
+    parkedRef.current = text;
+    setParkedNote(text);
+  }
+
+  function moveToBox() {
+    const note = joined(composerRef.current, parkedRef.current);
+    const now = askNow();
+    const focusId = focusRef.current?.id ?? null;
+    const words = (question: BriefQuestion | null) => (question ? draftWords(question, draftsRef.current[question.id]) : "");
+    const change = aimedAt(briefRef.current, now, null, focusId);
+    if (note.length === 0) {
+      const open = currentQuestions(briefRef.current, { ...now, reopened: [] });
+      const question = words(change) ? change : open.find((item) => words(item));
+      if (question) aim(question.id, words(question));
+      return;
+    }
+    const question = aimedAt(briefRef.current, { ...now, reopened: [] }, null, focusId);
+    if (!question && change) {
+      aim(change.id, words(change));
+      return;
+    }
+    setParked("");
+    if (!question) {
+      setBox(note);
+      return;
+    }
+    boundRef.current = question.id;
+    type(joined(words(question), note));
+    setFailures((current) => {
+      const failed = current[CHAT];
+      return failed?.note ? { ...current, [CHAT]: { ...failed, note: false, questionIds: [...failed.questionIds, question.id] } } : current;
     });
+  }
+
+  function aim(questionId: string, text: string) {
+    if (boundRef.current === null && composerRef.current.trim()) setParked(joined(parkedRef.current, composerRef.current));
+    boundRef.current = questionId;
+    setBound(questionId);
+    setBox(text);
+  }
+
+  function takeTranscript(incoming: readonly DiscoveryUIMessage[]) {
+    const own = sentRef.current?.messageId;
+    const before = own && (chat.status === "streaming" || !incoming.some((message) => message.id === own)) ? own : null;
+    setMessages((current) => mergeTranscript(current, incoming, before));
   }
 
   function aboutTarget(draft: AboutDraft | null): (AboutFile & AboutDraft) | null {
@@ -575,12 +719,12 @@ export function useDiscovery(
     } else if (boundRef.current === questionId) {
       boundRef.current = null;
       setBound(null);
-      setComposerText("");
+      setBox("");
     }
   }
 
   function type(text: string) {
-    setComposerText(text);
+    setBox(text);
     if (oneBox && sending.current && boundRef.current === null) return;
     const question = oneBox
       ? aimedAt(briefRef.current, askNow(), boundRef.current, focusRef.current?.id ?? null)
@@ -718,13 +862,14 @@ export function useDiscovery(
 
   async function refresh() {
     const loaded = await port.load();
-    if (!loaded.ok) return;
+    if (!loaded.ok) return null;
     setUsage(loaded.value.usage);
     setBrief((current) => newerBrief(current, loaded.value.brief));
     setConfirmation(loaded.value.confirmation);
     setFiles(loaded.value.files);
     takeTranscript(loaded.value.transcript);
     setSampleDataAgreementNeeded(loaded.value.sampleDataAgreementNeeded);
+    return loaded.value;
   }
 
   async function saveChange(questionId: string) {
@@ -763,32 +908,95 @@ export function useDiscovery(
     if (boundRef.current === questionId) {
       boundRef.current = null;
       setBound(null);
-      setComposerText("");
+      setBox("");
     }
     setReopened((current) => current.filter((id) => id !== questionId));
     setPinned((current) => current.filter((id) => id !== questionId));
   }
 
+  async function arrives(turn: SentTurn, known: DiscoveryState | null): Promise<boolean> {
+    let notBefore = turn.sentAt;
+    let fate = known ? sendFate(turn, known, notBefore) : "running";
+    while (fate === "running") {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      const state = await refresh();
+      if (state) fate = sendFate(turn, state, notBefore);
+      notBefore = Date.now();
+    }
+    return fate === "arrived";
+  }
+
+  function unsend(turn: SentTurn) {
+    setSent(null);
+    if (turn.about && turn.box) {
+      const { fileId } = turn.about;
+      const current = aboutRef.current;
+      const { [fileId]: later = "", ...others } = otherCorrectionsRef.current;
+      const text = bothTexts(turn.box.text, current?.fileId === fileId ? current.text : later);
+      const otherOpen = !!current?.text.trim() && current.fileId !== fileId;
+      setOtherCorrections(otherOpen ? { ...others, [fileId]: text } : others);
+      if (!otherOpen) setAbout({ fileId, text });
+      return;
+    }
+    const later = composerRef.current;
+    const withSent = (current: Record<string, Draft>) => ({
+      ...current,
+      ...Object.fromEntries(Object.entries(turn.drafts).map(([id, draft]) => [id, putBack(draft, current[id])])),
+    });
+    draftsRef.current = withSent(draftsRef.current);
+    setDrafts(withSent);
+    if (!turn.box) return;
+    const { text, bound: boundAtSend } = turn.box;
+    const elsewhere = boundRef.current !== null && boundRef.current !== boundAtSend;
+    if (elsewhere) {
+      if (boundAtSend === null) setParked(joined(text, parkedRef.current));
+      return;
+    }
+    boundRef.current = boundAtSend;
+    setBound(boundAtSend);
+    if (later === "") setBox(text);
+    else type(bothTexts(text, later));
+  }
+
   async function sendTurn(
-    parts: DiscoveryUIMessage["parts"],
+    turn: SentTurn,
     body: Omit<DiscoveryRequestBody, "organizationId" | "projectId" | "mode" | "expectedCharge">,
-    restoreDraft: () => void,
   ): Promise<boolean> {
+    const place = body.aboutFileId ?? CHAT;
     const expectedCharge = usageRef.current.nextReply === "paid" ? "paid" : "free";
     const before = new Set(messagesRef.current.map((message) => message.id));
     let failure: unknown = null;
+    setSent(turn);
     try {
-      await chat.sendMessage({ parts }, { body: { ...body, mode: "answer", expectedCharge } });
-      if (chat.status !== "error") return true;
+      await chat.sendMessage(sentMessage(turn), { body: { ...body, mode: "answer", expectedCharge } });
+      if (chat.status !== "error") {
+        setSent(null);
+        return true;
+      }
       failure = chat.error;
     } catch (error) {
       failure = error;
     }
-    setMessages((current) => current.filter((message) => before.has(message.id) || reportedFile(message) !== null));
-    restoreDraft();
+    const keepOnly = (own: string | null) =>
+      setMessages((current) => current.filter((message) => before.has(message.id) || message.id === own || reportedFile(message) !== null));
     const parsed = parseRefusal(failure);
+    if (parsed.kind === RESULT_UNKNOWN) {
+      keepOnly(turn.messageId);
+      if (await arrives(turn, null)) {
+        setSent(null);
+        return true;
+      }
+    }
+    keepOnly(null);
+    const open = aboutRef.current;
+    const openThen = open && (place === CHAT || open.text.trim()) ? open.fileId : place;
+    unsendRef.current(turn);
     if (parsed.kind === "mode-changed" || parsed.kind === "stale-revision") await refresh();
-    setRefusal(parsed);
+    if (isAiFailure(parsed.kind)) {
+      setRefusal(null);
+      setFailures((current) => ({ ...current, [place]: { ...parsed, questionIds: Object.keys(turn.drafts), note: turn.about === null && turn.box !== null && turn.box.bound === null } }));
+      setFailedElsewhere({ place, openThen });
+    } else setRefusal(parsed);
     return false;
   }
 
@@ -800,17 +1008,11 @@ export function useDiscovery(
     setAbout(null);
     setWaiting("brief");
     try {
-      const sent = await sendTurn(
-        [{ type: "data-about-file", data: { fileId, fileName } }, { type: "text", text }],
+      const arrived = await sendTurn(
+        { messageId: generateId(), sentAt: Date.now(), text, about: { fileId, fileName }, drafts: {}, box: { text: target.text, bound: null }, waiting: "brief" },
         { message: text, answers: [], aboutFileId: fileId },
-        () => {
-          const current = aboutRef.current;
-          if (current?.text.trim() && current.fileId !== fileId) {
-            setOtherCorrections((others) => ({ ...others, [fileId]: bothTexts(target.text, others[fileId] ?? "") }));
-          } else setAbout({ fileId, text: bothTexts(target.text, current?.text ?? "") });
-        },
       );
-      if (sent) setRefusal(null);
+      if (arrived) setRefusal(null);
     } finally {
       sending.current = false;
       setWaiting(null);
@@ -872,27 +1074,16 @@ export function useDiscovery(
       setBound(null);
       boundRef.current = null;
       composerRef.current = "";
-      setComposerText("");
+      setBox("");
     }
-    const unsend = () => {
-      const later = composerRef.current;
-      const withSent = (current: Record<string, Draft>) => ({
-        ...current,
-        ...Object.fromEntries(Object.entries(sentDrafts).map(([id, draft]) => [id, putBack(draft, current[id])])),
-      });
-      draftsRef.current = withSent(draftsRef.current);
-      setDrafts(withSent);
-      if (!composerSent) return;
-      if (boundRef.current === null) {
-        boundRef.current = boundAtSend;
-        setBound(boundAtSend);
-      }
-      if (later === "") setComposerText(sentComposer);
-      else if (boundAtSend === null || boundRef.current === boundAtSend) type(bothTexts(sentComposer, later));
-    };
-    setWaiting(lastTopic ? "brief" : "next");
+    const waiting = lastTopic ? "brief" : "next";
+    setWaiting(waiting);
     try {
-      if (!(await sendTurn([{ type: "text", text }], { message: note, answers }, unsend))) return;
+      const turn: SentTurn = {
+        messageId: generateId(), sentAt: Date.now(), text, about: null, drafts: sentDrafts,
+        box: composerSent ? { text: sentComposer, bound: boundAtSend } : null, waiting,
+      };
+      if (!(await sendTurn(turn, { message: note, answers }))) return;
       const keptIds = new Set(
         answers
           .filter((answer) => {
@@ -919,7 +1110,7 @@ export function useDiscovery(
         const nextBound = held && heldText ? held.id : null;
         boundRef.current = nextBound;
         setBound(nextBound);
-        setComposerText(heldText);
+        setBox(heldText);
       }
       setShownId(null);
       setRefusal(null);
@@ -961,7 +1152,7 @@ export function useDiscovery(
     },
     heldBack: aboutFile ? 0 : plan.held,
     keptOpenFree: !aboutFile && fuelGateOf(usage, fuelPick) !== "open" && !changing && plan.answers.length > 0,
-    refusal,
+    refusal: notice,
     reopened,
     pinned,
     panel,
@@ -975,6 +1166,11 @@ export function useDiscovery(
     replying: busy,
     waiting,
     saving: busy || writes > 0,
+    unsent,
+    waitingCorrections,
+    unsentCorrections,
+    parkedNote,
+    unsentNote: joined(composerText, parkedNote),
     pick,
     writeOwn(questionId) {
       pick(questionId, { kind: "own", text: ownStart(draftsRef.current[questionId]) });

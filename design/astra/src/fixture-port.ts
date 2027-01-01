@@ -8,7 +8,8 @@ export function fixtureSelection(search = location.search): { scenario: ScreenSc
   const params = new URLSearchParams(search);
   const requested = params.get("scenario");
   const scenario = SCENARIOS.find((item) => item === requested) ?? "first-reply";
-  const pace: Pace = params.get("pace") === "demo" ? "demo" : "test";
+  const asked = params.get("pace");
+  const pace: Pace = asked === "demo" || asked === "slow" ? asked : "test";
   return { scenario, pace };
 }
 
@@ -17,7 +18,7 @@ export function fixturePort(scenario: ScreenScenario, pace: Pace = "test"): Disc
   const scope = { organizationId: "fixture", projectId: "fixture" };
   return {
     load: () => world.load(),
-    chat: new FixtureChatTransport(world, pace, scope),
+    chat: new FixtureChatTransport(world, pace, scope, scenario === "reply-cut"),
     async addFile(file: File, { agreed }: { agreed: boolean }): Promise<Result<DiscoveryFile>> {
       const blocked = world.fileRefusal(file, agreed);
       if (blocked) return { ok: false, refusal: blocked };

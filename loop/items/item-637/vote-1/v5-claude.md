@@ -1,0 +1,3 @@
+VOTE: A
+WHY: I tapped Discard on purpose, and the strip already tells me what it is about, so a second question is one more tap standing between me and my app. The open form already asks me before it throws text away, and that is where I would be typing by accident, not up here. Just let it go when I say so.
+PROBLEMS: The page says "Hi Maya", but I am Tom, so I wonder if I am looking at someone else's account. The strip does not tell me what the report was about or how much I typed, so I cannot tell if it is worth keeping. After Discard the strip just disappears with no "Report thrown away" note, so I cannot be sure it worked. The project name at the top is cut off ("Volunt...").

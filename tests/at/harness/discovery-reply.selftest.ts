@@ -49,6 +49,20 @@ it('reads an open question sent as a bare topic id, taking its importance from t
   expect(parseReplyInput({ text: 'x', questions: [], agreed: [], openQuestions: ['nope'] }, TOPICS)).toBeNull();
 });
 
+it('reads a complete reply that sends an optional field as null or with a space in its name', () => {
+  const reply = { text: 'Noted.', questions: [], agreed: [{ topicId: 'owner', answer: 'Our operations lead' }], openQuestions: [] };
+  const fit = { verdict: 'fits', cause: 'none', reason: '', reshaping: '' };
+  expect(parseReplyInput({ ...reply, data: null, fit }, TOPICS)).toEqual({ ...reply, data: { kinds: [], reason: '' }, fit: { verdict: 'fits', reason: '' } });
+  expect(parseReplyInput({ ...reply, causeLabels: null, fit: null }, TOPICS)).toEqual(reply);
+  expect(parseReplyInput({ ...reply, ' fit': fit }, TOPICS)).toEqual({ ...reply, fit: { verdict: 'fits', reason: '' } });
+  expect(parseReplyInput({ ...reply, agreed: null }, TOPICS)).toBeNull();
+  expect(parseReplyInput({ ...reply, ' fit': { ...fit, verdict: 'maybe' } }, TOPICS)).toBeNull();
+  const health = { kinds: ['health'], reason: 'Medical records.' };
+  expect(parseReplyInput({ ...reply, data: health, ' data': { kinds: ['none'], reason: 'Counts only.' } }, TOPICS)).toBeNull();
+  expect(parseReplyInput({ ...reply, data: health, ' data': null }, TOPICS)).toBeNull();
+  expect(parseReplyInput({ ...reply, agreed: null, ' agreed': [] }, TOPICS)).toBeNull();
+});
+
 it('asks for the data report again when the reply names no kind of data', () => {
   const asked = evolveBrief(askedBrief(), { kind: 'ask-topic', topicId: 'info', round: 1 });
   if (asked.kind !== 'changed') throw new Error('info was not asked');
@@ -72,13 +86,14 @@ it('asks for the data report again when a later answer makes the reply name no k
   rated.document.dataTier = { tier: 0, kinds: ['none'], reason: 'No personal data.', responsibility: 'ngo' };
   const edited = evolveBrief(rated, { kind: 'edit', sectionId: 'info', text: 'Medical records of clients' });
   if (edited.kind !== 'changed') throw new Error('info was not edited');
-  const withEmptyReport = (current: typeof rated, answers: Parameters<typeof planReplyTurn>[0]['answers']) => planReplyTurn({
+  const withEmptyReport = (current: typeof rated, answers: Parameters<typeof planReplyTurn>[0]['answers'], data: unknown = { kinds: [], reason: 'See the answer.' }) => planReplyTurn({
     current, need: 'Track grants.', userMessageId: 'user-3', round: 3, plan: null, topicIds: TOPICS, openingTitle: null, discoveryFileCount: 0, answers,
-    toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], data: { kinds: [], reason: 'See the answer.' } },
+    toolInput: { text: 'Noted.', questions: [], agreed: [], openQuestions: [], data },
   });
   expect(withEmptyReport(rated, [{ questionId: 'info', choice: 'uncertain', text: NAME.notSure, certain: false }])).toMatchObject({ dataReportMissing: true });
   expect(withEmptyReport(rated, [{ questionId: 'priority', choice: 'own', text: 'Track medical conditions', certain: true }])).toMatchObject({ dataReportMissing: true });
   expect(withEmptyReport(edited.brief, [])).toMatchObject({ dataReportMissing: true });
+  expect(withEmptyReport(rated, [{ questionId: 'priority', choice: 'own', text: 'Track medical conditions', certain: true }], null)).toMatchObject({ dataReportMissing: true });
 });
 
 function askedData() {
@@ -178,7 +193,9 @@ it('releases the credit when the tool input is invalid', () => {
 it('bounds, canonicalises and deduplicates labels in the reply tool', () => {
   const input = { text: 'Recorded.', questions: [], agreed: [], openQuestions: [], causeLabels: [' Food  Security ', 'food security'] };
   expect(parseReplyInput(input, TOPICS)?.causeLabels).toEqual(['food security']);
-  for (const causeLabels of [['a', 'b', 'c', 'd'], ['x'.repeat(41)], ['   '], [1]]) {
+  expect(parseReplyInput({ ...input, causeLabels: [''] }, TOPICS)?.causeLabels, 'a blank label means no label').toEqual([]);
+  expect(parseReplyInput({ ...input, causeLabels: ['Unknown'] }, TOPICS)?.causeLabels, 'the word unknown means no label').toEqual([]);
+  for (const causeLabels of [['a', 'b', 'c', 'd'], ['x'.repeat(41)], [1]]) {
     expect(parseReplyInput({ ...input, causeLabels }, TOPICS)).toBeNull();
   }
 });
@@ -241,6 +258,10 @@ it('rejects a plan with a duplicate id, a key topic twice, a reserved id, too ma
   ];
   for (const plan of bad) expect(parseTopicPlan(plan)).toBeNull();
   expect(parseTopicPlan(withTopics(['a1', 'a2', 'a3', 'a4', 'a5'].map((id) => ({ ...DONOR_TOPIC, id, dependsOn: [] }))))).not.toBeNull();
+});
+
+it('takes a new topic id that has an underscore', () => {
+  expect(parseTopicPlan(withTopics([{ ...DONOR_TOPIC, id: 'date_changes' }]))?.topics[0]?.id).toBe('date_changes');
 });
 
 it('offers the suggested answer of a plan as an option when the options leave it out', () => {

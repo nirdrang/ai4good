@@ -1,5 +1,5 @@
 import { screenUsage } from '../_shared/discovery-reply.ts';
-import { conversationAnswer, discoveryTranscript } from '../_shared/discovery-turn.ts';
+import { conversationAnswer, discoveryTranscript, lastTurnOf } from '../_shared/discovery-turn.ts';
 import { uuidField } from '../_shared/write-routes.ts';
 import { callerReads, discoveryFileWorker, edgeHandler, json, readJsonBody, refusal, requireEnv, resolveCaller } from '../_shared/edge.ts';
 import { screenFile } from '../_shared/discovery-files.ts';
@@ -45,6 +45,6 @@ Deno.serve(edgeHandler('discovery-conversation', async (request: Request): Promi
   const transcript = discoveryTranscript({ intake, turns: answer.body.conversation.turns, lines: answer.body.lines, files: files.rows });
   return json({ ...answer.body, ...(usage === null ? {} : { usage }), files: filesView,
     state: { project: { title: source.name, organizationName: organization.rows[0].name, funded: source.funded_at != null },
-      transcript, brief: answer.body.brief, files: filesView, sampleDataAgreementNeeded: sampleDataAgreement.value, usage, confirmation: answer.body.confirmation, frozen: answer.body.frozen,
+      transcript, lastTurn: lastTurnOf(answer.body.conversation.turns, Date.now()), brief: answer.body.brief, files: filesView, sampleDataAgreementNeeded: sampleDataAgreement.value, usage, confirmation: answer.body.confirmation, frozen: answer.body.frozen,
       published: answer.body.published !== null, ...(answer.body.published === null ? {} : { publishedBrief: answer.body.published }) } }, answer.status);
 }));

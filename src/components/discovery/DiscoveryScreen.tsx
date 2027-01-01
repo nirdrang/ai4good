@@ -25,9 +25,7 @@ import {
 } from "./model";
 import type { DiscoveryPort } from "./port";
 import { ProgressStrip } from "./ProgressStrip";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
-import { AiUnavailable } from "./AiUnavailable";
-import { Refused } from "./Refused";
+import { LoadFailed } from "./LoadFailed";
 import { QuestionsCard, QuestionsDialog } from "./QuestionsCard";
 import { FuelNotice, LimitsDialog, LimitsSide, UsageLine } from "./ReplyLimits";
 import { useBackCloses } from "./use-back-closes";
@@ -60,9 +58,8 @@ function ProjectScreen({
   showLimits?: number | null;
   draftKey?: string | null;
 }) {
-  const { state, failure } = useLoadedDiscovery(port);
-  if (failure === AI_UNAVAILABLE.kind) return <AiUnavailable />;
-  if (failure) return <Refused />;
+  const { state, failure, retry } = useLoadedDiscovery(port, active);
+  if (failure) return <LoadFailed kind={failure} onRetry={retry} />;
   if (!state) return <p>Loading the planning chat.</p>;
   if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (
@@ -189,7 +186,9 @@ function Loaded({
     ? TEXT.saveState.saving
     : editPending
       ? TEXT.saveState.unsaved
-      : TEXT.saveState.saved;
+      : discovery.unsent
+        ? TEXT.saveState.unsent
+        : TEXT.saveState.saved;
   const tags = Object.fromEntries(visible.map((question) => [question.id, tagFor(question, discovery)]));
   const reasons = Object.fromEntries(
     visible.map((question) => [
@@ -302,6 +301,7 @@ function Loaded({
       closing={finished && confirmation ? TEXT.chatClosed(confirmation.acceptedGaps.length > 0) : null}
       thinking={thinking}
       boxEmpty={discovery.composerText.trim().length === 0}
+      waitingCorrections={finished ? discovery.unsentCorrections : discovery.waitingCorrections}
       correction={
         finished || declined
           ? null
@@ -337,20 +337,28 @@ function Loaded({
       onPrevious={discovery.previousQuestion}
     />
   );
-  const composer = finished && confirmation ? (
+  const readyInvite = (
+    <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
+      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
+    </div>
+  );
+  const waitingText = (text: string) =>
+    text.trim() ? <p className="m-0 max-h-24 shrink-0 overflow-y-auto whitespace-pre-line text-sm text-muted-foreground">{TEXT.waitingText(text)}</p> : null;
+  const replyArea = finished && confirmation ? (
     <div className="flex flex-col gap-1">
       <p className="m-0 text-sm font-semibold">{confirmation.acceptedGaps.length > 0 ? TEXT.finishedOpen : TEXT.finished}</p>
       <p className="m-0 text-sm">{TEXT.finishedClosed}</p>
+      {waitingText(discovery.unsentNote)}
       {discovery.published ? <p className="m-0 text-sm font-semibold">{TEXT.review.statusPublishedChip}</p> : null}
     </div>
   ) : declined ? (
     <p className="m-0 shrink-0 text-sm">{TEXT.fit.declined}</p>
-  ) : readyToFinish && !about ? (
-    <div role={SCREEN.readyInvite.role} aria-label={SCREEN.readyInvite.name} className="shrink-0">
-      <p className="m-0 text-sm">{TEXT.readyInvite(reviewButton)}</p>
-    </div>
+  ) : readyToFinish && !about && discovery.composerText.trim().length === 0 ? (
+    readyInvite
   ) : (
     <div className="flex w-full min-w-0 shrink-0 flex-col gap-1">
+      {readyToFinish && !about ? readyInvite : null}
+      {waitingText(discovery.parkedNote)}
       {discovery.fuelGate === "notice" ? (
         <FuelNotice
           grant={discovery.usage.dailyGrant}
@@ -394,13 +402,22 @@ function Loaded({
       />
     </div>
   );
+  const composer = (
+    <>
+      {discovery.refusal ? (
+        <p role="alert" className="m-0 shrink-0 text-sm font-semibold">
+          {discovery.refusal.reason}
+        </p>
+      ) : null}
+      {replyArea}
+    </>
+  );
   return (
     <div
       role={SCREEN.chat.role}
       aria-label={SCREEN.chat.name}
       className={`flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden ${phone ? "gap-2" : "gap-3"}`}
     >
-      {discovery.refusal ? <p role="alert" className="m-0 shrink-0">{discovery.refusal.reason}</p> : null}
       <ProgressStrip
         brief={discovery.brief}
         projectTitle={discovery.project.title}

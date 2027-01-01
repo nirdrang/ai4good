@@ -185,7 +185,7 @@ Both look the same to an NGO. In a chat under way, it sees "Your answer was not 
 
 If the screen says **No free replies left today**, nothing is broken. The NGO waits for the next day (UTC), or you move credit to its project.
 
-The NGO's screen does not show the cause. In the Supabase dashboard, open **Edge Functions**, then `discovery-message`, then **Logs**. Look for a line such as `discovery-message: the provider answered 429`. If the line has no number, the app got no usable answer. Then check your OpenAI account and the OpenAI status page.
+The NGO's screen does not show the cause. In the Supabase dashboard, open **Edge Functions**, then `discovery-message`, then **Logs**. Look for a line such as `discovery-message: the provider answered 429`. If the line has no number, such as one about a reply that did not finish, check your OpenAI account and the OpenAI status page.
 
 | Number | Cause | What to do |
 |---|---|---|
@@ -194,6 +194,14 @@ The NGO's screen does not show the cause. In the Supabase dashboard, open **Edge
 | 500 or higher | OpenAI has a problem. | Look at the OpenAI status page and wait. |
 
 Then write to the NGOs that are in a planning chat. Tell them that the AI is not available and when to try again. Ask them to keep the page open and to copy an answer that is not sent yet. When the AI works again, they check that the answer is still in the box and press **Send**.
+
+### The AI answers, but the app can't use the answer
+
+In a chat under way, the NGO sees "Your answer was not sent, because something went wrong with the AI's reply." In a new planning chat, it sees "The planning chat can't start right now" and "Something went wrong with the AI's first message." The NGO keeps its text and pays nothing.
+
+1. Ask the NGO to try again now. The next reply is usually good.
+2. If it fails again, look in the same **Logs** for a line such as `discovery-message: The model did not record a valid reply tool answer.` or `discovery-message: the model refused the request`.
+3. Give that line and the time to a project thread. A new key or a higher cap does not help.
 
 ### A person cannot sign in
 

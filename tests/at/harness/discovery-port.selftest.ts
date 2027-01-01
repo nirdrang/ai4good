@@ -46,6 +46,27 @@ describe('Discovery response parsing', () => {
   });
 });
 
+describe('A first read that fails', () => {
+  const opened = (answer: () => Promise<Response>) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+    return discoveryPort({ organizationId: 'org', projectId: 'project' }).load();
+  };
+  const noKind = JSON.stringify({ ok: false, reason: 'No' });
+  it.each([401, 500, 502, 503])('is not a refusal when the server answers %i without a kind', async (status) => {
+    expect(await opened(async () => new Response(noKind, { status }))).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it('is not a refusal when the connection fails', async () => {
+    expect(await opened(async () => { throw new TypeError('Failed to fetch'); })).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it('is not a refusal when the first reply ends in a server error', async () => {
+    const answers = [new Response(JSON.stringify({ ok: true, brief: null })), new Response(noKind, { status: 502 })];
+    expect(await opened(async () => answers.shift()!)).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it.each([400, 404])('is a refusal when the link or the account is wrong (%i)', async (status) => {
+    expect(await opened(async () => new Response(noKind, { status }))).toMatchObject({ ok: false, refusal: { kind: 'refused' } });
+  });
+});
+
 describe('Discovery polling and writes', () => {
   it('requests the edge stream with the signed-in token and screen answers', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response('data: {"type":"finish"}\n\ndata: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } }))
@@ -58,6 +79,21 @@ describe('Discovery polling and writes', () => {
     expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({ organizationId: 'org', projectId: 'project', userMessageId: 'answer', mode: 'answer', message: 'Yes', expectedCharge: 'free' });
     const reader = stream.getReader();
     while (!(await reader.read()).done) {}
+  });
+  it('reports a reply that ends before its end mark as a broken connection', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('data: {"type":"start","messageId":"reply"}\n\n', { headers: { 'Content-Type': 'text/event-stream' } }))
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true, state }))));
+    const stream = await discoveryPort({ organizationId: 'org', projectId: 'project' }).chat.sendMessages({ trigger: 'submit-message', chatId: 'chat', messageId: undefined, abortSignal: undefined,
+      messages: [{ id: 'answer', role: 'user', parts: [{ type: 'text', text: 'Yes' }] }], body: {} });
+    const reader = stream.getReader();
+    await expect((async () => { while (!(await reader.read()).done) {} })()).rejects.toBeInstanceOf(TypeError);
+  });
+  it.each([[502, 'request-failed'], [503, 'turn-in-flight'], [409, 'turn-in-flight']])('turns a refused send with status %i into the kind %s', async (status, kind) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, reason: 'No', ...(status !== 502 ? { kind } : {}) }), { status }))
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true, state }))));
+    const sent = discoveryPort({ organizationId: 'org', projectId: 'project' }).chat.sendMessages({ trigger: 'submit-message', chatId: 'chat', messageId: undefined, abortSignal: undefined,
+      messages: [{ id: 'answer', role: 'user', parts: [{ type: 'text', text: 'Yes' }] }], body: {} });
+    await expect(sent).rejects.toThrow(JSON.stringify({ kind, reason: 'No' }));
   });
   it('polls while reading, stops at ready, and stops when the last subscriber leaves', async () => {
     vi.useFakeTimers();
