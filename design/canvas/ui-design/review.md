@@ -467,6 +467,23 @@ Where the 14 came from: 3 were in text that an earlier round added, 4 exist only
 
 Rules for screen build: ignore the second tap of a double tap on a button that just appeared, and remove a notice when its cause is gone.
 
+### Round 19, Codex, Claude and Grok
+
+Canvas version `1798766665-c3ca`. Claude as the volunteer and Grok as the NGO: ALL WORKS. The other lanes report 8 problems: Codex 6, Claude 1, Grok 1. None blocks a main task.
+
+| Finding | Kind | Result |
+| --- | --- | --- |
+| "Save the words" with no change wrote "Your request, new words" in the chat | Untrue | Fixed: nothing is written |
+| After "Take it back", Questions said "You have not sent anything yet" | Untrue | Fixed: "Nothing is with Priya now" |
+| "Point at a part" does not show which part has the keyboard focus | Smaller | A rule for screen build |
+| "Do not send" does not bring back the "Looks right" that the request took back | Smaller | A rule for screen build |
+| The tour closes the large view | Smaller. It comes from a round 17 fix | A rule for screen build |
+| On an approved screen, "Cancel" has to be pressed twice after "Comment on a part" | Smaller | A rule for screen build |
+| "Close the draft for now" leaves an open "Decline" box | Smaller | A rule for screen build |
+| My shifts has no way back | Works as intended | The sample has this gap, as in round 18 |
+
+The two fixes are in canvas version `1798768918-b172`. The scripted walk checks them. No persona has run on that version. The hints repeat earlier ones, and the decisions stay.
+
 ### Adversarial review, Codex
 
 12 findings, each shown by a run. 11 are fixed on the boards or in the text. One is a rule for screen build.
@@ -525,6 +542,11 @@ Grok has Gemini's place, as in round 14. 4 findings, each shown by a run. All ar
 - Text that was not sent survives a reload. The boards cannot show this.
 - A change takes 7 to 10 seconds to draw. The chat says "Drawing your change", and the person can go on using the page. The preview draws at once.
 - The large view is a dialog: the keyboard stays inside it.
+- The tour runs inside the large view, at the size that the person chose.
+- "Point at a part" shows a clear outline on the part that has the keyboard focus.
+- When the NGO drops a request that was not sent, the "Looks right" that it took back returns.
+- One "Cancel" ends "Comment on a part" and its message box, if nothing is written.
+- Closing a draft also closes the box that belongs to it, such as "Decline". Words in it are kept.
 - Every text size follows the phone's own setting.
 - After each change by the AI, the server compares the handles of the parts, so a comment stays on its part.
 - The preview runs in a locked frame. Its rules are in `loop/items/item-552/README.md`, and it needs its own security review.
