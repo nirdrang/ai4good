@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { isAiFailure, type AiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
-import { fieldCheck, formProblems, hasProblems, isBlank, reviewNotice, sameText } from "./model";
+import {
+  fieldCheck,
+  formProblems,
+  hasProblems,
+  isBlank,
+  publicPlace,
+  reviewNotice,
+  sameText,
+} from "./model";
 import type {
   DraftText,
   IntakeEdits,
   IntakePort,
   IntakeSnapshot,
+  ListedProject,
   PostedProject,
   ProjectId,
   PublicCard,
@@ -40,8 +49,8 @@ export type IntakeState = {
   posting: boolean;
   confirmingDiscard: boolean;
   discarded: boolean;
-  homeNotice: string;
-  projects: PostedProject[];
+  homeNotice: string | { saved: ProjectId };
+  projects: ListedProject[];
   current: ProjectId | null;
   cardText: DraftText;
   justPosted: boolean;
@@ -80,6 +89,7 @@ type Event =
   | { type: "edit-card"; id: ProjectId }
   | { type: "card-text"; text: DraftText }
   | { type: "card-saved"; project: PostedProject }
+  | { type: "projects"; projects: ListedProject[] }
   | { type: "project-deleted"; id: ProjectId }
   | { type: "open-card" }
   | { type: "back-to-discovery" }
@@ -121,6 +131,10 @@ function initialState(): IntakeState {
     accountOpen: false,
     focus: null,
   };
+}
+
+function placeOf(state: IntakeState, id: ProjectId): string {
+  return publicPlace(state.projects.find((project) => project.id === id));
 }
 
 function reduce(state: IntakeState, event: Event): IntakeState {
@@ -242,7 +256,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
       return {
         ...state,
         posting: false,
-        projects: [...state.projects, event.project],
+        projects: [...state.projects, { ...event.project, decline: null }],
         current: event.project.id,
         view: "discovery",
         justPosted: true,
@@ -274,16 +288,25 @@ function reduce(state: IntakeState, event: Event): IntakeState {
     }
     case "card-text":
       return { ...state, cardText: event.text };
+    case "projects":
+      return {
+        ...state,
+        projects: state.projects.map((project) => ({
+          ...project,
+          decline:
+            event.projects.find((item) => item.id === project.id)?.decline ?? project.decline,
+        })),
+      };
     case "card-saved":
       if (state.viewer === null) return state;
       return {
         ...state,
         projects: state.projects.map((project) =>
-          project.id === event.project.id ? event.project : project,
+          project.id === event.project.id ? { ...project, ...event.project } : project,
         ),
         view: "home",
         posting: false,
-        homeNotice: `Saved. The public card for “${event.project.title}” is updated.`,
+        homeNotice: { saved: event.project.id },
       };
     case "project-deleted":
       if (state.viewer === null) return state;
@@ -293,7 +316,7 @@ function reduce(state: IntakeState, event: Event): IntakeState {
         current: null,
         view: "home",
         posting: false,
-        homeNotice: "Project deleted. Its public card and planning chat are gone.",
+        homeNotice: `Project deleted. Its ${placeOf(state, event.id)} and planning chat are gone.`,
       };
     case "open-card":
       return {
@@ -436,6 +459,11 @@ export function useIntake(port: IntakePort, start: StartView) {
   }, [port, state.view, state.cards]);
 
   const current = state.current;
+  const readDeclines = useCallback(async () => {
+    const result = await port.listProjects();
+    if (result.ok) dispatch({ type: "projects", projects: result.value });
+  }, [port]);
+
   const askOpening = useCallback(
     (id: ProjectId) => {
       dispatch({ type: "opening", id, opening: undefined });
@@ -443,9 +471,10 @@ export function useIntake(port: IntakePort, start: StartView) {
         if (result.ok) dispatch({ type: "opening", id, opening: { kind: "said", text: result.value } });
         else if (isAiFailure(result.refusal.kind))
           dispatch({ type: "opening", id, opening: { kind: result.refusal.kind } });
+        void readDeclines();
       });
     },
-    [port],
+    [port, readDeclines],
   );
   useEffect(() => {
     if (state.view !== "discovery" || current === null || openingAsked.current.has(current)) return;
@@ -511,13 +540,14 @@ export function useIntake(port: IntakePort, start: StartView) {
       cardText: (text: DraftText) => dispatch({ type: "card-text", text }),
       saveCard: async (
         id: ProjectId,
-        input: { title: string; description: string; urgency: Urgency },
+        input: { title: string; description: string; urgency?: Urgency },
       ) => {
         dispatch({ type: "posting" });
         const result = await send(() => port.updateCard(id, input));
         dispatch(
           result.ok ? { type: "card-saved", project: result.value } : { type: "post-failed" },
         );
+        if (result.ok) void readDeclines();
         return result;
       },
       deleteProject: async (id: ProjectId) => {
@@ -542,7 +572,7 @@ export function useIntake(port: IntakePort, start: StartView) {
         dispatch({ type: "signed-out" });
       },
     }),
-    [port, edit, enqueue, send],
+    [port, edit, enqueue, send, askOpening, readDeclines],
   );
 
   return { state, actions };

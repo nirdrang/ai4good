@@ -22,6 +22,9 @@ export const INTAKE_SCENARIOS = [
   "intake-empty",
   "intake-filled",
   "intake-posted",
+  "intake-declined",
+  "intake-late-decline",
+  "intake-slow-read",
   "intake-ai-down",
   "intake-ai-unusable",
   "intake-signed-out",
@@ -45,6 +48,12 @@ const SAMPLE = {
   title: "Volunteer scheduling",
   description:
     "We serve hot meals three evenings a week with about 60 volunteers. Shifts are booked in a WhatsApp group and on a paper sheet in the kitchen, so some evenings have eight helpers and others have one. Our coordinator spends every Sunday evening phoning people to fill the gaps. We want volunteers to see the open shifts and sign up themselves, and we want to see who is coming each evening.",
+};
+
+const DECLINE = {
+  when: "Declined 28 December",
+  reason: "The shift tool needs a developer to keep it running for years.",
+  nextStep: "A simple sign-up form that your staff can change themselves.",
 };
 
 const OTHER_CARDS: PublicCard[] = [
@@ -90,7 +99,12 @@ const refuse = <T>(kind: IntakeRefusal["kind"], message: string): Result<T> => (
 });
 const SIGNED_OUT = "Sign in to continue.";
 
-export type IntakeFixture = { port: IntakePort; start: StartView; signIn(): void };
+export type IntakeFixture = {
+  port: IntakePort;
+  start: StartView;
+  signIn(): void;
+  titleOf(id: ProjectId): string;
+};
 
 export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeFixture {
   const delay = DELAY_MS[pace];
@@ -98,14 +112,31 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
   let draft: DraftText | null =
     scenario === "intake-filled" ? { ...SAMPLE, urgency: "soon" } : null;
   const projects: PostedProject[] =
-    scenario === "intake-posted" || scenario === "intake-ai-down" || scenario === "intake-ai-unusable"
+    scenario === "intake-posted" ||
+    scenario === "intake-declined" ||
+    scenario === "intake-late-decline" ||
+    scenario === "intake-slow-read" ||
+    scenario === "intake-ai-down" ||
+    scenario === "intake-ai-unusable"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
+  let declinedId = scenario === "intake-declined" ? projects[0].id : null;
   let posts = projects.length;
+  let stalled = false;
+  const listed = () =>
+    projects.map((project) => ({
+      ...project,
+      decline: project.id === declinedId ? DECLINE : null,
+    }));
   const port: IntakePort = {
     async load() {
-      return ok({ viewer, draft, projects: [...projects] });
+      return ok({ viewer, draft, projects: listed() });
+    },
+    async listProjects() {
+      if (stalled) return new Promise(() => undefined);
+      if (scenario === "intake-late-decline") await wait(delay.post);
+      return ok(listed());
     },
     async saveDraft(next) {
       await wait(delay.save);
@@ -144,12 +175,15 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       const at = projects.findIndex((item) => item.id === id);
       if (at < 0) return refuse("unavailable", "This project is not available.");
-      if (hasProblems(formProblems(input)))
+      stalled = scenario === "intake-slow-read";
+      if (scenario === "intake-late-decline") declinedId = id;
+      const next = { ...projects[at], ...input };
+      if (hasProblems(formProblems(next)))
         return refuse("invalid", "The title, description and urgency are all needed.");
-      const notice = reviewNotice(fieldCheck(input.title), fieldCheck(input.description));
+      const notice = reviewNotice(fieldCheck(next.title), fieldCheck(next.description));
       if (notice?.kind === "block")
         return refuse("personal-details", `Remove ${notice.what} before you save`);
-      projects[at] = { id, ...input };
+      projects[at] = next;
       return ok(projects[at]);
     },
     async deleteProject(id) {
@@ -161,13 +195,16 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       return ok(null);
     },
     async publicList() {
-      const own: PublicCard[] = [...projects].reverse().map((project) => ({
-        ...project,
-        orgName: DANA.orgName,
-        state: "intake",
-        posted: "Posted today",
-        mine: viewer !== null,
-      }));
+      const own: PublicCard[] = projects
+        .filter((project) => project.id !== declinedId)
+        .reverse()
+        .map((project) => ({
+          ...project,
+          orgName: DANA.orgName,
+          state: "intake",
+          posted: "Posted today",
+          mine: viewer !== null,
+        }));
       return ok([...own, ...OTHER_CARDS]);
     },
     async discoveryOpening(projectId) {
@@ -177,6 +214,11 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!project) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-ai-down") return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
       if (scenario === "intake-ai-unusable") return refuse("ai-answer-unusable", AI_ANSWER_UNUSABLE.reason);
+      stalled = scenario === "intake-slow-read";
+      if (scenario === "intake-late-decline") {
+        declinedId = projectId;
+        return ok(DECLINE.reason);
+      }
       const firstName = viewer.name.split(" ")[0];
       return ok(
         `Hi ${firstName}. I have read your request about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,
@@ -193,5 +235,6 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
     signIn() {
       viewer = DANA;
     },
+    titleOf: (id) => projects.find((project) => project.id === id)?.title ?? "",
   };
 }

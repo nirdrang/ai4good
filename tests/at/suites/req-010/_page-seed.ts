@@ -11,6 +11,7 @@ import {
   PROJECT_PAGE_VOLUNTEER,
 } from "../../../../design/astra/src/project-page-fixture-data.ts";
 import {
+  hasScope,
   isBriefPublished,
   isMatched,
   type ProjectPageGiven,
@@ -123,11 +124,12 @@ export async function seedProject(
     await sql`insert into public.need_intakes (project_id, org_id, description, urgency, stage, submitted_at, updated_at)
       values (${projectId}::uuid, ${org}::uuid, ${identity.need.text}, ${identity.need.urgency}::public.need_urgency,
         'discovery_in_progress', ${identity.need.postedAt}::timestamptz, now())`;
-    await sql`insert into public.discovery_scopes (project_id, org_id, version, status, requested_by, elicitation,
-        contract, markdown, cause_labels, served_model, settled_at)
-      values (${projectId}::uuid, ${org}::uuid, 1, 'current', ${dana}::uuid, '{}'::jsonb,
-        ${JSON.stringify({ complexity: { tier: "small" } })}::text::jsonb, '',
-        array(select jsonb_array_elements_text(${JSON.stringify(identity.causes)}::text::jsonb)), 'page-seed', now())`;
+    if (hasScope(given))
+      await sql`insert into public.discovery_scopes (project_id, org_id, version, status, requested_by, elicitation,
+          contract, markdown, cause_labels, served_model, settled_at)
+        values (${projectId}::uuid, ${org}::uuid, 1, 'current', ${dana}::uuid, '{}'::jsonb,
+          ${JSON.stringify({ complexity: { tier: "small" } })}::text::jsonb, '',
+          array(select jsonb_array_elements_text(${JSON.stringify(identity.causes)}::text::jsonb)), 'page-seed', now())`;
     const files = PROJECT_PAGE_FILES.map((file) => ({ ...file, seededId: randomUUID() }));
     const seeded = { projectId, fileIds: new Map(files.map((file) => [file.id, file.seededId])) };
     for (const [index, file] of files.entries()) {

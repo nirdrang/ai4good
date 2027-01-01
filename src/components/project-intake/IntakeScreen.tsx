@@ -25,6 +25,7 @@ export type IntakeScreenProps = {
   onOwnHome: (home: OwnHome) => void;
   onOrgProfile: () => void;
   onVolunteerProfile: () => void;
+  onPastChat: (projectId: ProjectId) => void;
   discoveryChat?: (projectId: ProjectId) => ReactNode;
 };
 
@@ -198,6 +199,7 @@ export function IntakeScreen({
   onOwnHome,
   onOrgProfile,
   onVolunteerProfile,
+  onPastChat,
   discoveryChat,
 }: IntakeScreenProps) {
   const { state, actions } = useIntake(port, start);
@@ -220,6 +222,11 @@ export function IntakeScreen({
   useEffect(() => {
     if (focus && rootRef.current) applyFocus(rootRef.current, focus);
   }, [focus]);
+
+  useEffect(() => {
+    if (document.activeElement === document.body)
+      rootRef.current?.querySelector("h2")?.focus({ preventScroll: true });
+  }, [state.projects]);
 
   const { cardFocused } = actions;
   useEffect(() => {
@@ -263,10 +270,12 @@ export function IntakeScreen({
           ) : null}
           {state.phase === "ready" ? (
             <>
-              {view === "home" ? <ProjectsHome {...props} /> : null}
+              {view === "home" ? <ProjectsHome {...props} onPastChat={onPastChat} /> : null}
               {view === "form" ? <IntakeForm {...props} /> : null}
               {view === "review" ? <CardPreview {...props} /> : null}
-              {view === "discovery" ? <DiscoveryStart {...props} chat={discoveryChat} /> : null}
+              {view === "discovery" ? (
+                <DiscoveryStart {...props} chat={discoveryChat} onPastChat={onPastChat} />
+              ) : null}
               {view === "list" ? <PublicList {...props} /> : null}
               {view === "edit-card" ? <CardEdit {...props} /> : null}
               {view === "signed-out" ? <SignedOut {...props} onSignIn={onSignIn} /> : null}

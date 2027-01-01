@@ -25,6 +25,7 @@ import {
   PROJECT_PAGE_VOLUNTEER,
 } from "./project-page-fixture-data";
 import {
+  hasScope,
   isBriefPublished,
   isMatched,
   PROJECT_PAGE_GIVEN,
@@ -104,6 +105,7 @@ export function projectPageView(given: ProjectPageGiven, who: ProjectPageWho): P
   return {
     project: {
       ...PROJECT_PAGE_IDENTITY,
+      ...(hasScope(given) ? {} : { size: "Size not set yet", causes: [] }),
       ngo: { ...PROJECT_PAGE_IDENTITY.ngo, vetted: !given.unvetted },
       volunteer: matched ? PROJECT_PAGE_VOLUNTEER : null,
       repoUrl: matched ? PROJECT_PAGE_REPO : null,

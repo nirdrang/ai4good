@@ -1,5 +1,6 @@
 import type { HomeSnapshot, OrgHomePort, Person } from "../components/org-home";
 import { isCountry, type ProjectSummary, type VolunteerWork } from "../components/org-home/model";
+import { onDay } from "./on-day";
 import { openSession, refuseVolunteerAccount, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
@@ -7,7 +8,6 @@ type Answer = { status: number; body: Record<string, unknown> };
 
 const SIGNED_OUT: HomeSnapshot = { kind: "signed-out" };
 const DAY_MS = 86_400_000;
-const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -19,11 +19,6 @@ function text(value: unknown): string {
 
 function optionalText(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value : null;
-}
-
-function onDay(at: unknown): string {
-  const date = new Date(text(at));
-  return Number.isNaN(date.getTime()) ? "" : dayMonth.format(date);
 }
 
 function saved(at: unknown): string {

@@ -10,6 +10,8 @@ export type Viewer = { name: string; email: string } & (
 );
 export type DraftText = { title: string; description: string; urgency: Urgency | null };
 export type PostedProject = { id: ProjectId; title: string; description: string; urgency: Urgency };
+export type Decline = { when: string; reason: string; nextStep: string };
+export type ListedProject = PostedProject & { decline: Decline | null };
 export type PublicCard = {
   id: ProjectId;
   title: string;
@@ -23,7 +25,7 @@ export type PublicCard = {
 export type IntakeSnapshot = {
   viewer: Viewer | null;
   draft: DraftText | null;
-  projects: PostedProject[];
+  projects: ListedProject[];
 };
 export type IntakeRefusal = {
   kind: "personal-details" | "invalid" | "signed-out" | "unavailable" | AiFailure;
@@ -39,6 +41,8 @@ export type IntakeEdits = {
 export interface IntakePort {
   readonly session?: OpenSession<IntakeEdits>;
   load(): Promise<Result<IntakeSnapshot>>;
+  /** The posted projects as they are now. Safe to run beside any other call. */
+  listProjects(): Promise<Result<ListedProject[]>>;
   /** Saves the one draft. A draft whose title and description are both blank is deleted instead. */
   saveDraft(draft: DraftText): Promise<Result<DraftText | null>>;
   discardDraft(): Promise<Result<null>>;
@@ -48,10 +52,10 @@ export interface IntakePort {
     description: string;
     urgency: Urgency;
   }): Promise<Result<PostedProject>>;
-  /** Rewrites a posted project's public card. Refuses contact details. */
+  /** Rewrites a posted project's public card. No urgency keeps the stored one. Refuses contact details. */
   updateCard(
     id: ProjectId,
-    input: { title: string; description: string; urgency: Urgency },
+    input: { title: string; description: string; urgency?: Urgency },
   ): Promise<Result<PostedProject>>;
   /** Deletes the project, its public card and its planning chat. */
   deleteProject(id: ProjectId): Promise<Result<null>>;

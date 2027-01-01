@@ -514,6 +514,14 @@ atTest(
               : `${ngo} and the AI wrote the brief.`,
         );
         expect(await screen.text(testIds.projectStatus), `${scenario}: chip`).toBe(STATUS[stage]);
+        expect(
+          await screen.text(testIds.projectTier),
+          `${scenario}: a live page shows the size`,
+        ).toBe(PROJECT_PAGE_IDENTITY.size);
+        expect(
+          await screen.text(testIds.projectNeed),
+          `${scenario}: a live page shows the urgency`,
+        ).toContain(`Urgency: ${PROJECT_PAGE_IDENTITY.need.urgency}`);
       });
     }
     for (const [scenario, line] of [
@@ -561,6 +569,20 @@ atTest(
           "No volunteer",
         );
         expect(await screen.text(testIds.projectRepoEmpty), `${scenario}: code`).toBe("No code");
+        expect.soft(await screen.count(testIds.projectTier), `${scenario}: no size`).toBe(0);
+        const facts = (await screen.text(testIds.projectIdentity)).toLowerCase();
+        expect.soft(facts, `${scenario}: no size label`).not.toContain("size");
+        expect.soft(await mainText(screen), `${scenario}: no urgency`).not.toContain("Urgency");
+        if (scenario === "public-declined-published")
+          for (const cause of PROJECT_PAGE_IDENTITY.causes)
+            expect(
+              await screen.text(testIds.projectCauses),
+              `${scenario}: shows the causes`,
+            ).toContain(cause);
+        else {
+          expect.soft(await screen.count(testIds.projectCauses), `${scenario}: no causes`).toBe(0);
+          expect.soft(facts, `${scenario}: no causes label`).not.toContain("causes");
+        }
         if (scenario !== "ngo-declined") {
           const page = await mainText(screen);
           for (const secret of ["declined", "not a fit", DECLINE_REASON])

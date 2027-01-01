@@ -2,6 +2,7 @@ import type {
   DraftText,
   IntakePort,
   IntakeRefusal,
+  ListedProject,
   PostedProject,
   ProjectId,
   PublicCard,
@@ -12,6 +13,7 @@ import type {
 import { isBlank } from "../components/project-intake/model";
 import { AI_UNAVAILABLE, isAiFailure, type AiFailure } from "../../supabase/functions/_shared/ai-unavailable.ts";
 import { discoveryRefusal } from "./discovery-port";
+import { onDay } from "./on-day";
 import { openSession, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
@@ -92,6 +94,28 @@ function postedProject(value: unknown): PostedProject | null {
     description: text(value.description),
     urgency: urgency(value.urgency) ?? "flexible",
   };
+}
+
+function listedProject(value: unknown): ListedProject | null {
+  const project = postedProject(value);
+  if (project === null || !record(value)) return null;
+  const { decline } = value;
+  return {
+    ...project,
+    decline: record(decline)
+      ? {
+          when: `Declined ${onDay(decline.declinedAt)}`,
+          reason: text(decline.reason),
+          nextStep: text(decline.nextStep),
+        }
+      : null,
+  };
+}
+
+function listedProjects(value: unknown): ListedProject[] {
+  return (Array.isArray(value) ? value : [])
+    .map(listedProject)
+    .filter((project): project is ListedProject => project !== null);
 }
 
 function publicCard(value: unknown): PublicCard | null {
@@ -280,10 +304,12 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
               urgency: urgency(draft.urgency),
             }
           : null,
-        projects: (Array.isArray(answer.body.projects) ? answer.body.projects : [])
-          .map(postedProject)
-          .filter((project): project is PostedProject => project !== null),
+        projects: listedProjects(answer.body.projects),
       });
+    },
+    async listProjects() {
+      const answer = await call("project-intake", { organizationId: scope.organizationId });
+      return succeeded(answer) ? ok(listedProjects(answer.body.projects)) : failed(answer);
     },
     saveDraft,
     async discardDraft() {
@@ -316,7 +342,7 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
         id,
         title: text(saved.title),
         description: text(saved.description),
-        urgency: urgency(saved.urgency) ?? input.urgency,
+        urgency: urgency(saved.urgency) ?? input.urgency ?? "flexible",
       });
     },
     async deleteProject(id) {

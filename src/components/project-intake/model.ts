@@ -1,11 +1,17 @@
 import { addressPatterns, contactsIn, type ContactKind } from "../../../supabase/functions/_shared/personal-details.ts";
-import type { DraftText, Urgency } from "./port";
+import type { DraftText, ListedProject, Urgency } from "./port";
 
 export type { ContactKind };
 export type FieldCheck = { contacts: ContactKind[]; name: string; health: string };
 
 export const TITLE_MAX = 80;
 export const DESCRIPTION_MAX = 2000;
+
+export const EDIT_DECLINED = "Edit the text on the public project page";
+
+export function publicPlace(project: ListedProject | undefined): string {
+  return project?.decline ? "public project page" : "public card";
+}
 
 export const URGENCIES: readonly {
   key: Urgency;

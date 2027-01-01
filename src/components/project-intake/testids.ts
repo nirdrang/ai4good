@@ -17,6 +17,8 @@ export const testIds = {
   projectCard: "project-card",
   projectContinueDiscovery: "project-continue-discovery",
   projectEditCard: "project-edit-card",
+  projectDecline: "project-decline",
+  projectReadChat: "project-read-chat",
   homeNotice: "home-notice",
   cardEditSave: "card-edit-save",
   cardEditError: "card-edit-error",

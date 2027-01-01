@@ -12,6 +12,7 @@ export const LINK_BUTTON =
   "h-auto min-h-11 self-start px-1 py-2 text-[15px] font-semibold text-foreground underline";
 export const CHIP = "rounded-full px-2.5 py-0.5 text-[13px] font-semibold";
 export const CHIP_INTAKE = `${CHIP} bg-blue-100 text-blue-900`;
+export const CHIP_DECLINED = `${CHIP} bg-actor-ngo-soft text-actor-ngo`;
 export const CHIP_OPEN = `${CHIP} bg-green-100 text-green-900`;
 export const CARD = "flex flex-col gap-2.5 rounded-[14px] border border-border bg-card p-4";
 export const MAIN = "flex min-w-0 flex-1 flex-col gap-[18px]";

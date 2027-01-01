@@ -12,9 +12,14 @@ export function DiscoveryStart({
   state,
   actions,
   chat,
-}: ViewProps & { chat?: (projectId: ProjectId) => ReactNode }) {
+  onPastChat,
+}: ViewProps & {
+  chat?: (projectId: ProjectId) => ReactNode;
+  onPastChat: (projectId: ProjectId) => void;
+}) {
   const project = state.projects.find((item) => item.id === state.current);
   const opening = state.current ? state.openings[state.current] : undefined;
+  const declined = project !== undefined && project.decline !== null;
   return (
     <div className={MAIN}>
       <div data-testid={testIds.discoveryStart} className="flex flex-col gap-2.5">
@@ -24,7 +29,7 @@ export function DiscoveryStart({
         <span className="text-sm text-muted-foreground">
           Private: your organisation's admins and the ai4good team.
         </span>
-        {state.justPosted ? (
+        {declined ? null : state.justPosted ? (
           <div
             data-testid={testIds.intakePostedBanner}
             role="status"
@@ -76,7 +81,19 @@ export function DiscoveryStart({
             {opening.text}
           </div>
         )}
-        {state.current && chat ? chat(state.current) : null}
+        {declined ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid={testIds.projectReadChat}
+            onClick={() => onPastChat(project.id)}
+            className={cn(BUTTON, OUTLINE, "self-start")}
+          >
+            Read the past planning chat
+          </Button>
+        ) : state.current && chat ? (
+          chat(state.current)
+        ) : null}
       </div>
     </div>
   );

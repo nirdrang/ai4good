@@ -177,7 +177,8 @@ export function NeedSection(props: {
       </h2>
       <p className="text-[15px] leading-[23px]">{project.need.text}</p>
       <p className="text-[13px] text-muted-foreground">
-        Posted {fullDate(project.need.postedAt)} · Urgency: {project.need.urgency}
+        Posted {fullDate(project.need.postedAt)}
+        {props.view.stage === "not-going-ahead" ? null : ` · Urgency: ${project.need.urgency}`}
       </p>
       {props.view.briefPublished ? (
         <>
