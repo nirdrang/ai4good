@@ -43,7 +43,7 @@ The vote does not replace the persona review in `codex-review.md`, where the per
 
 The build does not wait for the founder. (2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?") This replaces every line in an item or a brief written before that day that waits for the founder on a finished design or brings them each usability hint.
 
-1. Follow the `ui-design` skill to its merge, with the persona review ending in ALL WORKS.
+1. Follow the `ui-design` skill to its merge, with the persona review ending as its step 4 says.
 2. The merge unblocks screen build. `/controller done` says how it starts.
 3. Send the founder a short phone-size video of the finished screens for each role that uses them, the NGO and the volunteer. When the phone version moves to screen build, send the desktop video now and the phone video from screen build, before its merge. Neither waits for an answer. A change they ask for is a ruling: record it in their words and make it.
 

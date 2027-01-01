@@ -33,6 +33,7 @@ Other choices, from options the design session gave:
 - poteto-mode does not run screen design (2026-10-01). Changed 2026-11-28 after the founder asked "how can we enrich ui design so poteto will induce more steps ?": the skill now runs under poteto-mode, adds interrogate after the acceptance tests, deslop and the comment audit before the pull request, and runs the review on three models.
 - The Codex review runs on GPT-6.1 Sol: at `xhigh` from 2026-09-30, at `high` from 2026-10-01.
 - Screen design runs without the founder, 2026-11-28: "Fully autonomous I will review ui in a single pass." The lead decides each design choice and records it, and the founder reviews the finished screen once, at the pull request. Steps 2, 4, 5 and 6 of the 2026-10-01 list above now run as lead decisions. Changed 2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?" The one review at the pull request is gone, and the founder gets a video of the finished screens. `/ux-decision` settles a choice when two options both fit.
+- The persona review has a limit, and point 5 of the 2026-10-01 list no longer means that every finding is fixed on the canvas. It stops at the first round that finds nothing that blocks a main task, and it never runs more than four rounds. Smaller findings go to screen build. If round 4 still finds a blocker, the lead stops and asks the founder. RULING PENDING: put the founder's own answer and its date here before the merge.
 
 ## Where each layer of a screen lives
 
@@ -46,7 +47,7 @@ Other choices, from options the design session gave:
 | Screen code | The real components | `src/components/<screen>/` |
 | Backend | Edge functions and the database | `supabase/` |
 
-Each layer comes from the layer above it. If a layer below disagrees, fix the layer above first, then copy the change down. Never fix the screen code to disagree with the complete design, and never fix the design to disagree with the requirement.
+Each layer comes from the layer above it. If a layer below disagrees, fix the layer above first, then copy the change down. Never fix the screen code to disagree with the complete design, and never fix the design to disagree with the requirement. One exception: the list "Open for screen build" in the review record wins over the canvas copy.
 
 ## Rules for each step
 
@@ -66,7 +67,7 @@ Each layer comes from the layer above it. If a layer below disagrees, fix the la
 
 **Step 7, the acceptance tests.** Write them once, when the design is complete. New ids are pending stubs, so CI stays green and screen build has a red target.
 
-**Step 8, the copy in git.** Two design places drift apart: Discovery revisions 1 to 11 were in the Astra mock and revision 12 only on the canvas, and they no longer matched. The copy in `design/canvas/<screen>/project/` is the one design that screen build uses.
+**Step 8, the copy in git.** Two design places drift apart: Discovery revisions 1 to 11 were in the Astra mock and revision 12 only on the canvas, and they no longer matched. The copy in `design/canvas/<screen>/project/` is the one design that screen build uses, with the changes in the list "Open for screen build".
 
 ## What the Discovery design taught
 

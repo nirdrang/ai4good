@@ -93,7 +93,8 @@ leaves, one for each stage, each blocked by the one before it:
 ```
 
 1. **Screen design.** The lead designs the screen on a Claude Design canvas, and nothing
-   waits for the founder's yes. Persona lanes play the screen's user and reviews every interaction until all works. Then the PRD gets
+   waits for the founder's yes. Persona lanes play the screen's user, in at most four rounds,
+   until nothing blocks a main task. Smaller findings go to screen build. Then the PRD gets
    the contract changes and big additions, and the acceptance tests are written. Their ids go in
    the `verify:` field of the screen wiring leaf: the list of tests that leaf must turn green. The `ui-design` skill claims this item and runs it,
    not poteto-mode (step 9, "An item a project skill claims").
