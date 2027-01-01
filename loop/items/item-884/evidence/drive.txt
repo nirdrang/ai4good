@@ -1,25 +1,25 @@
-PASS phone chat, the connection drops: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone chat, the connection drops: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone chat, the connection drops: still says so after a try that fails
 PASS phone chat, the connection drops: the next try opens it, text kept
-PASS phone chat, the function answers 502: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone chat, the function answers 502: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone chat, the function answers 502: still says so after a try that fails
 PASS phone chat, the function answers 502: the next try opens it, text kept
-PASS phone chat, the gateway answers 503 with a web page: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone chat, the gateway answers 503 with a web page: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone chat, the gateway answers 503 with a web page: still says so after a try that fails
 PASS phone chat, the gateway answers 503 with a web page: the next try opens it, text kept
-PASS phone chat, the function answers 401: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone chat, the function answers 401: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone chat, the function answers 401: still says so after a try that fails
 PASS phone chat, the function answers 401: the next try opens it, text kept
-PASS phone review, the connection drops: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone review, the connection drops: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone review, the connection drops: still says so after a try that fails
 PASS phone review, the connection drops: the next try opens it, and the chat behind it, text kept
-PASS phone review, the function answers 502: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone review, the function answers 502: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone review, the function answers 502: still says so after a try that fails
 PASS phone review, the function answers 502: the next try opens it, and the chat behind it, text kept
-PASS phone review, the gateway answers 503 with a web page: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone review, the gateway answers 503 with a web page: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone review, the gateway answers 503 with a web page: still says so after a try that fails
 PASS phone review, the gateway answers 503 with a web page: the next try opens it, and the chat behind it, text kept
-PASS phone review, the function answers 401: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone review, the function answers 401: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS phone review, the function answers 401: still says so after a try that fails
 PASS phone review, the function answers 401: the next try opens it, and the chat behind it, text kept
 PASS phone: Try again while offline keeps the page
@@ -28,28 +28,30 @@ PASS phone a project of another account: "You can't open this planning chat The 
 PASS phone a project of another account#review: "You can't open this planning chat The planning chat is open "
 PASS phone a link with a wrong project id: "You can't open this planning chat The planning chat is open "
 PASS phone a link with a wrong project id#review: "You can't open this planning chat The planning chat is open "
-PASS desktop chat, the connection drops: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS phone a new chat, link with a cut organisation id: "You can't open this planning chat The planning chat is open "
+PASS phone a new chat, link with a cut organisation id#review: "You can't open this planning chat The planning chat is open "
+PASS desktop chat, the connection drops: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop chat, the connection drops: still says so after a try that fails
 PASS desktop chat, the connection drops: the next try opens it, text kept
-PASS desktop chat, the function answers 502: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop chat, the function answers 502: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop chat, the function answers 502: still says so after a try that fails
 PASS desktop chat, the function answers 502: the next try opens it, text kept
-PASS desktop chat, the gateway answers 503 with a web page: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop chat, the gateway answers 503 with a web page: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop chat, the gateway answers 503 with a web page: still says so after a try that fails
 PASS desktop chat, the gateway answers 503 with a web page: the next try opens it, text kept
-PASS desktop chat, the function answers 401: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop chat, the function answers 401: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop chat, the function answers 401: still says so after a try that fails
 PASS desktop chat, the function answers 401: the next try opens it, text kept
-PASS desktop review, the connection drops: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop review, the connection drops: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop review, the connection drops: still says so after a try that fails
 PASS desktop review, the connection drops: the next try opens it, and the chat behind it, text kept
-PASS desktop review, the function answers 502: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop review, the function answers 502: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop review, the function answers 502: still says so after a try that fails
 PASS desktop review, the function answers 502: the next try opens it, and the chat behind it, text kept
-PASS desktop review, the gateway answers 503 with a web page: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop review, the gateway answers 503 with a web page: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop review, the gateway answers 503 with a web page: still says so after a try that fails
 PASS desktop review, the gateway answers 503 with a web page: the next try opens it, and the chat behind it, text kept
-PASS desktop review, the function answers 401: "The planning chat did not load Check your internet connection, then try again. If it happens again, try later. Try again Go to the home page"
+PASS desktop review, the function answers 401: "The planning chat did not load The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later. Try again Go to the home page"
 PASS desktop review, the function answers 401: still says so after a try that fails
 PASS desktop review, the function answers 401: the next try opens it, and the chat behind it, text kept
 PASS desktop: Try again while offline keeps the page
@@ -58,4 +60,6 @@ PASS desktop a project of another account: "You can't open this planning chat Th
 PASS desktop a project of another account#review: "You can't open this planning chat The planning chat is open "
 PASS desktop a link with a wrong project id: "You can't open this planning chat The planning chat is open "
 PASS desktop a link with a wrong project id#review: "You can't open this planning chat The planning chat is open "
+PASS desktop a new chat, link with a cut organisation id: "You can't open this planning chat The planning chat is open "
+PASS desktop a new chat, link with a cut organisation id#review: "You can't open this planning chat The planning chat is open "
 ALL PASS
