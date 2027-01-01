@@ -445,6 +445,7 @@ export type ReplyTurnPlan =
   | {
       ok: true;
       text: string;
+      silent: boolean;
       prefix: string;
       suffix: string;
       brief: BriefVersion;
@@ -489,6 +490,7 @@ export function planReplyTurn(input: {
       ? { revision: 1, document: applied.brief.document }
       : applied.brief;
   const changed = input.current === null || (applied.kind === 'changed' && brief.revision !== input.current.revision);
+  const filed = applied.kind === 'changed' ? applied.filed : [];
   const agreement = requiredAgreement(brief);
   const tier = toldTier(brief.document);
   const fit = brief.document.fit;
@@ -498,13 +500,16 @@ export function planReplyTurn(input: {
     tier: tier === toldTier(base.document) ? null : tier, decline,
     fileExamples: input.current === null ? input.plan?.fileExamples ?? [] : [],
   });
+  const filedByModel = filed.filter((topic) => update.agreed.some((agreed) => agreed.topicId === topic.id));
+  const words = input.current === null ? update.text : composed.text;
   return {
     ok: true,
     text: composed.text,
+    silent: words.trim() === '' && update.questions.length + update.openQuestions.length + filedByModel.length === 0,
     prefix: composed.prefix,
     suffix: composed.suffix,
     brief,
-    filed: applied.kind === 'changed' ? applied.filed : [],
+    filed,
     changed: input.current === null ? true : changed,
     ready: { agreed: agreement.agreed, total: agreement.total },
     decline,

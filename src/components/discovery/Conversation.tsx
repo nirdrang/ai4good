@@ -126,6 +126,7 @@ export function Conversation({
   thinking,
   requestChanged = false,
   boxEmpty,
+  waitingCorrections,
   correction,
   onOpenBrief,
   onPick,
@@ -163,6 +164,7 @@ export function Conversation({
   thinking?: string | null;
   requestChanged?: boolean;
   boxEmpty: boolean;
+  waitingCorrections: Readonly<Record<string, string>>;
   correction: { cost: string | null; onStart(fileId: string): void } | null;
   onOpenBrief?(): void;
   onPick(questionId: string, draft: Draft | null): void;
@@ -319,6 +321,11 @@ export function Conversation({
                     {TEXT.fileReport.button}
                   </Button>
                 </div>
+              ) : null}
+              {report && waitingCorrections[report.fileId] ? (
+                <p className="m-0 mt-2 whitespace-pre-line text-sm text-muted-foreground">
+                  {TEXT.waitingText(waitingCorrections[report.fileId])}
+                </p>
               ) : null}
             </ChatMessage>
           </Fragment>
