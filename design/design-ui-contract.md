@@ -1,6 +1,6 @@
 # UI Design contract
 
-Status: revised 2026-12-31 from the finished screen design [d133]. It replaces the contract of 2026-09-21, which had turns and a handover between the volunteer and the NGO.
+Status: revised 2026-12-31 from the finished screen design [d135]. It replaces the contract of 2026-09-21, which had turns and a handover between the volunteer and the NGO.
 
 This contract covers the private UI Design workspace only. The requirement is REQ-036 (shared PRD workspace), section "UI Design after PRD close". Where an older interface instruction differs, this contract is the later one.
 

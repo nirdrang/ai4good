@@ -2,7 +2,7 @@
 
 Written 2027-01-01, 02:10 UTC, after persona round 19.
 
-- Boards, review record, requirements, contract, 13 acceptance cases (AT-036.19 to AT-036.31, pending), manifest, decision d133 and change order 026 are committed on `claude/project-thread-bg6760`.
+- Boards, review record, requirements, contract, 13 acceptance cases (AT-036.19 to AT-036.31, pending), manifest, decision d135 and change order 026 are committed on `claude/project-thread-bg6760`.
 - Persona rounds 1 to 19 and the adversarial reviews (Codex, Claude, Grok) are recorded in `design/canvas/ui-design/review.md`. No known problem is open.
 - Grok replaces Gemini in the last persona round. Founder, 2026-12-31, relayed by the coordinator: "We still have 2 days in grok plan use it instead of Gemini". If Grok cannot run, the merge waits for the Gemini reset, 2027-01-02 19:55 UTC.
 - Round 17 is settled and recorded. The persona vote chose the flat message bar on the phone, 8 of 8, and it is built.
@@ -18,4 +18,4 @@ Next:
 
 1. Yes: post the videos, read the thread for holds, check main and CI on the exact head, mark ready, squash merge, `/controller done 424`.
 2. No: run round 20 with all six lanes on the pages as they are, then fix and repeat.
-3. If main moved, merge it again and check that decision number d133 is still free.
+3. If main moved, merge it again and check that decision number d135 is still free.
