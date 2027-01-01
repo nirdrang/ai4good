@@ -53,17 +53,17 @@ Then try every interaction on every page: each button, link, field, checkbox, me
 
 Write three lists, in this person's words:
 1. Works: each interaction that did what you expected.
-2. Does not work: each interaction that did nothing, or something you did not expect, with the page and your steps.
+2. Does not work: each interaction that did nothing, or something you did not expect, with the page and your steps. Start the line with BLOCKS TASK <number> if it stopped you from finishing a task above, or made you finish it with a wrong result.
 3. Usability hints: what was hard to find, unclear, or slow for you, and what would help.
-End with one line: ALL WORKS, or the number of interactions that do not work.
+End with one line: ALL WORKS, or the number of interactions that do not work and how many of them block a task.
 ```
 
 Give the user a name, a role, and a worry from the PRD. Write each task as a goal the user has, not as a control to click: "find out how many free replies you have left", not "click the usage card".
 
 ## Read the report
 
-- A control that does nothing, or does something wrong, is a defect. Fix it on the canvas.
-- A usability hint is a design choice. Apply it or decline it with a reason, as `SKILL.md` step 4 says.
+- A control that does nothing, or does something wrong, is a defect. In screen design, fix it on the canvas if it blocks a main task, and list it for screen build if it does not, as `SKILL.md` step 4 says. In screen build, fix it.
+- A usability hint is a design choice. Adopt it or decline it with a reason, as `SKILL.md` step 4 says.
 - A finding against a design the founder ruled on goes under Design decisions in the pull request. Do not change a ruled design on the agent's word.
 - A finding that a change on one page did not reach another page is the limit of separate boards, not a defect.
 

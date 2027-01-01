@@ -33,6 +33,7 @@ Other choices, from options the design session gave:
 - poteto-mode does not run screen design (2026-10-01). Changed 2026-11-28 after the founder asked "how can we enrich ui design so poteto will induce more steps ?": the skill now runs under poteto-mode, adds interrogate after the acceptance tests, deslop and the comment audit before the pull request, and runs the review on three models.
 - The Codex review runs on GPT-6.1 Sol: at `xhigh` from 2026-09-30, at `high` from 2026-10-01.
 - Screen design runs without the founder, 2026-11-28: "Fully autonomous I will review ui in a single pass." The lead decides each design choice and records it, and the founder reviews the finished screen once, at the pull request. Steps 2, 4, 5 and 6 of the 2026-10-01 list above now run as lead decisions. Changed 2026-12-31: "No, don't wait for me", to the question "Should the build wait for your yes on each new screen?" The one review at the pull request is gone, and the founder gets a video of the finished screens. `/ux-decision` settles a choice when two options both fit.
+- The persona review has a limit, and point 5 of the 2026-10-01 list no longer means that every finding is fixed on the canvas. It stops at the first round that finds nothing that blocks a main task, and it never runs more than four rounds. Smaller findings go to screen build. If round 4 still finds a blocker, the lead stops and asks the founder. RULING PENDING: put the founder's own answer and its date here before the merge.
 
 ## Where each layer of a screen lives
 
