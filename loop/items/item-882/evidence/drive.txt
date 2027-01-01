@@ -1,0 +1,56 @@
+note phone: right after the reload the chat shows the text, header saving
+PASS phone reload while the AI thinks | chat 1 box 0 header saved | server settled
+PASS phone reload 0 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 60 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 150 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 300 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 450 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 700 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload, then a reply the app cannot use | chat 0 box 1 header unsent | server failed
+PASS phone the request never leaves, then a reload | chat 0 box 1 header unsent | server nothing
+PASS phone connection drops for 2 s | chat 1 box 0 header saved | server settled
+note desktop: right after the reload the chat shows the text, header saving
+PASS desktop reload while the AI thinks | chat 1 box 0 header saved | server settled
+PASS desktop reload 30 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload 100 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload 200 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload 400 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload 550 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload 900 ms after Send | chat 1 box 0 header saved | server settled
+PASS desktop reload, then a reply the app cannot use | chat 0 box 1 header unsent | server failed
+PASS desktop the request never leaves, then a reload | chat 0 box 1 header unsent | server nothing
+PASS desktop connection drops for 2 s | chat 1 box 0 header saved | server settled
+note phone: right after the reload the chat shows the text, header saving
+PASS phone reload while the AI thinks | chat 1 box 0 header saved | server settled
+PASS phone reload 0 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 60 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 150 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 300 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 450 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload 700 ms after Send | chat 1 box 0 header saved | server settled
+PASS phone reload, then a reply the app cannot use | chat 0 box 1 header unsent | server failed
+PASS phone the request never leaves, then a reload | chat 0 box 1 header unsent | server nothing
+PASS phone connection drops for 2 s | chat 1 box 0 header saved | server settled
+{
+ "reload while the AI thinks: in the chat": 3,
+ "reload 0 ms after Send: in the chat": 2,
+ "reload 60 ms after Send: in the chat": 2,
+ "reload 150 ms after Send: in the chat": 2,
+ "reload 300 ms after Send: in the chat": 2,
+ "reload 450 ms after Send: in the chat": 2,
+ "reload 700 ms after Send: in the chat": 2,
+ "reload, then a reply the app cannot use: unsent, the send failed": 3,
+ "the request never leaves, then a reload: unsent, never reached the server": 3,
+ "connection drops for 2 s: in the chat": 3,
+ "reload 30 ms after Send: in the chat": 1,
+ "reload 100 ms after Send: in the chat": 1,
+ "reload 200 ms after Send: in the chat": 1,
+ "reload 400 ms after Send: in the chat": 1,
+ "reload 550 ms after Send: in the chat": 1,
+ "reload 900 ms after Send: in the chat": 1
+}
+ALL PASS
+PASS phone the connection breaks after the server got it | chat 1 box 0 header saved | server settled
+PASS desktop the connection breaks after the server got it | chat 1 box 0 header saved | server settled
+PASS phone the connection breaks after the server got it | chat 1 box 0 header saved | server settled
+ALL PASS
