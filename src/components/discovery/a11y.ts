@@ -233,6 +233,10 @@ export const TEXT = {
     home: "Go to the home page",
     signOut: "Sign out",
   },
+  notLoaded: {
+    title: "The planning chat did not load",
+    body: "The internet connection may have dropped, or something went wrong on our side. Text that you typed and did not send is kept on this device. Try again. If it happens again, try later.",
+  },
   aiFailure: {
     title: "The planning chat can't start right now",
     body: {

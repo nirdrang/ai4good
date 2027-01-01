@@ -507,3 +507,41 @@ atTest('AT-004.86', 'a reload during a send leaves the text in the chat or unsen
   integration: awaiting(AWAITED.anthropicLive),
   drill: awaiting(AWAITED.discoverySurface),
 });
+
+atTest('AT-004.87', 'a planning chat that did not load says so and opens on a later try, and only a wrong link or another account is refused', { surface: 'ui', timeoutMs: { loop: 120_000 } }, {
+  default: async (ctx) => {
+    const didNotLoad = async (screen: DiscoveryPage) => {
+      const text = await screen.alert.text();
+      expect(text).toMatch(/did(n't| not) load/i);
+      expect(text).not.toMatch(WRONG_ACCOUNT);
+      expect(text).not.toMatch(/\bAI\b|fetch|\d{3}/);
+      expect((await screen.alert.buttonBox('Try again')).height).toBeGreaterThanOrEqual(44);
+    };
+    const opensOnALaterTry = async (screen: DiscoveryPage) => {
+      await didNotLoad(screen);
+      await screen.alert.press('Try again');
+      await didNotLoad(screen);
+      await screen.alert.press('Try again');
+    };
+    for (const viewport of ['phone', 'desktop'] as const) {
+      await withDiscovery(ctx, { scenario: 'load-fails', viewport }, async (screen) => {
+        await opensOnALaterTry(screen);
+        await screen.composer.fill('We also run a food bank.');
+        await screen.reload();
+        await opensOnALaterTry(screen);
+        expect(await screen.composer.value(), 'the text typed before the reload is still there').toBe('We also run a food bank.');
+        expect(await screen.alert.count(), 'the message is gone').toBe(0);
+      });
+      await withDiscovery(ctx, { scenario: 'load-fails-review', viewport }, async (screen) => {
+        await opensOnALaterTry(screen);
+        await screen.review.ready();
+        expect(await screen.alert.count(), 'the message is gone').toBe(0);
+      });
+      for (const scenario of ['not-yours', 'wrong-link'] as const) await withDiscovery(ctx, { scenario, viewport }, async (screen) => {
+        expect(await screen.alert.text()).toMatch(WRONG_ACCOUNT);
+      });
+    }
+  },
+  integration: awaiting(AWAITED.anthropicLive),
+  drill: awaiting(AWAITED.discoverySurface),
+});

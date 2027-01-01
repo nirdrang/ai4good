@@ -46,6 +46,27 @@ describe('Discovery response parsing', () => {
   });
 });
 
+describe('A first read that fails', () => {
+  const opened = (answer: () => Promise<Response>) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+    return discoveryPort({ organizationId: 'org', projectId: 'project' }).load();
+  };
+  const noKind = JSON.stringify({ ok: false, reason: 'No' });
+  it.each([401, 500, 502, 503])('is not a refusal when the server answers %i without a kind', async (status) => {
+    expect(await opened(async () => new Response(noKind, { status }))).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it('is not a refusal when the connection fails', async () => {
+    expect(await opened(async () => { throw new TypeError('Failed to fetch'); })).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it('is not a refusal when the first reply ends in a server error', async () => {
+    const answers = [new Response(JSON.stringify({ ok: true, brief: null })), new Response(noKind, { status: 502 })];
+    expect(await opened(async () => answers.shift()!)).toMatchObject({ ok: false, refusal: { kind: 'request-failed' } });
+  });
+  it.each([400, 404])('is a refusal when the link or the account is wrong (%i)', async (status) => {
+    expect(await opened(async () => new Response(noKind, { status }))).toMatchObject({ ok: false, refusal: { kind: 'refused' } });
+  });
+});
+
 describe('Discovery polling and writes', () => {
   it('requests the edge stream with the signed-in token and screen answers', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(new Response('data: {"type":"finish"}\n\ndata: [DONE]\n\n', { headers: { 'Content-Type': 'text/event-stream' } }))

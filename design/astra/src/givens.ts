@@ -29,7 +29,10 @@ export const SCENARIOS = [
   "ai-unusable-review",
   "ai-unusable-reply",
   "reply-cut",
+  "load-fails",
+  "load-fails-review",
   "not-yours",
+  "wrong-link",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
@@ -195,7 +198,10 @@ export const GIVEN = {
   "ai-unusable-opening": { start: "chat" as Start },
   "ai-unusable-review": { start: "review" as Start },
   "ai-unusable-reply": { ...INTERVIEW, files: ["volunteer-rota.pdf", "sunday-gaps.pdf"] as const },
+  "load-fails": { start: "chat" as Start },
+  "load-fails-review": { start: "review" as Start },
   "not-yours": { start: "chat" as Start },
+  "wrong-link": { start: "chat" as Start },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 
 export const SAMPLE_PROJECT = { title: "Volunteer scheduling", organizationName: "Harbor Community Kitchen" } as const;
