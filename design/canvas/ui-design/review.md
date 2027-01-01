@@ -432,7 +432,15 @@ Canvas version `1798759949-9e23`. The six lanes report 19 problems: Codex 7, Cla
 | Choosing a week opened a shift | Not repeated. The headless test browser does not draw the native list, so the tap landed on the page under it |
 | "About half a minute" and the drawing never ended | Works as intended: the strip "Preview only" plays the next step |
 
-The hints repeat earlier ones, and the decisions stay. One hint came back in many rounds: on the phone the message box hides the buttons at the bottom. It goes to a persona vote: today's framed box, 81 pixels high, or a flat bar, 50 pixels high.
+The hints repeat earlier ones, and the decisions stay, except for the message box.
+
+From round 18 on, the prompt tells the test user to choose from a menu with the keyboard, because the test browser does not draw the native list.
+
+### Persona vote: the message box on the phone
+
+One hint came back in many rounds: on the phone the message box hides the buttons at the bottom. Two options fitted: today's framed box, 81 pixels high, or a flat bar from edge to edge, 50 pixels high. The rule was written before the vote: 6 of 8, a majority of each side, and no true blocker.
+
+Result: 8 of 8 chose the flat bar, with no blocker (Claude 4, Codex 3, Grok 1). It is built for the phone, in canvas version `1798763524-ca18`. The laptop keeps the framed box. The reason they give is that "Looks right" and "Ask for a change" show without scrolling. Seven of them name the same weak point: the flat bar looks less like a place to type. Screen build keeps the coloured line, the grey prompt text and the round send button, so that it still reads as a message box.
 
 ### Adversarial review, Codex
 
