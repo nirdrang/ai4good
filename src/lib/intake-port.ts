@@ -10,7 +10,7 @@ import type {
   Viewer,
 } from "../components/project-intake/port";
 import { isBlank } from "../components/project-intake/model";
-import { AI_UNAVAILABLE } from "../../supabase/functions/_shared/ai-unavailable.ts";
+import { AI_UNAVAILABLE, isAiFailure, type AiFailure } from "../../supabase/functions/_shared/ai-unavailable.ts";
 import { discoveryRefusal } from "./discovery-port";
 import { openSession, signOutHere } from "./open-session";
 import { getSupabase, supabasePublishableKey, supabaseUrl } from "./supabase";
@@ -142,7 +142,7 @@ function nonMember(status: Record<string, unknown>): Viewer {
 
 export function intakePort(scope: { organizationId: string }): IntakePort {
   const url = (name: string) => `${supabaseUrl().replace(/\/$/, "")}/functions/v1/${name}`;
-  const openings = new Map<ProjectId, Promise<{ aiUnavailable: boolean }>>();
+  const openings = new Map<ProjectId, Promise<AiFailure | null>>();
   let draftId: ProjectId | null = null;
 
   async function accessToken(): Promise<string | null> {
@@ -183,12 +183,12 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
   const need = (action: string, body: Record<string, unknown>) =>
     call("project-need", { organizationId: scope.organizationId, action, ...body });
 
-  function startOpening(projectId: ProjectId): Promise<{ aiUnavailable: boolean }> {
+  function startOpening(projectId: ProjectId): Promise<AiFailure | null> {
     const running = openings.get(projectId);
     if (running) return running;
     const opening = (async () => {
       const token = await accessToken();
-      if (token === null) return { aiUnavailable: false };
+      if (token === null) return null;
       try {
         const response = await fetch(url("discovery-message"), {
           method: "POST",
@@ -208,11 +208,12 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
           }),
         });
         const output = await response.text();
-        if (response.ok) return { aiUnavailable: false };
+        if (response.ok) return null;
         const { kind } = discoveryRefusal(JSON.parse(output));
-        return { aiUnavailable: kind === AI_UNAVAILABLE.kind || kind === "turn-not-open" };
+        if (kind === "turn-not-open") return AI_UNAVAILABLE.kind;
+        return isAiFailure(kind) ? kind : null;
       } catch {
-        return { aiUnavailable: false };
+        return null;
       }
     })().finally(() => openings.delete(projectId));
     openings.set(projectId, opening);
@@ -334,14 +335,14 @@ export function intakePort(scope: { organizationId: string }): IntakePort {
     async discoveryOpening(projectId) {
       const read = () =>
         call("discovery-conversation", { organizationId: scope.organizationId, projectId });
-      let opened = await openings.get(projectId);
+      let failure = (await openings.get(projectId)) ?? null;
       let answer = await read();
-      if (succeeded(answer) && answer.body.brief === null && !opened?.aiUnavailable) {
-        opened = await startOpening(projectId);
+      if (succeeded(answer) && answer.body.brief === null && failure === null) {
+        failure = await startOpening(projectId);
         answer = await read();
       }
       if (!succeeded(answer)) return failed(answer);
-      if (answer.body.brief === null && opened?.aiUnavailable) return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
+      if (answer.body.brief === null && failure) return refuse(failure, "The AI did not write its first message.");
       const opening = firstAssistantText(answer.body.state);
       return opening
         ? ok(opening)

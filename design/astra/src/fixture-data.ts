@@ -643,6 +643,26 @@ function tookFile(name: string, facts: readonly string[]): DiscoveryFile {
   };
 }
 
+export function reportId(fileId: string): string {
+  return `file-report:${fileId}`;
+}
+
+function withReportedFiles(state: DiscoveryState, names: readonly string[]): DiscoveryState {
+  const scripts = names.map(scriptForName);
+  return {
+    ...state,
+    files: scripts.map((script) => tookFile(script.name, script.facts)),
+    transcript: [
+      ...state.transcript,
+      ...scripts.map((script): DiscoveryUIMessage => ({
+        id: reportId(script.id),
+        role: "assistant",
+        parts: [{ type: "data-file-report", data: { fileId: script.id, fileName: script.name, facts: [...script.facts] } }],
+      })),
+    ],
+  };
+}
+
 function finishOpenState(tier: 0 | 1 | 2): DiscoveryState {
   const given = GIVEN["finish-open"];
   const priority = given.agreed[0];
@@ -942,6 +962,7 @@ export function seedState(scenario: ScreenScenario): DiscoveryState {
   if (scenario === "plan-started") return planStartedState();
   if (scenario === "plan-starting") return planStartingState();
   if (scenario === "daily-empty") return dailyEmptyState();
+  if (scenario === "ai-unusable-reply") return withReportedFiles(midState(false), GIVEN[scenario].files);
   if (scenario === "mid-interview" || scenario === "ai-down-reply" || scenario === "mid-interview-paid") return midState(scenario === "mid-interview-paid");
   const snapshot = brief();
   const three =

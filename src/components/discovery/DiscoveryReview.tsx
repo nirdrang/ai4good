@@ -16,8 +16,8 @@ import {
   type ReviewSection,
 } from "./model";
 import type { DiscoveryPort } from "./port";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
-import { AiUnavailable } from "./AiUnavailable";
+import { isAiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
+import { AiFailed } from "./AiFailed";
 import { Refused } from "./Refused";
 import { LimitsDialog, LimitsSide } from "./ReplyLimits";
 import type { DiscoveryAccount } from "./DiscoveryScreen";
@@ -44,8 +44,7 @@ export function DiscoveryReview({
   draftKey?: string | null;
 }) {
   const { state, failure } = useLoadedDiscovery(port);
-  if (failure === AI_UNAVAILABLE.kind) return <AiUnavailable />;
-  if (failure) return <Refused />;
+  if (failure) return isAiFailure(failure) ? <AiFailed failure={failure} /> : <Refused />;
   if (!state) return <p>Loading the planning chat.</p>;
   if (state.frozen) return <FrozenDiscovery state={state} account={account} onOpenPlan={onOpenPlan} />;
   return (

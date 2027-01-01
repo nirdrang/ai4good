@@ -25,12 +25,15 @@ export const SCENARIOS = [
   "ai-down-opening",
   "ai-down-review",
   "ai-down-reply",
+  "ai-unusable-opening",
+  "ai-unusable-review",
+  "ai-unusable-reply",
   "not-yours",
 ] as const;
 export type ScreenScenario = (typeof SCENARIOS)[number];
 
 export type Start = "chat" | "review";
-export type Pace = "test" | "demo";
+export type Pace = "test" | "demo" | "slow";
 
 const INTERVIEW = {
   start: "chat" as Start,
@@ -187,6 +190,9 @@ export const GIVEN = {
   "ai-down-opening": { start: "chat" as Start },
   "ai-down-review": { start: "review" as Start },
   "ai-down-reply": INTERVIEW,
+  "ai-unusable-opening": { start: "chat" as Start },
+  "ai-unusable-review": { start: "review" as Start },
+  "ai-unusable-reply": { ...INTERVIEW, files: ["volunteer-rota.pdf", "sunday-gaps.pdf"] as const },
   "not-yours": { start: "chat" as Start },
 } as const satisfies Record<ScreenScenario, { start: Start } & Record<string, unknown>>;
 

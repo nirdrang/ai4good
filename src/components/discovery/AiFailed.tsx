@@ -1,14 +1,15 @@
 import { Button } from "@/components/ui/button";
+import type { AiFailure } from "../../../supabase/functions/_shared/ai-unavailable";
 import { TEXT } from "./a11y";
 
-export function AiUnavailable({ onRetry = () => location.reload() }: { onRetry?: () => void }) {
+export function AiFailed({ failure, onRetry = () => location.reload() }: { failure: AiFailure; onRetry?: () => void }) {
   return (
     <section role="alert" className="mx-auto flex max-w-md flex-col gap-3 py-8">
-      <h1 className="m-0 text-xl font-semibold">{TEXT.aiUnavailable.title}</h1>
-      <p className="m-0 text-sm">{TEXT.aiUnavailable.body}</p>
+      <h1 className="m-0 text-xl font-semibold">{TEXT.aiFailure.title}</h1>
+      <p className="m-0 text-sm">{TEXT.aiFailure.body[failure]}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" className="min-h-11" onClick={onRetry}>
-          {TEXT.aiUnavailable.retry}
+          {TEXT.aiFailure.retry}
         </Button>
         <Button asChild variant="outline" className="min-h-11">
           <a href="/">{TEXT.refused.home}</a>

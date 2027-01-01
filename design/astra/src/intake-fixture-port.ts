@@ -16,13 +16,14 @@ import {
   reviewNotice,
 } from "@/components/project-intake/model";
 import type { StartView } from "@/components/project-intake/use-intake";
-import { AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
+import { AI_ANSWER_UNUSABLE, AI_UNAVAILABLE } from "../../../supabase/functions/_shared/ai-unavailable";
 
 export const INTAKE_SCENARIOS = [
   "intake-empty",
   "intake-filled",
   "intake-posted",
   "intake-ai-down",
+  "intake-ai-unusable",
   "intake-signed-out",
 ] as const;
 export type IntakeScenario = (typeof INTAKE_SCENARIOS)[number];
@@ -97,7 +98,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
   let draft: DraftText | null =
     scenario === "intake-filled" ? { ...SAMPLE, urgency: "soon" } : null;
   const projects: PostedProject[] =
-    scenario === "intake-posted" || scenario === "intake-ai-down"
+    scenario === "intake-posted" || scenario === "intake-ai-down" || scenario === "intake-ai-unusable"
       ? [{ id: "harbor-volunteer-scheduling" as ProjectId, ...SAMPLE, urgency: "soon" }]
       : [];
 
@@ -175,6 +176,7 @@ export function openIntakeFixture(scenario: IntakeScenario, pace: Pace): IntakeF
       if (!viewer) return refuse("signed-out", SIGNED_OUT);
       if (!project) return refuse("unavailable", "This project is not available.");
       if (scenario === "intake-ai-down") return refuse("ai-unavailable", AI_UNAVAILABLE.reason);
+      if (scenario === "intake-ai-unusable") return refuse("ai-answer-unusable", AI_ANSWER_UNUSABLE.reason);
       const firstName = viewer.name.split(" ")[0];
       return ok(
         `Hi ${firstName}. I have read your request about “${project.title}”.\n\nLet’s start with what matters most. Which part should the new tool make easier first?`,

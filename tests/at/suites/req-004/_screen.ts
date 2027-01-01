@@ -21,7 +21,7 @@ export type ScreenGiven = {
   scenario: ScreenScenario;
   viewport: Viewport;
   colorScheme?: 'light' | 'dark';
-  pace?: 'test' | 'demo';
+  pace?: 'test' | 'demo' | 'slow';
   vetted?: boolean;
   storedOpening?: boolean;
 };
@@ -40,6 +40,8 @@ type QuestionGroupObject = {
   saveChange(): Promise<void>;
   writeOwn(): Promise<void>;
   ownVisible(): Promise<boolean>;
+  fillOwn(answer: string): Promise<void>;
+  ownValue(): Promise<string>;
 };
 
 function landmark(role: string, name: string, position?: LocatorStep['position']): LocatorStep {
@@ -95,6 +97,8 @@ function questionGroup(page: ScreenPage, text: string): QuestionGroupObject {
       await page.click([...root, landmark('button', NAME.writeOwn)]);
     },
     ownVisible: () => page.visible([...root, landmark('textbox', NAME.ownAnswer(text))]),
+    fillOwn: (answer) => page.fill([...root, landmark('textbox', NAME.ownAnswer(text))], answer),
+    ownValue: () => page.value([...root, landmark('textbox', NAME.ownAnswer(text))]),
   };
 }
 
@@ -456,6 +460,8 @@ export class DiscoveryPage {
 
   readonly alert = {
     text: (): Promise<string> => eventually('an alert shows', () => readText(this.page, [{ role: 'alert' }]), (text) => text.length > 0),
+    count: (): Promise<number> => this.page.count([{ role: 'alert' }]),
+    box: (): Promise<Box> => waitBox(this.page, [{ role: 'alert' }], 'the alert'),
     buttonBox: (name: string): Promise<Box> => waitBox(this.page, [{ role: 'alert' }, landmark('button', name)], name),
     press: (name: string): Promise<void> => this.page.click([{ role: 'alert' }, landmark('button', name)]),
   };
@@ -659,6 +665,15 @@ export class DiscoveryPage {
     cancelBox: (title: string): Promise<Box> =>
       this.fitBox([this.sectionRoot(title), landmark('button', TEXT.review.cancel)], TEXT.review.cancel),
   };
+
+  text(): Promise<string> {
+    return this.page.text([this.chatRoot()]);
+  }
+
+  async resize(viewport: Viewport): Promise<void> {
+    await this.page.resize(viewport);
+    await eventually(`the ${viewport} layout shows`, () => this.page.count([{ testId: 'open-brief' }]), (shown) => (shown > 0) === (viewport === 'phone'));
+  }
 
   reload(): Promise<void> {
     return this.page.reload();
