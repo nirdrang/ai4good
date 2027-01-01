@@ -170,7 +170,7 @@ The banner reads "PRD closed at revision N · UI Design starts from it", with "w
 UI Design takes its screen inventory from the closed PRD. Nothing is written to the board at close.
 
 The PRD sections are already markdown files under `prd/` in the project repository, one file per section, from the moment the PRD opens.
-After the last screen sign-off in UI Design, one background job writes the planning package once, using the ai4good planning structure, beside the PRD files:
+After the last screen sign-off in UI Design, one background job writes the planning package, once for each set of signed-off versions, using the ai4good planning structure, beside the PRD files:
 
 - Isolated requirements, linked to Discovery and conversation decisions.
 - Acceptance specifications with stable identifiers, traceability, and explicit Not run execution status.

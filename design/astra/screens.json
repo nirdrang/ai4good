@@ -98,14 +98,12 @@
     },
     {
       "id": "design",
-      "title": "Design workspace",
-      "source": "design-review.html",
-      "sourceAuthor": "Astra",
-      "preview": "design/astra/design-review-preview.html",
-      "audience": "developer-and-ngo",
-      "status": "accepted-for-implementation",
-      "reviewRevision": 1,
-      "reviewDocument": "design/astra/design-review.md"
+      "title": "UI Design",
+      "canvas": "https://claude.ai/artifact/4fbTwAxEotJDofJJk9EHAf",
+      "canvasCopy": "design/canvas/ui-design/project/",
+      "audience": "volunteer, ngo",
+      "status": "ready-for-founder-review",
+      "reviewDocument": "design/canvas/ui-design/review.md"
     },
     {
       "id": "build",

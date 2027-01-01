@@ -1,105 +1,75 @@
-# Design workspace contract
+# UI Design contract
 
-Status: accepted for implementation on 2026-09-21.
-Source: the founder's Design screen review in this conversation.
-The reviewed fixture is [Astra's Design mock](astra/design-review-preview.html).
-Its [review record](astra/design-review.md) separates accepted behavior from open work.
+Status: revised 2026-12-31 from the finished screen design [d135]. It replaces the contract of 2026-09-21, which had turns and a handover between the volunteer and the NGO.
 
-This contract supplements the PRD's project page, task management, and project PRD requirements.
-It takes precedence over older interface instructions for the Design workspace only.
+This contract covers the private UI Design workspace only. The requirement is REQ-036 (shared PRD workspace), section "UI Design after PRD close". Where an older interface instruction differs, this contract is the later one.
 
-## Entry and screen selection
+| What | Where |
+| --- | --- |
+| Visual target, phone and desktop, with every control working | `design/canvas/ui-design/project/`, board `Main.dc.html` |
+| Decisions, persona rounds, rules for screen build | `design/canvas/ui-design/review.md` |
+| Acceptance | AT-036.19 to AT-036.31 |
+| What the drawing trial found | `loop/items/item-552/README.md` |
 
-Design follows successful PRD materialization.
-The platform derives the screen inventory from that PRD and links each screen to its requirement.
-The developer reviews one screen at a time.
+"The volunteer" is the project's assigned developer.
 
-Only the small screen badges form a horizontal carousel.
-Scrolling the badges does not move or change the selected preview.
-Selecting a badge replaces the preview in the same position.
-Previous and Next select a screen. An expanded preview remains available.
+## Entry and screens
 
-Every screen has an icon and a written status:
+UI Design opens when the PRD closes. One job proposes the screens from the closed PRD, with their requirement and criteria, and draws the first version of each. The volunteer can add and remove screens. A coverage check names each criterion that no screen covers.
 
-| Status | Color | Meaning |
+There are no turns. The volunteer and the NGO work at the same time, each in their own chat with the AI, and each sees the other's changes without a reload.
+
+A screen always shows its state in words and an icon.
+
+| State | Volunteer reads | NGO reads |
 | --- | --- | --- |
-| Not started | White | The developer has not started this screen's review. |
-| In progress | Yellow | The developer and AI are reviewing the screen. |
-| Waiting for NGO | Orange | An escalated question still needs NGO guidance. |
-| Signed off | Green | The developer accepted the current revision. |
+| The first version is being made | Drafting | Being drawn |
+| It could not be drawn | Draft failed | Priya needs to try again |
+| No credit | Waiting for credit | Waiting for credit |
+| The NGO must look | Waiting for Maya's OK | Needs your look, or Priya made your change |
+| The NGO sent a request | Changes requested by Maya | Waiting for Priya |
+| The volunteer asked a question | Waiting for Maya's answer | Priya asked you |
+| The NGO is not sure | You need to settle a question | Priya is deciding |
+| The NGO said "Looks right" | Ready to sign off | You said it looks right |
+| Signed off | Signed off, with the build state | Approved, with the build state |
 
-Screen review status is separate from project lifecycle and development task status.
+Priya and Maya stand for the first names of the volunteer and the NGO person.
 
-## Conversation and turn ownership
+The state of a screen is separate from the project's lifecycle and from the status of a development item.
 
-The developer, AI, and NGO participate in one screen conversation.
-The developer and AI lead the review. One human owns the turn at a time.
-Messages retain the actor, screen, revision, and time.
-Long conversations scroll independently within the conversation panel.
+## Versions and drafts
 
-The composer and primary turn controls use the active human actor's color.
-The send control is a round up-arrow button with an accessible Send message label.
-The platform preserves drafts when control passes between the developer and NGO.
-Role controls in the mock simulate separate people. They are not production authorization.
+A change that the volunteer asks for is a draft. The preview marks each changed part and has a Before view. Only the volunteer's confirmation makes the next version. A new version clears "Looks right". An older version opens for reading; its only main action goes to the latest version.
 
-## Ask NGO
+AI test users tap through each version and give the volunteer ideas. The screen says that this is not a usability test.
 
-Ask NGO and Sign off screen sit below the composer, at the bottom of the conversation.
-Ask NGO opens an editable question draft with the selected screen and revision attached.
-Opening or canceling the draft leaves the developer in control.
+## Requests and questions
 
-Send question & hand over records the question and gives the NGO the turn.
-The screen becomes Waiting for NGO. The developer cannot sign off that screen during the handoff.
-The NGO can ask the AI follow-up questions before returning control.
-An answer alone does not return control. Hand back to the developer does.
+The NGO asks for a change in its own words. The AI writes a request, and the NGO sends it. The volunteer reads the NGO's words and the AI's draft, and must choose New: must have, New: nice to have, or Already in the plan before accepting. Nothing is chosen in advance.
 
-An unresolved answer keeps the screen waiting and lets the developer send the question back.
-After a resolved answer, the developer applies the guidance and reviews the resulting revision.
-An old revision remains viewable but cannot receive a new sign-off.
+The volunteer asks the NGO a question about a screen or one part of it. An open question holds back "Looks right" and sign-off on that screen only. "Not sure" gives the question back to the volunteer, who settles it with a note.
 
-## Sign-off and Build
+## Sign-off
 
-Only the assigned developer can sign off the current screen revision.
-Sign-off records the screen, revision, requirement, developer, and time.
-The backend creates or updates one UI development item for that screen.
-If PRD materialization already planned that item, sign-off updates its existing identity and satisfies the Design dependency.
-The item includes the accepted mockup revision, the requirement link, and review decisions.
-Retries and repeated sign-off update the same item without duplicates.
+Only the volunteer signs off, and only after the NGO said "Looks right" to the current version, with no open request and no open question. A second tap confirms it, because the build uses the project's credit.
 
-The item becomes available in Build immediately, subject to that item's own dependencies.
-There is no overall Ready to build gate and no requirement to finish every screen first.
-An unresolved screen does not block unrelated signed-off work.
+Sign-off locks the version, creates or updates the screen's one development item under its PM requirement, and starts the build of that screen. It waits for no other screen. A repeated sign-off makes no second item and no second build. If the board does not answer or the project has no credit, the sign-off stays and the work continues later.
 
-Reopening a screen clears its current review approval.
-Its development item retains the last accepted revision until the developer signs off the new revision.
-Re-signing updates the existing item and preserves its work state and history.
-Screen sign-off does not complete a development item or a PM requirement.
-Those items still require their normal implementation and completion evidence.
+After sign-off, a change starts a draft of the next version. The signed version keeps its build until the next sign-off. The next sign-off updates the item, or opens a follow-up item when the item is Done. The NGO can report a problem on an approved screen without losing the approval. The NGO checks the message before it goes to the volunteer.
 
-## Access and implementation boundary
+Sign-off completes no development item and no PM requirement.
 
-The assigned developer and NGO use ai4good's Design interface.
-The NGO sees screen discussions and review status, with no access to the development board.
-The public project page keeps its existing PM projection.
-Backend functions enforce membership, turn ownership, revision checks, and sign-off authority.
-UI code calls edge functions and never writes directly to the database or Linear.
+After the last sign-off, one job writes the planning package. A reopened screen makes it wait.
 
-The backend calls a project agent through an API to edit files and produce preview revisions.
-The backend retains the project's workspace and session references across later turns.
-The provider choice and preview connection still require an implementation decision.
-The reviewed fixture has scripted AI replies and local sample items only.
+## Access and boundary
 
-## Open design work
+- The NGO reads the screens, their states, and its own chat. It has no access to the development board, and no page of the NGO names it.
+- The public project page keeps its PM projection.
+- Edge functions enforce membership, role, current version, and sign-off authority. UI code calls edge functions and never the database.
+- The preview is generated code. It runs in a locked frame with no network, no storage, and no access to the page around it.
 
-General element selection and region annotation remain a separate follow-up.
-That work must carry the selected element or region, screenshot, screen, and revision through messages and NGO handoff.
-The fixed example anchor in the reviewed mock does not implement general visual selection.
-The founder's acceptance of this screen does not settle that interaction or choose an agent provider.
+## Open work
 
-## Production verification
-
-Acceptance coverage must include badge-only scrolling, actor permissions, draft preservation, and explicit handoff.
-It must also cover stale revisions, unresolved NGO questions, duplicate sign-off retries, and Build after one screen.
-Verify that the NGO cannot read the development board or sign off through the API.
-Register new acceptance IDs through the existing acceptance workflow before closing the implementation work.
-The current PRD and task-management acceptance suites predate this Design extension.
+- A cost estimate and the balance beside Sign off. Both personas asked for it.
+- A security review of the locked frame before real projects use it.
+- Pointing at a free region of a screen, instead of one part.

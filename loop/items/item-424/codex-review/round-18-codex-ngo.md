@@ -1,0 +1,28 @@
+## Works
+
+- **Getting started.** The first sketch told me I could try the kitchen app without booking anything. **Show me around** pointed out the week menu, the places left, and where to open a shift. I could go through with **Next** and **Done**, leave with **Stop**, skip with **I will look myself**, or start again with **Walk me through it**.
+- **Finding my way around.** On my phone, I could swipe across the screen names or use **All** to jump straight to one. **Screen**, **Questions**, **Back to questions**, and the **Open** buttons got me where I expected. On the laptop, the side list and arrows worked, including in **Large view**. I could close the large view with its link or Escape.
+- **Trying a shift.** The week menu changed the list. **Open**, **Back to shifts**, **My shifts**, and **See my shifts** took me where their labels said. A single tap on **Claim this shift** added the shift and reduced the places left. A single tap on **Cancel** gave that place back. Ticking and unticking **I am bringing a friend** used and returned the extra place.
+- **Trying sign-in.** The email field told me when the address was missing or incomplete. **Email me a code** opened the practice code box. The screen explained that I could type any code, and **Sign in** took me back to the shifts.
+- **Asking for a change.** **Something is missing** and **Ask for a change** gave me somewhere to write. **Comment on a part** let me point at the Serving **Cancel** button without cancelling the shift. I could back out of picking a part or remove the part from my note. **Check and send** showed me my exact words and the button I meant. I could edit and save the words, choose **Do not send** and undo that choice, or **Send to Priya**. I found the sent request under **Questions** and could take it back. **Ask for another change** let me make a separate request.
+- **Answering Priya.** I could pick an answer or write my own, read it, send it, and then **Send a correction**. I could come back to an unfinished answer. **I am not sure, Priya decides** handed the question back to her, and **I know the answer now** let me answer after all.
+- **Reading replies and checking changes.** **Ask Priya** passed on my question, and **Make it a request instead** turned it into a draft I could check. **Read it** took me to Priya’s reply. On the changed screen, **Before** and **Latest** showed me exactly where the friend checkbox had appeared. My practice bookings stayed with the version I tried them in. **Looks right** recorded my view, **Take it back** reopened the review, and **Next** took me to another screen that needed me.
+- **Seeing what’s left.** I could see which screens needed me, which Priya had approved, and which were being built or waiting for credit. The drafting page showed me what was still being drawn and where Priya needed to try again. **Add credit in Settings** showed where the preview ended. The sample credit step let me see work resume. When all four screens were approved, the list told me I had nothing more to do.
+- **Reporting a problem after approval.** **Tell Priya about a problem** and **Comment on a part** both let me report something on an approved screen. **Check my message** showed my words before I sent them. I could edit, discard, undo, or send the message. I found it and Priya’s reply under **Questions**, with the screen still marked approved.
+
+## Does not work
+
+1. **Two quick taps cancelled two shifts — NgoDone and DeskNgoApproved.** I claimed Dinner prep, opened **My shifts**, and tapped Dinner prep’s **Cancel** twice quickly in the same spot. Serving moved up under my finger and was cancelled too. I meant to give up Dinner prep only.
+2. **Two quick taps on Looks right skipped the confirmation — NgoFirst.** I chose **I will look myself**, then tapped **Looks right** twice quickly on **Find a shift**. The second tap hit **Next: Shift details**, which had appeared in the same spot. The screen moved on before I could read what I’d just agreed to.
+3. **Two quick taps on Claim this shift took me to another screen — NgoFirst.** I opened Dinner prep and tapped twice quickly near the bottom of **Claim this shift**. The first tap claimed it. The second hit **See my shifts** where the claim button had been. I wanted to stay and read the confirmation.
+
+## Usability hints
+
+1. Ask me to confirm the named shift before giving it up, and give me a way to undo it. Keep the next button away from the spot I just tapped.
+2. Put “This tells Priya you’ve checked it. Priya does the approving” right beside **Looks right**. I’d also like to keep **Before** and **Latest** handy after I’ve said yes.
+3. Make shift dates, times, and places left bigger on the phone. Give the friend checkbox a bigger tap area. I’d use **Large view** on my phone if it were available there.
+4. Make **All screens** easier to spot. I could only see part of the row of screen names on my phone, and the writing box sometimes covered the next thing I needed.
+5. Give the up-arrow a label like **Make a draft**, and show the exact words and the part I picked together before **Send to Priya**. In Questions, make my latest correction the easiest answer to spot. **Write my answer** could start with an empty box after I’ve tried one of the suggested answers.
+6. Explain “nice to have” and “credit” where I have to decide. I want to know whether the change is planned for the first version, what can carry on, and what the kitchen would need to pay for.
+
+3 interactions do not work.
